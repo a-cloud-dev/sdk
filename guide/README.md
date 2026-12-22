@@ -506,6 +506,44 @@ event as if it was published. Write `pub mod contacts;` to name it there.
 
 Removing an event, or changing what it is about, needs a new major version.
 
+## Change what you offer
+
+Other plugins build against what you released. `acloud package` remembers it in
+the `released` folder, and `acloud check` compares your code with it. You do not
+keep version numbers by hand: when a change needs a new one, the message names
+the function or field, and `acloud check --fix` writes the version for you.
+`acloud check --against notes-1.0.0.acpkg` compares with a package instead.
+
+A new function is fine with a higher version. Removing or changing a function,
+a field or a choice breaks the plugins that use it, so it needs a new major
+version (below 1.0: a new minor version).
+
+To give others time to move, offer the old and the new version side by side.
+Put this at the end of `src/lib.rs` of `notes`:
+
+```rust append=notes/src/lib.rs
+#[acloud::export]
+pub mod api {
+    use acloud::prelude::*;
+
+    pub fn greet(name: String) -> Result<String> {
+        Ok(format!("Hello {name}"))
+    }
+}
+
+#[acloud::export(version = "2.0.0")]
+pub mod api_next {
+    use acloud::prelude::*;
+
+    pub fn greet(name: String, language: String) -> Result<String> {
+        Ok(format!("{language}: Hello {name}"))
+    }
+}
+```
+
+Plugins built against 1.0 keep calling the first module, and a plugin that is
+added from now on gets the newest. Remove the old module when nobody uses it.
+
 ## Finish
 
 Your plugins are signed with a key that is yours alone. It is kept in your settings folder, never in a plugin. Show the public half with `acloud keys`, and keep a copy of the private file: without it you cannot publish new versions.

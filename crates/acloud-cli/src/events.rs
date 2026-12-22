@@ -69,26 +69,9 @@ pub fn pinned(root: &Path, plugin: &str) -> std::path::PathBuf {
     root.join("deps").join(format!("{plugin}.{FILE}"))
 }
 
-fn major(version: &str) -> u64 {
-    version
-        .split('.')
-        .next()
-        .and_then(|part| part.parse().ok())
-        .unwrap_or_default()
-}
-
-/// Fails if a plugin that listens to `released` would hear less from `now`.
-pub fn require_kept(released: &str, project: &Project, now: Option<&str>) -> Result<()> {
-    let before = parse(released, &project.name)?;
-    if major(&project.version) > major(&before.version) {
-        return Ok(());
-    }
-    let now = match now {
-        Some(text) => parse(text, &project.name)?.events,
-        None => Vec::new(),
-    };
-    let broken: Vec<String> = before
-        .events
+/// What of `before` a listener no longer hears in `now`.
+pub fn lost(before: &[Published], now: &[Published]) -> Vec<String> {
+    before
         .iter()
         .filter_map(|old| match now.iter().find(|new| new.name == old.name) {
             None => Some(format!("the event {} was removed", old.name)),
@@ -98,12 +81,7 @@ pub fn require_kept(released: &str, project: &Project, now: Option<&str>) -> Res
             )),
             Some(_) => None,
         })
-        .collect();
-    if broken.is_empty() {
-        Ok(())
-    } else {
-        Err(messages::no_longer_heard(&broken, major(&before.version)))
-    }
+        .collect()
 }
 
 /// The events of `source`, if this plugin can know them.

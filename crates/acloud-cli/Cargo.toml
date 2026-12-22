@@ -23,6 +23,7 @@ heck = "0.5"
 imagesize = "0.14"
 roxmltree = "0.20"
 rpassword = "7"
+semver = "1"
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"

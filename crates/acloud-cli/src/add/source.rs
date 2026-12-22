@@ -48,11 +48,11 @@ fn in_folder(folder: &Path, name: &str) -> Result<Found> {
 /// A built plugin says both itself.
 fn in_component(file: &Path, name: &str) -> Result<Found> {
     let bytes = std::fs::read(file).map_err(|e| messages::file(file, e))?;
-    let offered = api::offered(&bytes, name)?;
-    let version = offered
+    let newest = api::offered(&bytes, name)?.into_iter().next();
+    let version = newest
         .as_ref()
         .map_or_else(|| "0.0.0".to_owned(), |offered| offered.version.clone());
-    let api = offered.map(|offered| offered.text);
+    let api = newest.map(|offered| offered.text);
     let facts = facts::read(&bytes)?;
     let description = Description {
         plugin: name.to_owned(),

@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use acloud_cli::{Result, add, commands, dev, keys, new, publish};
+use acloud_cli::project::Project;
+use acloud_cli::{Result, add, commands, compat, dev, keys, new, publish};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -26,7 +27,14 @@ enum Command {
     /// Compile and describe the plugin
     Build,
     /// Build and verify that nothing is missing or breaks other plugins
-    Check,
+    Check {
+        /// Write the version that the changes need
+        #[arg(long)]
+        fix: bool,
+        /// Compare with a package or folder instead of released/
+        #[arg(long, value_name = "PACKAGE")]
+        against: Option<PathBuf>,
+    },
     /// Write the migration for changed tables
     Migrate {
         name: Option<String>,
@@ -95,10 +103,7 @@ fn run(arguments: Arguments) -> Result<()> {
             let size = output.built.component.len();
             println!("Built {} ({size} bytes)", project.name);
         }
-        Command::Check => {
-            commands::check(&project()?)?;
-            println!("Everything fits.");
-        }
+        Command::Check { fix, against } => check(&project()?, fix, against.as_deref())?,
         Command::Migrate {
             name,
             allow_data_loss,
@@ -181,4 +186,24 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Builds, compares with the release and, with `fix`, writes the versions.
+fn check(project: &Project, fix: bool, against: Option<&Path>) -> Result<()> {
+    let output = commands::build(project)?;
+    let mut report = commands::compare(project, &output.built, against)?;
+    if fix && !report.problems.is_empty() {
+        for line in compat::fix::apply(project, &report.problems)? {
+            println!("{line}");
+        }
+        let project = commands::current(Some(&project.root))?;
+        let output = commands::build(&project)?;
+        report = commands::compare(&project, &output.built, against)?;
+    }
+    compat::require(&report)?;
+    for note in report.notes {
+        println!("Note: {note}");
+    }
+    println!("Everything fits.");
+    Ok(())
 }

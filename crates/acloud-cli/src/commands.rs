@@ -4,10 +4,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::build::{self, Built};
+use crate::compat::{self, Report, Snapshot};
 use crate::manifest::{self, ENTRY};
+use crate::messages::compat as compat_messages;
 use crate::project::Project;
 use crate::stack::{Stack, secrets};
-use crate::{Failure, Result, api, declared, events, listing, messages, package, schema};
+use crate::{Failure, Result, declared, events, listing, messages, package, schema};
 
 pub struct Output {
     pub built: Built,
@@ -28,11 +30,7 @@ pub fn build(project: &Project) -> Result<Output> {
     let output = project.output();
     project.write(&output.join(ENTRY), &built.component)?;
     project.write(&output.join("manifest.toml"), manifest.as_bytes())?;
-    keep(
-        project,
-        &output.join("api.wit"),
-        built.api.as_ref().map(|api| api.text.as_str()),
-    )?;
+    compat::write_interfaces(project, &output, &built.api)?;
     keep(project, &output.join(events::FILE), built.events.as_deref())?;
     Ok(Output { built, manifest })
 }
@@ -46,38 +44,38 @@ fn keep(project: &Project, path: &Path, text: Option<&str>) -> Result<()> {
     }
 }
 
-fn released(project: &Project, file: &str) -> PathBuf {
-    project.root.join("released").join(file)
+fn released(project: &Project) -> PathBuf {
+    project.root.join("released")
 }
 
-fn require_same_functions(project: &Project, built: &Built) -> Result<()> {
-    let path = released(project, "api.wit");
-    if !path.exists() {
-        return Ok(());
-    }
-    let before = project.read(&path)?;
-    match &built.api {
-        Some(api) => api::check(&before, &api.text),
-        None => {
-            let gone = ["every offered function was removed".to_owned()];
-            Err(messages::breaking_change(&gone, 1))
-        }
-    }
+fn offered_now(project: &Project, built: &Built) -> Result<Snapshot> {
+    let events = built.events.as_deref();
+    Ok(Snapshot {
+        interfaces: built.api.iter().map(|api| api.text.clone()).collect(),
+        events: events
+            .map(|text| events::parse(text, &project.name))
+            .transpose()?,
+    })
 }
 
-fn require_compatible(project: &Project, built: &Built) -> Result<()> {
-    require_same_functions(project, built)?;
-    let path = released(project, events::FILE);
-    if !path.exists() {
-        return Ok(());
+/// Compares what was built with a release: the files in `released`, or the
+/// package or folder named by `against`.
+pub fn compare(project: &Project, built: &Built, against: Option<&Path>) -> Result<Report> {
+    let before = match against {
+        Some(path) if path.is_dir() => Snapshot::in_folder(project, path)?,
+        Some(path) => Snapshot::in_package(project, path)?,
+        None => Snapshot::in_folder(project, &released(project))?,
+    };
+    if against.is_some() && before.is_empty() {
+        return Err(compat_messages::nothing_released());
     }
-    events::require_kept(&project.read(&path)?, project, built.events.as_deref())
+    compat::compare(&before, &offered_now(project, built)?, &project.version)
 }
 
-/// Builds and compares the offered functions with the released ones.
+/// Builds and compares what is offered with what was released.
 pub fn check(project: &Project) -> Result<Output> {
     let output = build(project)?;
-    require_compatible(project, &output.built)?;
+    compat::require(&compare(project, &output.built, None)?)?;
     Ok(output)
 }
 
@@ -90,11 +88,9 @@ pub fn package(project: &Project) -> Result<PathBuf> {
         return Err(messages::manifest_differs("the icon"));
     }
     let path = package::write(project, &written, &output.built.component, &listed)?;
-    if let Some(api) = &output.built.api {
-        project.write(&released(project, "api.wit"), api.text.as_bytes())?;
-    }
+    compat::write_interfaces(project, &released(project), &output.built.api)?;
     let events = output.built.events.as_deref();
-    keep(project, &released(project, events::FILE), events)?;
+    keep(project, &released(project).join(events::FILE), events)?;
     Ok(path)
 }
 

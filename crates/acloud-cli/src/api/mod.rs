@@ -1,27 +1,15 @@
-//! The functions a plugin offers to others, and whether a change breaks callers.
-
-mod compare;
+//! The functions a plugin offers to others.
 
 use wit_component::WitPrinter;
 use wit_parser::{PackageId, Resolve};
 
 use crate::{Result, build, messages};
 
-pub use compare::check;
-
 /// The description of the offered functions and its version.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Offered {
     pub text: String,
     pub version: String,
-}
-
-fn package_of(resolve: &Resolve, plugin: &str) -> Option<PackageId> {
-    resolve
-        .packages
-        .iter()
-        .find(|(_, package)| package.name.namespace == "plugin" && package.name.name == plugin)
-        .map(|(id, _)| id)
 }
 
 fn print(resolve: &Resolve, package: PackageId) -> Result<String> {
@@ -32,20 +20,26 @@ fn print(resolve: &Resolve, package: PackageId) -> Result<String> {
     Ok(printer.output.to_string())
 }
 
-/// What a built plugin offers, if anything.
-pub fn offered(component: &[u8], plugin: &str) -> Result<Option<Offered>> {
+/// What a built plugin offers, the newest version first. More than one when
+/// it keeps an old version beside a new one.
+pub fn offered(component: &[u8], plugin: &str) -> Result<Vec<Offered>> {
     let (resolve, _) = build::decoded(component)?;
-    let Some(package) = package_of(&resolve, plugin) else {
-        return Ok(None);
-    };
-    let version = resolve.packages[package]
-        .name
-        .version
-        .as_ref()
-        .map(ToString::to_string)
-        .ok_or_else(|| messages::unreadable_build("no version"))?;
-    Ok(Some(Offered {
-        text: print(&resolve, package)?,
-        version,
-    }))
+    let mut found: Vec<_> = resolve
+        .packages
+        .iter()
+        .filter(|(_, p)| p.name.namespace == "plugin" && p.name.name == plugin)
+        .map(|(id, package)| {
+            let version = package.name.version.clone();
+            let version = version.ok_or_else(|| messages::unreadable_build("no version"))?;
+            Ok((version, print(&resolve, id)?))
+        })
+        .collect::<Result<_>>()?;
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    Ok(found
+        .into_iter()
+        .map(|(version, text)| Offered {
+            text,
+            version: version.to_string(),
+        })
+        .collect())
 }

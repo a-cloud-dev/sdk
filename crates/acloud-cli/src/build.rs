@@ -19,7 +19,8 @@ pub struct Built {
     pub component: Vec<u8>,
     pub facts: Facts,
     pub imports: Vec<String>,
-    pub api: Option<api::Offered>,
+    /// Newest first.
+    pub api: Vec<api::Offered>,
     /// The description of the published events.
     pub events: Option<String>,
 }

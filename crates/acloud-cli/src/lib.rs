@@ -4,6 +4,7 @@ pub mod add;
 pub mod api;
 pub mod build;
 pub mod commands;
+pub mod compat;
 pub mod declared;
 pub mod dev;
 pub mod events;

@@ -1,5 +1,6 @@
 //! Every message the command shows. Plain words, and the command that helps.
 
+pub mod compat;
 pub mod declared;
 pub mod dev;
 pub mod events;
@@ -177,36 +178,6 @@ pub fn bad_migration_name(name: &str) -> Failure {
     Failure::with_fix(
         format!("`{name}` cannot name a migration"),
         "Use a-z, 0-9, _ and -, for example: acloud migrate add_due_date",
-    )
-}
-
-pub fn breaking_change(changes: &[String], major: u64) -> Failure {
-    Failure::with_fix(
-        format!(
-            "other plugins that call this one would break:\n  {}",
-            changes.join("\n  ")
-        ),
-        format!(
-            "Undo the change, or raise the version: #[acloud::export(version = \"{}.0.0\")]",
-            major + 1
-        ),
-    )
-}
-
-pub fn version_not_raised(added: &[String], next: &str) -> Failure {
-    Failure::with_fix(
-        format!(
-            "new functions need a new version:\n  {}",
-            added.join("\n  ")
-        ),
-        format!("Set #[acloud::export(version = \"{next}\")]"),
-    )
-}
-
-pub fn version_went_back(released: &str, current: &str) -> Failure {
-    Failure::with_fix(
-        format!("version {current} is older than the released {released}"),
-        format!("Set #[acloud::export(version = \"{released}\")] or higher."),
     )
 }
 

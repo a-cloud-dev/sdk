@@ -105,7 +105,7 @@ fn a_removed_event_needs_a_new_major_version(workshop: &Workshop, folder: &Path)
     let renamed = PROJECTS.replace("ITEM_CHANGED", "ITEM_SAVED");
     std::fs::write(library, renamed)?;
     let refused = workshop.refuse("projects", &["check"]);
-    contains_all(&refused, &["item-changed was removed", "1.0.0"]);
+    contains_all(&refused, &["item-changed was removed", "0.2.0"]);
 
     let cargo = folder.join("Cargo.toml");
     let text = std::fs::read_to_string(&cargo)?;

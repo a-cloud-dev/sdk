@@ -68,6 +68,13 @@ fn every_block_of_the_guide_works_as_written() -> TestResult {
             }
             continue;
         }
+        if let Some(path) = block.kind.strip_prefix("rust append=") {
+            let path = workshop.root.join(path);
+            let before = std::fs::read_to_string(&path)?;
+            std::fs::write(path, format!("{before}\n{}\n", block.lines.join("\n")))?;
+            files += 1;
+            continue;
+        }
         let path = block
             .kind
             .strip_prefix("rust file=")
@@ -77,7 +84,7 @@ fn every_block_of_the_guide_works_as_written() -> TestResult {
         std::fs::write(workshop.root.join(path), text)?;
         files += 1;
     }
-    assert_eq!(files, 6);
+    assert_eq!(files, 7);
     for plugin in ["notes", "contacts"] {
         workshop.succeed(plugin, &["test"]);
         workshop.succeed(plugin, &["check"]);

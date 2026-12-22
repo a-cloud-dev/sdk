@@ -4,17 +4,18 @@ mod folder;
 use std::path::{Path, PathBuf};
 
 use crate::commands;
+use crate::compat::{self, Snapshot};
 use crate::index;
 use crate::keys::{self, Signer};
 use crate::messages::finish as messages;
 use crate::project::Project;
-use crate::{Result, events, listing, package};
+use crate::{Result, api, events, listing, package};
 
 use folder::Folder;
 
 struct Release {
     bytes: Vec<u8>,
-    api: Option<String>,
+    api: Vec<api::Offered>,
     events: Option<String>,
 }
 
@@ -26,7 +27,7 @@ fn prepare(project: &Project) -> Result<Release> {
     let bytes = package::bytes(project, &manifest, &output.built.component, &listed)?;
     Ok(Release {
         bytes,
-        api: output.built.api.map(|api| api.text),
+        api: output.built.api,
         events: output.built.events,
     })
 }
@@ -75,9 +76,7 @@ fn add(
     for art in &entry.artwork {
         project.write(&target.join(&art.path), &art.bytes)?;
     }
-    if let Some(api) = &release.api {
-        project.write(&target.join("api.wit"), api.as_bytes())?;
-    }
+    compat::write_interfaces(project, &target, &release.api)?;
     if let Some(events) = &release.events {
         project.write(&target.join(events::FILE), events.as_bytes())?;
     }
@@ -91,9 +90,12 @@ pub fn publish(project: &Project, to: &Path, url: Option<&str>) -> Result<PathBu
     let signer = keys::existing()?.ok_or_else(messages::no_key)?;
     let release = prepare(project)?;
     let mut folder = Folder::open(to, &signer)?;
-    let offered = checks::Offered {
-        api: release.api.as_deref(),
-        events: release.events.as_deref(),
+    let events = release.events.as_deref();
+    let offered = Snapshot {
+        interfaces: release.api.iter().map(|api| api.text.clone()).collect(),
+        events: events
+            .map(|text| events::parse(text, &project.name))
+            .transpose()?,
     };
     checks::fits(project, &folder, &release.bytes, &offered)?;
     add(project, &mut folder, &signer, &release, url)
