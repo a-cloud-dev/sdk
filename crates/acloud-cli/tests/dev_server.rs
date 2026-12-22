@@ -1,29 +1,19 @@
 mod common;
+mod running;
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{Receiver, channel};
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use acloud_cli::dev::session::{Cookies, Session};
+use acloud_cli::dev::session::Session;
 use common::{TestResult, Workshop};
+use running::{Developing, PATIENCE, SERVER, Stopped, signed_in};
 use serde_json::{Value, json};
 
 const GREETING: &str = include_str!("guests/greeting.rs");
-const SERVER: &str = "http://127.0.0.1:4040";
 const SHELF_PORT: u16 = 4041;
-const PATIENCE: Duration = Duration::from_secs(600);
-
-struct Stopped(Child);
-
-impl Drop for Stopped {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
 
 fn environment(name: &str) -> Result<String, std::env::VarError> {
     std::env::var(name)
@@ -42,98 +32,6 @@ fn server(data: &Path) -> Result<Stopped, Box<dyn std::error::Error>> {
         .stderr(Stdio::null())
         .spawn()?;
     Ok(Stopped(child))
-}
-
-fn signed_in(password: &str) -> Result<Session, Box<dyn std::error::Error>> {
-    let mut session = Session::new(SERVER, Cookies::new());
-    let started = Instant::now();
-    while session.get("/up").is_err() {
-        if started.elapsed() > PATIENCE {
-            return Err("the server did not start".into());
-        }
-        std::thread::sleep(Duration::from_millis(200));
-    }
-    session.get("/login")?;
-    let body = json!({ "login": "admin", "password": password, "remember": false });
-    let answer = session.post("/login", &body)?;
-    assert!(answer.is_done(), "{} {}", answer.status, answer.reason());
-    Ok(session)
-}
-
-struct Developing {
-    process: Stopped,
-    lines: Receiver<String>,
-}
-
-fn forward(source: impl std::io::Read + Send + 'static, to: std::sync::mpsc::Sender<String>) {
-    std::thread::spawn(move || {
-        for line in BufReader::new(source).lines().map_while(Result::ok) {
-            println!("dev: {line}");
-            if to.send(line).is_err() {
-                break;
-            }
-        }
-    });
-}
-
-impl Developing {
-    fn start(workshop: &Workshop, arguments: &[&str]) -> std::io::Result<Self> {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_acloud"))
-            .args(arguments)
-            .current_dir(workshop.root.join("notes"))
-            .env("CARGO_TARGET_DIR", workshop.root.join("../plugins"))
-            .env("CARGO_BUILD_JOBS", "2")
-            .env("ACLOUD_CONFIG_DIR", workshop.config())
-            .env("ACLOUD_DEV_PREFIX", "acloud-dev-test-")
-            .env("ACLOUD_DEV_PORT", "4040")
-            .env(
-                "DATABASE_URL",
-                std::env::var("ACLOUD_TEST_SERVER_DATABASE").unwrap_or_default(),
-            )
-            .env(
-                "APP_BASE_PATH",
-                std::env::var("ACLOUD_TEST_SERVER_HOME").unwrap_or_default(),
-            )
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
-        let (sender, lines) = channel();
-        if let Some(out) = child.stdout.take() {
-            forward(out, sender.clone());
-        }
-        if let Some(errors) = child.stderr.take() {
-            forward(errors, sender);
-        }
-        Ok(Self {
-            process: Stopped(child),
-            lines,
-        })
-    }
-
-    fn until(&self, part: &str) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-        let mut seen = Vec::new();
-        loop {
-            let line = self.lines.recv_timeout(PATIENCE)?;
-            let is_it = line.contains(part);
-            let failed = line.starts_with("error") && part != "keeps running";
-            seen.push(line);
-            if failed && !is_it {
-                return Err(format!("dev failed: {seen:#?}").into());
-            }
-            if is_it {
-                return Ok(seen);
-            }
-        }
-    }
-
-    fn interrupt(mut self) -> TestResult {
-        let id = self.process.0.id().to_string();
-        Command::new("kill").args(["-INT", &id]).status()?;
-        self.until("Stopped.")?;
-        assert!(self.process.0.wait()?.success());
-        Ok(())
-    }
 }
 
 fn greet(workshop: &Workshop, word: &str) -> std::io::Result<()> {
@@ -305,7 +203,7 @@ fn a_change_shows_in_a_running_server_and_a_folder_can_be_subscribed() -> TestRe
     let program = std::env::var("ACLOUD_TEST_SERVER_BINARY")?;
 
     let started = Instant::now();
-    let developing = Developing::start(&workshop, &["dev", "--binary", &program])?;
+    let developing = Developing::start(&workshop, "notes", &["dev", "--binary", &program])?;
     developing.until("Running after")?;
     println!("measured: start to visible {:.1?}", started.elapsed());
     let kept = workshop.config().join("dev/notes");
@@ -331,7 +229,7 @@ fn a_change_shows_in_a_running_server_and_a_folder_can_be_subscribed() -> TestRe
     developing.interrupt()?;
     assert!(session.get("/up").is_err(), "the server still answers");
 
-    let again = Developing::start(&workshop, &["dev", "--binary", &program])?;
+    let again = Developing::start(&workshop, "notes", &["dev", "--binary", &program])?;
     again.until("Running after")?;
     assert_eq!(std::fs::read_to_string(kept.join("password"))?, password);
     again.interrupt()?;

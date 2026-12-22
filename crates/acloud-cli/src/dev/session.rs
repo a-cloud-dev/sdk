@@ -158,4 +158,45 @@ impl Session {
         let request = self.agent.put(format!("{}{path}", self.server));
         self.send(request, body)
     }
+
+    /// Reads a page or a file as it is, the way a browser gets it.
+    pub fn open(&mut self, path: &str) -> Result<(u16, String)> {
+        let (cookies, _) = self.headers();
+        let sent = self
+            .agent
+            .get(format!("{}{path}", self.server))
+            .header("Cookie", cookies)
+            .call();
+        self.text(sent)
+    }
+
+    /// Sends bytes with headers of their own, as an upload does.
+    pub fn send_bytes(
+        &mut self,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: &[u8],
+    ) -> Result<(u16, String)> {
+        let (cookies, token) = self.headers();
+        let mut request = self
+            .agent
+            .post(format!("{}{path}", self.server))
+            .header("Cookie", cookies)
+            .header("X-XSRF-TOKEN", token);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let sent = request.send(body);
+        self.text(sent)
+    }
+
+    fn text(
+        &mut self,
+        sent: std::result::Result<Response<ureq::Body>, ureq::Error>,
+    ) -> Result<(u16, String)> {
+        let mut response = sent.map_err(|e| messages::unreachable(&self.server, e))?;
+        self.keep(&response);
+        let text = response.body_mut().read_to_string().unwrap_or_default();
+        Ok((response.status().as_u16(), text))
+    }
 }
