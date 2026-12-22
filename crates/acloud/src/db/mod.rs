@@ -1,5 +1,6 @@
 //! Tables, queries and the transaction of a request.
 
+mod batch;
 mod query;
 mod statement;
 mod tx;
@@ -70,6 +71,18 @@ pub trait Table: Sized {
         let values = Self::new_values(new.into());
         let rows = write(Self::INSERT, values.as_ref(), location)?;
         single::<Self>(rows)?.ok_or_else(|| Error::internal("no row was stored"))
+    }
+
+    /// Stores many rows and returns them in the same order. Use it instead of
+    /// [`Table::insert`] in a loop: up to 1,000 rows are one call, and either
+    /// all rows of a request are saved or none.
+    #[track_caller]
+    fn insert_all<I>(rows: I) -> Result<Vec<Self>>
+    where
+        I: IntoIterator,
+        I::Item: Into<Self::New>,
+    {
+        batch::insert_all::<Self>(rows.into_iter().map(Into::into))
     }
 
     /// The row with this id, or an error with status 404.

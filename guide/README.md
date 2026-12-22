@@ -72,6 +72,10 @@ acloud migrate add_due
 Open the new file in `migrations`. It is SQL. You may edit it.
 A change that would lose data needs `acloud migrate --allow-data-loss`.
 
+To save many rows, use `Note::insert_all(rows)` with a list of `NewNote`. It
+takes one call for up to 1,000 rows, where `insert` in a loop takes one per row,
+and a request has 10,000.
+
 ## Your own API
 
 Routes read values from the address, from the query and from a JSON body.
