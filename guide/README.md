@@ -23,6 +23,10 @@ acloud dev
 
 `acloud dev` starts an a.cloud and its database for this plugin, reachable only from your computer, and installs the plugin in it. It prints the address, and the file that holds the password of its administrator `admin`. Every time you save, the plugin is built again and replaced within a few seconds. If it does not build, you see the first mistake and the last working version keeps running.
 
+The first start builds everything your plugin uses, which takes a minute or two. After that a change shows within seconds, and `dev` says when: `Running after 2.3 s`. If you changed a table, it asks you to run `acloud migrate` first.
+
+The address it prints after that line, `/plugins/notes/api`, is where your routes answer. A plugin with a page is seen at `/apps/notes` on the same a.cloud, after you sign in there as `admin`.
+
 Stop with Ctrl-C. Everything in that a.cloud is kept for the next time; `acloud dev --fresh` starts empty.
 
 The a.cloud that `acloud dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`, which runs in Docker. **It is not published yet.** Until it is, `acloud dev` needs one of these:
@@ -507,6 +511,8 @@ call then answers that the plugin is not there, and you can go on.
 
 ## Events
 
+Jobs, `#[on(..)]` and `#[event]` work in any plugin, also one with no other plugin next to it. The example above shows a job and a handler.
+
 An event tells other plugins that something happened.
 
 - **Send.** `contacts` declares it once, with a sentence others read:
@@ -574,6 +580,8 @@ acloud keys
 acloud package
 acloud publish --to ../published --url https://plugins.example.com/
 ```
+
+To try the folder on your own computer, publish with `--url http://127.0.0.1:8099/`, serve it with `python3 -m http.server --bind 127.0.0.1 --directory ../published 8099`, and add it in the administration of your a.cloud as a source, with your public key. Trust the source, then install the plugin from the catalog.
 
 `acloud package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a source. The address is only needed the first time.
 

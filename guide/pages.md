@@ -26,6 +26,10 @@ you have not.
 
 ## Your first page
 
+While `acloud dev` runs, the page of the plugin `notes` is at `/apps/notes` of
+the address it printed. Saving a file in `page` builds the page again; reload to
+see it.
+
 `acloud new notes` creates these files.
 
 | File | What it is |
