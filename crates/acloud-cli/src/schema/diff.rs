@@ -9,11 +9,11 @@ pub enum Change {
     DropColumn(String, String),
     AllowNull(String, Column),
     RequireValue(String, Column),
-    AddUnique(String, String),
-    DropUnique(String, String),
-    AddIndex(String, String),
-    DropIndex(String, String),
-    AddReference(String, String, String),
+    AddUnique(String, Vec<String>),
+    DropUnique(String, Vec<String>),
+    AddIndex(String, Vec<String>),
+    DropIndex(String, Vec<String>),
+    AddReference(String, Column),
     DropReference(String, String),
 }
 
@@ -71,15 +71,15 @@ fn column_changes(table: &str, old: &Column, new: &Column, out: &mut Vec<Change>
         return Err(messages::type_changed(table, &new.name));
     }
     let (table, name) = (table.to_owned(), new.name.clone());
-    let reference_changed = old.references != new.references;
+    let reference_changed = old.references != new.references || old.on_delete != new.on_delete;
     if reference_changed && old.references.is_some() {
         out.push(Change::DropReference(table.clone(), name.clone()));
     }
     if old.unique && !new.unique {
-        out.push(Change::DropUnique(table.clone(), name.clone()));
+        out.push(Change::DropUnique(table.clone(), vec![name.clone()]));
     }
     if old.index && !new.index {
-        out.push(Change::DropIndex(table.clone(), name.clone()));
+        out.push(Change::DropIndex(table.clone(), vec![name.clone()]));
     }
     if !old.nullable && new.nullable {
         out.push(Change::AllowNull(table.clone(), new.clone()));
@@ -88,13 +88,13 @@ fn column_changes(table: &str, old: &Column, new: &Column, out: &mut Vec<Change>
         out.push(Change::RequireValue(table.clone(), new.clone()));
     }
     if !old.unique && new.unique {
-        out.push(Change::AddUnique(table.clone(), name.clone()));
+        out.push(Change::AddUnique(table.clone(), vec![name.clone()]));
     }
     if !old.index && new.index {
-        out.push(Change::AddIndex(table.clone(), name.clone()));
+        out.push(Change::AddIndex(table.clone(), vec![name.clone()]));
     }
-    if let Some(target) = new.references.as_ref().filter(|_| reference_changed) {
-        out.push(Change::AddReference(table, name, target.clone()));
+    if reference_changed && new.references.is_some() {
+        out.push(Change::AddReference(table, new.clone()));
     }
     Ok(())
 }
@@ -103,17 +103,30 @@ fn added_column(table: &str, new: &Column, out: &mut Vec<Change>) {
     let (table, name) = (table.to_owned(), new.name.clone());
     out.push(Change::AddColumn(table.clone(), new.clone()));
     if new.unique {
-        out.push(Change::AddUnique(table.clone(), name.clone()));
+        out.push(Change::AddUnique(table.clone(), vec![name.clone()]));
     }
     if new.index {
-        out.push(Change::AddIndex(table.clone(), name.clone()));
+        out.push(Change::AddIndex(table.clone(), vec![name.clone()]));
     }
-    if let Some(target) = &new.references {
-        out.push(Change::AddReference(table, name, target.clone()));
+    if new.references.is_some() {
+        out.push(Change::AddReference(table, new.clone()));
     }
 }
 
+/// Those of `from` that `other` does not have.
+fn missing<'a>(
+    from: &'a [Vec<String>],
+    other: &'a [Vec<String>],
+) -> impl Iterator<Item = Vec<String>> + 'a {
+    from.iter().filter(|found| !other.contains(found)).cloned()
+}
+
 fn table_changes(old: &Table, new: &Table, out: &mut Vec<Change>) -> Result<()> {
+    let name = &new.name;
+    let dropped = missing(&old.unique, &new.unique);
+    out.extend(dropped.map(|columns| Change::DropUnique(name.clone(), columns)));
+    let dropped = missing(&old.index, &new.index);
+    out.extend(dropped.map(|columns| Change::DropIndex(name.clone(), columns)));
     for found in &new.columns {
         match column(old, &found.name) {
             Some(before) => column_changes(&new.name, before, found, out)?,
@@ -125,6 +138,10 @@ fn table_changes(old: &Table, new: &Table, out: &mut Vec<Change>) -> Result<()> 
         .iter()
         .filter(|before| column(new, &before.name).is_none());
     out.extend(removed.map(|c| Change::DropColumn(new.name.clone(), c.name.clone())));
+    let added = missing(&new.unique, &old.unique);
+    out.extend(added.map(|columns| Change::AddUnique(name.clone(), columns)));
+    let added = missing(&new.index, &old.index);
+    out.extend(added.map(|columns| Change::AddIndex(name.clone(), columns)));
     Ok(())
 }
 

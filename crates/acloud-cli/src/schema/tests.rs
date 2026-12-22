@@ -13,6 +13,7 @@ fn column(name: &str, kind: &str, nullable: bool) -> Column {
         unique: false,
         index: false,
         references: None,
+        on_delete: None,
     }
 }
 
@@ -20,6 +21,8 @@ fn event(columns: Vec<Column>) -> Table {
     Table {
         name: "event".to_owned(),
         columns,
+        unique: Vec::new(),
+        index: Vec::new(),
     }
 }
 
@@ -80,4 +83,47 @@ fn times_uuids_and_json_are_created_and_added_to_filled_tables() -> Result<(), B
 
 fn problem(failure: crate::failure::Failure) -> Box<dyn Error> {
     failure.problem.into()
+}
+
+fn named(columns: &[&str]) -> Vec<Vec<String>> {
+    vec![columns.iter().map(|&c| c.to_owned()).collect()]
+}
+
+#[test]
+fn a_removed_column_takes_its_keys_and_indexes_along() -> Result<(), Box<dyn Error>> {
+    let mut alone = column("b", "i64", false);
+    alone.unique = true;
+    let mut first = event(vec![column("a", "i64", false), alone]);
+    first.unique = named(&["a", "b"]);
+    first.index = named(&["b", "a"]);
+    let second = event(vec![column("a", "i64", false)]);
+
+    let created = sql::render(&changes(&[], std::slice::from_ref(&first)).map_err(problem)?);
+    let removed = sql::render(&changes(&[first], &[second]).map_err(problem)?);
+    for text in [&created, &removed] {
+        acloud_gate::migration(text).map_err(|refused| refused.message)?;
+    }
+    let found = applied(&[created, removed])?;
+
+    assert!(found.iter().all(|c| c.0 != "b"));
+    Ok(())
+}
+
+#[test]
+fn long_names_stay_apart() {
+    let long = "c".repeat(40);
+    let mut table = event(vec![column(&long, "i64", false)]);
+    table.index = vec![
+        vec![long.clone(), "one".to_owned()],
+        vec![long.clone(), "two".to_owned()],
+    ];
+    let text = sql::render(&[super::Change::CreateTable(table)]);
+    let names: std::collections::BTreeSet<&str> = text
+        .lines()
+        .filter_map(|line| line.strip_prefix("CREATE INDEX \""))
+        .filter_map(|rest| rest.split('"').next())
+        .collect();
+
+    assert_eq!(names.len(), 2, "{text}");
+    assert!(names.iter().all(|name| name.len() <= 63));
 }

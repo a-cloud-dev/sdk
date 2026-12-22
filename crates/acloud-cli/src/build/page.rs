@@ -199,6 +199,7 @@ mod tests {
             unique: false,
             index: false,
             references: None,
+            on_delete: None,
         }
     }
 
@@ -218,6 +219,8 @@ mod tests {
                     column("title", "text", false),
                     column("done", "bool", false),
                 ],
+                unique: Vec::new(),
+                index: Vec::new(),
             }],
             pages: vec![route("get", "/"), route("post", "/")],
             ..Facts::default()

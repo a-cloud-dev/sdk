@@ -76,6 +76,13 @@ To save many rows, use `Note::insert_all(rows)` with a list of `NewNote`. It
 takes one call for up to 1,000 rows, where `insert` in a loop takes one per row,
 and a request has 10,000.
 
+You write no SQL for your tables. Mark a field with `#[unique]` or `#[index]`,
+or `#[references(Project)]` for the id of another row. Deleting a row that others
+refer to is refused; with `#[references(Project, on_delete = cascade)]` they are
+deleted with it. For several fields, write
+`#[table(unique(project, number), index(project, done))]` above the struct.
+`acloud migrate` writes the changes.
+
 ## Your own API
 
 Routes read values from the address, from the query and from a JSON body.

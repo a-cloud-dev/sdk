@@ -39,37 +39,60 @@ fn definition(column: &Column, with_default: bool) -> String {
     text
 }
 
-fn unique_name(table: &str, column: &str) -> String {
-    format!("{table}_{column}_key")
-}
+const MAX_IDENTIFIER: usize = 63;
 
-fn index_name(table: &str, column: &str) -> String {
-    format!("{table}_{column}_idx")
+/// The database cuts long names off, which could make two of them equal.
+fn identifier(table: &str, columns: &[String], suffix: &str) -> String {
+    let full = format!("{table}_{}_{suffix}", columns.join("_"));
+    if full.len() <= MAX_IDENTIFIER {
+        return full;
+    }
+    let hash = full.bytes().fold(0x811c_9dc5_u32, |hash, byte| {
+        (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+    });
+    format!("{}_{hash:08x}", &full[..MAX_IDENTIFIER - 9])
 }
 
 fn reference_name(table: &str, column: &str) -> String {
-    format!("{table}_{column}_fkey")
+    identifier(table, &[column.to_owned()], "fkey")
 }
 
-fn unique(table: &str, column: &str) -> String {
+/// The columns as a key lists them: rows of one tenant first.
+fn keyed(columns: &[String]) -> String {
+    let mut list = "\"tenant\"".to_owned();
+    for column in columns {
+        list.push_str(&format!(", \"{column}\""));
+    }
+    list
+}
+
+fn unique(table: &str, columns: &[String]) -> String {
     format!(
-        "CONSTRAINT \"{}\" UNIQUE (\"tenant\", \"{column}\")",
-        unique_name(table, column)
+        "CONSTRAINT \"{}\" UNIQUE ({})",
+        identifier(table, columns, "key"),
+        keyed(columns)
     )
 }
 
-fn reference(table: &str, column: &str, target: &str) -> String {
+fn reference(table: &str, column: &Column) -> String {
+    let name = &column.name;
+    let target = column.references.as_deref().unwrap_or_default();
+    let cascade = match column.on_delete.as_deref() {
+        Some("cascade") => " ON DELETE CASCADE",
+        _ => "",
+    };
     format!(
-        "CONSTRAINT \"{}\" FOREIGN KEY (\"tenant\", \"{column}\") \
-         REFERENCES \"{target}\" (\"tenant\", \"id\")",
-        reference_name(table, column)
+        "CONSTRAINT \"{}\" FOREIGN KEY (\"tenant\", \"{name}\") \
+         REFERENCES \"{target}\" (\"tenant\", \"id\"){cascade}",
+        reference_name(table, name)
     )
 }
 
-fn index(table: &str, column: &str) -> String {
+fn index(table: &str, columns: &[String]) -> String {
     format!(
-        "CREATE INDEX \"{}\" ON \"{table}\" (\"tenant\", \"{column}\")",
-        index_name(table, column)
+        "CREATE INDEX \"{}\" ON \"{table}\" ({})",
+        identifier(table, columns, "idx"),
+        keyed(columns)
     )
 }
 
@@ -83,16 +106,18 @@ fn create(table: &Table) -> Vec<String> {
     lines.push("PRIMARY KEY (\"tenant\", \"id\")".to_owned());
     for column in &table.columns {
         if column.unique {
-            lines.push(unique(name, &column.name));
+            lines.push(unique(name, std::slice::from_ref(&column.name)));
         }
-        if let Some(target) = &column.references {
-            lines.push(reference(name, &column.name, target));
+        if column.references.is_some() {
+            lines.push(reference(name, column));
         }
     }
+    lines.extend(table.unique.iter().map(|columns| unique(name, columns)));
     let body = lines.join(",\n    ");
     let mut statements = vec![format!("CREATE TABLE \"{name}\" (\n    {body}\n)")];
     let indexed = table.columns.iter().filter(|column| column.index);
-    statements.extend(indexed.map(|column| index(name, &column.name)));
+    statements.extend(indexed.map(|column| index(name, std::slice::from_ref(&column.name))));
+    statements.extend(table.index.iter().map(|columns| index(name, columns)));
     statements
 }
 
@@ -124,17 +149,22 @@ fn statements(change: &Change) -> Vec<String> {
             ));
             out
         }
-        Change::AddUnique(table, column) => alter(table, format!("ADD {}", unique(table, column))),
-        Change::DropUnique(table, column) => alter(
-            table,
-            format!("DROP CONSTRAINT \"{}\"", unique_name(table, column)),
-        ),
-        Change::AddIndex(table, column) => vec![index(table, column)],
-        Change::DropIndex(table, column) => {
-            vec![format!("DROP INDEX \"{}\"", index_name(table, column))]
+        Change::AddUnique(table, columns) => {
+            alter(table, format!("ADD {}", unique(table, columns)))
         }
-        Change::AddReference(table, column, target) => {
-            alter(table, format!("ADD {}", reference(table, column, target)))
+        Change::DropUnique(table, columns) => alter(
+            table,
+            format!("DROP CONSTRAINT \"{}\"", identifier(table, columns, "key")),
+        ),
+        Change::AddIndex(table, columns) => vec![index(table, columns)],
+        Change::DropIndex(table, columns) => {
+            vec![format!(
+                "DROP INDEX \"{}\"",
+                identifier(table, columns, "idx")
+            )]
+        }
+        Change::AddReference(table, column) => {
+            alter(table, format!("ADD {}", reference(table, column)))
         }
         Change::DropReference(table, column) => alter(
             table,

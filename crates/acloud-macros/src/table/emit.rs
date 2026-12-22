@@ -217,8 +217,20 @@ fn fact(table: &Parsed) -> serde_json::Value {
                 "unique": column.unique,
                 "index": column.index,
                 "references": column.references,
+                "on_delete": column.on_delete,
             })
         })
         .collect();
-    serde_json::json!({ "kind": "table", "name": table.name, "columns": columns })
+    let named = |list: &[Vec<Ident>]| -> Vec<Vec<String>> {
+        list.iter()
+            .map(|columns| columns.iter().map(Ident::to_string).collect())
+            .collect()
+    };
+    serde_json::json!({
+        "kind": "table",
+        "name": table.name,
+        "columns": columns,
+        "unique": named(&table.together.unique),
+        "index": named(&table.together.index),
+    })
 }

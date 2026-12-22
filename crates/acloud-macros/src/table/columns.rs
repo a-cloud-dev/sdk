@@ -1,7 +1,9 @@
 use heck::ToSnakeCase;
+use syn::parse::ParseStream;
 use syn::spanned::Spanned;
-use syn::{Data, DeriveInput, Error, Field, Fields, Ident, LitStr, Result, Type};
+use syn::{Data, DeriveInput, Error, Field, Fields, Ident, Result, Token, Type};
 
+use super::declared::{Together, declared};
 use crate::types;
 
 const REFUSED_PREFIXES: [&str; 3] = ["pg_", "acloud", "_acloud"];
@@ -38,14 +40,16 @@ pub(super) struct Column<'a> {
     pub(super) unique: bool,
     pub(super) index: bool,
     pub(super) references: Option<String>,
+    pub(super) on_delete: Option<&'static str>,
 }
 
 pub(super) struct Parsed<'a> {
     pub(super) name: String,
     pub(super) columns: Vec<Column<'a>>,
+    pub(super) together: Together,
 }
 
-fn check_name(name: &str, span: proc_macro2::Span) -> Result<()> {
+pub(super) fn check_name(name: &str, span: proc_macro2::Span) -> Result<()> {
     let is_plain = name.starts_with(|c: char| c.is_ascii_lowercase())
         && name
             .bytes()
@@ -130,9 +134,36 @@ fn column(field: &Field) -> Result<Column<'_>> {
         unique: false,
         index: false,
         references: None,
+        on_delete: None,
     };
     attributes(&mut column)?;
     Ok(column)
+}
+
+/// `Project` or `Project, on_delete = cascade`.
+fn reference(input: ParseStream) -> Result<(String, Option<&'static str>)> {
+    let target: Ident = input.parse()?;
+    let target = target.to_string().to_snake_case();
+    if input.is_empty() {
+        return Ok((target, None));
+    }
+    input.parse::<Token![,]>()?;
+    let name: Ident = input.parse()?;
+    input.parse::<Token![=]>()?;
+    let action: Ident = input.parse()?;
+    if name != "on_delete" {
+        return Err(Error::new(name.span(), "only `on_delete = ...` exists"));
+    }
+    match action.to_string().as_str() {
+        "cascade" => Ok((target, Some("cascade"))),
+        "restrict" => Ok((target, None)),
+        _ => {
+            let message = "use `cascade` (the rows go too) or `restrict` (the other row \
+                           stays while rows refer to it). The server cannot empty a \
+                           reference yet: do that in your code before deleting";
+            Err(Error::new(action.span(), message))
+        }
+    }
 }
 
 fn attributes(column: &mut Column<'_>) -> Result<()> {
@@ -142,8 +173,9 @@ fn attributes(column: &mut Column<'_>) -> Result<()> {
         } else if attribute.path().is_ident("index") {
             column.index = true;
         } else if attribute.path().is_ident("references") {
-            let target: Ident = attribute.parse_args()?;
-            column.references = Some(target.to_string().to_snake_case());
+            let (target, on_delete) = attribute.parse_args_with(reference)?;
+            column.references = Some(target);
+            column.on_delete = on_delete;
         } else {
             continue;
         }
@@ -153,26 +185,6 @@ fn attributes(column: &mut Column<'_>) -> Result<()> {
         }
     }
     Ok(())
-}
-
-pub(crate) fn table_name(input: &DeriveInput) -> Result<String> {
-    let mut name = input.ident.to_string().to_snake_case();
-    let mut span = input.ident.span();
-    for attribute in &input.attrs {
-        if attribute.path().is_ident("table") {
-            attribute.parse_nested_meta(|meta| {
-                if !meta.path.is_ident("name") {
-                    return Err(meta.error("only #[table(name = \"...\")] exists"));
-                }
-                let written: LitStr = meta.value()?.parse()?;
-                span = written.span();
-                name = written.value();
-                Ok(())
-            })?;
-        }
-    }
-    check_name(&name, span)?;
-    Ok(name)
 }
 
 pub(super) fn read(input: &DeriveInput) -> Result<Parsed<'_>> {
@@ -202,8 +214,11 @@ pub(super) fn read(input: &DeriveInput) -> Result<Parsed<'_>> {
         let message = "a table has at most one field of type Version";
         return Err(Error::new(input.ident.span(), message));
     }
+    let (name, together) = declared(input)?;
+    together.require_fields(&columns)?;
     Ok(Parsed {
-        name: table_name(input)?,
+        name,
         columns,
+        together,
     })
 }
