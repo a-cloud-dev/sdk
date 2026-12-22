@@ -2,7 +2,7 @@ export type Note = { id: number; title: string; done: boolean }
 export type NewNote = { title: string; done?: boolean }
 
 export type GetPath = '/'
-export type PostPath = '/'
+export type PostPath = '/' | `/${string}/done`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

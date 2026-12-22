@@ -27,3 +27,14 @@ fn the_page_lists_a_note_sent_by_its_form() -> acloud::Result<()> {
     assert!(matches!(shown, Answer::Page(screen) if screen.props.contains("Milk")));
     Ok(())
 }
+
+#[test]
+fn a_note_is_ticked_off_from_the_page() -> acloud::Result<()> {
+    let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR"))?;
+    app.visit(Method::Post, "/", &json!({ "title": "Milk" }));
+
+    app.visit(Method::Post, "/1/done", &json!({}));
+
+    assert_eq!(app.get("/notes").json()?[0]["done"], true);
+    Ok(())
+}

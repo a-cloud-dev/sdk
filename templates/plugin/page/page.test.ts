@@ -26,3 +26,12 @@ test('a refused note shows why', async () => {
   expect(page.find('TextField', 'Title').props.error).toBe('a note needs a title')
   page.close()
 })
+
+test('a note is ticked off by its row action', async () => {
+  const page = await openPage({ view: 'Notes', data: { notes: [{ id: 1, title: 'Milk', done: false }] } })
+
+  await page.fire(page.find('ListItem', 'Milk'), 'action', 'done')
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/1/done', data: undefined }])
+  page.close()
+})

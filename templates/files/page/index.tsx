@@ -1,4 +1,4 @@
-import { Button, definePlugin, Empty, FileField, FileLink, Form, Page, TextField, useForm, useT, useVisit } from '@a-cloud/ui'
+import { Button, definePlugin, Empty, FileField, FileLink, Form, IconButton, Page, Row, Stack, TextField, useForm, useT, useVisit } from '@a-cloud/ui'
 import { post, remove, type Document, type NewDocument } from './generated.ts'
 
 function Documents({ documents = [] }: { documents?: Document[] }) {
@@ -12,11 +12,15 @@ function Documents({ documents = [] }: { documents?: Document[] }) {
         <FileField label={t('file')} {...form.files} />
         <Button type="submit" variant="filled" disabled={form.processing}>{t('add')}</Button>
       </Form>
-      {documents.length === 0 ? <Empty title={t('empty')} /> : null}
-      {documents.map((document) => <FileLink key={document.id} label={document.title} file={document.file} />)}
-      {documents.map((document) => (
-        <Button key={document.id} onPress={() => void visit('delete', remove(`/${document.id}`))}>{`${t('remove')}: ${document.title}`}</Button>
-      ))}
+      {documents.length === 0 ? <Empty title={t('empty')} icon="folder" /> : null}
+      <Stack gap={1}>
+        {documents.map((document) => (
+          <Row key={document.id} gap={2} wrap={false}>
+            <FileLink label={document.title} file={document.file} />
+            <IconButton icon="trash" label={`${t('remove')}: ${document.title}`} onPress={() => void visit('delete', remove(`/${document.id}`))} />
+          </Row>
+        ))}
+      </Stack>
     </Page>
   )
 }

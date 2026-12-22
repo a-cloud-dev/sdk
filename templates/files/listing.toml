@@ -1,0 +1,18 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "{{title}}"
+
+[summaries]
+en = "Keep documents together with their file."
+
+[descriptions]
+en = "Each document has a title and one file that can be downloaded again."
+
+[[changelog]]
+version = "0.1.0"
+date = "{{date}}"
+
+[changelog.entries]
+en = ["First version."]

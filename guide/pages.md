@@ -130,7 +130,8 @@ document. These are the parts.
 
 - **Pick.** `<FileField label="File" {...form.files} />`. The person's files are
   sent ahead, and `form.post(..)` names them. `form.files.error` is what you
-  answer under the field `files`.
+  answer under the field `files`. Once the form was taken, or `form.reset()`
+  was called, the field is empty again.
 - **Take.** In the handler, `acloud::pages::files()` gives them, each with
   `id`, `name`, `media_type` and `size`.
 - **Keep.** `file.keep()?` makes a file stay; save its `id` in a row. What you do

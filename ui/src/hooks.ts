@@ -40,17 +40,18 @@ export function useForm<T extends object>(initial: T) {
   const [data, setData] = useState(initial)
   const [errors, setErrors] = useState<Errors>({})
   const [processing, setProcessing] = useState(false)
-  const [chosen, setChosen] = useState<string[]>([])
+  const [picked, setPicked] = useState<{ ids: string[]; clearing: number }>({ ids: [], clearing: 0 })
+  const clearFiles = () => setPicked((held) => (held.ids.length > 0 ? { ids: [], clearing: held.clearing + 1 } : held))
 
   const submit = (method: Method) => (path: string, options: Options = {}) => {
     if (processing) return
     setProcessing(true)
-    const sent = chosen.length > 0 ? { files: chosen, ...options } : options
+    const sent = picked.ids.length > 0 ? { files: picked.ids, ...options } : options
     void session.visit(method, path, data, sent).then((failures) => {
       setProcessing(false)
       setErrors(failures)
       if (Object.keys(failures).length > 0) return
-      setChosen([])
+      clearFiles()
       options.onSuccess?.()
     })
   }
@@ -63,11 +64,12 @@ export function useForm<T extends object>(initial: T) {
     setData: (changes: Partial<T>) => setData((before) => ({ ...before, ...changes })),
     reset: () => {
       setData(initial)
-      setChosen([])
+      clearFiles()
     },
     files: {
       error: errors.files,
-      onChange: (picked: readonly { id: string }[]) => setChosen(picked.map((file) => file.id)),
+      clearing: picked.clearing,
+      onChange: (chosen: readonly { id: string }[]) => setPicked((held) => ({ ...held, ids: chosen.map((file) => file.id) })),
     },
     field: (name: keyof T & string) => ({
       value: String(data[name]),

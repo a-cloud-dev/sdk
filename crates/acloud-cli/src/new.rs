@@ -62,7 +62,15 @@ const FILES: [(&str, &str); 14] = [
 ];
 
 /// What `acloud new --files` writes instead: documents with an attached file.
-const WITH_FILES: [(&str, &str); 7] = [
+const WITH_FILES: [(&str, &str); 9] = [
+    (
+        "page/page.json",
+        include_str!("../../../templates/files/page/page.json"),
+    ),
+    (
+        "listing.toml",
+        include_str!("../../../templates/files/listing.toml"),
+    ),
     (
         "src/lib.rs",
         include_str!("../../../templates/files/src/lib.rs"),

@@ -244,7 +244,11 @@ mod tests {
                 unique: Vec::new(),
                 index: Vec::new(),
             }],
-            pages: vec![route("get", "/"), route("post", "/")],
+            pages: vec![
+                route("get", "/"),
+                route("post", "/"),
+                route("post", "/{id}/done"),
+            ],
             ..Facts::default()
         };
 

@@ -41,4 +41,15 @@ mod screens {
         Note::insert(input)?;
         Ok(redirect("/"))
     }
+
+    #[post("/{id}/done")]
+    fn tick(id: Id) -> Result<Answer> {
+        let note = Note::get(id)?;
+        Note {
+            done: !note.done,
+            ..note
+        }
+        .update()?;
+        Ok(redirect("/"))
+    }
 }

@@ -45,3 +45,19 @@ test('refused files stay chosen and say why', async () => {
   expect(page.find('FileField', 'File').props.error).toBe('choose it again')
   page.close()
 })
+
+test('a sent form has an empty field that works again', async () => {
+  const page = await openPage({ view: 'Attach' })
+  const first = page.find('FileField', 'File').id
+
+  await page.fire(page.find('FileField', 'File'), 'change', picked)
+  await page.press(page.find('Button', 'Add'))
+  const second = page.find('FileField', 'File').id
+  await page.fire(page.find('FileField', 'File'), 'change', [{ id: 'b2', name: 'b.pdf', size: 3 }])
+  await page.press(page.find('Button', 'Add'))
+
+  expect(second).not.toBe(first)
+  expect(page.visits.map((visit) => visit.files)).toEqual([['b1'], ['b2']])
+  expect(page.find('FileField', 'File').id).not.toBe(second)
+  page.close()
+})

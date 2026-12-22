@@ -29,7 +29,10 @@ export const Button = tag('Button')
 export const Form = tag('Form')
 export const Dialog = tag('Dialog')
 export const Board = tag('Board')
-export const FileField = tag('FileField')
+const fileField = tag('FileField')
+
+export const FileField = ({ clearing, ...props }: ComponentProps<'FileField'> & { clearing?: number }): ReactNode =>
+  createElement(fileField, { ...props, key: clearing })
 export const Image = tag('Image')
 export const FileLink = tag('FileLink')
 export const WhenVisible = tag('WhenVisible')
