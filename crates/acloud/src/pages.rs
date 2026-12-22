@@ -4,6 +4,8 @@
 //!
 //! Write the handlers in a module marked [`pages`](macro@crate::pages).
 
+mod text;
+
 use std::cell::RefCell;
 
 use serde::Serialize;
@@ -11,6 +13,7 @@ use serde::Serialize;
 use crate::blobs::Blob;
 use crate::http::{Method, Request};
 use crate::{Error, ErrorKind, Result, Subject, db};
+pub use text::{FormattedText, Picture, Shown};
 
 /// The properties of a view. `#[acloud::view]` implements it: the name of the
 /// struct is the name of the view in `definePlugin`.
@@ -126,6 +129,7 @@ pub fn show<V: View>(view: &V) -> Result<Answer> {
     Ok(Answer::Page(Screen {
         name: V::NAME.to_owned(),
         props: serde_json::to_string(view)?,
+        files: text::take_shown(),
         ..Screen::default()
     }))
 }
@@ -201,6 +205,7 @@ pub fn handle(visit: Visit, route: fn(&Request) -> Option<Answer>) -> Answer {
         upload: None,
     };
     VISIT.set((visit.files, visit.visitor));
+    text::take_shown();
     match route(&request) {
         Some(Answer::Page(screen)) if !visit.only.is_empty() => Answer::Page(Screen {
             props: only(screen.props, &visit.only),

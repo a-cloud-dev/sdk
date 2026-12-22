@@ -428,22 +428,18 @@ definePlugin({ views: { Commands } })
 A `RichText` holds a document as data. With `onSave` the person clicks to edit
 and saves with a button; `/` offers blocks, and `@` and `#` ask with
 `onSearch`, which you answer in `found`. With `onChange` it is edited live and
-`onUpload` says which pictures were added: send their `id` along as `files`,
-keep them, and name each in `images` with the page file that shows it. With
-neither it is only read.
+`onUpload` says which pictures were added. With neither it is only read.
 
-A new picture stands in the document as `upload:<id>`, where `<id>` is the one
-`onUpload` gave you. The document never changes it, so keep the file under that
-id and list it on every later visit:
+In your code a text with pictures is a `FormattedText`. It keeps the new
+pictures, lets go of the ones that left the text and shows them again:
 
-1. In the page, send the document, the new ids and `files` with those ids in one
-   request.
-2. In the handler, `acloud::pages::files()` gives the files in the order
-   you sent them. Save each one next to its `upload:<id>`.
-3. In the view, put `{ src: 'upload:<id>', file: '<key>' }` into `images` for each
-   saved picture, and attach its content with `.file("<key>", &blob, ..)`.
+- Send the text and, as `files`, the ids `onUpload` gave you.
+- In the handler, `note.text = Json(note.text.edited(input.text)?)`.
+- In the view, a field `text: note.text.shown()` of the type
+  `acloud::pages::Shown`.
+- In the page, `<RichText label="Text" {...view.text} />`.
 
-A picture that is not in `images` shows as missing.
+Before you delete a note, `note.text.edited(Value::Null)` lets go of its pictures.
 
 ```tsx file=writing.tsx
 import { definePlugin, Page, RichText, useState, type Doc } from '@a-cloud/ui'

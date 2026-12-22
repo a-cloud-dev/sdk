@@ -4,14 +4,14 @@
 
 use std::panic::Location;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{Result, db, error::at, host};
 
 /// How much is moved in one step.
 const CHUNK: usize = 256 * 1024;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Blob {
     pub id: String,
     pub name: String,
