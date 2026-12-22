@@ -1,0 +1,27 @@
+[package]
+name = "acloud"
+description = "Write a.cloud plugins"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+testing = ["dep:postgres"]
+
+[dependencies]
+acloud-macros.workspace = true
+inventory = "0.3"
+serde.workspace = true
+serde_json.workspace = true
+serde_urlencoded = "0.7"
+wit-bindgen.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+postgres = { version = "0.19", optional = true }
+
+[dev-dependencies]
+trybuild = "1"
+
+[lints]
+workspace = true

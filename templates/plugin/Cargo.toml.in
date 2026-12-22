@@ -1,0 +1,26 @@
+[package]
+name = "{{name}}"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+acloud = { path = "{{sdk}}" }
+
+[dev-dependencies]
+acloud = { path = "{{sdk}}", features = ["testing"] }
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.release.package.zmij]
+opt-level = "s"
+
+[workspace]

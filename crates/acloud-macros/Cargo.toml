@@ -1,0 +1,20 @@
+[package]
+name = "acloud-macros"
+description = "Macros of the acloud crate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+heck = "0.5"
+proc-macro2 = "1"
+quote = "1"
+serde_json.workspace = true
+syn = { version = "2", features = ["full"] }
+
+[lints]
+workspace = true

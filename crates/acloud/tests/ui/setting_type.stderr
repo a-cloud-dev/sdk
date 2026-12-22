@@ -1,0 +1,5 @@
+error: a setting is a String, i64, bool, or Option of these
+ --> tests/ui/setting_type.rs:5:12
+  |
+5 |     ratio: f64,
+  |            ^^^

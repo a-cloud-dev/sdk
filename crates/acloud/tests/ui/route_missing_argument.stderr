@@ -1,0 +1,5 @@
+error: the path has {id} but no argument is named `id`
+ --> tests/ui/route_missing_argument.rs:3:7
+  |
+3 | #[get("/notes/{id}")]
+  |       ^^^^^^^^^^^^^

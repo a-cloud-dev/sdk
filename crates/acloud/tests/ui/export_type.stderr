@@ -1,0 +1,5 @@
+error: other plugins cannot receive this type; use bool, i32, i64, u32, u64, f64, String, Id, Vec, Option, or a struct or enum declared in this module
+ --> tests/ui/export_type.rs:5:30
+  |
+5 |     pub fn count() -> Result<usize> {
+  |                              ^^^^^

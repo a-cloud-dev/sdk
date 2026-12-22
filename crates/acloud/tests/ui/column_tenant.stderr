@@ -1,0 +1,5 @@
+error: `tenant` is added for you, remove this field
+ --> tests/ui/column_tenant.rs:6:5
+  |
+6 |     tenant: String,
+  |     ^^^^^^

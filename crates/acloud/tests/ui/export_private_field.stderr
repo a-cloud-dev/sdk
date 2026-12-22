@@ -1,0 +1,5 @@
+error: make this field pub
+ --> tests/ui/export_private_field.rs:6:9
+  |
+6 |         name: String,
+  |         ^^^^

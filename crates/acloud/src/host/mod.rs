@@ -1,0 +1,62 @@
+//! What the server offers to a plugin. Authors do not call this directly.
+//!
+//! Outside the server the functions go to a [`Host`], which tests install.
+
+#[cfg(not(target_family = "wasm"))]
+mod native;
+#[cfg(target_family = "wasm")]
+mod wasm;
+
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use native::*;
+#[cfg(not(target_family = "wasm"))]
+pub use native::{Host, Installed, install};
+#[cfg(target_family = "wasm")]
+pub(crate) use wasm::*;
+#[cfg(target_family = "wasm")]
+pub use wasm::{Kind, Value};
+
+/// Why the server refused a call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FaultKind {
+    Denied,
+    Invalid,
+    Conflict,
+    Limit,
+    Unavailable,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fault {
+    pub kind: FaultKind,
+    pub message: String,
+}
+
+impl Fault {
+    pub fn new(kind: FaultKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Rows {
+    pub rows: Vec<Vec<crate::Value>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SettingValue {
+    Text(String),
+    Integer(i64),
+    Boolean(bool),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    Debug,
+    Info,
+    Warn,
+    Error,
+}

@@ -1,0 +1,127 @@
+use std::path::PathBuf;
+use std::process::Command;
+
+use wit_component::{ComponentEncoder, DecodedWasm, decode};
+use wit_parser::{Resolve, WorldItem, WorldKey};
+
+use crate::facts::{self, Facts};
+use crate::project::Project;
+use crate::{Result, api, manifest, messages};
+
+const TARGET: &str = "wasm32-unknown-unknown";
+pub const MAX_PLUGIN_BYTES: usize = 8 * 1024 * 1024;
+
+/// A plugin that was compiled and inspected.
+#[derive(Debug)]
+pub struct Built {
+    pub component: Vec<u8>,
+    pub facts: Facts,
+    pub imports: Vec<String>,
+    pub api: Option<api::Offered>,
+}
+
+fn target_directory(project: &Project) -> PathBuf {
+    std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| project.root.join("target"), PathBuf::from)
+}
+
+fn has_target() -> bool {
+    Command::new("rustc")
+        .args(["--print", "target-libdir", "--target", TARGET])
+        .output()
+        .ok()
+        .and_then(|out| String::from_utf8(out.stdout).ok())
+        .is_some_and(|path| PathBuf::from(path.trim()).is_dir())
+}
+
+fn compile(project: &Project) -> Result<Vec<u8>> {
+    if !has_target() {
+        return Err(messages::no_compiler_target());
+    }
+    let target = target_directory(project);
+    let status = Command::new("cargo")
+        .args(["build", "--release", "--lib", "--target", TARGET])
+        .arg("--target-dir")
+        .arg(&target)
+        .current_dir(&project.root)
+        .env_remove("RUSTFLAGS")
+        .env_remove("CARGO_ENCODED_RUSTFLAGS")
+        .status()
+        .map_err(|error| messages::cannot_run("cargo", error))?;
+    if !status.success() {
+        return Err(messages::compile_failed());
+    }
+    let file = format!("{}.wasm", project.name.replace('-', "_"));
+    let path = target.join(TARGET).join("release").join(file);
+    std::fs::read(&path).map_err(|error| messages::file(&path, error))
+}
+
+fn componentize(module: &[u8]) -> Result<Vec<u8>> {
+    ComponentEncoder::default()
+        .validate(true)
+        .module(module)
+        .and_then(|mut encoder| encoder.encode())
+        .map_err(|error| messages::needs_machine_access(&messages::detail(error)))
+}
+
+pub(crate) fn decoded(component: &[u8]) -> Result<(Resolve, wit_parser::WorldId)> {
+    match decode(component) {
+        Ok(DecodedWasm::Component(resolve, world)) => Ok((resolve, world)),
+        Ok(DecodedWasm::WitPackage(..)) => Err(messages::unreadable_build("not a built plugin")),
+        Err(error) => Err(messages::unreadable_build(error)),
+    }
+}
+
+fn interface_names<'a>(
+    resolve: &Resolve,
+    items: impl Iterator<Item = (&'a WorldKey, &'a WorldItem)>,
+) -> Vec<String> {
+    let mut names: Vec<String> = items
+        .filter_map(|(_, item)| match item {
+            WorldItem::Interface { id, .. } => resolve.id_of(*id),
+            _ => None,
+        })
+        .collect();
+    names.sort();
+    names
+}
+
+/// The interfaces a built plugin needs.
+pub fn imports(component: &[u8]) -> Result<Vec<String>> {
+    let (resolve, world) = decoded(component)?;
+    let world = &resolve.worlds[world];
+    Ok(interface_names(&resolve, world.imports.iter()))
+}
+
+fn answers_requests(component: &[u8]) -> Result<bool> {
+    let (resolve, world) = decoded(component)?;
+    let exports = interface_names(&resolve, resolve.worlds[world].exports.iter());
+    Ok(exports
+        .iter()
+        .any(|name| name.starts_with("acloud:http/handler@")))
+}
+
+fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
+    let component = componentize(module)?;
+    if component.len() > MAX_PLUGIN_BYTES {
+        return Err(messages::too_large(component.len(), MAX_PLUGIN_BYTES));
+    }
+    let facts = facts::read(module)?;
+    if !facts.routes.is_empty() && !answers_requests(&component)? {
+        return Err(messages::routes_unreachable());
+    }
+    let imports = imports(&component)?;
+    manifest::require_known_calls(project, &imports)?;
+    let api = api::offered(&component, &project.name)?;
+    Ok(Built {
+        component,
+        facts,
+        imports,
+        api,
+    })
+}
+
+/// Compiles the plugin and reads what it needs, without writing any file of its own.
+pub fn compiled(project: &Project) -> Result<Built> {
+    let module = compile(project)?;
+    inspect(project, &module)
+}

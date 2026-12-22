@@ -1,0 +1,5 @@
+error: a table needs a field `id: Id`
+ --> tests/ui/table_without_id.rs:4:8
+  |
+4 | struct Note {
+  |        ^^^^

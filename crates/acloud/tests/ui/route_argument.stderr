@@ -1,0 +1,5 @@
+error: `limit` is not part of the path "/notes"; add {limit} to the path, or take Json<T>, Query<T>, Page or Request
+ --> tests/ui/route_argument.rs:4:9
+  |
+4 | fn list(limit: u32) -> Result<()> {
+  |         ^^^^^
