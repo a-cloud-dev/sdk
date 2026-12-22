@@ -22,6 +22,7 @@ const OPENED: Record<string, Options> = {
   'board.tsx': { view: 'Tasks', data: { cards: [{ id: '1', column: 'todo', title: 'Milk' }] } },
   'links.tsx': { view: 'Start' },
   'marks.tsx': { view: 'Release' },
+  'shell.tsx': { view: 'Project' },
 }
 
 const guide = readFileSync(here('../../guide/pages.md'), 'utf8')

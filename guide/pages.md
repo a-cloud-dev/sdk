@@ -152,6 +152,13 @@ definePlugin({ views: { Tasks } })
 | Element | What it draws |
 | --- | --- |
 | `Page` | the page, with its title and a lead line |
+| `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons |
+| `Tabs` | tabs that are links with `to`, or say which one was chosen |
+| `NavSection` | a part of the side bar, with a `+` when it has an `action` |
+| `NavItem` | a link in a `NavSection` |
+| `NavAction` | the main button above the side bar |
+| `SidePanel` | a panel beside the page, as wide as the person drags it |
+| `IconButton` | a button that is only an icon, with a label |
 | `Section` | a titled part of a page |
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press |
@@ -208,6 +215,37 @@ function Release() {
 }
 
 definePlugin({ views: { Release } })
+```
+
+`AppHeader`, `SidePanel`, `NavSection` and `NavAction` stand directly in
+`Page`. `settings` on `Page` is where the gear of the app leads.
+
+```tsx file=shell.tsx
+import { AppHeader, definePlugin, IconButton, NavAction, NavItem, NavSection, Page, SidePanel, Tabs, Text, useState } from '@a-cloud/ui'
+
+function Project() {
+  const [starred, setStarred] = useState(false)
+  const [open, setOpen] = useState(true)
+  return (
+    <Page title="Harbour app" settings="/settings">
+      <NavAction label="Create issue" icon="plus" onPress={() => setOpen(true)} />
+      <NavSection title="Projects">
+        <NavItem label="Harbour app" to="/har" colour="#4f5bd5" active />
+      </NavSection>
+      <AppHeader title="Harbour app" colour="#4f5bd5">
+        <IconButton icon="star" label="Star" pressed={starred} onPress={() => setStarred(!starred)} />
+        <Tabs label="Harbour app" active="board" items={[{ id: 'board', label: 'Board', to: '/har/board' }]} />
+      </AppHeader>
+      {open ? (
+        <SidePanel label="HAR-4" onClose={() => setOpen(false)}>
+          <Text>Print the list of arrivals</Text>
+        </SidePanel>
+      ) : null}
+    </Page>
+  )
+}
+
+definePlugin({ views: { Project } })
 ```
 
 ## Navigation

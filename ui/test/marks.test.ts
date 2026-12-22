@@ -36,3 +36,15 @@ test.each([
 ])('%s is refused', (_, leading) => {
   expect(() => apply({ leading })).toThrow(Refused)
 })
+
+const elements = (nodes: WireNode[]) => applyCommit(emptyTree, { nodes: [[1, 'Page', { title: 'x' }, [], [2]], ...nodes], roots: [1] }, local)
+
+test.each<[string, WireNode[]]>([
+  ['a navigation item outside a section', [[2, 'NavItem', { label: 'x', to: '/' }, [], []]]],
+  ['something else inside a navigation section', [[2, 'NavSection', {}, [], [3]], [3, 'Text', {}, [], ['x']]]],
+  ['a header that is not directly in the page', [[2, 'Stack', {}, [], [3]], [3, 'AppHeader', { title: 'x' }, [], []]]],
+  ['a tab that leads out of the plugin', [[2, 'Tabs', { label: 'x', items: [{ id: 'a', label: 'a', to: '//evil' }] }, [], []]]],
+  ['a settings gear that leads out of the plugin', [[2, 'IconButton', { icon: 'star', label: 'x', to: 'https://evil.example' }, [], []]]],
+])('%s is refused', (_, nodes) => {
+  expect(() => elements(nodes)).toThrow(Refused)
+})

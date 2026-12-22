@@ -46,7 +46,7 @@ const address = v.pipe(v.string(), v.maxLength(2000))
 const flag = v.optional(v.boolean())
 const signal = v.optional(v.picklist(SIGNALS))
 const icon = v.picklist(ICONS)
-const colour = v.pipe(v.string(), v.regex(/^#[0-9a-fA-F]{6}$/))
+export const colour = v.pipe(v.string(), v.regex(/^#[0-9a-fA-F]{6}$/))
 
 export const tones = ['muted', 'subtle', 'danger'] as const
 

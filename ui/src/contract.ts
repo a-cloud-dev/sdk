@@ -1,12 +1,14 @@
 import * as v from 'valibot'
-import { avatarProps, chipProps, iconProps, marks, progressProps, tagProps, tones } from './marks.ts'
+import { avatarProps, chipProps, colour, iconProps, ICONS, marks, progressProps, tagProps, tones } from './marks.ts'
 
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
 const flag = v.optional(v.boolean())
 const key = v.pipe(v.string(), v.maxLength(200))
+const address = v.pipe(v.string(), v.maxLength(2000))
+const icon = v.picklist(ICONS)
 const gap = v.optional(v.picklist([0, 1, 2, 3, 4, 6]))
 const upload = v.strictObject({ id: key, name: short, size: v.pipe(v.number(), v.integer(), v.minValue(0)) })
 
@@ -19,7 +21,18 @@ const component = <P extends v.ObjectEntries, E extends Record<string, v.Generic
 })
 
 export const contract = {
-  Page: component('nodes', { title: short, lead: v.optional(short) }, {}),
+  Page: component('nodes', { title: short, lead: v.optional(short), settings: v.optional(address) }, {}),
+  AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
+  Tabs: component(
+    'none',
+    { label: short, items: v.pipe(v.array(v.strictObject({ id: key, label: short, to: v.optional(address) })), v.maxLength(LIMITS.tabs)), active: v.optional(key) },
+    { change: key },
+  ),
+  NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
+  NavItem: component('none', { label: short, to: address, icon: v.optional(icon), colour: v.optional(colour), active: flag }, {}),
+  NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
+  SidePanel: component('nodes', { label: short }, { close: v.null() }),
+  IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short) }, {}),
   List: component('nodes', { label: v.optional(short), empty: v.optional(short) }, {}),
   ListItem: component(
