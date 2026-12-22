@@ -177,7 +177,7 @@ definePlugin({ views: { Tasks } })
 
 | Element | What it draws |
 | --- | --- |
-| `Page` | the page, with its title and a lead line |
+| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle |
 | `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
@@ -189,6 +189,8 @@ definePlugin({ views: { Tasks } })
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging |
+| `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title |
+| `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events |
 | `Callout` | a note that stands out: information, a warning or a danger |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
 | `Stack` | children below each other, in up to three columns or with the last one aside |

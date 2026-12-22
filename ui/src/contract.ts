@@ -3,7 +3,7 @@ import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
 import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
 
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
@@ -31,6 +31,8 @@ const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: flag, sortable: flag })
 const row = v.strictObject({ id: key, cells: v.pipe(v.array(cell), v.maxLength(LIMITS.columns)), to: v.optional(address), struck: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) })
+const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(v.pipe(v.string(), v.maxLength(8))), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address) })
+const move = v.strictObject({ key, parent: v.nullable(key), before: v.nullable(key) })
 const rowKeys = v.pipe(v.array(key), v.maxLength(LIMITS.rows))
 
 export { UI_LEVEL }
@@ -44,7 +46,7 @@ const component = <P extends v.ObjectEntries, E extends Record<string, v.Generic
 })
 
 export const contract = {
-  Page: component('nodes', { title: short, lead: v.optional(short), settings: v.optional(address) }, {}),
+  Page: component('nodes', { title: short, lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])) }, {}),
   AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
   Tabs: component(
     'none',
@@ -162,6 +164,12 @@ export const contract = {
       page: v.optional(v.strictObject({ from: count, to: count, total: count })),
     },
     { sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
+  ),
+  TitleField: component('none', { label: short, value: short, placeholder: v.optional(short), readOnly: flag, autoFocus: flag }, { change: short, commit: short }),
+  Tree: component(
+    'none',
+    { label: short, nodes: v.pipe(v.array(branch), v.maxLength(LIMITS.branches)), current: v.optional(key), empty: v.optional(short) },
+    { open: key, move, add: key, load: key },
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'warning', 'danger'])), title: v.optional(short) }, {}),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),

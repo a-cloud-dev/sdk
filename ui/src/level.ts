@@ -3,7 +3,7 @@ import type { WireNode } from './protocol.ts'
 export const UI_LEVEL = 14
 export const UNTOLD_LEVEL = 13
 
-const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14 }
+const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14 }
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
