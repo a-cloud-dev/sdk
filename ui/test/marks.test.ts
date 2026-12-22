@@ -48,3 +48,13 @@ test.each<[string, WireNode[]]>([
 ])('%s is refused', (_, nodes) => {
   expect(() => elements(nodes)).toThrow(Refused)
 })
+
+const board = (card: object): WireNode[] => [[2, 'Board', { label: 'x', columns: [{ id: 'a', title: 'A' }], cards: [{ id: '1', column: 'a', title: 't', ...card }] }, ['move'], []]]
+
+test('a card takes marks above and below its title', () => {
+  expect(elements(board({ leading: [{ kind: 'icon', icon: 'bug', label: 'Bug' }], marks: [{ kind: 'tag', label: 'x' }] })).nodes.size).toBe(2)
+})
+
+test('a link out of the plugin in a card mark is refused', () => {
+  expect(() => elements(board({ marks: [{ kind: 'tag', label: 'x', to: 'https://evil.example' }] }))).toThrow(Refused)
+})

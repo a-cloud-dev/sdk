@@ -182,7 +182,7 @@ definePlugin({ views: { Tasks } })
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something |
 | `Popover` | a small panel at its button |
-| `Board` | cards in columns that can be moved |
+| `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
 
 Lists, cards and tables take marks: small typed values such as
 `{ kind: 'tag', label: 'ports', signal: 'blue' }`. The kinds are `text`,
@@ -246,6 +246,46 @@ function Project() {
 }
 
 definePlugin({ views: { Project } })
+```
+
+A `Board` is data. A card says its marks above (`leading`, `trailing`) and
+below (`marks`) its title; a move says the column, the lane and the place.
+
+```tsx file=sprint.tsx
+import { Board, definePlugin, Page, useState } from '@a-cloud/ui'
+
+function Sprint() {
+  const [selected, setSelected] = useState('')
+  const [cards, setCards] = useState([
+    {
+      id: 'HAR-4',
+      column: 'todo',
+      lane: 'pia',
+      title: 'Print the list of arrivals',
+      leading: [{ kind: 'text' as const, text: 'HAR-4', tone: 'muted' as const }],
+      marks: [{ kind: 'tag' as const, label: 'ports', signal: 'blue' as const }],
+    },
+  ])
+  return (
+    <Page title="Sprint">
+      <Board
+        label="Sprint"
+        selected={selected}
+        columns={[
+          { id: 'todo', title: 'To Do', signal: 'gray', add: 'Add to To Do' },
+          { id: 'doing', title: 'In Progress', signal: 'amber', limit: 2 },
+        ]}
+        lanes={[{ id: 'pia', title: 'Pia Nord', marks: [{ kind: 'avatar', name: 'Pia Nord' }] }]}
+        cards={cards}
+        onOpen={setSelected}
+        onAdd={(column) => setSelected(column)}
+        onMove={(move) => setCards(cards.map((card) => (card.id === move.card ? { ...card, column: move.column, lane: move.lane ?? card.lane } : card)))}
+      />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Sprint } })
 ```
 
 ## Navigation

@@ -1,7 +1,7 @@
 import * as v from 'valibot'
-import { avatarProps, chipProps, colour, iconProps, ICONS, marks, progressProps, tagProps, tones } from './marks.ts'
+import { avatarProps, chipProps, colour, iconProps, ICONS, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
 
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
@@ -84,10 +84,26 @@ export const contract = {
     'none',
     {
       label: short,
-      columns: v.pipe(v.array(v.strictObject({ id: short, title: short })), v.maxLength(LIMITS.columns)),
-      cards: v.pipe(v.array(v.strictObject({ id: short, column: short, title: short, meta: v.optional(short) })), v.maxLength(LIMITS.cards)),
+      columns: v.pipe(
+        v.array(
+          v.strictObject({ id: short, title: short, signal: v.optional(v.picklist(SIGNALS)), limit: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))), add: v.optional(short) }),
+        ),
+        v.maxLength(LIMITS.columns),
+      ),
+      cards: v.pipe(
+        v.array(
+          v.strictObject({ id: short, column: short, title: short, meta: v.optional(short), lane: v.optional(short), struck: flag, leading: v.optional(marks), trailing: v.optional(marks), marks: v.optional(marks) }),
+        ),
+        v.maxLength(LIMITS.cards),
+      ),
+      lanes: v.optional(v.pipe(v.array(v.strictObject({ id: short, title: short, marks: v.optional(marks) })), v.maxLength(LIMITS.lanes))),
+      selected: v.optional(short),
     },
-    { move: v.strictObject({ card: short, column: short, index: v.pipe(v.number(), v.integer(), v.minValue(0)) }) },
+    {
+      move: v.strictObject({ card: short, column: short, lane: v.optional(short), index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
+      open: short,
+      add: short,
+    },
   ),
 }
 
