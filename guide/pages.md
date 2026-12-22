@@ -170,17 +170,30 @@ definePlugin({ views: { Tasks } })
 | `StatusChip` | a status with its dot |
 | `Tag` | a short label, with a dot or an icon |
 | `ProgressBar` | how far something is, from 0 to 1 |
-| `TextField` | a text input |
-| `Select` | a choice out of options |
+| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back |
+| `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
+| `MultiSelectField` | several choices out of options |
+| `DateField` | a day, as `YYYY-MM-DD` or empty |
+| `Properties` | rows of a thing, each with its label beside the value |
+| `Property` | one row of `Properties`; a field inside it is edited in place |
+| `SearchField` | a field to search, with `onSubmit` for Enter |
+| `ToggleChip` | a filter that is on or off |
+| `Spacer` | pushes what follows to the end of a `Row` |
+| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
+| `Switch` | on or off, taking effect at once |
+| `Empty` | says that there is nothing yet, with an icon, a line and buttons |
+| `Toast` | a short confirmation, said each time it appears or its `message` changes |
+| `CommandPicker` | a window to type a command and pick it |
 | `Checkbox` | yes or no |
 | `Button` | a button |
 | `Form` | fields that are sent together |
 | `Dialog` | a window above the page |
 | `FileField` | picking files, uploaded before they are sent |
 | `Image` | a file of the page shown as a picture |
-| `FileLink` | a link that downloads a file of the page |
+| `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files |
+| `FilePicker` | the person picks one of their files; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
-| `Hotkey` | a key that does something |
+| `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape` or `enter` |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
 
@@ -286,6 +299,129 @@ function Sprint() {
 }
 
 definePlugin({ views: { Sprint } })
+```
+
+A field inside a `Property` shows as plain text until it is clicked. A toolbar
+is one `Row`.
+
+```tsx file=details.tsx
+import { DateField, definePlugin, MultiSelectField, Page, Properties, Property, Row, SearchField, Select, Spacer, TextField, ToggleChip, useState } from '@a-cloud/ui'
+
+function Details() {
+  const [query, setQuery] = useState('')
+  const [mine, setMine] = useState(false)
+  const [status, setStatus] = useState('todo')
+  const [labels, setLabels] = useState(['ports'])
+  const [due, setDue] = useState('')
+  const [points, setPoints] = useState('3')
+  return (
+    <Page title="HAR-4">
+      <Row gap={2}>
+        <SearchField label="Filter issues" value={query} onChange={setQuery} />
+        <ToggleChip label="My issues" pressed={mine} onChange={setMine} />
+        <Spacer />
+        <Select label="Grouping" compact value="none" options={[{ value: 'none', label: 'No grouping' }]} />
+      </Row>
+      <Properties>
+        <Property label="Status">
+          <Select label="Status" search value={status} onChange={setStatus} options={[{ value: 'todo', label: 'To Do', signal: 'gray' }]} />
+        </Property>
+        <Property label="Labels">
+          <MultiSelectField label="Labels" values={labels} onChange={setLabels} options={[{ value: 'ports', label: 'ports' }]} />
+        </Property>
+        <Property label="Due">
+          <DateField label="Due" value={due} onChange={setDue} />
+        </Property>
+        <Property label="Points">
+          <TextField label="Points" value={points} onCommit={setPoints} />
+        </Property>
+      </Properties>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Details } })
+```
+
+The person picks the file, so the plugin learns of no other one.
+
+```tsx file=attach.tsx
+import { Button, definePlugin, FileLink, FilePicker, Page, useState } from '@a-cloud/ui'
+
+function Attachments() {
+  const [picking, setPicking] = useState(false)
+  const [file, setFile] = useState(0)
+  return (
+    <Page title="Attachments">
+      <Button onPress={() => setPicking(true)}>Attach a file</Button>
+      <FilePicker label="Attach a file" open={picking} onClose={() => setPicking(false)} onChoose={({ id }) => setFile(id)} />
+      {file > 0 ? <FileLink label="Open" node={file} name="manifest.pdf" /> : null}
+    </Page>
+  )
+}
+
+definePlugin({ views: { Attachments } })
+```
+
+Rows of a `List` carry their own buttons as `actions`, and `onAction` says
+which one. `autoFocus` puts the cursor into a `TextField` or `SearchField`, and
+`hint` explains a `TextField`.
+
+```tsx file=actions.tsx
+import { Button, definePlugin, Empty, List, ListItem, Menu, Page, Switch, TextField, Toast, useState } from '@a-cloud/ui'
+
+function Releases() {
+  const [starred, setStarred] = useState(false)
+  const [archived, setArchived] = useState(false)
+  const [name, setName] = useState('')
+  const [done, setDone] = useState('')
+  return (
+    <Page title="Releases">
+      {done === '' ? null : <Toast message={done} />}
+      <Menu label="More" icon="more" onChoose={setDone} items={[{ id: 'copy', label: 'Copy link', icon: 'link', copy: '/releases' }, { id: 'delete', label: 'Delete', icon: 'trash', danger: true, separator: true }]} />
+      <Switch label="Show archived" checked={archived} onChange={setArchived} />
+      <TextField label="Name" value={name} onChange={setName} hint="Shown to everyone" autoFocus />
+      <List>
+        <ListItem title="1.0" actions={[{ id: 'star', icon: 'star', label: 'Star', pressed: starred }]} onAction={() => setStarred(!starred)} />
+      </List>
+      <Empty icon="rocket" title="No sprint" body="Plan one to see it here.">
+        <Button onPress={() => setDone('Sprint created')}>Create sprint</Button>
+      </Empty>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Releases } })
+```
+
+Keys work while the person is not typing. `enter` leaves a focused button or
+link alone, and `escape` closes an open window before it reaches you. The
+buttons of a `Dialog` stand in a `Row` with `align="end"`.
+
+```tsx file=commands.tsx
+import { Button, CommandPicker, definePlugin, Dialog, Hotkey, Page, Row, useState } from '@a-cloud/ui'
+
+function Commands() {
+  const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <Page title="Commands">
+      <Hotkey keys="." label="Commands" onPress={() => setOpen(true)} />
+      <Hotkey keys="escape" label="Close" onPress={() => setOpen(false)} />
+      <CommandPicker label="Commands" open={open} onClose={() => setOpen(false)} onChoose={() => setConfirming(true)} options={[{ id: 'delete', label: 'Delete the sprint' }]} />
+      <Dialog title="Delete the sprint?" open={confirming} onClose={() => setConfirming(false)}>
+        <Row align="end" gap={2}>
+          <Button onPress={() => setConfirming(false)}>Cancel</Button>
+          <Button variant="danger" onPress={() => setConfirming(false)}>
+            Delete
+          </Button>
+        </Row>
+      </Dialog>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Commands } })
 ```
 
 ## Navigation

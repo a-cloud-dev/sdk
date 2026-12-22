@@ -144,7 +144,7 @@ export async function openPage(options: Options) {
     find,
     fire,
     press,
-    change: (node: TreeNode, value: string | boolean) => fire(node, 'change', value),
+    change: (node: TreeNode, value: string | boolean | string[]) => fire(node, 'change', value),
     close: () => {
       port1.close()
       port2.close()

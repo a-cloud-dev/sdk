@@ -1,7 +1,7 @@
 import * as v from 'valibot'
-import { avatarProps, chipProps, colour, iconProps, ICONS, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
+import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
 
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
@@ -11,6 +11,15 @@ const address = v.pipe(v.string(), v.maxLength(2000))
 const icon = v.picklist(ICONS)
 const gap = v.optional(v.picklist([0, 1, 2, 3, 4, 6]))
 const upload = v.strictObject({ id: key, name: short, size: v.pipe(v.number(), v.integer(), v.minValue(0)) })
+
+const isDate = (value: string): boolean => value === '' || (/^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value))
+const date = v.pipe(v.string(), v.maxLength(10), v.check(isDate, 'not a date'))
+const option = v.strictObject({ value: short, label: short, signal: v.optional(v.picklist(SIGNALS)), mark: v.optional(mark) })
+const options = v.pipe(v.array(option), v.maxLength(LIMITS.options))
+const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
+const chosen = v.pipe(v.array(short), v.maxLength(LIMITS.chosen))
+const menuItem = v.strictObject({ id: key, label: short, icon: v.optional(icon), danger: flag, checked: flag, disabled: flag, separator: flag, copy: v.optional(address) })
+const action = v.strictObject({ id: key, icon, label: short, pressed: flag, disabled: flag, danger: flag })
 
 type Children = 'none' | 'nodes' | 'text'
 
@@ -37,8 +46,8 @@ export const contract = {
   List: component('nodes', { label: v.optional(short), empty: v.optional(short) }, {}),
   ListItem: component(
     'none',
-    { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag },
-    { press: v.null() },
+    { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { press: v.null(), action: key },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
   Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), wrap: flag }, {}),
@@ -57,14 +66,29 @@ export const contract = {
       multiline: flag,
       disabled: flag,
       required: flag,
+      placeholder: v.optional(short),
+      hint: v.optional(short),
+      autoFocus: flag,
       maxLength: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(20_000))),
     },
-    { change: long },
+    { change: long, commit: long },
   ),
-  Select: component(
+  Select: component('none', { label: short, value: short, options, disabled: flag, search: flag, compact: flag }, { change: short }),
+  MultiSelectField: component('none', { label: short, values: chosen, options, disabled: flag }, { change: chosen }),
+  DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
+  Properties: component('nodes', { label: v.optional(short) }, {}),
+  Property: component('nodes', { label: short }, {}),
+  SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag }, { change: long, submit: long }),
+  ToggleChip: component('none', { label: short, pressed: v.boolean() }, { change: v.boolean() }),
+  Spacer: component('none', {}, {}),
+  Menu: component('none', { label: short, icon: v.optional(icon), items: v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries)) }, { choose: key }),
+  Switch: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
+  Empty: component('nodes', { title: short, body: v.optional(short), icon: v.optional(icon) }, {}),
+  Toast: component('none', { message: short }, {}),
+  CommandPicker: component(
     'none',
-    { label: short, value: short, options: v.pipe(v.array(v.strictObject({ value: short, label: short })), v.maxLength(LIMITS.options)), disabled: flag },
-    { change: short },
+    { label: short, open: v.boolean(), placeholder: v.optional(short), empty: v.optional(short), options: v.pipe(v.array(v.strictObject({ id: key, label: short })), v.maxLength(LIMITS.options)) },
+    { choose: key, close: v.null() },
   ),
   Checkbox: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Button: component(
@@ -76,9 +100,10 @@ export const contract = {
   Dialog: component('nodes', { title: short, description: v.optional(short), open: v.boolean() }, { close: v.null() }),
   FileField: component('none', { label: short, accept: v.optional(short), multiple: flag, disabled: flag, error: v.optional(short) }, { change: v.pipe(v.array(upload), v.maxLength(LIMITS.files)) }),
   Image: component('none', { file: key, alt: short }, {}),
-  FileLink: component('none', { file: key, label: short }, {}),
+  FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(short) }, {}),
+  FilePicker: component('none', { label: short, open: v.boolean() }, { choose: v.strictObject({ id: nodeId }), close: v.null() }),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
-  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^[a-z0-9/?.,]( [a-z0-9])?$/)), label: short }, { press: v.null() }),
+  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|enter|[a-z0-9/?.,]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
   Board: component(
     'none',

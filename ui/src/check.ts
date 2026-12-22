@@ -30,7 +30,7 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
 function addresses(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(addresses)
   if (!isRecord(value)) return []
-  return Object.entries(value).flatMap(([key, held]) => (key === 'to' && typeof held === 'string' ? [held] : addresses(held)))
+  return Object.entries(value).flatMap(([key, held]) => ((key === 'to' || key === 'copy') && typeof held === 'string' ? [held] : addresses(held)))
 }
 
 function parse([id, type, raw, events, children]: WireNode, allow: (path: string) => boolean): TreeNode {
@@ -46,7 +46,7 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   return { ...parsed, id, events, children }
 }
 
-const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection' }
+const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties', Spacer: 'Row' }
 
 function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   if (child.type === 'Page') return parent !== null
@@ -54,6 +54,7 @@ function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   const home = HOMES[child.type]
   if (home !== undefined && parent.type !== home) return true
   if (parent.type === 'NavSection' && child.type !== 'NavItem') return true
+  if (parent.type === 'Properties' && child.type !== 'Property') return true
   return (parent.type === 'List') !== (child.type === 'ListItem')
 }
 
