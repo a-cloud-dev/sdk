@@ -23,6 +23,9 @@ enum Command {
         /// The folder of the acloud crate to depend on
         #[arg(long)]
         sdk: Option<PathBuf>,
+        /// Begin with documents that have an attached file
+        #[arg(long)]
+        files: bool,
     },
     /// Compile and describe the plugin
     Build,
@@ -82,10 +85,15 @@ enum Command {
     },
 }
 
-fn create(parent: Option<PathBuf>, name: &str, sdk: Option<PathBuf>) -> Result<()> {
+fn create(
+    parent: Option<PathBuf>,
+    name: &str,
+    sdk: Option<PathBuf>,
+    with_files: bool,
+) -> Result<()> {
     let parent = parent.unwrap_or_else(|| PathBuf::from("."));
     let sdk = sdk.unwrap_or_else(new::default_sdk);
-    let root = new::create(&parent, name, &sdk)?;
+    let root = new::create(&parent, name, &sdk, with_files)?;
     println!(
         "Created {}. Next: cd {name} && acloud test, or acloud dev to see it",
         root.display()
@@ -97,7 +105,9 @@ fn run(arguments: Arguments) -> Result<()> {
     let directory = arguments.dir;
     let project = || commands::current(directory.as_deref());
     match arguments.command {
-        Command::New { name, sdk } => return create(directory.clone(), &name, sdk),
+        Command::New { name, sdk, files } => {
+            return create(directory.clone(), &name, sdk, files);
+        }
         Command::Publish { to, url } => send(&project()?, &to, url.as_deref())?,
         Command::Keys => show_keys()?,
         Command::Build => {

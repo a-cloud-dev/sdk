@@ -257,3 +257,24 @@ fn documents_are_rendered_and_names_looked_up() -> Result<()> {
         Ok(())
     })
 }
+
+#[test]
+fn a_visit_takes_twenty_files_and_only_one_that_sends() -> Result<()> {
+    let mut app = app()?;
+    let attach = |app: &mut TestApp, count: usize| {
+        for _ in 0..count {
+            app.stand_ins().attach("a.png", "image/png", b"png");
+        }
+    };
+
+    attach(&mut app, 1);
+    let looked = app.visit(Method::Get, "/board", &json!({}));
+    let sent = app.visit(Method::Post, "/cover", &json!({}));
+    attach(&mut app, 21);
+    let refused = app.visit(Method::Post, "/cover", &json!({}));
+
+    assert!(matches!(looked, Answer::Page(_)));
+    assert!(matches!(sent, Answer::Page(screen) if screen.files.len() == 1));
+    assert!(matches!(refused, Answer::Invalid(_)), "{refused:?}");
+    Ok(())
+}

@@ -24,6 +24,9 @@ fn told(outcome: std::result::Result<(), String>) -> Result<()> {
     outcome.map_err(Error::internal)
 }
 
+/// The server takes no more files with one request.
+const MAX_FILES_PER_VISIT: usize = 20;
+
 impl TestApp {
     /// What the services were asked to do, to check and to prepare.
     pub fn stand_ins(&mut self) -> RefMut<'_, StandIns> {
@@ -82,8 +85,20 @@ impl TestApp {
         let (path, query) = address.split_once('?').unwrap_or((address, ""));
         let (files, visitor) = {
             let mut held = self.stand_ins.borrow_mut();
-            (std::mem::take(&mut held.attached), held.visitor.clone())
+            let sends = method != Method::Get;
+            let files = if sends {
+                std::mem::take(&mut held.attached)
+            } else {
+                Vec::new()
+            };
+            (files, held.visitor.clone())
         };
+        if files.len() > MAX_FILES_PER_VISIT {
+            return Answer::Invalid(vec![(
+                "files".to_owned(),
+                "name up to 20 different files".to_owned(),
+            )]);
+        }
         let visit = || {
             Some(Visit {
                 method,

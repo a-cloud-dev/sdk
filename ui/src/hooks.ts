@@ -40,14 +40,18 @@ export function useForm<T extends object>(initial: T) {
   const [data, setData] = useState(initial)
   const [errors, setErrors] = useState<Errors>({})
   const [processing, setProcessing] = useState(false)
+  const [chosen, setChosen] = useState<string[]>([])
 
   const submit = (method: Method) => (path: string, options: Options = {}) => {
     if (processing) return
     setProcessing(true)
-    void session.visit(method, path, data, options).then((failures) => {
+    const sent = chosen.length > 0 ? { files: chosen, ...options } : options
+    void session.visit(method, path, data, sent).then((failures) => {
       setProcessing(false)
       setErrors(failures)
-      if (Object.keys(failures).length === 0) options.onSuccess?.()
+      if (Object.keys(failures).length > 0) return
+      setChosen([])
+      options.onSuccess?.()
     })
   }
 
@@ -57,7 +61,14 @@ export function useForm<T extends object>(initial: T) {
     error: errors[''],
     processing,
     setData: (changes: Partial<T>) => setData((before) => ({ ...before, ...changes })),
-    reset: () => setData(initial),
+    reset: () => {
+      setData(initial)
+      setChosen([])
+    },
+    files: {
+      error: errors.files,
+      onChange: (picked: readonly { id: string }[]) => setChosen(picked.map((file) => file.id)),
+    },
     field: (name: keyof T & string) => ({
       value: String(data[name]),
       error: errors[name],

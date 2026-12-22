@@ -123,6 +123,26 @@ function Note({ id = 0 }: { id?: number }) {
 definePlugin({ views: { Note } })
 ```
 
+## Files
+
+`acloud new papers --files` begins with a plugin that attaches a file to each
+document. These are the parts.
+
+- **Pick.** `<FileField label="File" {...form.files} />`. The person's files are
+  sent ahead, and `form.post(..)` names them. `form.files.error` is what you
+  answer under the field `files`.
+- **Take.** In the handler, `acloud::pages::files()` gives them, each with
+  `id`, `name`, `media_type` and `size`.
+- **Keep.** `file.keep()?` makes a file stay; save its `id` in a row. What you do
+  not keep is gone after an hour. `acloud::blobs::release(&id)` lets one go.
+- **Show.** `page.file(&id, &blob, Presentation::Download)` gives it to the page,
+  and `<FileLink file={id} />` or `<Image file={id} />` uses it. The address is
+  for this person only and works for an hour.
+
+A file has at most 64 MiB, a request brings at most 20, and a person has at most
+40 files and 256 MiB waiting to be used. Only a request that sends something
+brings files. In a test, `app.stand_ins().attach(..)` is the file of the next one.
+
 ## A board
 
 Cards move by dragging or with the keyboard. You only say what a move means.

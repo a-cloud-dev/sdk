@@ -61,6 +61,38 @@ const FILES: [(&str, &str); 14] = [
     (".gitignore", "/target\n/node_modules\n"),
 ];
 
+/// What `acloud new --files` writes instead: documents with an attached file.
+const WITH_FILES: [(&str, &str); 7] = [
+    (
+        "src/lib.rs",
+        include_str!("../../../templates/files/src/lib.rs"),
+    ),
+    (
+        "tests/plugin.rs",
+        include_str!("../../../templates/files/tests/plugin.rs"),
+    ),
+    (
+        "page/index.tsx",
+        include_str!("../../../templates/files/page/index.tsx"),
+    ),
+    (
+        "page/page.test.ts",
+        include_str!("../../../templates/files/page/page.test.ts"),
+    ),
+    (
+        "migrations/0001_initial.sql",
+        include_str!("../../../templates/files/migrations/0001_initial.sql"),
+    ),
+    (
+        "migrations/schema.json",
+        include_str!("../../../templates/files/migrations/schema.json"),
+    ),
+    (
+        "page/generated.ts",
+        include_str!("../../../templates/files/page/generated.ts"),
+    ),
+];
+
 const COLORS: [&str; 6] = [
     "#1a73e8", "#188038", "#b06000", "#c5221f", "#8430ce", "#007b83",
 ];
@@ -122,7 +154,7 @@ pub fn default_sdk() -> PathBuf {
     )
 }
 
-pub fn create(parent: &Path, name: &str, sdk: &Path) -> Result<PathBuf> {
+pub fn create(parent: &Path, name: &str, sdk: &Path, with_files: bool) -> Result<PathBuf> {
     if !valid_name(name) {
         return Err(messages::bad_name(name));
     }
@@ -135,7 +167,11 @@ pub fn create(parent: &Path, name: &str, sdk: &Path) -> Result<PathBuf> {
     let ui = ui.canonicalize().map_err(|e| messages::file(&ui, e))?;
     let ui = serde_json::Value::from(format!("file:{}", ui.display())).to_string();
     let sdk = toml::Value::from(sdk.display().to_string()).to_string();
-    for (file, template) in FILES {
+    for (file, plain) in FILES {
+        let replaced = WITH_FILES
+            .iter()
+            .find(|(other, _)| with_files && *other == file);
+        let template = replaced.map_or(plain, |(_, template)| template);
         let path = root.join(file);
         let text = filled(template, name, &sdk, &ui);
         let parent = path.parent().unwrap_or(&root);
