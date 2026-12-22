@@ -170,8 +170,12 @@ definePlugin({ views: { Tasks } })
 | `StatusChip` | a status with its dot |
 | `Tag` | a short label, with a dot or an icon |
 | `ProgressBar` | how far something is, from 0 to 1 |
-| `TextField` | a text input |
-| `Select` | a choice out of options |
+| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back |
+| `Select` | a choice out of options, each with an optional `signal` or mark, `search` to type |
+| `MultiSelectField` | several choices out of options |
+| `DateField` | a day, as `YYYY-MM-DD` or empty |
+| `Properties` | rows of a thing, each with its label beside the value |
+| `Property` | one row of `Properties`; a field inside it is edited in place |
 | `Checkbox` | yes or no |
 | `Button` | a button |
 | `Form` | fields that are sent together |
@@ -286,6 +290,39 @@ function Sprint() {
 }
 
 definePlugin({ views: { Sprint } })
+```
+
+A field inside a `Property` shows as plain text until it is clicked.
+
+```tsx file=details.tsx
+import { DateField, definePlugin, MultiSelectField, Page, Properties, Property, Select, TextField, useState } from '@a-cloud/ui'
+
+function Details() {
+  const [status, setStatus] = useState('todo')
+  const [labels, setLabels] = useState(['ports'])
+  const [due, setDue] = useState('')
+  const [points, setPoints] = useState('3')
+  return (
+    <Page title="HAR-4">
+      <Properties>
+        <Property label="Status">
+          <Select label="Status" search value={status} onChange={setStatus} options={[{ value: 'todo', label: 'To Do', signal: 'gray' }]} />
+        </Property>
+        <Property label="Labels">
+          <MultiSelectField label="Labels" values={labels} onChange={setLabels} options={[{ value: 'ports', label: 'ports' }]} />
+        </Property>
+        <Property label="Due">
+          <DateField label="Due" value={due} onChange={setDue} />
+        </Property>
+        <Property label="Points">
+          <TextField label="Points" value={points} onCommit={setPoints} />
+        </Property>
+      </Properties>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Details } })
 ```
 
 ## Navigation

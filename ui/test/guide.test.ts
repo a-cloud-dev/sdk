@@ -24,6 +24,7 @@ const OPENED: Record<string, Options> = {
   'marks.tsx': { view: 'Release' },
   'shell.tsx': { view: 'Project' },
   'sprint.tsx': { view: 'Sprint' },
+  'details.tsx': { view: 'Details' },
 }
 
 const guide = readFileSync(here('../../guide/pages.md'), 'utf8')

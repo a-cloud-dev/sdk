@@ -1,7 +1,7 @@
 import * as v from 'valibot'
-import { avatarProps, chipProps, colour, iconProps, ICONS, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
+import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
 
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
@@ -11,6 +11,12 @@ const address = v.pipe(v.string(), v.maxLength(2000))
 const icon = v.picklist(ICONS)
 const gap = v.optional(v.picklist([0, 1, 2, 3, 4, 6]))
 const upload = v.strictObject({ id: key, name: short, size: v.pipe(v.number(), v.integer(), v.minValue(0)) })
+
+const isDate = (value: string): boolean => value === '' || (/^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value))
+const date = v.pipe(v.string(), v.maxLength(10), v.check(isDate, 'not a date'))
+const option = v.strictObject({ value: short, label: short, signal: v.optional(v.picklist(SIGNALS)), mark: v.optional(mark) })
+const options = v.pipe(v.array(option), v.maxLength(LIMITS.options))
+const chosen = v.pipe(v.array(short), v.maxLength(LIMITS.chosen))
 
 type Children = 'none' | 'nodes' | 'text'
 
@@ -57,15 +63,16 @@ export const contract = {
       multiline: flag,
       disabled: flag,
       required: flag,
+      placeholder: v.optional(short),
       maxLength: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(20_000))),
     },
-    { change: long },
+    { change: long, commit: long },
   ),
-  Select: component(
-    'none',
-    { label: short, value: short, options: v.pipe(v.array(v.strictObject({ value: short, label: short })), v.maxLength(LIMITS.options)), disabled: flag },
-    { change: short },
-  ),
+  Select: component('none', { label: short, value: short, options, disabled: flag, search: flag }, { change: short }),
+  MultiSelectField: component('none', { label: short, values: chosen, options, disabled: flag }, { change: chosen }),
+  DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
+  Properties: component('nodes', { label: v.optional(short) }, {}),
+  Property: component('nodes', { label: short }, {}),
   Checkbox: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Button: component(
     'text',
