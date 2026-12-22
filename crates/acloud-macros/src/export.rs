@@ -38,5 +38,5 @@ pub(crate) fn expand(arguments: &Arguments, mut module: ItemMod) -> Result<Token
     if let Some((_, items)) = &mut module.content {
         items.push(syn::parse2(generated)?);
     }
-    Ok(quote::quote!(#module))
+    Ok(quote::quote!(#[allow(clippy::module_inception)] #module))
 }

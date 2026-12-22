@@ -56,6 +56,7 @@ impl Types<'_> {
     fn primitive(&self, ty: Type) -> Option<&'static str> {
         Some(match ty {
             Type::Bool => "bool",
+            Type::U8 => "u8",
             Type::S32 => "i32",
             Type::U32 => "u32",
             Type::S64 => "i64",

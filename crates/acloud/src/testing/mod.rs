@@ -21,7 +21,7 @@ use std::rc::Rc;
 use serde::Serialize;
 
 use crate::host::{Installed, SettingValue, install};
-use crate::http::{self, Method, Request, Response};
+use crate::http::{self, Method, Request};
 use crate::{Actor, Error, ErrorKind, Result};
 
 use calls::Calls;
@@ -30,6 +30,7 @@ use declared::Declared;
 use host::{PostgresHost, State};
 use stand_ins::{Local, Shared};
 
+pub use crate::http::Response;
 pub use stand_ins::{QueuedJob, StandIns};
 
 const MAX_BODY_BYTES: usize = 256 * 1024;

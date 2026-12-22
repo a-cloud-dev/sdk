@@ -127,6 +127,7 @@ fn remote_type(shape: &Shape) -> TokenStream {
     match shape {
         Shape::Bool => quote!(bool),
         Shape::Id => quote!(i64),
+        Shape::Plain("u8") => quote!(u8),
         Shape::Plain("s32") => quote!(i32),
         Shape::Plain("u32") => quote!(u32),
         Shape::Plain("s64") => quote!(i64),

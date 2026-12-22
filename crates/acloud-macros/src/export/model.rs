@@ -46,7 +46,12 @@ fn check_name(name: &Ident) -> Result<()> {
     let is_fine = kebab
         .split('-')
         .all(|word| word.starts_with(|c: char| c.is_ascii_alphabetic()));
-    if !is_fine || name == RESERVED_TYPE {
+    if name == RESERVED_TYPE {
+        let message = "the name `Failure` is taken: it is how errors reach other plugins; \
+                       call yours something else";
+        return Err(Error::new(name.span(), message));
+    }
+    if !is_fine {
         let message =
             format!("`{name}` cannot be offered to other plugins; start each word with a letter");
         return Err(Error::new(name.span(), message));
@@ -56,6 +61,7 @@ fn check_name(name: &Ident) -> Result<()> {
 
 fn plain(name: &str) -> Option<&'static str> {
     Some(match name {
+        "u8" => "u8",
         "i32" => "s32",
         "u32" => "u32",
         "i64" => "s64",
@@ -70,8 +76,8 @@ fn shape(ty: &Type, known: &[Ident]) -> Result<Shape> {
     let refused = || {
         Error::new(
             ty.span(),
-            "other plugins cannot receive this type; use bool, i32, i64, u32, u64, f64, \
-             String, Id, Vec, Option, or a struct or enum declared in this module",
+            "other plugins cannot receive this type; use bool, u8, i32, i64, u32, u64, \
+             f64, String, Id, Vec, Option, or a struct or enum declared in this module",
         )
     };
     let name = types::name(ty).ok_or_else(refused)?;
@@ -182,6 +188,27 @@ fn function(item: &ItemFn, known: &[Ident]) -> Result<Function> {
     })
 }
 
+/// Other plugins see types and functions under one kind of name.
+fn require_distinct(api: &Api) -> Result<()> {
+    let records = api.records.iter().map(|found| &found.name);
+    let choices = api.choices.iter().map(|found| &found.name);
+    let functions = api.functions.iter().map(|found| &found.name);
+    let mut seen = vec!["failure".to_owned()];
+    for name in records.chain(choices).chain(functions) {
+        let kebab = name.to_string().to_kebab_case();
+        if seen.contains(&kebab) {
+            let message = format!(
+                "two things here are called `{kebab}` for other plugins; rename one, \
+                 for example a function to `get_{}`",
+                kebab.replace('-', "_")
+            );
+            return Err(Error::new(name.span(), message));
+        }
+        seen.push(kebab);
+    }
+    Ok(())
+}
+
 fn is_public(visibility: &Visibility) -> bool {
     matches!(visibility, Visibility::Public(_))
 }
@@ -212,6 +239,7 @@ pub(super) fn read(module: &ItemMod) -> Result<Api> {
             _ => {}
         }
     }
+    require_distinct(&api)?;
     if api.functions.is_empty() {
         let message = "add at least one `pub fn` for other plugins to call";
         return Err(Error::new(module.ident.span(), message));
