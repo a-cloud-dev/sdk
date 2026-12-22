@@ -4,6 +4,9 @@
 
 mod host;
 mod plugin;
+mod services;
+pub mod wit;
 
 pub use host::{Database, Journal, bindings::acloud::platform::sql::Value};
 pub use plugin::{Answer, Plugin, Spent};
+pub use wasmtime::component::Val;

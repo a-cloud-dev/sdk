@@ -27,7 +27,7 @@ pub struct Person {
 #[track_caller]
 pub fn me() -> Result<Actor> {
     let location = Location::caller();
-    host::actor().map_err(|fault| Error::at(fault, location))
+    host::actor().map_err(|fault| Error::from_fault(fault, location))
 }
 
 /// Names of people by their ids. Ids the caller may not see are left out.
@@ -36,7 +36,7 @@ pub fn people(ids: &[String]) -> Result<Vec<Person>> {
     let location = Location::caller();
     let mut found = Vec::with_capacity(ids.len());
     for chunk in ids.chunks(LOOKUP_LIMIT) {
-        found.extend(host::people(chunk).map_err(|fault| Error::at(fault, location))?);
+        found.extend(host::people(chunk).map_err(|fault| Error::from_fault(fault, location))?);
     }
     Ok(found)
 }

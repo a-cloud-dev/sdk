@@ -13,6 +13,10 @@ wasmtime = { version = "48", default-features = false, features = [
     "runtime",
     "std",
 ] }
+wit-parser.workspace = true
+
+[dev-dependencies]
+wit-component.workspace = true
 
 [lints]
 workspace = true

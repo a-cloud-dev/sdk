@@ -1,0 +1,125 @@
+//! Runs the handlers of the plugin the way the server calls them.
+
+use std::cell::RefMut;
+
+use serde::Serialize;
+
+use super::TestApp;
+use crate::__private::SearchHandler;
+use crate::__private::ShellHandler;
+use crate::events::Event;
+use crate::http::Method;
+use crate::pages::{Answer, Visit};
+use crate::search::Batch;
+use crate::shell::AgendaEntry;
+use crate::{__private::EventHandler, __private::JobHandler, __private::PageHandler};
+use crate::{Error, Result, Subject, Timestamp};
+
+use super::stand_ins::{QueuedJob, StandIns};
+
+const AGENDA: u32 = 100;
+
+fn told(outcome: std::result::Result<(), String>) -> Result<()> {
+    outcome.map_err(Error::internal)
+}
+
+impl TestApp {
+    /// What the services were asked to do, to check and to prepare.
+    pub fn stand_ins(&mut self) -> RefMut<'_, StandIns> {
+        self.stand_ins.borrow_mut()
+    }
+
+    /// Runs the queued jobs that are due, and those they queue. Returns how many
+    /// ran. A failed job stays queued.
+    pub fn run_jobs(&mut self) -> Result<usize> {
+        let mut ran = 0;
+        loop {
+            let now = Timestamp::now();
+            let due = |job: &QueuedJob| job.run_at.is_none_or(|at| at <= now);
+            let mut held = self.stand_ins.borrow_mut();
+            let Some(at) = held.jobs.iter().position(due) else {
+                return Ok(ran);
+            };
+            let job = held.jobs.remove(at);
+            drop(held);
+            if let Err(error) = self.run_job(&job.name, &job.input) {
+                self.stand_ins.borrow_mut().jobs.push(job);
+                return Err(error);
+            }
+            ran += 1;
+        }
+    }
+
+    /// Runs one job, such as a scheduled one with the input `""`.
+    pub fn run_job(&mut self, name: &str, input: &str) -> Result<()> {
+        let _installed = self.installed();
+        let mut handlers = inventory::iter::<JobHandler>.into_iter();
+        let outcome = handlers.find_map(|handler| (handler.0)(name, input, 1));
+        told(outcome.ok_or_else(|| Error::internal("there is no job of this name"))?)
+    }
+
+    /// Hands an event of the plugin `source` to the handler that asked for it.
+    pub fn deliver(&mut self, source: &str, name: &str, about: impl Into<Subject>) -> Result<()> {
+        let event = Event {
+            id: "1".to_owned(),
+            source: source.to_owned(),
+            name: name.to_owned(),
+            subject: about.into(),
+            at: Timestamp::now(),
+        };
+        let _installed = self.installed();
+        let mut handlers = inventory::iter::<EventHandler>.into_iter();
+        let outcome = handlers.find_map(|handler| (handler.0)(&event));
+        told(outcome.ok_or_else(|| Error::internal("no handler hears this event"))?)
+    }
+
+    /// Visits a page the way the browser does.
+    pub fn visit(&mut self, method: Method, address: &str, input: &impl Serialize) -> Answer {
+        let (path, query) = address.split_once('?').unwrap_or((address, ""));
+        let (files, visitor) = {
+            let mut held = self.stand_ins.borrow_mut();
+            (std::mem::take(&mut held.attached), held.visitor.clone())
+        };
+        let visit = || {
+            Some(Visit {
+                method,
+                path: path.to_owned(),
+                query: query.to_owned(),
+                input: serde_json::to_string(input).ok()?,
+                files,
+                only: Vec::new(),
+                visitor,
+            })
+        };
+        let _installed = self.installed();
+        let handler = inventory::iter::<PageHandler>.into_iter().next();
+        match (handler, visit()) {
+            (Some(handler), Some(visit)) => (handler.0)(visit),
+            _ => Answer::NotFound,
+        }
+    }
+
+    /// The number the plugin shows at its entry in the navigation.
+    pub fn badge(&mut self) -> Result<u32> {
+        let _installed = self.installed();
+        let handler = inventory::iter::<ShellHandler>.into_iter().next();
+        let handler = handler.ok_or_else(|| Error::internal("no module is marked shell"))?;
+        (handler.badge)().map_err(Error::internal)
+    }
+
+    /// What the plugin lists on the home page between two times.
+    pub fn agenda(&mut self, start: Timestamp, end: Timestamp) -> Result<Vec<AgendaEntry>> {
+        let _installed = self.installed();
+        let handler = inventory::iter::<ShellHandler>.into_iter().next();
+        let handler = handler.ok_or_else(|| Error::internal("no module is marked shell"))?;
+        (handler.agenda)(start, end, AGENDA).map_err(Error::internal)
+    }
+
+    /// Asks the plugin for its search entries, as after a lost index.
+    pub fn search_entries(&mut self, after: Option<String>, limit: u32) -> Result<Batch> {
+        let _installed = self.installed();
+        let handler = inventory::iter::<SearchHandler>.into_iter().next();
+        let handler = handler.ok_or_else(|| Error::internal("no function is a search_source"))?;
+        (handler.0)(after, limit).map_err(Error::internal)
+    }
+}

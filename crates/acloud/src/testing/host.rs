@@ -1,3 +1,4 @@
+use std::any::Any;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -5,7 +6,10 @@ use std::rc::Rc;
 use postgres::Client;
 use postgres::types::{FromSql, ToSql, Type};
 
-use crate::host::{Fault, FaultKind, Host, Level, Rows, SettingValue};
+use super::raw::{self, Raw};
+use super::stand_ins::Local;
+use crate::host::{Fault, FaultKind, Host, Level, Rows, Services, SettingValue};
+use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Kind, Person, Value};
 
 const MAX_ROWS: usize = 5000;
@@ -70,6 +74,9 @@ fn parameter(value: Value) -> (Box<dyn ToSql + Sync>, Type) {
         Value::Double(found) => (Box::new(found), Type::FLOAT8),
         Value::Text(found) => (Box::new(found), Type::TEXT),
         Value::Bytes(found) => (Box::new(found), Type::BYTEA),
+        Value::Uuid(found) => (Box::new(Raw::uuid(&found)), Type::UUID),
+        Value::Json(found) => (Box::new(Raw::json(&found)), Type::JSONB),
+        Value::Timestamp(found) => (Box::new(Raw::timestamp(found)), Type::TIMESTAMPTZ),
     }
 }
 
@@ -81,6 +88,9 @@ fn null(kind: Kind) -> (Box<dyn ToSql + Sync>, Type) {
         Kind::Double => (Box::new(None::<f64>), Type::FLOAT8),
         Kind::Text => (Box::new(None::<String>), Type::TEXT),
         Kind::Bytes => (Box::new(None::<Vec<u8>>), Type::BYTEA),
+        Kind::Uuid => (Box::new(Raw(None)), Type::UUID),
+        Kind::Json => (Box::new(Raw(None)), Type::JSONB),
+        Kind::Timestamp => (Box::new(Raw(None)), Type::TIMESTAMPTZ),
     }
 }
 
@@ -94,6 +104,21 @@ fn read<'a, T: FromSql<'a>>(
     Ok(found.map_or(Value::Null(kind), make))
 }
 
+fn raw(
+    row: &postgres::Row,
+    at: usize,
+    kind: Kind,
+    decode: fn(&[u8]) -> Option<Value>,
+) -> Answer<Value> {
+    let found: Option<raw::Found<'_>> = row.try_get(at).map_err(refused)?;
+    match found {
+        None => Ok(Value::Null(kind)),
+        Some(raw::Found(bytes)) => {
+            decode(bytes).ok_or_else(|| Fault::new(FaultKind::Invalid, "the value cannot be read"))
+        }
+    }
+}
+
 fn column(row: &postgres::Row, at: usize) -> Answer<Value> {
     let found = row.columns()[at].type_();
     match *found {
@@ -103,6 +128,10 @@ fn column(row: &postgres::Row, at: usize) -> Answer<Value> {
         Type::FLOAT8 => read(row, at, Kind::Double, Value::Double),
         Type::TEXT => read(row, at, Kind::Text, Value::Text),
         Type::BYTEA => read(row, at, Kind::Bytes, Value::Bytes),
+        Type::UUID => raw(row, at, Kind::Uuid, raw::read_uuid),
+        Type::JSONB => raw(row, at, Kind::Json, raw::read_jsonb),
+        Type::JSON => raw(row, at, Kind::Json, raw::read_text),
+        Type::TIMESTAMPTZ | Type::TIMESTAMP => raw(row, at, Kind::Timestamp, raw::read_timestamp),
         _ => Err(Fault::new(
             FaultKind::Invalid,
             format!("the result type {found} is not supported"),
@@ -118,6 +147,8 @@ fn size(value: &Value) -> usize {
         Value::Int64(_) | Value::Double(_) => 8,
         Value::Text(text) => text.len(),
         Value::Bytes(bytes) => bytes.len(),
+        Value::Uuid(text) | Value::Json(text) => text.len(),
+        Value::Timestamp(_) => 8,
     }
 }
 
@@ -140,11 +171,21 @@ fn collect(found: &[postgres::Row]) -> Answer<Rows> {
     Ok(Rows { rows })
 }
 
-pub(super) struct PostgresHost(pub(super) Rc<RefCell<State>>);
+pub(super) struct PostgresHost {
+    pub(super) state: Rc<RefCell<State>>,
+    pub(super) services: Local,
+}
 
-impl Host for PostgresHost {
-    fn query(&mut self, statement: &str, parameters: Vec<Value>) -> Answer<Rows> {
-        let mut state = self.0.borrow_mut();
+type Typed<'a> = [(&'a (dyn ToSql + Sync), Type)];
+
+impl PostgresHost {
+    /// Runs one statement and marks the transaction as failed if it fails.
+    fn run<T>(
+        &mut self,
+        parameters: Vec<Value>,
+        work: impl FnOnce(&mut Client, &Typed<'_>) -> std::result::Result<T, postgres::Error>,
+    ) -> Answer<T> {
+        let mut state = self.state.borrow_mut();
         if state.transaction == Transaction::Failed {
             let message = "an earlier statement failed";
             return Err(Fault::new(FaultKind::Conflict, message));
@@ -154,59 +195,145 @@ impl Host for PostgresHost {
             .iter()
             .map(|(value, kind)| (value.as_ref(), kind.clone()))
             .collect();
-        match state.client.query_typed(statement, &typed) {
-            Ok(found) => collect(&found),
-            Err(error) => {
-                if state.transaction == Transaction::Open {
-                    state.transaction = Transaction::Failed;
-                }
-                Err(refused(error))
+        work(&mut state.client, &typed).map_err(|error| {
+            if state.transaction == Transaction::Open {
+                state.transaction = Transaction::Failed;
             }
-        }
+            refused(error)
+        })
+    }
+}
+
+impl Host for PostgresHost {
+    fn query(&mut self, statement: &str, parameters: Vec<Value>) -> Answer<Rows> {
+        self.run(parameters, |client, typed| {
+            client.query_typed(statement, typed)
+        })
+        .and_then(|found| collect(&found))
+    }
+
+    fn execute(&mut self, statement: &str, parameters: Vec<Value>) -> Answer<u64> {
+        self.run(parameters, |client, typed| {
+            client.execute_typed(statement, typed)
+        })
     }
 
     fn begin(&mut self) -> Answer<()> {
-        let mut state = self.0.borrow_mut();
+        let mut state = self.state.borrow_mut();
         state.command("BEGIN")?;
         state.transaction = Transaction::Open;
+        self.services.0.borrow_mut().begin();
         Ok(())
     }
 
     fn commit(&mut self) -> Answer<()> {
-        let mut state = self.0.borrow_mut();
+        let mut state = self.state.borrow_mut();
         let failed = state.transaction == Transaction::Failed;
         state.transaction = Transaction::None;
         if failed {
             state.command("ROLLBACK")?;
+            self.services.0.borrow_mut().end(false);
             let message = "a statement failed, nothing was saved";
             return Err(Fault::new(FaultKind::Conflict, message));
         }
-        state.command("COMMIT")
+        let committed = state.command("COMMIT");
+        self.services.0.borrow_mut().end(committed.is_ok());
+        committed
     }
 
     fn rollback(&mut self) -> Answer<()> {
-        let mut state = self.0.borrow_mut();
+        let mut state = self.state.borrow_mut();
         state.transaction = Transaction::None;
+        self.services.0.borrow_mut().end(false);
         state.command("ROLLBACK")
     }
 
+    fn services(&mut self) -> Option<&mut dyn Services> {
+        Some(&mut self.services)
+    }
+
+    fn register(&mut self, kind: &str, id: &str) -> Answer<()> {
+        self.do_register(kind, id)
+    }
+
+    fn unregister(&mut self, kind: &str, id: &str) -> Answer<()> {
+        self.do_unregister(kind, id)
+    }
+
+    fn transfer(&mut self, kind: &str, id: &str, owner: &str) -> Answer<()> {
+        self.do_transfer(kind, id, owner)
+    }
+
+    fn check(&mut self, resource: &Resource, action: &str) -> Answer<bool> {
+        self.do_check(resource, action)
+    }
+
+    fn grant(&mut self, resource: &Resource, to: &Grantee, actions: &[&str]) -> Answer<Share> {
+        self.do_grant(resource, to, actions)
+    }
+
+    fn grants(&mut self, resource: &Resource) -> Answer<Vec<Share>> {
+        self.do_grants(resource)
+    }
+
+    fn revoke(&mut self, share: i64) -> Answer<()> {
+        self.do_revoke(share)
+    }
+
+    fn register_shared(
+        &mut self,
+        kind: &str,
+        id: &str,
+        members: &[(Grantee, &[&str])],
+    ) -> Answer<()> {
+        self.do_register_shared(kind, id, members)
+    }
+
+    fn accessible(
+        &mut self,
+        kind: &str,
+        action: &str,
+        after: Option<&str>,
+        limit: u32,
+    ) -> Answer<(Vec<Held>, Option<String>)> {
+        self.do_accessible(kind, action, after, limit)
+    }
+
+    fn allowed(
+        &mut self,
+        kind: &str,
+        id: &str,
+        action: &str,
+        people: &[String],
+    ) -> Answer<Vec<String>> {
+        self.do_allowed(kind, id, action, people)
+    }
+
+    fn peer(&mut self, name: &str) -> Option<Rc<dyn Any>> {
+        self.services.0.borrow().peers.get(name).cloned()
+    }
+
     fn actor(&mut self) -> Answer<Actor> {
-        Ok(self.0.borrow().actor.clone())
+        Ok(self.state.borrow().actor.clone())
     }
 
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>> {
-        let actor = self.0.borrow().actor.clone();
-        let known = ids.iter().filter(|id| **id == actor.id);
-        Ok(known
-            .map(|id| Person {
+        let actor = self.state.borrow().actor.clone();
+        let held = self.services.0.borrow();
+        let found = ids.iter().filter_map(|id| {
+            let added = held.people.iter().find(|party| &party.id == id);
+            let name = added.map(|party| party.name.clone());
+            let name = name.or_else(|| (*id == actor.id).then(|| actor.name.clone()))?;
+            Some(Person {
                 id: id.clone(),
-                name: actor.name.clone(),
+                name,
             })
-            .collect())
+        });
+        Ok(found.collect())
     }
 
     fn setting(&mut self, name: &str) -> Answer<Option<SettingValue>> {
-        Ok(self.0.borrow().settings.get(name).cloned())
+        Ok(self.state.borrow().settings.get(name).cloned())
     }
 
     fn log(&mut self, level: Level, message: &str, fields: &[(&str, &str)]) {
@@ -215,6 +342,6 @@ impl Host for PostgresHost {
             .map(|(key, value)| format!(" {key}={value}"))
             .collect();
         let line = format!("{level:?} {message}{fields}");
-        self.0.borrow_mut().log.push(line);
+        self.state.borrow_mut().log.push(line);
     }
 }

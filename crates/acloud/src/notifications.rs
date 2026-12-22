@@ -1,0 +1,63 @@
+//! Tells people something, in the bell and by mail as they have set it.
+
+use std::panic::Location;
+
+use crate::{Result, Subject, db, error::at, host};
+
+/// One notification. The words for `kind` are in the listing of the plugin,
+/// with gaps filled by `argument`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Notification {
+    pub kind: String,
+    /// Who may not see every one of these is left out.
+    pub about: Vec<Subject>,
+    /// The page of the plugin it opens.
+    pub path: String,
+    pub arguments: Vec<(String, String)>,
+    /// A newer one with the same key replaces the older.
+    pub key: Option<String>,
+}
+
+impl Notification {
+    pub fn new(kind: &str, about: impl Into<Subject>, path: impl Into<String>) -> Self {
+        Self {
+            kind: kind.to_owned(),
+            about: vec![about.into()],
+            path: path.into(),
+            arguments: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// Something else the notification shows, such as the page a task is on.
+    pub fn about(mut self, more: impl Into<Subject>) -> Self {
+        self.about.push(more.into());
+        self
+    }
+
+    pub fn argument(mut self, name: &str, value: impl Into<String>) -> Self {
+        self.arguments.push((name.to_owned(), value.into()));
+        self
+    }
+
+    pub fn key(mut self, key: impl Into<String>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+
+    /// Sends it to these users. The answer says how many remain.
+    #[track_caller]
+    pub fn send(&self, recipients: &[String]) -> Result<u32> {
+        let location = Location::caller();
+        db::join(location)?;
+        at(host::notify(recipients, self), location)
+    }
+}
+
+/// Takes back what was sent about this.
+#[track_caller]
+pub fn withdraw(about: impl Into<Subject>) -> Result<()> {
+    let location = Location::caller();
+    db::join(location)?;
+    at(host::withdraw(&about.into()), location)
+}

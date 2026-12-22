@@ -1,12 +1,14 @@
 //! Tables, queries and the transaction of a request.
 
 mod query;
+mod statement;
 mod tx;
 
 use std::panic::Location;
 
 pub use query::{Column, ColumnName, Condition, Select};
-pub(crate) use tx::before_call;
+pub use statement::{FromRow, Statement, statement};
+pub(crate) use tx::{before_call, changing, join};
 pub use tx::{run, save};
 
 use crate::host::{self, Rows};
@@ -154,10 +156,10 @@ pub(crate) fn unexpected_row() -> Error {
 }
 
 pub(crate) fn read(statement: &str, parameters: &[Value], location: &Location<'_>) -> Result<Rows> {
-    host::query(statement, parameters).map_err(|fault| Error::at(fault, location))
+    host::query(statement, parameters).map_err(|fault| Error::from_fault(fault, location))
 }
 
 fn write(statement: &str, parameters: &[Value], location: &Location<'_>) -> Result<Rows> {
-    tx::write(location)?;
+    join(location)?;
     read(statement, parameters, location)
 }

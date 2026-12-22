@@ -46,7 +46,7 @@ setting_types!(String => Text, i64 => Integer, bool => Boolean);
 #[track_caller]
 pub fn read<T: SettingType>(name: &str, default: Option<T>) -> Result<T> {
     let location = Location::caller();
-    let found = host::setting(name).map_err(|fault| Error::at(fault, location))?;
+    let found = host::setting(name).map_err(|fault| Error::from_fault(fault, location))?;
     let value = match found {
         Some(found) => T::from_setting(Some(found)),
         None => default.or_else(|| T::from_setting(None)),

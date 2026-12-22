@@ -2,6 +2,8 @@
 
 mod diff;
 mod sql;
+#[cfg(test)]
+mod tests;
 
 use std::path::{Path, PathBuf};
 

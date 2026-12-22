@@ -2,6 +2,7 @@
 
 mod data;
 mod export;
+mod handlers;
 mod note;
 mod route;
 mod settings;
@@ -80,4 +81,93 @@ pub fn export(arguments: TokenStream, item: TokenStream) -> TokenStream {
     let arguments = parse_macro_input!(arguments as export::Arguments);
     let module = parse_macro_input!(item as syn::ItemMod);
     output(export::expand(&arguments, module))
+}
+
+/// Functions that hear events of plugins. Mark each with
+/// `#[on("plugin/name")]`.
+#[proc_macro_attribute]
+pub fn events(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(item as syn::ItemMod);
+    output(handlers::events(module))
+}
+
+/// Work that runs later. Mark each function with `#[job]`.
+#[proc_macro_attribute]
+pub fn jobs(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(item as syn::ItemMod);
+    output(handlers::jobs(module))
+}
+
+/// Page handlers. Mark each with `#[get("/")]`, `#[post("/notes")]` and so on;
+/// each returns `Result<acloud::pages::Answer>`.
+#[proc_macro_attribute]
+pub fn pages(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(item as syn::ItemMod);
+    output(handlers::pages(module))
+}
+
+/// The properties of a view: the name of the struct is the name of the view.
+#[proc_macro_attribute]
+pub fn view(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(item as syn::DeriveInput);
+    output(Ok(handlers::view(&input)))
+}
+
+/// The function the server reads all search entries with.
+#[proc_macro_attribute]
+pub fn search_source(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let function = parse_macro_input!(item as syn::ItemFn);
+    output(handlers::search_source(&function))
+}
+
+fn outside(item: TokenStream, message: &str) -> TokenStream {
+    let function = parse_macro_input!(item as syn::ItemFn);
+    let error = syn::Error::new(function.sig.ident.span(), message);
+    output(Err(error))
+}
+
+/// Marks a function of a module marked `#[acloud::events]`.
+#[proc_macro_attribute]
+pub fn on(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    outside(
+        item,
+        "put this function into a module marked #[acloud::events]",
+    )
+}
+
+/// Marks a function of a module marked `#[acloud::jobs]`.
+#[proc_macro_attribute]
+pub fn job(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    outside(
+        item,
+        "put this function into a module marked #[acloud::jobs]",
+    )
+}
+
+/// A number for the navigation and lines for the home page. Mark the functions
+/// with `#[badge]` and `#[agenda]`.
+#[proc_macro_attribute]
+pub fn shell(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(item as syn::ItemMod);
+    output(handlers::shell(module))
+}
+
+/// Marks the function of a module marked `#[acloud::shell]` that counts what
+/// waits for the person.
+#[proc_macro_attribute]
+pub fn badge(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    outside(
+        item,
+        "put this function into a module marked #[acloud::shell]",
+    )
+}
+
+/// Marks the function of a module marked `#[acloud::shell]` that lists what is
+/// on in a span of time.
+#[proc_macro_attribute]
+pub fn agenda(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    outside(
+        item,
+        "put this function into a module marked #[acloud::shell]",
+    )
 }
