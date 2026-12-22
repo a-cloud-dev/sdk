@@ -3,8 +3,9 @@ use std::path::Path;
 
 use crate::Failure;
 
-const OTHERWISE: &str =
-    "Or use an a.cloud you run yourself: acloud dev --server http://127.0.0.1:<port>";
+const OTHERWISE: &str = "Or run an a.cloud program you have, with PostgreSQL on this computer and no \
+     Docker: acloud dev --binary <program> (or set ACLOUD_BINARY). Or use one that already \
+     runs: acloud dev --server http://127.0.0.1:<port>";
 
 pub fn docker_missing() -> Failure {
     Failure::with_fix(
@@ -24,6 +25,23 @@ pub fn docker_failed(reason: &str) -> Failure {
     Failure::new(format!("Docker did not do it: {reason}"))
 }
 
+pub fn no_database(docker: &Failure) -> Failure {
+    Failure::with_fix(
+        format!("no PostgreSQL was found, and {}", docker.problem),
+        "Install PostgreSQL, or start Docker, or set DATABASE_URL to a database you have, then try again.",
+    )
+}
+
+pub fn local_database_failed(log: &Path) -> Failure {
+    Failure::with_fix(
+        "the PostgreSQL of this computer did not start",
+        format!(
+            "Its messages are in {}. To use another: set DATABASE_URL",
+            log.display()
+        ),
+    )
+}
+
 pub fn not_ours(kind: &str, name: &str) -> Failure {
     Failure::with_fix(
         format!("a {kind} called {name} exists that acloud did not create; it is left alone"),
@@ -34,7 +52,7 @@ pub fn not_ours(kind: &str, name: &str) -> Failure {
 pub fn image_unavailable(image: &str) -> Failure {
     Failure::with_fix(
         format!("{image} cannot be loaded; it may not be published yet"),
-        "Use an a.cloud you have: --server <address> or --binary <program>",
+        OTHERWISE,
     )
 }
 

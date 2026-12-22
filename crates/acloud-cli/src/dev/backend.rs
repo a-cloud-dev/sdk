@@ -7,7 +7,7 @@ use super::shelf::Shelf;
 use super::signin;
 use crate::messages::stack as messages;
 use crate::stack::secrets::{self, Secrets};
-use crate::stack::{Stack, wait_for};
+use crate::stack::{Database, Stack, wait_for};
 use crate::{Result, messages as general};
 
 pub enum Choice<'a> {
@@ -18,7 +18,7 @@ pub enum Choice<'a> {
 
 enum Owned {
     Nothing,
-    Program(Child, Option<Stack>),
+    Program(Child, Database),
     Containers(Stack),
 }
 
@@ -29,7 +29,10 @@ impl Drop for Owned {
             Self::Program(child, database) => {
                 let _ = child.kill();
                 let _ = child.wait();
-                database.as_ref().map_or(Ok(()), Stack::stop)
+                match database {
+                    Database::Container(stack, _) => stack.stop(),
+                    _ => Ok(()),
+                }
             }
             Self::Containers(stack) => stack.stop(),
         };
@@ -111,19 +114,10 @@ fn launch(program: &Path, database: &str, port: u16, secrets: &Secrets) -> Resul
 }
 
 fn program(path: &Path, plugin: &str, secrets: &Secrets, port: u16) -> Result<Owned> {
-    let (database, stack) = if let Ok(url) = std::env::var("DATABASE_URL") {
-        (url, None)
-    } else {
-        let stack = Stack::new(plugin)?;
-        let local = stack.database(secrets)?;
-        let url = format!(
-            "postgres://acloud:{}@127.0.0.1:{local}/acloud",
-            secrets.database
-        );
-        (url, Some(stack))
-    };
     require_free(port)?;
-    let mut owned = Owned::Program(launch(path, &database, port, secrets)?, stack);
+    let database = Database::open(plugin, "database", secrets)?;
+    let child = launch(path, database.url(), port, secrets)?;
+    let mut owned = Owned::Program(child, database);
     if let Owned::Program(child, _) = &mut owned {
         let mut probe = Session::new(&format!("http://127.0.0.1:{port}"), Default::default());
         let log = secrets.folder.join("server.log");

@@ -2,7 +2,11 @@
 
 A plugin adds something to a.cloud. You write Rust. This takes about 15 minutes.
 
-You need Rust and Docker.
+You need:
+
+- Rust, from https://rustup.rs
+- PostgreSQL on this computer (its `initdb` and `pg_ctl`), or Docker
+- Node 22.18 or newer, if your plugin has a page
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -21,7 +25,10 @@ acloud dev
 
 Stop with Ctrl-C. Everything in that a.cloud is kept for the next time; `acloud dev --fresh` starts empty.
 
-The a.cloud that `acloud dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`. **It is not published yet.** Until it is, use one you run on this computer with `acloud dev --server http://127.0.0.1:<port>`, or, if you work on a.cloud itself, `acloud dev --binary <path to the acloud program>`. With `--server` you sign in once as an administrator; the sign-in is remembered, the password is not.
+The a.cloud that `acloud dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`, which runs in Docker. **It is not published yet.** Until it is, `acloud dev` needs one of these:
+
+- An a.cloud program: `acloud dev --binary <path>`, or set `ACLOUD_BINARY` once. It runs on this computer with a PostgreSQL of its own for this plugin, without Docker.
+- An a.cloud that already runs on this computer: `acloud dev --server http://127.0.0.1:<port>`. You sign in once as an administrator; the sign-in is remembered, the password is not.
 
 ## Test
 
@@ -31,7 +38,7 @@ Open a second terminal in the plugin folder.
 acloud test
 ```
 
-The tests use a real PostgreSQL. `acloud test` starts one with Docker and keeps it for the next run. To use your own instead, set `DATABASE_URL`, for example `DATABASE_URL=postgres://user@localhost/postgres`.
+The tests use a real PostgreSQL. `acloud test` starts the one of this computer for this plugin, or one in Docker, and needs no setup. To use another, set `DATABASE_URL`, for example `DATABASE_URL=postgres://user@localhost/postgres`.
 
 You now have a plugin with one table, two routes and one test.
 Name and version are in `Cargo.toml`. What people see is in `listing.toml`,

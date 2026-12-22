@@ -65,7 +65,7 @@ enum Command {
         /// Use this running a.cloud instead of starting one with Docker
         #[arg(long, env = "ACLOUD_SERVER", conflicts_with_all = ["binary", "fresh"])]
         server: Option<String>,
-        /// Start this a.cloud program instead of the Docker image
+        /// Start this a.cloud program instead of the Docker image; also ACLOUD_BINARY
         #[arg(long)]
         binary: Option<PathBuf>,
         /// Start with an empty a.cloud
@@ -131,7 +131,13 @@ fn run(arguments: Arguments) -> Result<()> {
             server,
             binary,
             fresh,
-        } => dev::run(&project()?, server.as_deref(), binary.as_deref(), fresh)?,
+        } => {
+            let program = binary.or_else(|| {
+                let named = std::env::var_os("ACLOUD_BINARY").map(PathBuf::from);
+                named.filter(|_| server.is_none())
+            });
+            dev::run(&project()?, server.as_deref(), program.as_deref(), fresh)?;
+        }
     }
     Ok(())
 }

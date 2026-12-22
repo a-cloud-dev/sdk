@@ -1,4 +1,6 @@
+mod database;
 mod docker;
+mod local;
 pub mod secrets;
 
 use std::time::{Duration, Instant};
@@ -6,6 +8,7 @@ use std::time::{Duration, Instant};
 use crate::messages::stack as messages;
 use crate::{Result, stop};
 
+pub use database::Database;
 use docker::Kind;
 use secrets::Secrets;
 

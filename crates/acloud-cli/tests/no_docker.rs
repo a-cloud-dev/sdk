@@ -18,6 +18,8 @@ fn without_docker_one_message_says_what_to_do() -> TestResult {
             .env("DOCKER_HOST", "unix:///nonexistent/docker.sock")
             .env_remove("DOCKER_CONTEXT")
             .env_remove("DATABASE_URL")
+            .env_remove("ACLOUD_BINARY")
+            .env("ACLOUD_POSTGRES_BIN", "/nonexistent")
             .output()?;
         let shown = String::from_utf8_lossy(&output.stderr);
         assert!(!output.status.success(), "{command} worked");
