@@ -86,7 +86,10 @@ fn create(parent: Option<PathBuf>, name: &str, sdk: Option<PathBuf>) -> Result<(
     let parent = parent.unwrap_or_else(|| PathBuf::from("."));
     let sdk = sdk.unwrap_or_else(new::default_sdk);
     let root = new::create(&parent, name, &sdk)?;
-    println!("Created {}. Next: cd {name} && acloud test", root.display());
+    println!(
+        "Created {}. Next: cd {name} && acloud test, or acloud dev to see it",
+        root.display()
+    );
     Ok(())
 }
 

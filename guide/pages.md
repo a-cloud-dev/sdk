@@ -21,7 +21,8 @@ To load only some properties again, name them:
 `visit('get', '/', undefined, { only: ['notes'] })`.
 
 You need Node 22.18 or newer. Until `@a-cloud/ui` is published, run
-`pnpm install` once in the `ui` folder of the SDK.
+`pnpm install` once in the `ui` folder of the SDK; `acloud build` tells you if
+you have not.
 
 ## Your first page
 

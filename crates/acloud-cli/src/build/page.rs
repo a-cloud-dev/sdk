@@ -1,7 +1,7 @@
 //! The page of a plugin: typed paths for it, and the one file the server sends.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use heck::ToUpperCamelCase;
@@ -136,6 +136,27 @@ fn install(project: &Project) -> Result<()> {
     }
 }
 
+/// The folder of a `@a-cloud/ui` that is linked from the SDK and was never
+/// installed itself, so that nothing it needs is there.
+fn unready_link(root: &Path) -> Option<PathBuf> {
+    let ui = root.join("node_modules/@a-cloud/ui").canonicalize().ok()?;
+    let is_linked = !ui.starts_with(root.canonicalize().ok()?);
+    (is_linked && !ui.join("node_modules/esbuild").exists()).then_some(ui)
+}
+
+fn require_ready(root: &Path) -> Result<()> {
+    match unready_link(root) {
+        None => Ok(()),
+        Some(ui) => Err(Failure::with_fix(
+            "the page tools of the SDK are not installed yet",
+            format!(
+                "Once, run: npm install --no-package-lock --prefix {}",
+                ui.display()
+            ),
+        )),
+    }
+}
+
 fn node_missing() -> Failure {
     Failure::with_fix(
         "a plugin with a page needs Node 22.18 or newer",
@@ -182,6 +203,7 @@ pub(super) fn build(project: &Project, facts: &Facts) -> Result<()> {
     let path = project.root.join("page").join("generated.ts");
     write_changed(project, &path, &generated(facts))?;
     install(project)?;
+    require_ready(&project.root)?;
     require_small(bundle(project)?.compressed)
 }
 
@@ -253,5 +275,22 @@ mod tests {
     fn a_page_over_the_limit_is_refused() {
         assert!(require_small(MAX_PAGE_BYTES).is_ok());
         assert!(require_small(MAX_PAGE_BYTES + 1).is_err());
+    }
+
+    #[test]
+    fn a_linked_sdk_without_its_tools_is_named() -> std::io::Result<()> {
+        let folder = std::env::temp_dir().join(format!("acloud-link-{}", std::process::id()));
+        let (plugin, ui) = (folder.join("plugin"), folder.join("ui"));
+        std::fs::create_dir_all(plugin.join("node_modules/@a-cloud"))?;
+        std::fs::create_dir_all(&ui)?;
+        std::os::unix::fs::symlink(&ui, plugin.join("node_modules/@a-cloud/ui"))?;
+
+        let named = unready_link(&plugin);
+        std::fs::create_dir_all(ui.join("node_modules/esbuild"))?;
+        let ready = unready_link(&plugin);
+
+        assert_eq!(named, Some(ui.canonicalize()?));
+        assert_eq!(ready, None);
+        std::fs::remove_dir_all(&folder)
     }
 }

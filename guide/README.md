@@ -6,7 +6,7 @@ You need:
 
 - Rust, from https://rustup.rs
 - PostgreSQL on this computer (its `initdb` and `pg_ctl`), or Docker
-- Node 22.18 or newer, if your plugin has a page
+- Node 22.18 or newer, if your plugin has a page. Run `pnpm install` once in the `ui` folder of the SDK.
 
 ```sh
 rustup target add wasm32-unknown-unknown
