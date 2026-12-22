@@ -46,7 +46,7 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   return { ...parsed, id, events, children }
 }
 
-const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties' }
+const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties', Spacer: 'Row' }
 
 function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   if (child.type === 'Page') return parent !== null

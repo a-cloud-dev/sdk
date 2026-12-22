@@ -171,11 +171,14 @@ definePlugin({ views: { Tasks } })
 | `Tag` | a short label, with a dot or an icon |
 | `ProgressBar` | how far something is, from 0 to 1 |
 | `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back |
-| `Select` | a choice out of options, each with an optional `signal` or mark, `search` to type |
+| `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
 | `MultiSelectField` | several choices out of options |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
 | `Properties` | rows of a thing, each with its label beside the value |
 | `Property` | one row of `Properties`; a field inside it is edited in place |
+| `SearchField` | a field to search, with `onSubmit` for Enter |
+| `ToggleChip` | a filter that is on or off |
+| `Spacer` | pushes what follows to the end of a `Row` |
 | `Checkbox` | yes or no |
 | `Button` | a button |
 | `Form` | fields that are sent together |
@@ -292,18 +295,27 @@ function Sprint() {
 definePlugin({ views: { Sprint } })
 ```
 
-A field inside a `Property` shows as plain text until it is clicked.
+A field inside a `Property` shows as plain text until it is clicked. A toolbar
+is one `Row`.
 
 ```tsx file=details.tsx
-import { DateField, definePlugin, MultiSelectField, Page, Properties, Property, Select, TextField, useState } from '@a-cloud/ui'
+import { DateField, definePlugin, MultiSelectField, Page, Properties, Property, Row, SearchField, Select, Spacer, TextField, ToggleChip, useState } from '@a-cloud/ui'
 
 function Details() {
+  const [query, setQuery] = useState('')
+  const [mine, setMine] = useState(false)
   const [status, setStatus] = useState('todo')
   const [labels, setLabels] = useState(['ports'])
   const [due, setDue] = useState('')
   const [points, setPoints] = useState('3')
   return (
     <Page title="HAR-4">
+      <Row gap={2}>
+        <SearchField label="Filter issues" value={query} onChange={setQuery} />
+        <ToggleChip label="My issues" pressed={mine} onChange={setMine} />
+        <Spacer />
+        <Select label="Grouping" compact value="none" options={[{ value: 'none', label: 'No grouping' }]} />
+      </Row>
       <Properties>
         <Property label="Status">
           <Select label="Status" search value={status} onChange={setStatus} options={[{ value: 'todo', label: 'To Do', signal: 'gray' }]} />
