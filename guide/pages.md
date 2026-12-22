@@ -185,7 +185,8 @@ definePlugin({ views: { Tasks } })
 | `Dialog` | a window above the page |
 | `FileField` | picking files, uploaded before they are sent |
 | `Image` | a file of the page shown as a picture |
-| `FileLink` | a link that downloads a file of the page |
+| `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files |
+| `FilePicker` | the person picks one of their files; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something |
 | `Popover` | a small panel at its button |
@@ -335,6 +336,26 @@ function Details() {
 }
 
 definePlugin({ views: { Details } })
+```
+
+The person picks the file, so the plugin learns of no other one.
+
+```tsx file=attach.tsx
+import { Button, definePlugin, FileLink, FilePicker, Page, useState } from '@a-cloud/ui'
+
+function Attachments() {
+  const [picking, setPicking] = useState(false)
+  const [file, setFile] = useState(0)
+  return (
+    <Page title="Attachments">
+      <Button onPress={() => setPicking(true)}>Attach a file</Button>
+      <FilePicker label="Attach a file" open={picking} onClose={() => setPicking(false)} onChoose={({ id }) => setFile(id)} />
+      {file > 0 ? <FileLink label="Open" node={file} name="manifest.pdf" /> : null}
+    </Page>
+  )
+}
+
+definePlugin({ views: { Attachments } })
 ```
 
 ## Navigation

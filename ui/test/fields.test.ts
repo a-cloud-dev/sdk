@@ -7,6 +7,22 @@ const page = (...nodes: WireNode[]) => applyCommit(emptyTree, { nodes: [[1, 'Pag
 const one = (type: string, props: Record<string, unknown>, events: string[] = []) => page([2, type, props, events, []])
 const options = [{ value: 'a', label: 'A', signal: 'red', mark: { kind: 'avatar', name: 'Pia Nord', colour: '#4f5bd5' } }]
 
+describe('files', () => {
+  test('a picker and a link into Files are taken', () => {
+    expect(one('FilePicker', { label: 'x', open: true }, ['choose', 'close']).nodes.size).toBe(2)
+    expect(one('FileLink', { label: 'Open', node: 7, name: 'a.pdf' }).nodes.size).toBe(2)
+  })
+
+  test.each<[string, Record<string, unknown>]>([
+    ['zero', { label: 'x', node: 0 }],
+    ['a path', { label: 'x', node: '../7' }],
+    ['a fraction', { label: 'x', node: 1.5 }],
+    ['an address', { label: 'x', href: '/files' }],
+  ])('a file node that is %s is refused', (_, props) => {
+    expect(() => one('FileLink', props)).toThrow(Refused)
+  })
+})
+
 describe('the fields of a dense panel and a toolbar', () => {
   test.each<[string, Record<string, unknown>, string[]]>([
     ['Select', { label: 'x', value: 'a', options, search: true, compact: true }, ['change']],

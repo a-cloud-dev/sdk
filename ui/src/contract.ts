@@ -16,6 +16,7 @@ const isDate = (value: string): boolean => value === '' || (/^\d{4}-\d{2}-\d{2}$
 const date = v.pipe(v.string(), v.maxLength(10), v.check(isDate, 'not a date'))
 const option = v.strictObject({ value: short, label: short, signal: v.optional(v.picklist(SIGNALS)), mark: v.optional(mark) })
 const options = v.pipe(v.array(option), v.maxLength(LIMITS.options))
+const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
 const chosen = v.pipe(v.array(short), v.maxLength(LIMITS.chosen))
 
 type Children = 'none' | 'nodes' | 'text'
@@ -86,7 +87,8 @@ export const contract = {
   Dialog: component('nodes', { title: short, description: v.optional(short), open: v.boolean() }, { close: v.null() }),
   FileField: component('none', { label: short, accept: v.optional(short), multiple: flag, disabled: flag, error: v.optional(short) }, { change: v.pipe(v.array(upload), v.maxLength(LIMITS.files)) }),
   Image: component('none', { file: key, alt: short }, {}),
-  FileLink: component('none', { file: key, label: short }, {}),
+  FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(short) }, {}),
+  FilePicker: component('none', { label: short, open: v.boolean() }, { choose: v.strictObject({ id: nodeId }), close: v.null() }),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
   Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^[a-z0-9/?.,]( [a-z0-9])?$/)), label: short }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
