@@ -15,7 +15,7 @@ help: the following other types implement trait `Respond`
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Result<acloud::http::Json<T>, acloud::Error>`
 ...
   | impl Respond for Result<Response> {
-  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Result<acloud::http::Response, acloud::Error>`
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Result<Response, acloud::Error>`
 ...
   | impl Respond for Result<()> {
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Result<(), acloud::Error>`

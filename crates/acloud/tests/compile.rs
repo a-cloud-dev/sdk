@@ -1,3 +1,4 @@
+#![cfg(not(feature = "drafts"))]
 //! Mistakes an author can make, and what the compiler then says.
 
 #[test]

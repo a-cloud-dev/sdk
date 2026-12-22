@@ -1,4 +1,4 @@
-#![cfg(feature = "testing")]
+#![cfg(all(feature = "testing", feature = "drafts"))]
 //! The services as a plugin uses them, against the stand-ins of the test support.
 
 use std::path::Path;
@@ -341,7 +341,7 @@ fn files_blobs_secrets_people_and_other_servers() -> Result<()> {
         assert_eq!(replaced.size, 5);
         assert_eq!(files::get(&created.id)?.name, "b.txt");
 
-        secrets::set("key", "s3cret")?;
+        secrets::set("key", "s3cret", "api.example.org")?;
         assert!(secrets::is_set("key")?);
         let reply = fetch::get("https://example.org/n").bearer("key").send()?;
         assert_eq!(reply.json::<acloud::serde_json::Value>()?["n"], 1);

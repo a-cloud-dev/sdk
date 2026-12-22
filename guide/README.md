@@ -48,8 +48,7 @@ You now have a plugin with one table, two routes and one test.
 Name and version are in `Cargo.toml`. What people see is in `listing.toml`,
 see [Your page in the catalog](listing.md).
 
-Tests can also play more than one part. `app.sign_in` changes who asks,
-`app.stand_ins().share_file(..)` shares one of the stand-in files with them, and
+Tests can also play more than one part. `app.sign_in` changes who asks, and
 `app.session()` gives a second connection to open on another thread, for two
 requests at the same time. Local tests stop a request at the same limits as the
 server, and refuse the same SQL.
@@ -357,11 +356,6 @@ en = "{title} is due"
 de = "{title} ist fällig"
 ```
 
-The same file names the servers `fetch` asks and the keys it needs:
-`[fetch]` with `hosts = ["api.example.org"]`, and `[secrets]` with one line per
-key, such as `weather = "Key of the weather service"`. `acloud check` tells you
-when the file and your code disagree.
-
 What happens here:
 
 - Columns can be a time (`Timestamp`), an id (`Uuid`) or any value with serde,
@@ -380,15 +374,16 @@ What happens here:
 - A page handler shows a view of your page by name, sends the person elsewhere or
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
-There are more: `acloud::blobs` and `acloud::files` for content, `acloud::fetch`
-for other servers, `acloud::secrets` for their keys, `acloud::directory` to find
-people, `acloud::search` to be findable and `acloud::render` to make PDF and
-DOCX. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,
+There are more: `acloud::blobs` for content, `acloud::directory` to find
+people and `acloud::search` to be findable. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,
 the most the server takes in one request;
 and `Response::blob(..)` sends one back. A page gets the files a person sends with `acloud::pages::files()`, shows
-one with `.file(..)` and loads again with `.watch(..)`. A module marked
+one with `.file(..)`. A module marked
 `#[acloud::shell]` gives the frame a number (`#[badge]`) and lines for the home
 page (`#[agenda]`).
+
+Not offered yet: reading and writing the files a person has in Files, asking
+other servers, keys for them, and making PDF or DOCX.
 
 When the queries of a table are not enough, write SQL. Values go in with `bind`,
 rows come out as tuples or as a table:
@@ -396,7 +391,7 @@ rows come out as tuples or as a table:
 `acloud::db::statement(r#"SELECT count(*) FROM "note" WHERE "done" = $1"#).bind(false).one::<(i64,)>()?`
 
 A test needs no server. `app.stand_ins()` shows what your plugin asked for and
-holds sharing, people, files and answers of other servers. `app.run_jobs()`,
+holds sharing and people. `app.run_jobs()`,
 `app.deliver(..)`, `app.visit(..)`, `app.badge()` and `app.agenda(..)` call your
 handlers. The server decides rights and limits more strictly than the test does.
 

@@ -85,6 +85,13 @@ impl blobs::HostUpload for Journal {
 }
 
 impl files::Host for Journal {
+    fn granted(&mut self, _: Option<String>, _: u32) -> Answer<files::FolderGrantPage> {
+        Ok(files::FolderGrantPage {
+            grants: Vec::new(),
+            next: None,
+        })
+    }
+
     fn get(&mut self, _: String) -> Answer<files::Entry> {
         Err(types::Error::NotFound)
     }
@@ -197,7 +204,7 @@ impl http_client::Host for Journal {
 }
 
 impl secrets::Host for Journal {
-    fn set(&mut self, name: String, _: String) -> Answer<()> {
+    fn set(&mut self, name: String, _: String, _: String) -> Answer<()> {
         self.note(format!("secret {name}"));
         Ok(())
     }

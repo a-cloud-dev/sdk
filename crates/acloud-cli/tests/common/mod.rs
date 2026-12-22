@@ -12,6 +12,7 @@ pub type TestResult = Result<(), Box<dyn Error>>;
 /// A folder of plugins, created and built with the real command.
 pub struct Workshop {
     pub root: PathBuf,
+    pub drafts: bool,
 }
 
 fn shared_target() -> PathBuf {
@@ -25,7 +26,10 @@ impl Workshop {
             std::fs::remove_dir_all(&root)?;
         }
         std::fs::create_dir_all(&root)?;
-        Ok(Self { root })
+        Ok(Self {
+            root,
+            drafts: false,
+        })
     }
 
     pub fn config(&self) -> PathBuf {
@@ -33,7 +37,11 @@ impl Workshop {
     }
 
     pub fn run(&self, folder: &str, arguments: &[&str]) -> std::io::Result<Output> {
-        Command::new(env!("CARGO_BIN_EXE_acloud"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_acloud"));
+        if self.drafts {
+            command.env("ACLOUD_DRAFTS", "1");
+        }
+        command
             .args(arguments)
             .current_dir(self.root.join(folder))
             .env("CARGO_TARGET_DIR", shared_target())
@@ -72,6 +80,15 @@ impl Workshop {
         std::fs::remove_dir_all(folder.join("tests"))?;
         std::fs::write(folder.join("src/lib.rs"), source)?;
         Ok(folder)
+    }
+
+    /// For a plugin that uses what a.cloud does not offer yet.
+    pub fn allow_drafts(&mut self, folder: &str) -> std::io::Result<()> {
+        self.drafts = true;
+        let manifest = self.root.join(folder).join("Cargo.toml");
+        let text = std::fs::read_to_string(&manifest)?;
+        let drafted = text.replacen("\" }", "\", features = [\"drafts\"] }", 1);
+        std::fs::write(manifest, drafted)
     }
 
     pub fn component(&self, folder: &str) -> std::io::Result<Vec<u8>> {

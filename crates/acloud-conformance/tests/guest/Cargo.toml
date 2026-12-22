@@ -10,7 +10,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-acloud = { path = "../../../acloud" }
+acloud = { path = "../../../acloud", features = ["drafts"] }
 
 [profile.release]
 opt-level = 3

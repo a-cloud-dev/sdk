@@ -1,4 +1,4 @@
-#![cfg(feature = "testing")]
+#![cfg(all(feature = "testing", feature = "drafts"))]
 //! Stand-in files have an owner and are shared, and two sessions meet in one
 //! database.
 

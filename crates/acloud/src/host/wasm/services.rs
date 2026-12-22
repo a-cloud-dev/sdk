@@ -171,8 +171,8 @@ pub(crate) fn changed(about: &Subject) -> Answer<()> {
     Ok(wit_live::changed(&subject(about))?)
 }
 
-pub(crate) fn secret_set(name: &str, value: &str) -> Answer<()> {
-    Ok(wit_secrets::set(name, value)?)
+pub(crate) fn secret_set(name: &str, value: &str, server: &str) -> Answer<()> {
+    Ok(wit_secrets::set(name, value, server)?)
 }
 
 pub(crate) fn secret_is_set(name: &str) -> Answer<bool> {

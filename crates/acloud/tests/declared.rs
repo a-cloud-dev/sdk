@@ -1,4 +1,4 @@
-#![cfg(feature = "testing")]
+#![cfg(all(feature = "testing", feature = "drafts"))]
 //! A local test refuses what the server would not know from `plugin.toml` and
 //! from the declarations in the code.
 
@@ -51,7 +51,7 @@ fn only_named_things_are_accepted() -> Result<()> {
     app.stand_ins().answer("https://", 200, "ok");
 
     app.run(|| {
-        secrets::set("token", "value")?;
+        secrets::set("token", "value", "api.example.org")?;
         fetch::get("https://api.example.org/today").send()?;
         Notification::new("done", Subject::new("item", 1), "/")
             .argument("title", "Milk")
@@ -59,7 +59,7 @@ fn only_named_things_are_accepted() -> Result<()> {
         Ok(())
     })?;
 
-    let unnamed = app.run(|| secrets::set("other", "value"));
+    let unnamed = app.run(|| secrets::set("other", "value", "api.example.org"));
     assert!(problem(unnamed).contains("[secrets]"));
     let elsewhere = app.run(|| fetch::get("https://example.com/").send().map(drop));
     assert!(problem(elsewhere).contains("[fetch] hosts"));

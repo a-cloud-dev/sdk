@@ -89,7 +89,7 @@ pub trait Services {
     fn send(&mut self, _request: Request) -> Answer<Response> {
         not_offered()
     }
-    fn secret_set(&mut self, _name: &str, _value: &str) -> Answer<()> {
+    fn secret_set(&mut self, _name: &str, _value: &str, _server: &str) -> Answer<()> {
         not_offered()
     }
     fn secret_is_set(&mut self, _name: &str) -> Answer<bool> {
@@ -149,7 +149,7 @@ forward! {
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
     send(request: Request) -> Response;
-    secret_set(name: &str, value: &str) -> ();
+    secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();
     find(text: &str, limit: u32) -> Vec<Party>;

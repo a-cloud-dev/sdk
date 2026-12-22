@@ -36,12 +36,15 @@ fn expected() -> [&'static str; 11] {
 
 #[test]
 fn the_manifest_is_derived_from_code_and_plugin_toml() -> TestResult {
-    let workshop = Workshop::new("declarations")?;
+    let mut workshop = Workshop::new("declarations")?;
     workshop.plugin("contacts", CONTACTS)?;
     workshop.succeed("contacts", &["migrate"]);
     workshop.succeed("contacts", &["build"]);
     let folder = workshop.plugin("notes", GUEST)?;
     workshop.succeed("notes", &["add", "contacts", "--optional"]);
+    let not_yet = workshop.refuse("notes", &["build"]);
+    assert!(!not_yet.is_empty());
+    workshop.allow_drafts("notes")?;
 
     let unnamed = workshop.refuse("notes", &["check"]);
     assert!(unnamed.contains("[fetch] hosts"), "{unnamed}");

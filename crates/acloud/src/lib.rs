@@ -14,8 +14,16 @@ pub mod directory;
 mod error;
 pub mod events;
 mod facts;
+#[cfg(feature = "drafts")]
 pub mod fetch;
+#[cfg(not(feature = "drafts"))]
+#[allow(dead_code, unused_imports)]
+mod fetch;
+#[cfg(feature = "drafts")]
 pub mod files;
+#[cfg(not(feature = "drafts"))]
+#[allow(dead_code, unused_imports)]
+mod files;
 mod handler;
 pub mod host;
 pub mod http;
@@ -27,9 +35,17 @@ mod meta;
 pub mod notifications;
 pub mod pages;
 pub mod peer;
+#[cfg(feature = "drafts")]
 pub mod render;
+#[cfg(not(feature = "drafts"))]
+#[allow(dead_code, unused_imports)]
+mod render;
 pub mod search;
+#[cfg(feature = "drafts")]
 pub mod secrets;
+#[cfg(not(feature = "drafts"))]
+#[allow(dead_code, unused_imports)]
+mod secrets;
 pub mod settings;
 pub mod sharing;
 pub mod shell;
@@ -39,6 +55,7 @@ mod uuid;
 mod value;
 
 #[cfg(all(feature = "testing", not(target_family = "wasm")))]
+#[cfg_attr(not(feature = "drafts"), allow(dead_code, private_interfaces))]
 pub mod testing;
 
 pub use acloud_macros::{

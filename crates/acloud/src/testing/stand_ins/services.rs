@@ -235,7 +235,7 @@ impl Services for Local {
         )
     }
 
-    fn secret_set(&mut self, name: &str, value: &str) -> Answer<()> {
+    fn secret_set(&mut self, name: &str, value: &str, _server: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
         let (name, value) = (name.to_owned(), value.to_owned());
         self.with(|held| {

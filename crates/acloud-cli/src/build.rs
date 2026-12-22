@@ -6,7 +6,7 @@ use wit_parser::{Resolve, WorldItem, WorldKey};
 
 use crate::facts::{self, Facts};
 use crate::project::Project;
-use crate::{Result, api, events, manifest, messages};
+use crate::{Result, api, available, events, manifest, messages};
 
 mod page;
 
@@ -116,6 +116,7 @@ fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
     }
     let imports = imports(&component)?;
     manifest::require_known_calls(project, &imports)?;
+    available::require(project, &imports)?;
     events::require_known(project, &facts)?;
     let api = api::offered(&component, &project.name)?;
     let events = events::describe(project, &facts)?;

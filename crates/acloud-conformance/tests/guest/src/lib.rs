@@ -62,7 +62,7 @@ fn everything() -> Result<Json<String>> {
     acloud::directory::lookup(&[Grantee::User("3".to_owned())])?;
     acloud::log::info!("{} {changed}", shown.id);
     work::COUNT.key("k").enqueue(&5)?;
-    acloud::secrets::set("key", "value")?;
+    acloud::secrets::set("key", "value", "api.example.org")?;
     let reply = acloud::fetch::get("https://example.org/").bearer("key").send()?;
     let people = acloud::directory::find("Grace", 3)?;
     let missing = acloud::files::get("nothing").map_err(|error| error.kind().status());

@@ -58,6 +58,13 @@ pub fn compile_failed() -> Failure {
     )
 }
 
+pub fn not_offered_yet(what: &str) -> Failure {
+    Failure::with_fix(
+        format!("a.cloud does not offer {what} yet, so this plugin could not be installed"),
+        "Remove it for now; the guide lists what a plugin can use today.",
+    )
+}
+
 pub fn no_compiler_target() -> Failure {
     Failure::with_fix(
         "the Rust target for plugins is missing",

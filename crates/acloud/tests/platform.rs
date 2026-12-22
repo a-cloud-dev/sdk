@@ -7,7 +7,6 @@ use std::path::Path;
 use acloud::http::Method;
 use acloud::pages::{Answer, Presentation, data, done};
 use acloud::prelude::*;
-use acloud::render::{self, Format};
 use acloud::serde_json::json;
 use acloud::shell::AgendaEntry;
 use acloud::testing::TestApp;
@@ -241,15 +240,27 @@ fn the_frame_asks_for_a_number_and_an_agenda() -> Result<()> {
 }
 
 #[test]
-fn documents_are_rendered_and_names_looked_up() -> Result<()> {
+#[cfg(feature = "drafts")]
+fn documents_are_rendered() -> Result<()> {
+    use acloud::render::{self, Format};
+
     let mut app = app()?;
-    app.stand_ins().add_person("3", "Grace Hopper");
 
     app.run(|| {
         let text = json!({ "type": "doc" });
         let document = render::document("report", &text, &[], Format::Pdf)?;
         assert_eq!(document.name, "report.pdf");
         assert_eq!(document.bytes()?, br#"{"type":"doc"}"#);
+        Ok(())
+    })
+}
+
+#[test]
+fn names_are_looked_up() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("3", "Grace Hopper");
+
+    app.run(|| {
         let known =
             directory::lookup(&[Grantee::User("3".to_owned()), Grantee::User("9".to_owned())])?;
         assert_eq!(known.len(), 1);

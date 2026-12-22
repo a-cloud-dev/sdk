@@ -2,6 +2,7 @@
 
 pub mod add;
 pub mod api;
+mod available;
 pub mod build;
 pub mod commands;
 pub mod compat;
