@@ -2,6 +2,7 @@
 //! simple stand-ins for what they hold. None of this is how the server decides
 //! rights, limits or delivery.
 
+mod files;
 mod services;
 mod sharing;
 
@@ -13,8 +14,9 @@ use std::rc::Rc;
 use crate::blobs::Blob;
 use crate::directory::{Party, PartyKind};
 use crate::fetch::{Content, Request, Response};
-use crate::files::{Entry, EntryKind};
+use crate::files::Entry;
 use crate::notifications::Notification;
+use crate::sharing::Grantee;
 use crate::{Result, Subject, Timestamp, search};
 
 use super::declared::Declared;
@@ -34,6 +36,14 @@ pub(super) struct StoredBlob {
     pub(super) blob: Blob,
     pub(super) bytes: Vec<u8>,
     pub(super) kept: bool,
+}
+
+struct StoredFile {
+    entry: Entry,
+    folder: Option<String>,
+    blob: String,
+    owner: String,
+    shares: Vec<(Grantee, bool)>,
 }
 
 type Effect = Box<dyn FnOnce(&mut StandIns)>;
@@ -66,7 +76,9 @@ pub struct StandIns {
     answers: Vec<(String, Response)>,
     blobs: Vec<StoredBlob>,
     uploads: Vec<(String, String, Vec<u8>)>,
-    files: Vec<(Entry, Option<String>, String)>,
+    files: Vec<StoredFile>,
+    /// Who the plugin is asking for.
+    pub(super) acting: String,
     pending: Vec<Effect>,
     open: bool,
 }
@@ -119,13 +131,6 @@ impl StandIns {
         blob
     }
 
-    /// Puts a file into a folder, or into the home folder, and returns its id.
-    pub fn add_file(&mut self, folder: Option<&str>, name: &str, content: &[u8]) -> String {
-        let blob = self.new_blob(name, "application/octet-stream", content.to_vec());
-        let entry = self.new_entry(folder, name, &blob);
-        entry.id
-    }
-
     /// The content of a blob, and whether the plugin keeps it.
     pub fn blob(&self, id: &str) -> Option<(&[u8], bool)> {
         let found = self.blobs.iter().find(|stored| stored.blob.id == id)?;
@@ -145,22 +150,6 @@ impl StandIns {
             kept: false,
         });
         blob
-    }
-
-    fn new_entry(&mut self, folder: Option<&str>, name: &str, blob: &Blob) -> Entry {
-        let entry = Entry {
-            id: format!("file-{}", self.files.len() + 1),
-            kind: EntryKind::File,
-            name: name.to_owned(),
-            media_type: blob.media_type.clone(),
-            size: blob.size,
-            version: "1".to_owned(),
-            changed_at: Timestamp::now(),
-            writable: true,
-        };
-        let folder = folder.map(str::to_owned);
-        self.files.push((entry.clone(), folder, blob.id.clone()));
-        entry
     }
 
     fn effect(&mut self, effect: impl FnOnce(&mut Self) + 'static) {

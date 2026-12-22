@@ -37,6 +37,12 @@ You now have a plugin with one table, two routes and one test.
 Name and version are in `Cargo.toml`. What people see is in `listing.toml`,
 see [Your page in the catalog](listing.md).
 
+Tests can also play more than one part. `app.sign_in` changes who asks,
+`app.stand_ins().share_file(..)` shares one of the stand-in files with them, and
+`app.session()` gives a second connection to open on another thread, for two
+requests at the same time. Local tests stop a request at the same limits as the
+server, and refuse the same SQL.
+
 ## A table
 
 Give each note a due date. Add the field `due`. Put this in `src/lib.rs`.

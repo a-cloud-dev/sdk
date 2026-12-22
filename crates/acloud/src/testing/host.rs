@@ -282,6 +282,8 @@ impl Host for PostgresHost {
     }
 
     fn services(&mut self) -> Option<&mut dyn Services> {
+        let acting = self.state.borrow().actor.id.clone();
+        self.services.0.borrow_mut().acting = acting;
         Some(&mut self.services)
     }
 

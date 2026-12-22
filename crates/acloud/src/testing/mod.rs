@@ -11,11 +11,12 @@ mod declared;
 mod handlers;
 mod host;
 mod raw;
+mod session;
 mod sharing;
 mod stand_ins;
 
 use std::cell::RefCell;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use serde::Serialize;
@@ -31,6 +32,7 @@ use host::{PostgresHost, State};
 use stand_ins::{Local, Shared};
 
 pub use crate::http::Response;
+pub use session::Session;
 pub use stand_ins::{QueuedJob, StandIns};
 
 const MAX_BODY_BYTES: usize = 256 * 1024;
@@ -40,6 +42,7 @@ pub struct TestApp {
     state: Rc<RefCell<State>>,
     database: Database,
     stand_ins: Shared,
+    plugin: PathBuf,
 }
 
 impl TestApp {
@@ -48,9 +51,6 @@ impl TestApp {
     /// Needs `DATABASE_URL` to name a PostgreSQL user who may create databases.
     pub fn start(plugin_dir: impl AsRef<Path>) -> Result<Self> {
         let database = Database::create(plugin_dir.as_ref())?;
-        let stand_ins = Shared::default();
-        stand_ins.borrow_mut().declared = Declared::load(plugin_dir.as_ref())?;
-        let client = database.connect()?;
         let actor = Actor {
             id: "1".to_owned(),
             name: "Test user".to_owned(),
@@ -59,11 +59,19 @@ impl TestApp {
             is_service: false,
             is_anonymous: false,
         };
+        Self::on(database, plugin_dir.as_ref(), actor)
+    }
+
+    fn on(database: Database, plugin_dir: &Path, actor: Actor) -> Result<Self> {
+        let stand_ins = Shared::default();
+        stand_ins.borrow_mut().declared = Declared::load(plugin_dir)?;
+        let client = database.connect()?;
         let state = Rc::new(RefCell::new(State::new(client, actor)));
         Ok(Self {
             state,
             database,
             stand_ins,
+            plugin: plugin_dir.to_owned(),
         })
     }
 

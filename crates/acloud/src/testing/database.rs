@@ -11,6 +11,24 @@ const TENANT: &str = "test";
 pub(super) struct Database {
     admin: Config,
     name: String,
+    /// Whether it is removed with this value.
+    owned: bool,
+}
+
+/// Where a database is, to connect to it from elsewhere.
+pub(super) struct Address {
+    admin: Config,
+    name: String,
+}
+
+impl Address {
+    pub(super) fn borrowed(&self) -> Database {
+        Database {
+            admin: self.admin.clone(),
+            name: self.name.clone(),
+            owned: false,
+        }
+    }
 }
 
 fn broken(what: &str, error: impl std::fmt::Display) -> Error {
@@ -51,9 +69,20 @@ impl Database {
             .connect(NoTls)
             .and_then(|mut client| client.batch_execute(&format!("CREATE DATABASE \"{name}\"")))
             .map_err(|error| broken("cannot create a test database", error))?;
-        let database = Self { admin, name };
+        let database = Self {
+            admin,
+            name,
+            owned: true,
+        };
         database.migrate(plugin_dir)?;
         Ok(database)
+    }
+
+    pub(super) fn address(&self) -> Address {
+        Address {
+            admin: self.admin.clone(),
+            name: self.name.clone(),
+        }
     }
 
     pub(super) fn name(&self) -> &str {
@@ -126,6 +155,9 @@ fn set_tenant(client: &mut Client) -> std::result::Result<(), postgres::Error> {
 
 impl Drop for Database {
     fn drop(&mut self) {
+        if !self.owned {
+            return;
+        }
         let statement = format!("DROP DATABASE IF EXISTS \"{}\" WITH (FORCE)", self.name);
         let dropped = self
             .admin

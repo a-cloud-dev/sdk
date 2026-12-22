@@ -32,7 +32,7 @@ impl Sharing {
         self.owners.contains_key(thing) || self.shares.iter().any(|(held, _)| held == thing)
     }
 
-    fn holds(&self, person: &str, grantee: &Grantee) -> bool {
+    pub(super) fn holds(&self, person: &str, grantee: &Grantee) -> bool {
         match grantee {
             Grantee::User(id) => id == person,
             Grantee::Group(name) => self
