@@ -1,4 +1,5 @@
 export * from './components.ts'
+export type { IconName, Mark, Signal, Tone } from './marks.ts'
 export { useCall, useForm, useRemember, useT, useVisit } from './hooks.ts'
 export { definePlugin, type Answer, type Attach, type Plugin, type VisitOptions } from './runtime.ts'
 export type { Json } from './protocol.ts'

@@ -1,0 +1,73 @@
+import * as v from 'valibot'
+import { PLUGIN_ICONS } from './manifest.ts'
+
+export const SIGNALS = ['gray', 'amber', 'indigo', 'green', 'blue', 'red', 'violet', 'orange', 'teal', 'pink'] as const
+
+export const ICONS = [
+  ...PLUGIN_ICONS,
+  'bolt',
+  'bookmark',
+  'task',
+  'bug',
+  'subtask',
+  'flag',
+  'rocket',
+  'checklist',
+  'user',
+  'star',
+  'paperclip',
+  'lock',
+  'clock',
+  'plus',
+  'close',
+  'more',
+  'trash',
+  'copy',
+  'eye',
+  'open',
+  'search',
+  'bell',
+  'filter',
+  'upload',
+  'download',
+  'package',
+  'priority-highest',
+  'priority-high',
+  'priority-medium',
+  'priority-low',
+  'priority-lowest',
+] as const
+
+export const MARK_LIMITS = { marks: 12, text: 200, label: 100 }
+
+const text = v.pipe(v.string(), v.maxLength(MARK_LIMITS.text))
+const label = v.pipe(v.string(), v.maxLength(MARK_LIMITS.label))
+const address = v.pipe(v.string(), v.maxLength(2000))
+const flag = v.optional(v.boolean())
+const signal = v.optional(v.picklist(SIGNALS))
+const icon = v.picklist(ICONS)
+const colour = v.pipe(v.string(), v.regex(/^#[0-9a-fA-F]{6}$/))
+
+export const tones = ['muted', 'subtle', 'danger'] as const
+
+export const iconProps = { icon, label, signal, framed: flag }
+export const avatarProps = { name: v.optional(label), label: v.optional(label), colour: v.optional(colour), square: flag, showName: flag }
+export const chipProps = { label, signal, outlined: flag, to: v.optional(address) }
+export const tagProps = { label, signal, icon: v.optional(icon), strong: flag, to: v.optional(address) }
+export const progressProps = { value: v.pipe(v.number(), v.minValue(0), v.maxValue(1)), label }
+
+export const mark = v.variant('kind', [
+  v.strictObject({ kind: v.literal('text'), text, tone: v.optional(v.picklist(tones)), struck: flag, to: v.optional(address) }),
+  v.strictObject({ kind: v.literal('icon'), ...iconProps }),
+  v.strictObject({ kind: v.literal('avatar'), ...avatarProps }),
+  v.strictObject({ kind: v.literal('chip'), ...chipProps }),
+  v.strictObject({ kind: v.literal('tag'), ...tagProps }),
+  v.strictObject({ kind: v.literal('progress'), ...progressProps }),
+])
+
+export const marks = v.pipe(v.array(mark), v.maxLength(MARK_LIMITS.marks))
+
+export type Mark = v.InferOutput<typeof mark>
+export type Signal = (typeof SIGNALS)[number]
+export type IconName = (typeof ICONS)[number]
+export type Tone = (typeof tones)[number]

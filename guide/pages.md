@@ -147,6 +147,69 @@ function Tasks({ cards = [] }: { cards?: Card[] }) {
 definePlugin({ views: { Tasks } })
 ```
 
+## Building blocks
+
+| Element | What it draws |
+| --- | --- |
+| `Page` | the page, with its title and a lead line |
+| `Section` | a titled part of a page |
+| `List` | a list, with a text for when it is empty |
+| `ListItem` | one row: title, description, marks before and after it, a link or a press |
+| `Stack` | children below each other, in up to three columns or with the last one aside |
+| `Row` | children beside each other |
+| `Text` | a line of text: muted, subtle, danger, small, large, struck |
+| `Icon` | a named icon with a label, in one of the signal colours |
+| `Avatar` | a person or, with `square`, a thing; `colour` takes `#rrggbb` |
+| `StatusChip` | a status with its dot |
+| `Tag` | a short label, with a dot or an icon |
+| `ProgressBar` | how far something is, from 0 to 1 |
+| `TextField` | a text input |
+| `Select` | a choice out of options |
+| `Checkbox` | yes or no |
+| `Button` | a button |
+| `Form` | fields that are sent together |
+| `Dialog` | a window above the page |
+| `FileField` | picking files, uploaded before they are sent |
+| `Image` | a file of the page shown as a picture |
+| `FileLink` | a link that downloads a file of the page |
+| `WhenVisible` | says when it comes into view |
+| `Hotkey` | a key that does something |
+| `Popover` | a small panel at its button |
+| `Board` | cards in columns that can be moved |
+
+Lists, cards and tables take marks: small typed values such as
+`{ kind: 'tag', label: 'ports', signal: 'blue' }`. The kinds are `text`,
+`icon`, `avatar`, `chip`, `tag` and `progress`, at most 12 in one place.
+
+```tsx file=marks.tsx
+import { Avatar, definePlugin, List, ListItem, Page, ProgressBar, Row, Stack, StatusChip, Tag, Text } from '@a-cloud/ui'
+
+function Release() {
+  return (
+    <Page title="Release">
+      <Stack gap={3}>
+        <Row gap={2}>
+          <Avatar name="Harbour app" square colour="#4f5bd5" />
+          <Text size="large">Harbour app</Text>
+          <StatusChip label="Active" signal="amber" />
+          <Tag label="ports" signal="blue" />
+        </Row>
+        <ProgressBar value={0.4} label="2 of 5 done" />
+        <List>
+          <ListItem
+            title="Print the list of arrivals"
+            leading={[{ kind: 'icon', icon: 'bookmark', label: 'Story', signal: 'green' }]}
+            trailing={[{ kind: 'avatar', name: 'Pia Nord' }]}
+          />
+        </List>
+      </Stack>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Release } })
+```
+
 ## Navigation
 
 The entries in the side bar are in `page/page.json`. They are shown before your

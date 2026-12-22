@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { avatarProps, chipProps, iconProps, marks, progressProps, tagProps, tones } from './marks.ts'
 
 export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20 }
 
@@ -6,6 +7,7 @@ const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
 const flag = v.optional(v.boolean())
 const key = v.pipe(v.string(), v.maxLength(200))
+const gap = v.optional(v.picklist([0, 1, 2, 3, 4, 6]))
 const upload = v.strictObject({ id: key, name: short, size: v.pipe(v.number(), v.integer(), v.minValue(0)) })
 
 type Children = 'none' | 'nodes' | 'text'
@@ -20,7 +22,19 @@ export const contract = {
   Page: component('nodes', { title: short, lead: v.optional(short) }, {}),
   Section: component('nodes', { title: short, hint: v.optional(short) }, {}),
   List: component('nodes', { label: v.optional(short), empty: v.optional(short) }, {}),
-  ListItem: component('none', { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short) }, { press: v.null() }),
+  ListItem: component(
+    'none',
+    { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag },
+    { press: v.null() },
+  ),
+  Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
+  Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), wrap: flag }, {}),
+  Text: component('text', { tone: v.optional(v.picklist(tones)), size: v.optional(v.picklist(['small', 'normal', 'large'])), struck: flag }, {}),
+  Icon: component('none', iconProps, {}),
+  Avatar: component('none', avatarProps, {}),
+  StatusChip: component('none', chipProps, {}),
+  Tag: component('none', tagProps, {}),
+  ProgressBar: component('none', progressProps, {}),
   TextField: component(
     'none',
     {

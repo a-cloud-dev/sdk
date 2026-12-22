@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import * as v from 'valibot'
 import { afterAll, describe, expect, test } from 'vitest'
+import { contract } from '../src/contract.ts'
 import { pageManifest } from '../src/manifest.ts'
 import { openPage, type Options } from '../src/testing.ts'
 
@@ -20,6 +21,7 @@ const OPENED: Record<string, Options> = {
   'dialog.tsx': { view: 'Note', data: { id: 1 } },
   'board.tsx': { view: 'Tasks', data: { cards: [{ id: '1', column: 'todo', title: 'Milk' }] } },
   'links.tsx': { view: 'Start' },
+  'marks.tsx': { view: 'Release' },
 }
 
 const guide = readFileSync(here('../../guide/pages.md'), 'utf8')
@@ -44,6 +46,10 @@ describe('the guide for pages', () => {
 
     expect(unknown).toEqual([])
     expect(pages.map((page) => page.file).sort()).toEqual(Object.keys(OPENED).sort())
+  })
+
+  test('has a line for every element', () => {
+    expect(Object.keys(contract).filter((name) => !guide.includes(`| \`${name}\` |`))).toEqual([])
   })
 
   test('has only examples that type-check', () => {
