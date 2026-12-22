@@ -182,6 +182,7 @@ definePlugin({ views: { Tasks } })
 | `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
+| `RichText` | formatted text to read, to edit and save, or to edit live |
 | `Toast` | a short confirmation, said each time it appears or its `message` changes |
 | `CommandPicker` | a window to type a command and pick it |
 | `Checkbox` | yes or no |
@@ -422,6 +423,29 @@ function Commands() {
 }
 
 definePlugin({ views: { Commands } })
+```
+
+A `RichText` holds a document as data. With `onSave` the person clicks to edit
+and saves with a button; `/` offers blocks, and `@` and `#` ask with
+`onSearch`, which you answer in `found`. With `onChange` it is edited live and
+`onUpload` says which pictures were added: send their `id` along as `files`,
+store them, and name each in `images` with the page file that shows it. With
+neither it is only read.
+
+```tsx file=writing.tsx
+import { definePlugin, Page, RichText, useState, type Doc } from '@a-cloud/ui'
+
+function Writing() {
+  const [description, setDescription] = useState<Doc | null>(null)
+  const [found, setFound] = useState({ kind: 'mention' as 'mention' | 'issue', query: '', hits: [{ id: 1, label: 'Pia Nord (@pia)', text: '@pia' }] })
+  return (
+    <Page title="Writing">
+      <RichText label="Description" value={description} found={found} onSave={setDescription} onSearch={({ kind, query }) => setFound({ ...found, kind, query })} />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Writing } })
 ```
 
 ## Navigation

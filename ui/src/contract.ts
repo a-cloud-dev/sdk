@@ -1,7 +1,8 @@
 import * as v from 'valibot'
+import { doc } from './doc.ts'
 import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
 
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
@@ -20,6 +21,9 @@ const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
 const chosen = v.pipe(v.array(short), v.maxLength(LIMITS.chosen))
 const menuItem = v.strictObject({ id: key, label: short, icon: v.optional(icon), danger: flag, checked: flag, disabled: flag, separator: flag, copy: v.optional(address) })
 const action = v.strictObject({ id: key, icon, label: short, pressed: flag, disabled: flag, danger: flag })
+const hit = v.strictObject({ id: nodeId, label: short, text: short })
+const found = v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short, hits: v.pipe(v.array(hit), v.maxLength(LIMITS.hits)) })
+const picture = v.strictObject({ src: address, file: key })
 
 type Children = 'none' | 'nodes' | 'text'
 
@@ -85,6 +89,11 @@ export const contract = {
   Switch: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Empty: component('nodes', { title: short, body: v.optional(short), icon: v.optional(icon) }, {}),
   Toast: component('none', { message: short }, {}),
+  RichText: component(
+    'none',
+    { label: short, value: v.nullable(doc), placeholder: v.optional(short), readOnly: flag, found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
+    { save: v.nullable(doc), change: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short }), upload },
+  ),
   CommandPicker: component(
     'none',
     { label: short, open: v.boolean(), placeholder: v.optional(short), empty: v.optional(short), options: v.pipe(v.array(v.strictObject({ id: key, label: short })), v.maxLength(LIMITS.options)) },
