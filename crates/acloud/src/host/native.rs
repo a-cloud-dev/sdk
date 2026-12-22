@@ -36,6 +36,16 @@ pub trait Host {
         None
     }
 
+    /// Called before each call to the platform, to hold the limit of the server.
+    fn platform_call(&mut self) -> Answer<()> {
+        Ok(())
+    }
+
+    /// Called before each call to another plugin.
+    fn plugin_call(&mut self) -> Answer<()> {
+        Ok(())
+    }
+
     /// The function a test put in place of one of another plugin.
     fn peer(&mut self, _name: &str) -> Option<Rc<dyn Any>> {
         None
@@ -108,7 +118,8 @@ impl Drop for Installed {
     }
 }
 
-pub(super) fn with<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
+/// Reaches the host without counting a call.
+fn reach<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
     HOST.with(|slot| match slot.try_borrow_mut() {
         Ok(mut slot) => match slot.as_mut() {
             Some(host) => run(host.as_mut()),
@@ -121,8 +132,20 @@ pub(super) fn with<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T>
     })
 }
 
+/// One call to the platform.
+pub(super) fn with<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
+    reach(|host| {
+        host.platform_call()?;
+        run(host)
+    })
+}
+
 pub(crate) fn peer(name: &str) -> Option<Rc<dyn Any>> {
-    with(|host| Ok(host.peer(name))).ok().flatten()
+    reach(|host| Ok(host.peer(name))).ok().flatten()
+}
+
+pub(crate) fn count_plugin_call() -> Answer<()> {
+    reach(|host| host.plugin_call())
 }
 
 pub(crate) fn query(statement: &str, parameters: &[Value]) -> Answer<Rows> {
@@ -138,11 +161,11 @@ pub(crate) fn begin() -> Answer<()> {
 }
 
 pub(crate) fn commit() -> Answer<()> {
-    with(|host| host.commit())
+    reach(|host| host.commit())
 }
 
 pub(crate) fn rollback() -> Answer<()> {
-    with(|host| host.rollback())
+    reach(|host| host.rollback())
 }
 
 pub(crate) fn actor() -> Answer<Actor> {

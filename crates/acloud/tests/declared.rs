@@ -89,17 +89,18 @@ fn only_declared_kinds_and_actions_are_shared() -> Result<()> {
 }
 
 #[test]
-fn a_large_body_arrives_and_leaves_as_a_blob() -> Result<()> {
+fn a_body_arrives_and_leaves_as_a_blob_up_to_the_limit_of_the_server() -> Result<()> {
     let mut app = app()?;
-    let large = vec![b'a'; 300 * 1024];
+    let large = vec![b'a'; 256 * 1024];
 
     let echoed = app.send(Method::Post, "/upload", large.clone());
-    let small = app.send(Method::Post, "/upload", b"hi".to_vec());
-    let refused = app.send(Method::Post, "/json", large.clone());
+    let refused = app.send(Method::Post, "/upload", vec![b'a'; 256 * 1024 + 1]);
+    let wrong = app.send(Method::Post, "/json", large.clone());
 
     assert_eq!(echoed.status, 200);
     assert_eq!(echoed.body, large);
-    assert_eq!(small.body, b"hi");
-    assert_eq!(refused.status, 422);
+    assert_eq!(refused.status, 413);
+    assert!(String::from_utf8_lossy(&refused.body).contains("256 KiB"));
+    assert_eq!(wrong.status, 422);
     Ok(())
 }

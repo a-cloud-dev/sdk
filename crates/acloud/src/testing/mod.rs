@@ -5,6 +5,7 @@
 //! [`StandIns`]. They show what your plugin asks for; the server decides rights,
 //! limits and delivery more strictly.
 
+mod calls;
 mod database;
 mod declared;
 mod handlers;
@@ -21,8 +22,9 @@ use serde::Serialize;
 
 use crate::host::{Installed, SettingValue, install};
 use crate::http::{self, Method, Request, Response};
-use crate::{Actor, Error, Result};
+use crate::{Actor, Error, ErrorKind, Result};
 
+use calls::Calls;
 use database::Database;
 use declared::Declared;
 use host::{PostgresHost, State};
@@ -30,7 +32,7 @@ use stand_ins::{Local, Shared};
 
 pub use stand_ins::{QueuedJob, StandIns};
 
-const INLINE_BYTES: usize = 256 * 1024;
+const MAX_BODY_BYTES: usize = 256 * 1024;
 
 /// A plugin with an empty database.
 pub struct TestApp {
@@ -64,7 +66,9 @@ impl TestApp {
         })
     }
 
+    /// The host for one request: its limits start again.
     fn installed(&self) -> Installed {
+        self.state.borrow_mut().calls = Calls::default();
         install(Box::new(PostgresHost {
             state: self.state.clone(),
             services: Local(self.stand_ins.clone()),
@@ -91,28 +95,38 @@ impl TestApp {
     /// Runs code the way a request does: saved on success, undone on error.
     pub fn run<T>(&mut self, work: impl FnOnce() -> Result<T>) -> Result<T> {
         let _installed = self.installed();
-        crate::db::run(false, work)
+        let outcome = crate::db::run(false, work);
+        self.over_limit().map_or(outcome, Err)
+    }
+
+    /// The server ends a request that goes over a limit, even if the plugin
+    /// goes on.
+    fn over_limit(&self) -> Option<Error> {
+        let message = self.state.borrow().calls.exceeded()?;
+        Some(Error::of(ErrorKind::Limit).with_detail(message.to_owned()))
     }
 
     /// Sends a request to a route.
     pub fn send(&mut self, method: Method, address: &str, body: Vec<u8>) -> Response {
+        if body.len() > MAX_BODY_BYTES {
+            let message = "the server takes request bodies up to 256 KiB";
+            return Response::new(413, "text/plain", message);
+        }
         let (path, query) = address.split_once('?').unwrap_or((address, ""));
-        let large = body.len() > INLINE_BYTES;
-        let upload = large.then(|| {
-            let mut held = self.stand_ins.borrow_mut();
-            held.new_blob("upload", "application/octet-stream", body.clone())
-        });
         let request = Request {
             method,
             path: path.to_owned(),
             query: query.to_owned(),
             headers: Vec::new(),
-            body: if large { Vec::new() } else { body },
-            upload,
+            body,
+            upload: None,
         };
         let installed = self.installed();
         let mut response = http::handle(request);
         drop(installed);
+        if let Some(message) = self.state.borrow().calls.exceeded() {
+            return Response::new(500, "text/plain", message);
+        }
         let stored = self.stand_ins.borrow();
         let found = response.blob.as_deref().and_then(|id| stored.blob(id));
         if let Some((bytes, _)) = found {

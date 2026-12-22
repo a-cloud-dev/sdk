@@ -6,6 +6,7 @@ use std::rc::Rc;
 use postgres::Client;
 use postgres::types::{FromSql, ToSql, Type};
 
+use super::calls::Calls;
 use super::raw::{self, Raw};
 use super::stand_ins::Local;
 use crate::host::{Fault, FaultKind, Host, Level, Rows, Services, SettingValue};
@@ -30,6 +31,7 @@ pub(super) struct State {
     pub(super) actor: Actor,
     pub(super) settings: BTreeMap<String, SettingValue>,
     pub(super) log: Vec<String>,
+    pub(super) calls: Calls,
 }
 
 impl State {
@@ -40,6 +42,7 @@ impl State {
             actor,
             settings: BTreeMap::new(),
             log: Vec::new(),
+            calls: Calls::default(),
         }
     }
 
@@ -154,7 +157,8 @@ fn size(value: &Value) -> usize {
 
 fn collect(found: &[postgres::Row]) -> Answer<Rows> {
     if found.len() > MAX_ROWS {
-        return Err(Fault::new(FaultKind::Limit, "too many rows in one answer"));
+        let message = "the result has more than 5,000 rows, the most one statement may answer";
+        return Err(Fault::new(FaultKind::Limit, message));
     }
     let mut bytes = 0;
     let mut rows = Vec::with_capacity(found.len());
@@ -166,7 +170,8 @@ fn collect(found: &[postgres::Row]) -> Answer<Rows> {
         rows.push(values);
     }
     if bytes > MAX_RESULT_BYTES {
-        return Err(Fault::new(FaultKind::Limit, "too many bytes in one answer"));
+        let message = "the result has more than 512 KiB, the most one statement may answer";
+        return Err(Fault::new(FaultKind::Limit, message));
     }
     Ok(Rows { rows })
 }
@@ -221,6 +226,14 @@ impl PostgresHost {
 }
 
 impl Host for PostgresHost {
+    fn platform_call(&mut self) -> Answer<()> {
+        self.state.borrow_mut().calls.platform()
+    }
+
+    fn plugin_call(&mut self) -> Answer<()> {
+        self.state.borrow_mut().calls.plugin()
+    }
+
     fn query(&mut self, statement: &str, parameters: Vec<Value>) -> Answer<Rows> {
         Self::admit(statement)?;
         self.run(parameters, |client, typed| {
@@ -246,11 +259,13 @@ impl Host for PostgresHost {
 
     fn commit(&mut self) -> Answer<()> {
         let mut state = self.state.borrow_mut();
+        let over = state.calls.platform();
         let failed = state.transaction == Transaction::Failed;
         state.transaction = Transaction::None;
-        if failed {
+        if failed || over.is_err() {
             state.command("ROLLBACK")?;
             self.services.0.borrow_mut().end(false);
+            over?;
             let message = "a statement failed, nothing was saved";
             return Err(Fault::new(FaultKind::Conflict, message));
         }

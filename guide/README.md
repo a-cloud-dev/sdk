@@ -355,7 +355,8 @@ What happens here:
 There are more: `acloud::blobs` and `acloud::files` for content, `acloud::fetch`
 for other servers, `acloud::secrets` for their keys, `acloud::directory` to find
 people, `acloud::search` to be findable and `acloud::render` to make PDF and
-DOCX. A route that takes an `acloud::blobs::Blob` receives uploads of any size,
+DOCX. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,
+the most the server takes in one request;
 and `Response::blob(..)` sends one back. A page gets the files a person sends with `acloud::pages::files()`, shows
 one with `.file(..)` and loads again with `.watch(..)`. A module marked
 `#[acloud::shell]` gives the frame a number (`#[badge]`) and lines for the home

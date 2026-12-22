@@ -69,6 +69,9 @@ pub fn stand_in<A: 'static, R: 'static>(
     if let Err(error) = db::before_call(name, location) {
         return Some(Err(error));
     }
+    if let Err(fault) = host::count_plugin_call() {
+        return Some(Err(Error::from_fault(fault, location)));
+    }
     Some(match found.downcast_ref::<Box<dyn Fn(A) -> Result<R>>>() {
         Some(answer) => answer(arguments()),
         None => Err(Error::internal(format_args!(

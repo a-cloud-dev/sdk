@@ -56,7 +56,8 @@ impl TestApp {
         let _installed = self.installed();
         let mut handlers = inventory::iter::<JobHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(name, input, 1));
-        told(outcome.ok_or_else(|| Error::internal("there is no job of this name"))?)
+        let outcome = outcome.ok_or_else(|| Error::internal("there is no job of this name"))?;
+        self.over_limit().map_or_else(|| told(outcome), Err)
     }
 
     /// Hands an event to the handler that asked for it, as if its plugin had
@@ -72,7 +73,8 @@ impl TestApp {
         let _installed = self.installed();
         let mut handlers = inventory::iter::<EventHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(&delivery));
-        told(outcome.ok_or_else(|| Error::internal("no handler hears this event"))?)
+        let outcome = outcome.ok_or_else(|| Error::internal("no handler hears this event"))?;
+        self.over_limit().map_or_else(|| told(outcome), Err)
     }
 
     /// Visits a page the way the browser does.
@@ -96,7 +98,10 @@ impl TestApp {
         let _installed = self.installed();
         let handler = inventory::iter::<PageHandler>.into_iter().next();
         match (handler, visit()) {
-            (Some(handler), Some(visit)) => (handler.0)(visit),
+            (Some(handler), Some(visit)) => {
+                let answer = (handler.0)(visit);
+                self.over_limit().map_or(answer, |_| Answer::Failed)
+            }
             _ => Answer::NotFound,
         }
     }
