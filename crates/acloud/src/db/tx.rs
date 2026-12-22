@@ -24,15 +24,11 @@ fn finish(commit: bool) -> Result<(), Fault> {
     }
 }
 
-pub(super) fn write(location: &Location<'_>) -> Result<()> {
+pub(crate) fn join(location: &Location<'_>) -> Result<()> {
+    changing(location)?;
     let state = STATE.get();
-    if state.read_only {
-        return Err(Error::internal(format_args!(
-            "{location}: this route is read_only and cannot change data"
-        )));
-    }
     if state.open.is_none() {
-        host::begin().map_err(|fault| Error::at(fault, location))?;
+        host::begin().map_err(|fault| Error::from_fault(fault, location))?;
         STATE.set(State {
             open: Some(finish),
             ..state
@@ -48,9 +44,19 @@ fn end(commit: bool, location: &Location<'_>) -> Result<()> {
         ..state
     });
     match state.open {
-        Some(finish) => finish(commit).map_err(|fault| Error::at(fault, location)),
+        Some(finish) => finish(commit).map_err(|fault| Error::from_fault(fault, location)),
         None => Ok(()),
     }
+}
+
+/// Refuses a change in a read_only route.
+pub(crate) fn changing(location: &Location<'_>) -> Result<()> {
+    if STATE.get().read_only {
+        return Err(Error::internal(format_args!(
+            "{location}: this route is read_only and cannot change data"
+        )));
+    }
+    Ok(())
 }
 
 /// Keeps the changes made so far, even if something fails later.

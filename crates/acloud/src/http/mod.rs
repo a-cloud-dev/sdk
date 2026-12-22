@@ -4,7 +4,11 @@ mod extract;
 mod respond;
 mod router;
 
-use std::ops::Deref;
+use std::ops::{Deref, DerefMut};
+
+use serde::{Deserialize, Serialize};
+
+use crate::blobs::Blob;
 
 pub use extract::{FromRequest, PathValue};
 pub use respond::Respond;
@@ -30,6 +34,8 @@ pub struct Request {
     pub query: String,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+    /// A body too large for `body`, which is then empty.
+    pub upload: Option<Blob>,
 }
 
 impl Request {
@@ -47,6 +53,8 @@ pub struct Response {
     pub status: u16,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+    /// The id of a blob to answer with in place of `body`.
+    pub blob: Option<String>,
 }
 
 impl Response {
@@ -55,6 +63,15 @@ impl Response {
             status,
             headers: vec![("content-type".to_owned(), content_type.to_owned())],
             body: body.into(),
+            blob: None,
+        }
+    }
+
+    /// Answers with the content of a blob, however large it is.
+    pub fn blob(id: impl Into<String>, content_type: &str) -> Self {
+        Self {
+            blob: Some(id.into()),
+            ..Self::new(200, content_type, Vec::new())
         }
     }
 
@@ -63,12 +80,15 @@ impl Response {
             status,
             headers: Vec::new(),
             body: Vec::new(),
+            blob: None,
         }
     }
 }
 
-/// A JSON body, of a request or of an answer.
-#[derive(Clone, Debug)]
+/// A JSON body, of a request or of an answer. In a table it is a column that
+/// holds `T` as JSON.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
 pub struct Json<T>(pub T);
 
 impl<T> Deref for Json<T> {
@@ -76,6 +96,12 @@ impl<T> Deref for Json<T> {
 
     fn deref(&self) -> &T {
         &self.0
+    }
+}
+
+impl<T> DerefMut for Json<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.0
     }
 }
 

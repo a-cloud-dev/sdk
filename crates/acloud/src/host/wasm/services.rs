@@ -1,0 +1,233 @@
+use super::bindings::acloud::platform::{
+    blobs as wit_blobs, directory as wit_directory, events as wit_events, files as wit_files,
+    jobs as wit_jobs, live as wit_live, notifications as wit_notifications, render as wit_render,
+    search as wit_search, secrets as wit_secrets, types,
+};
+use super::{Answer, Fault, FaultKind};
+use crate::blobs::Blob;
+use crate::directory::{Party, PartyKind};
+use crate::files::{Entry, EntryKind, Listing};
+use crate::notifications::Notification;
+use crate::render::Format;
+use crate::search::Entry as SearchEntry;
+use crate::sharing::Grantee;
+use crate::{Subject, Timestamp};
+
+pub(crate) type UploadHandle = wit_blobs::Upload;
+
+fn subject(about: &Subject) -> types::Subject {
+    types::Subject {
+        kind: about.kind.clone(),
+        id: about.id.clone(),
+    }
+}
+
+pub(super) fn blob(found: types::Blob) -> Blob {
+    Blob {
+        id: found.id,
+        name: found.name,
+        media_type: found.media_type,
+        size: found.size,
+    }
+}
+
+pub(crate) fn upload_start(name: &str, media_type: &str) -> Answer<UploadHandle> {
+    Ok(wit_blobs::Upload::create(name, media_type)?)
+}
+
+pub(crate) fn upload_write(upload: &mut UploadHandle, chunk: &[u8]) -> Answer<()> {
+    Ok(upload.write(chunk)?)
+}
+
+pub(crate) fn upload_finish(upload: UploadHandle) -> Answer<Blob> {
+    Ok(blob(wit_blobs::Upload::finish(upload)?))
+}
+
+pub(crate) fn render(name: &str, content: &str, images: &[String], format: Format) -> Answer<Blob> {
+    let format = match format {
+        Format::Pdf => wit_render::Format::Pdf,
+        Format::Docx => wit_render::Format::Docx,
+    };
+    Ok(blob(wit_render::document(name, content, images, format)?))
+}
+
+pub(crate) fn blob_get(id: &str) -> Answer<Blob> {
+    Ok(blob(wit_blobs::get(id)?))
+}
+
+pub(crate) fn blob_read(id: &str, offset: u64, length: u32) -> Answer<Vec<u8>> {
+    Ok(wit_blobs::read(id, offset, length)?)
+}
+
+pub(crate) fn blob_keep(id: &str) -> Answer<()> {
+    Ok(wit_blobs::keep(id)?)
+}
+
+pub(crate) fn blob_release(id: &str) -> Answer<()> {
+    Ok(wit_blobs::release(id)?)
+}
+
+fn entry(found: wit_files::Entry) -> Entry {
+    Entry {
+        id: found.id,
+        kind: match found.kind {
+            wit_files::EntryKind::File => EntryKind::File,
+            wit_files::EntryKind::Folder => EntryKind::Folder,
+        },
+        name: found.name,
+        media_type: found.media_type,
+        size: found.size,
+        version: found.version,
+        changed_at: Timestamp::from_unix_micros(found.changed_at),
+        writable: found.writable,
+    }
+}
+
+pub(crate) fn file_get(id: &str) -> Answer<Entry> {
+    Ok(entry(wit_files::get(id)?))
+}
+
+pub(crate) fn file_children(
+    folder: Option<&str>,
+    after: Option<&str>,
+    limit: u32,
+) -> Answer<Listing> {
+    let found = wit_files::children(folder, after, limit)?;
+    Ok(Listing {
+        entries: found.entries.into_iter().map(entry).collect(),
+        next: found.next,
+    })
+}
+
+pub(crate) fn file_open(id: &str) -> Answer<Blob> {
+    Ok(blob(wit_files::open(id)?))
+}
+
+pub(crate) fn file_create(folder: Option<&str>, name: &str, content: &str) -> Answer<Entry> {
+    Ok(entry(wit_files::create(folder, name, content)?))
+}
+
+pub(crate) fn file_replace(id: &str, content: &str, version: &str) -> Answer<Entry> {
+    Ok(entry(wit_files::replace(id, content, version)?))
+}
+
+pub(crate) fn publish(name: &str, about: &Subject) -> Answer<()> {
+    Ok(wit_events::publish(name, &subject(about))?)
+}
+
+pub(crate) fn enqueue(
+    name: &str,
+    input: &str,
+    run_at: Option<Timestamp>,
+    key: Option<&str>,
+) -> Answer<()> {
+    Ok(wit_jobs::enqueue(&wit_jobs::Job {
+        name: name.to_owned(),
+        input: input.to_owned(),
+        run_at: run_at.map(Timestamp::unix_micros),
+        key: key.map(str::to_owned),
+    })?)
+}
+
+pub(crate) fn cancel(name: &str, key: &str) -> Answer<bool> {
+    Ok(wit_jobs::cancel(name, key)?)
+}
+
+pub(crate) fn notify(recipients: &[String], found: &Notification) -> Answer<u32> {
+    let notification = wit_notifications::Notification {
+        kind: found.kind.clone(),
+        about: found.about.iter().map(subject).collect(),
+        path: found.path.clone(),
+        arguments: found.arguments.clone(),
+        key: found.key.clone(),
+    };
+    Ok(wit_notifications::send(recipients, &notification)?)
+}
+
+pub(crate) fn withdraw(about: &Subject) -> Answer<()> {
+    Ok(wit_notifications::withdraw(&subject(about))?)
+}
+
+pub(crate) fn search_put(entries: &[SearchEntry]) -> Answer<()> {
+    let entries: Vec<wit_search::Entry> = entries
+        .iter()
+        .map(|found| wit_search::Entry {
+            id: found.id.clone(),
+            about: found.about.iter().map(subject).collect(),
+            title: found.title.clone(),
+            text: found.text.clone(),
+            path: found.path.clone(),
+            changed_at: found.changed_at.unix_micros(),
+        })
+        .collect();
+    Ok(wit_search::put(&entries)?)
+}
+
+pub(crate) fn search_remove(ids: &[String]) -> Answer<()> {
+    Ok(wit_search::remove(ids)?)
+}
+
+pub(crate) fn changed(about: &Subject) -> Answer<()> {
+    Ok(wit_live::changed(&subject(about))?)
+}
+
+pub(crate) fn secret_set(name: &str, value: &str) -> Answer<()> {
+    Ok(wit_secrets::set(name, value)?)
+}
+
+pub(crate) fn secret_is_set(name: &str) -> Answer<bool> {
+    Ok(wit_secrets::is_set(name)?)
+}
+
+pub(crate) fn secret_remove(name: &str) -> Answer<()> {
+    Ok(wit_secrets::remove(name)?)
+}
+
+fn party(found: wit_directory::Party) -> Party {
+    Party {
+        kind: match found.kind {
+            wit_directory::PartyKind::User => PartyKind::User,
+            wit_directory::PartyKind::Group => PartyKind::Group,
+        },
+        id: found.id,
+        name: found.name,
+    }
+}
+
+pub(crate) fn find(text: &str, limit: u32) -> Answer<Vec<Party>> {
+    let found = wit_directory::find(text, limit)?;
+    Ok(found.into_iter().map(party).collect())
+}
+
+pub(crate) fn party_lookup(parties: &[Grantee]) -> Answer<Vec<Party>> {
+    let wanted: Vec<wit_directory::PartyRef> = parties
+        .iter()
+        .map(|grantee| {
+            let (kind, id) = match grantee {
+                Grantee::User(id) => (wit_directory::PartyKind::User, id),
+                Grantee::Group(id) => (wit_directory::PartyKind::Group, id),
+            };
+            wit_directory::PartyRef {
+                kind,
+                id: id.clone(),
+            }
+        })
+        .collect();
+    let found = wit_directory::lookup(&wanted)?;
+    Ok(found.into_iter().map(party).collect())
+}
+
+impl From<types::Error> for Fault {
+    fn from(error: types::Error) -> Self {
+        use types::Error as E;
+        let (kind, message) = match error {
+            E::Denied => (FaultKind::Denied, String::new()),
+            E::NotFound => (FaultKind::NotFound, String::new()),
+            E::Invalid(message) => (FaultKind::Invalid, message),
+            E::Conflict(message) => (FaultKind::Conflict, message),
+            E::Limit(message) => (FaultKind::Limit, message),
+            E::Unavailable => (FaultKind::Unavailable, String::new()),
+        };
+        Self { kind, message }
+    }
+}

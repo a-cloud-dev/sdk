@@ -1,0 +1,105 @@
+//! The part of the local server that answers about sharing.
+
+use super::host::PostgresHost;
+use super::stand_ins::Sharing;
+use crate::__private::DeclaredResource;
+use crate::host::{Fault, FaultKind};
+use crate::sharing::{Grantee, Held, Resource, Share};
+
+type Answer<T> = std::result::Result<T, Fault>;
+
+/// The server knows no kind and no action that the plugin does not declare.
+fn declared(kind: &str, actions: &[&str]) -> Answer<()> {
+    let mut all = inventory::iter::<DeclaredResource>.into_iter();
+    let Some(found) = all.find(|resource| resource.name == kind) else {
+        let message = format!("declare the kind {kind} with #[acloud::resource]");
+        return Err(Fault::new(FaultKind::Invalid, message));
+    };
+    let unknown = actions
+        .iter()
+        .find(|action| !found.actions.contains(action));
+    unknown.map_or(Ok(()), |action| {
+        let message = format!("{kind} has no action {action} in its #[acloud::resource]");
+        Err(Fault::new(FaultKind::Invalid, message))
+    })
+}
+
+impl PostgresHost {
+    /// The person asking, and the shares.
+    fn shares<T>(&mut self, run: impl FnOnce(&str, &mut Sharing) -> T) -> T {
+        let person = self.state.borrow().actor.id.clone();
+        run(&person, &mut self.services.0.borrow_mut().sharing)
+    }
+
+    pub(super) fn do_register(&mut self, kind: &str, id: &str) -> Answer<()> {
+        declared(kind, &[])?;
+        self.shares(|me, held| held.register(me, kind, id))
+    }
+
+    pub(super) fn do_unregister(&mut self, kind: &str, id: &str) -> Answer<()> {
+        self.shares(|me, held| held.unregister(me, kind, id))
+    }
+
+    pub(super) fn do_transfer(&mut self, kind: &str, id: &str, to: &str) -> Answer<()> {
+        self.shares(|me, held| held.transfer(me, kind, id, to))
+    }
+
+    pub(super) fn do_check(&mut self, thing: &Resource, action: &str) -> Answer<bool> {
+        Ok(self.shares(|me, held| held.may(me, thing.kind(), thing.id(), action)))
+    }
+
+    pub(super) fn do_grant(
+        &mut self,
+        thing: &Resource,
+        to: &Grantee,
+        actions: &[&str],
+    ) -> Answer<Share> {
+        declared(thing.kind(), actions)?;
+        let thing = (thing.kind(), thing.id());
+        self.shares(|me, held| held.grant(me, thing, to, actions))
+    }
+
+    pub(super) fn do_grants(&mut self, thing: &Resource) -> Answer<Vec<Share>> {
+        self.shares(|me, held| held.grants(me, thing.kind(), thing.id()))
+    }
+
+    pub(super) fn do_revoke(&mut self, share: i64) -> Answer<()> {
+        self.shares(|me, held| held.revoke(me, share))
+    }
+
+    pub(super) fn do_register_shared(
+        &mut self,
+        kind: &str,
+        id: &str,
+        members: &[(Grantee, &[&str])],
+    ) -> Answer<()> {
+        for (_, actions) in members {
+            declared(kind, actions)?;
+        }
+        self.shares(|_, held| held.register_shared(kind, id, members))
+    }
+
+    pub(super) fn do_accessible(
+        &mut self,
+        kind: &str,
+        action: &str,
+        after: Option<&str>,
+        limit: u32,
+    ) -> Answer<(Vec<Held>, Option<String>)> {
+        Ok(self.shares(|me, held| held.accessible(me, kind, action, after, limit)))
+    }
+
+    pub(super) fn do_allowed(
+        &mut self,
+        kind: &str,
+        id: &str,
+        action: &str,
+        people: &[String],
+    ) -> Answer<Vec<String>> {
+        Ok(self.shares(|_, held| {
+            let people = people.iter();
+            let may = people.filter(|person| held.may(person, kind, id, action));
+            may.cloned().collect()
+        }))
+    }
+}

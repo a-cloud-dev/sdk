@@ -1,7 +1,7 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use acloud_cli::{Result, add, commands, new};
+use acloud_cli::{Result, add, commands, dev, keys, new, publish};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -33,7 +33,7 @@ enum Command {
         #[arg(long)]
         allow_data_loss: bool,
     },
-    /// Run the tests against a real PostgreSQL from DATABASE_URL
+    /// Run the tests against PostgreSQL: DATABASE_URL, or one started with Docker
     Test {
         #[arg(last = true)]
         arguments: Vec<String>,
@@ -44,13 +44,34 @@ enum Command {
         /// Its folder or description, ../<plugin> if left out
         #[arg(long)]
         from: Option<PathBuf>,
+        /// The plugin also works without it
+        #[arg(long)]
+        optional: bool,
     },
     /// Create the file to publish
     Package,
-    /// Build for a local server (installing is not available yet)
-    Dev,
-    /// Check for publishing (sending is not available yet)
-    Publish,
+    /// Show your public key, creating the key pair first if there is none
+    Keys,
+    /// Run the plugin in an a.cloud on this computer and update it on every change
+    Dev {
+        /// Use this running a.cloud instead of starting one with Docker
+        #[arg(long, env = "ACLOUD_SERVER", conflicts_with_all = ["binary", "fresh"])]
+        server: Option<String>,
+        /// Start this a.cloud program instead of the Docker image
+        #[arg(long)]
+        binary: Option<PathBuf>,
+        /// Start with an empty a.cloud
+        #[arg(long)]
+        fresh: bool,
+    },
+    /// Add the signed package to a folder that any web server can serve
+    Publish {
+        #[arg(long)]
+        to: PathBuf,
+        /// The address under which the folder is served, needed the first time
+        #[arg(long)]
+        url: Option<String>,
+    },
 }
 
 fn create(parent: Option<PathBuf>, name: &str, sdk: Option<PathBuf>) -> Result<()> {
@@ -66,7 +87,8 @@ fn run(arguments: Arguments) -> Result<()> {
     let project = || commands::current(directory.as_deref());
     match arguments.command {
         Command::New { name, sdk } => return create(directory.clone(), &name, sdk),
-        Command::Publish => commands::publish(&project()?)?,
+        Command::Publish { to, url } => send(&project()?, &to, url.as_deref())?,
+        Command::Keys => show_keys()?,
         Command::Build => {
             let project = project()?;
             let output = commands::build(&project)?;
@@ -82,8 +104,17 @@ fn run(arguments: Arguments) -> Result<()> {
             allow_data_loss,
         } => migrate(&project()?, name.as_deref(), allow_data_loss)?,
         Command::Test { arguments } => commands::test(&project()?, &arguments)?,
-        Command::Add { plugin, from } => {
-            let added = add::add(&project()?, &plugin, from.as_deref())?;
+        Command::Add {
+            plugin,
+            from,
+            optional,
+        } => {
+            let add = if optional {
+                add::add_optional
+            } else {
+                add::add
+            };
+            let added = add(&project()?, &plugin, from.as_deref())?;
             println!(
                 "Added {plugin} {}: {}",
                 added.version,
@@ -94,8 +125,38 @@ fn run(arguments: Arguments) -> Result<()> {
             let path = commands::package(&project()?)?;
             println!("Wrote {}", path.display());
         }
-        Command::Dev => commands::dev(&project()?)?,
+        Command::Dev {
+            server,
+            binary,
+            fresh,
+        } => dev::run(&project()?, server.as_deref(), binary.as_deref(), fresh)?,
     }
+    Ok(())
+}
+
+fn show_keys() -> Result<()> {
+    let (signer, is_new) = keys::obtain()?;
+    if is_new {
+        println!("Created your key pair.");
+    }
+    println!("Public key: {}", signer.public());
+    let path = keys::path()?;
+    println!(
+        "The private key is in {}. Keep a copy somewhere safe and never share it.",
+        path.display()
+    );
+    Ok(())
+}
+
+fn send(project: &acloud_cli::project::Project, to: &Path, url: Option<&str>) -> Result<()> {
+    let published = publish::publish(project, to, url)?;
+    println!(
+        "Published {} {} to {}",
+        project.name,
+        project.version,
+        published.display()
+    );
+    println!("Serve that folder with any web server. Administrators add its index.json.");
     Ok(())
 }
 

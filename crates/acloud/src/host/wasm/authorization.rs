@@ -1,10 +1,6 @@
+use super::Answer;
 use super::bindings::acloud::platform::authorization as wit;
-use super::{Answer, faults};
-use crate::sharing::{Grantee, Resource, Share};
-
-use super::{Fault, FaultKind};
-
-faults!(wit::Error);
+use crate::sharing::{Grantee, Held, Resource, Share};
 
 fn grantee_out(to: &Grantee) -> wit::Grantee {
     match to {
@@ -58,4 +54,38 @@ pub(crate) fn grants(resource: &Resource) -> Answer<Vec<Share>> {
 
 pub(crate) fn revoke(share: i64) -> Answer<()> {
     Ok(wit::revoke(share)?)
+}
+
+pub(crate) fn register_shared(kind: &str, id: &str, members: &[(Grantee, &[&str])]) -> Answer<()> {
+    let members: Vec<wit::Member> = members
+        .iter()
+        .map(|(to, actions)| wit::Member {
+            grantee: grantee_out(to),
+            actions: actions.iter().map(|&action| action.to_owned()).collect(),
+        })
+        .collect();
+    Ok(wit::register_shared(kind, id, &members)?)
+}
+
+pub(crate) fn accessible(
+    kind: &str,
+    action: &str,
+    after: Option<&str>,
+    limit: u32,
+) -> Answer<(Vec<Held>, Option<String>)> {
+    let found = wit::accessible(kind, action, after, limit)?;
+    let held = found.resources.into_iter().map(|held| Held {
+        id: held.id,
+        actions: held.actions,
+    });
+    Ok((held.collect(), found.next))
+}
+
+pub(crate) fn allowed(
+    kind: &str,
+    id: &str,
+    action: &str,
+    people: &[String],
+) -> Answer<Vec<String>> {
+    Ok(wit::allowed(kind, id, action, people)?)
 }

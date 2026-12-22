@@ -5,7 +5,7 @@ use wasmtime::component::{Component, HasSelf, Linker, Val};
 use wasmtime::{Config, Engine, Error, Result, Store};
 
 use crate::host::Journal;
-use crate::host::bindings::Plugin as Bindings;
+use crate::host::bindings::Full as Bindings;
 use crate::host::bindings::exports::acloud::http::handler;
 
 const FUEL: u64 = 1_000_000_000;
@@ -82,7 +82,7 @@ impl Plugin {
             path: path.to_owned(),
             query: query.to_owned(),
             headers: Vec::new(),
-            body: body.as_bytes().to_vec(),
+            body: handler::Content::Bytes(body.as_bytes().to_vec()),
         };
         let began = Instant::now();
         let mut running = self.start()?;
@@ -97,7 +97,10 @@ impl Plugin {
         let response = found?;
         let answer = Answer {
             status: response.status,
-            body: String::from_utf8_lossy(&response.body).into_owned(),
+            body: match response.body {
+                handler::AnswerBody::Bytes(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+                handler::AnswerBody::Blob(id) => format!("blob {id}"),
+            },
         };
         let spent = Spent {
             fuel,
@@ -108,7 +111,7 @@ impl Plugin {
     }
 
     /// Calls a function the plugin offers to others.
-    fn offered(&mut self, interface: &str, name: &str, values: &[Val]) -> Result<Vec<Val>> {
+    pub fn offered(&mut self, interface: &str, name: &str, values: &[Val]) -> Result<Vec<Val>> {
         let mut running = self.start()?;
         let missing = || Error::msg(format!("{interface} {name} is not offered"));
         let store = &mut running.store;

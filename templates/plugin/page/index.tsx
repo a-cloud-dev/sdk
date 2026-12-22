@@ -6,7 +6,7 @@ function Notes({ notes = [] }: { notes?: Note[] }) {
   const form = useForm<Pick<NewNote, 'title'>>({ title: '' })
   return (
     <Page title={t('notes')}>
-      <Form error={form.error} onSubmit={() => form.post(post('/notes'), { onSuccess: form.reset })}>
+      <Form error={form.error} onSubmit={() => form.post(post('/'), { onSuccess: form.reset })}>
         <TextField label={t('title')} {...form.field('title')} />
         <Button type="submit" variant="filled" disabled={form.processing}>{t('add')}</Button>
       </Form>

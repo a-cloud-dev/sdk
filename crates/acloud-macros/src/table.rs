@@ -2,6 +2,8 @@ mod columns;
 mod emit;
 mod statements;
 
+pub(crate) use columns::table_name;
+
 use proc_macro2::TokenStream;
 use syn::{DeriveInput, Result};
 

@@ -12,7 +12,7 @@ test('a new note is sent to the plugin and listed', async () => {
   await page.change(page.find('TextField', 'Title'), 'Milk')
   await page.press(page.find('Button', 'Add'))
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/notes', data: { title: 'Milk' } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/', data: { title: 'Milk' } }])
   expect(page.all('ListItem').map((item) => item.props.title)).toEqual(['Milk'])
   expect(page.find('TextField', 'Title').props.value).toBe('')
   page.close()

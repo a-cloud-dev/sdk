@@ -2,12 +2,11 @@
 
 A plugin adds something to a.cloud. You write Rust. This takes about 15 minutes.
 
-You need Rust, and a PostgreSQL database for your tests.
+You need Rust and Docker.
 
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install --path crates/acloud-cli
-export DATABASE_URL=postgres://user@localhost/postgres
 ```
 
 ## Start
@@ -15,8 +14,24 @@ export DATABASE_URL=postgres://user@localhost/postgres
 ```sh
 acloud new notes
 cd notes
+acloud dev
+```
+
+`acloud dev` starts an a.cloud and its database for this plugin, reachable only from your computer, and installs the plugin in it. It prints the address, and the file that holds the password of its administrator `admin`. Every time you save, the plugin is built again and replaced within a few seconds. If it does not build, you see the first mistake and the last working version keeps running.
+
+Stop with Ctrl-C. Everything in that a.cloud is kept for the next time; `acloud dev --fresh` starts empty.
+
+The a.cloud that `acloud dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`. **It is not published yet.** Until it is, use one you run on this computer with `acloud dev --server http://127.0.0.1:<port>`, or, if you work on a.cloud itself, `acloud dev --binary <path to the acloud program>`. With `--server` you sign in once as an administrator; the sign-in is remembered, the password is not.
+
+## Test
+
+Open a second terminal in the plugin folder.
+
+```sh
 acloud test
 ```
+
+The tests use a real PostgreSQL. `acloud test` starts one with Docker and keeps it for the next run. To use your own instead, set `DATABASE_URL`, for example `DATABASE_URL=postgres://user@localhost/postgres`.
 
 You now have a plugin with one table, two routes and one test.
 Name and version are in `Cargo.toml`. What people see is in `listing.toml`,
@@ -162,12 +177,13 @@ cd ..
 acloud new contacts
 ```
 
-Functions inside an `export` module can be called by other plugins.
-Put this in `src/lib.rs` of `contacts`.
+Functions inside an `export` module can be called by other plugins. This plugin
+also shows the other things a plugin can do. Put it in `src/lib.rs` of `contacts`.
 
 ```rust file=contacts/src/lib.rs
 use acloud::prelude::*;
 
+#[acloud::resource("view", "edit", "share")]
 #[derive(Table)]
 pub struct Note {
     pub id: Id,
@@ -180,6 +196,9 @@ pub struct Reminder {
     pub id: Id,
     pub note: i64,
     pub person: String,
+    pub due: Option<Timestamp>,
+    pub code: Option<Uuid>,
+    pub labels: Option<Json<Vec<String>>>,
 }
 
 #[get("/notes", read_only)]
@@ -189,7 +208,91 @@ fn list(page: Page) -> Result<Json<Vec<Note>>> {
 
 #[post("/notes")]
 fn create(input: Json<NewNote>) -> Result<Json<Note>> {
-    Note::insert(input).map(Json)
+    let note = Note::insert(input)?;
+    acloud::log::info!("note {} added", note.id);
+    acloud::events::publish("note-added", &note)?;
+    acloud::live::changed(&note)?;
+    Ok(Json(note))
+}
+
+#[get("/mine", read_only)]
+fn mine() -> Result<Json<Vec<Note>>> {
+    Note::query().allowed_to("view")?.order_by("title").json()
+}
+
+#[post("/notes/{id}/later/{due}")]
+fn later(id: Id, due: String) -> Result<()> {
+    work::REMIND
+        .at(due.parse()?)
+        .key(id.to_string())
+        .enqueue(&Due {
+            note: id,
+            person: me()?.id,
+        })
+}
+
+#[data]
+struct Due {
+    note: Id,
+    person: String,
+}
+
+#[acloud::jobs]
+mod work {
+    use acloud::notifications::Notification;
+    use acloud::prelude::*;
+
+    use super::{Due, Note};
+
+    #[job]
+    fn remind(due: Due) -> Result<()> {
+        let note = Note::get(due.note)?;
+        Notification::new("due", &note, "/")
+            .argument("title", note.title.clone())
+            .send(&[due.person])?;
+        Ok(())
+    }
+}
+
+#[acloud::events]
+mod heard {
+    use acloud::events::Event;
+    use acloud::prelude::*;
+
+    #[on("projects/item-changed")]
+    fn item_changed(event: Event) -> Result<()> {
+        acloud::log::info!("item {} changed", event.subject.id);
+        Ok(())
+    }
+}
+
+#[acloud::view]
+struct Overview {
+    notes: Vec<Note>,
+}
+
+#[acloud::pages]
+mod screens {
+    use acloud::pages::{Answer, invalid, redirect, show};
+    use acloud::prelude::*;
+
+    use super::{NewNote, Note, Overview};
+
+    #[get("/", read_only)]
+    fn overview() -> Result<Answer> {
+        show(&Overview {
+            notes: Note::query().order_by("title").all()?,
+        })
+    }
+
+    #[post("/")]
+    fn add(input: Json<NewNote>) -> Result<Answer> {
+        if input.title.is_empty() {
+            return Ok(invalid("title", "a note needs a title"));
+        }
+        Note::insert(input)?;
+        Ok(redirect("/"))
+    }
 }
 
 #[acloud::export(version = "1.0.0")]
@@ -203,12 +306,66 @@ pub mod api {
             Reminder::insert(NewReminder {
                 note: note.get(),
                 person: person.clone(),
+                due: None,
+                code: None,
+                labels: None,
             })?;
         }
         Ok(())
     }
 }
 ```
+
+The notifications of a plugin are read by the administrator before anyone gets
+one, so their words stand in `plugin.toml`, next to `Cargo.toml`:
+
+```toml file=contacts/plugin.toml
+[notifications.due]
+en = "{title} is due"
+de = "{title} ist fällig"
+```
+
+The same file names the servers `fetch` asks and the keys it needs:
+`[fetch]` with `hosts = ["api.example.org"]`, and `[secrets]` with one line per
+key, such as `weather = "Key of the weather service"`. `acloud check` tells you
+when the file and your code disagree.
+
+What happens here:
+
+- Columns can be a time (`Timestamp`), an id (`Uuid`) or any value with serde,
+  stored as JSON. `Timestamp::now()` and `Uuid::random()` make new ones.
+- `acloud::log::info!` writes to the log. There are also `debug!`, `warn!` and
+  `error!`.
+- `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
+  is one note, to share it and to ask who may do what.
+- `allowed_to("view")` lists only the rows that were shared with the person.
+  It asks the server once, however many rows there are.
+- Events, jobs, notifications and live changes leave when the changes of the
+  request are saved. If the request fails, none of them happen.
+- A job gets a constant of its name, `work::REMIND`. With `.key(..)`, a second
+  run replaces the first. A job may run twice, so it must cope with that. A job
+  marked `#[job(every = "1h")]` or `#[job(daily = "03:00")]` also runs on its own.
+- A page handler shows a view of your page by name, sends the person elsewhere or
+  says which field is wrong. `Overview` is the view `Overview` of your page.
+
+There are more: `acloud::blobs` and `acloud::files` for content, `acloud::fetch`
+for other servers, `acloud::secrets` for their keys, `acloud::directory` to find
+people, `acloud::search` to be findable and `acloud::render` to make PDF and
+DOCX. A route that takes an `acloud::blobs::Blob` receives uploads of any size,
+and `Response::blob(..)` sends one back. A page gets the files a person sends with `acloud::pages::files()`, shows
+one with `.file(..)` and loads again with `.watch(..)`. A module marked
+`#[acloud::shell]` gives the frame a number (`#[badge]`) and lines for the home
+page (`#[agenda]`).
+
+When the queries of a table are not enough, write SQL. Values go in with `bind`,
+rows come out as tuples or as a table:
+
+`acloud::db::statement(r#"SELECT count(*) FROM "note" WHERE "done" = $1"#).bind(false).one::<(i64,)>()?`
+
+A test needs no server. `app.stand_ins()` shows what your plugin asked for and
+holds sharing, people, files and answers of other servers. `app.run_jobs()`,
+`app.deliver(..)`, `app.visit(..)`, `app.badge()` and `app.agenda(..)` call your
+handlers. The server decides rights and limits more strictly than the test does.
 
 ```sh
 cd contacts
@@ -298,13 +455,25 @@ Call other plugins before your first change. If you have to change something
 first, call `acloud::db::save()` in between. Saved changes stay, even if the call
 fails.
 
-Local tests cannot call another plugin. Such a call answers with an error there.
+In a test, stand in for the other plugin. The function gets the arguments as a
+tuple:
+
+`app.stand_ins().peer("contacts::notify", |_: (Vec<i64>, String)| Ok(()));`
+
+If your plugin also works without it, use `acloud add --optional contacts`. The
+call then answers that the plugin is not there, and you can go on.
 
 ## Finish
 
+Your plugins are signed with a key that is yours alone. It is kept in your settings folder, never in a plugin. Show the public half with `acloud keys`, and keep a copy of the private file: without it you cannot publish new versions.
+
 ```sh
 acloud test
+acloud keys
 acloud package
+acloud publish --to ../published --url https://plugins.example.com/
 ```
 
-`acloud package` writes one file to `target/acloud`. Give it to your administrator.
+`acloud package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a source. The address is only needed the first time.
+
+A published version never changes. For the next one raise the version in `Cargo.toml` and describe it in `listing.toml`. Migrations that were published stay as they are.

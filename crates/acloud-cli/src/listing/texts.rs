@@ -6,6 +6,7 @@ const NAME: usize = 40;
 const SUMMARY: usize = 120;
 const DESCRIPTION: usize = 4000;
 const LINE: usize = 200;
+const ALT: usize = 120;
 
 fn is_language(code: &str) -> bool {
     code.len() == 2 && code.bytes().all(|b| b.is_ascii_lowercase())
@@ -100,7 +101,7 @@ pub(super) fn check(listing: &Listing, version: &str) -> Result<()> {
     )?;
     for shot in &listing.screenshots {
         let field = format!("alt of {}", shot.file);
-        translated(&field, &shot.alt, &languages, LINE)?;
+        translated(&field, &shot.alt, &languages, ALT)?;
     }
     changelog(listing, &languages, version)
 }

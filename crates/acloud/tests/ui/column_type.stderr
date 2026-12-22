@@ -1,4 +1,4 @@
-error: this type cannot be a column; use bool, i32, i64, f64, String, Vec<u8>, Id, Version, or Option of these
+error: this type cannot be a column; use bool, i32, i64, f64, String, Vec<u8>, Timestamp, Uuid, Json<T>, Id, Version, or Option of these
  --> tests/ui/column_type.rs:6:11
   |
 6 |     tags: Vec<String>,

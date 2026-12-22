@@ -1,12 +1,11 @@
-//! The single file that is published: manifest, plugin, migrations and the files
-//! the catalog shows. It is not signed.
-
+use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use crate::listing::Listing;
 use crate::manifest::ENTRY;
 use crate::project::Project;
-use crate::{Result, messages, schema};
+use crate::{Result, keys, messages, schema};
 
 const MAX_PACKAGE_BYTES: usize = 16 * 1024 * 1024;
 
@@ -65,17 +64,31 @@ fn archive(files: &[(String, Vec<u8>)]) -> std::io::Result<Vec<u8>> {
     zstd::encode_all(archive.into_inner()?.as_slice(), 3)
 }
 
-/// Writes the package and returns where it is.
-pub fn write(
-    project: &Project,
-    manifest: &str,
-    component: &[u8],
-    listing: &Listing,
-) -> Result<PathBuf> {
+const PAGE_FILES: [&str; 2] = ["page.js", "page.json"];
+
+/// What the build made: the plugin itself and, if it has one, its page.
+fn built(project: &Project, manifest: &str, component: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
     let mut files = vec![
         ("manifest.toml".to_owned(), manifest.as_bytes().to_vec()),
         (ENTRY.to_owned(), component.to_vec()),
     ];
+    if project.root.join("page").join("index.tsx").is_file() {
+        for name in PAGE_FILES {
+            let path = project.output().join(name);
+            let bytes = std::fs::read(&path).map_err(|e| messages::file(&path, e))?;
+            files.push((format!("page/{name}"), bytes));
+        }
+    }
+    Ok(files)
+}
+
+fn contents(
+    project: &Project,
+    manifest: &str,
+    component: &[u8],
+    listing: &Listing,
+) -> Result<Vec<(String, Vec<u8>)>> {
+    let mut files = built(project, manifest, component)?;
     for path in migrations(project)? {
         let bytes = std::fs::read(&path).map_err(|e| messages::file(&path, e))?;
         let name = path.file_name().and_then(|name| name.to_str());
@@ -86,12 +99,64 @@ pub fn write(
         let bytes = std::fs::read(&path).map_err(|e| messages::file(&path, e))?;
         files.push((file.to_owned(), bytes));
     }
-    let name = format!("{}-{}.acpkg", project.name, project.version);
-    let path = project.output().join(name);
-    let bytes = archive(&files).map_err(|e| messages::file(&path, e))?;
+    Ok(files)
+}
+
+pub fn bytes(
+    project: &Project,
+    manifest: &str,
+    component: &[u8],
+    listing: &Listing,
+) -> Result<Vec<u8>> {
+    let files = contents(project, manifest, component, listing)?;
+    let bytes = archive(&files).map_err(|e| messages::file(&project.output(), e))?;
     if bytes.len() > MAX_PACKAGE_BYTES {
         return Err(messages::package_too_large(bytes.len(), MAX_PACKAGE_BYTES));
     }
+    Ok(bytes)
+}
+
+fn entries(package: &[u8]) -> std::io::Result<BTreeMap<String, Vec<u8>>> {
+    let unpacked = zstd::decode_all(package)?;
+    let mut found = BTreeMap::new();
+    for entry in tar::Archive::new(unpacked.as_slice()).entries()? {
+        let mut entry = entry?;
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes)?;
+        found.insert(entry.path()?.display().to_string(), bytes);
+    }
+    Ok(found)
+}
+
+pub fn unpack(package: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
+    entries(package).map_err(messages::unreadable_build)
+}
+
+pub fn file_name(name: &str, version: &str) -> String {
+    format!("{name}-{version}.acpkg")
+}
+
+fn sign(project: &Project, path: &Path, bytes: &[u8]) -> Result<()> {
+    let signature = path.with_extension("acpkg.sig");
+    match keys::existing()? {
+        Some(signer) => project.write(&signature, signer.sign(bytes).as_bytes()),
+        None if signature.exists() => {
+            std::fs::remove_file(&signature).map_err(|e| messages::file(&signature, e))
+        }
+        None => Ok(()),
+    }
+}
+
+pub fn write(
+    project: &Project,
+    manifest: &str,
+    component: &[u8],
+    listing: &Listing,
+) -> Result<PathBuf> {
+    let bytes = bytes(project, manifest, component, listing)?;
+    let name = file_name(&project.name, &project.version);
+    let path = project.output().join(name);
     project.write(&path, &bytes)?;
+    sign(project, &path, &bytes)?;
     Ok(path)
 }

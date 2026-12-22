@@ -35,6 +35,8 @@ enum Test {
     Compare(&'static str, Value),
     Null(bool),
     In(Vec<Value>),
+    /// The keys as a JSON array, so that any number of them is one parameter.
+    Keys(String),
 }
 
 impl<T, V: Field> Column<T, V> {
@@ -151,6 +153,28 @@ impl<T: Table> Select<T> {
     pub fn filter(mut self, condition: Condition<T>) -> Self {
         self.conditions.push(condition);
         self
+    }
+
+    /// Keeps only the rows on which the caller may do `action`, asking the server
+    /// once for all of them. Rows count only if they were registered with
+    /// [`Table::resource`].
+    #[track_caller]
+    pub fn allowed_to(self, action: &str) -> Result<Self> {
+        let keys = crate::sharing::accessible(T::NAME, action)?;
+        let keys: Vec<i64> = keys
+            .iter()
+            .filter_map(|held| held.id.parse().ok())
+            .collect();
+        let test = if keys.is_empty() {
+            Test::In(Vec::new())
+        } else {
+            Test::Keys(serde_json::to_string(&keys)?)
+        };
+        Ok(self.filter(Condition {
+            column: "id",
+            test,
+            table: PhantomData,
+        }))
     }
 
     pub fn order_by(self, column: impl ColumnName<T>) -> Self {
@@ -312,6 +336,11 @@ fn render<T>(condition: Condition<T>, text: &mut String, parameters: &mut Vec<Va
         }
         Test::Null(true) => text.push_str(" IS NULL"),
         Test::Null(false) => text.push_str(" IS NOT NULL"),
+        Test::Keys(keys) => {
+            text.push_str(" IN (SELECT jsonb_array_elements_text(");
+            marker(Value::Json(keys), text, parameters);
+            text.push_str(")::bigint)");
+        }
         Test::In(values) => {
             text.push_str(" IN (");
             for (at, value) in values.into_iter().enumerate() {

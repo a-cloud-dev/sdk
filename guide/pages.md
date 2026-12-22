@@ -93,8 +93,8 @@ function Create() {
 definePlugin({ views: { Create } })
 ```
 
-`post` marks an address of your plugin. Once your build knows the addresses of
-your page handlers, `npm test` finds a typing mistake in them.
+`post` marks an address of your plugin. `acloud build` reads the addresses of
+your page handlers, so `npm test` finds a typing mistake in them.
 
 To ask before something is removed, use a dialog.
 

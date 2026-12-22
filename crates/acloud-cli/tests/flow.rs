@@ -137,7 +137,7 @@ fn the_package_holds_what_the_catalog_shows(workshop: &Workshop) -> TestResult {
     assert!(manifest.contains("[[changelog]]"), "{manifest}");
 
     std::fs::remove_file(workshop.root.join("contacts/assets/icon.svg"))?;
-    let refused = workshop.refuse("contacts", &["publish"]);
+    let refused = workshop.refuse("contacts", &["package"]);
     assert!(refused.contains("assets/icon.svg"), "{refused}");
     workshop.succeed("", &["new", "spare"]);
     std::fs::copy(
@@ -178,11 +178,7 @@ fn breaking_the_offered_functions_is_found(workshop: &Workshop) -> TestResult {
     Ok(())
 }
 
-fn what_is_not_ready_says_so(workshop: &Workshop) -> TestResult {
-    for command in ["publish", "dev"] {
-        let refused = workshop.refuse("notes", &[command]);
-        assert!(refused.contains("not available yet"), "{refused}");
-    }
+fn a_bad_name_says_what_to_write(workshop: &Workshop) -> TestResult {
     let unnamed = workshop.refuse("", &["new", "Not A Name"]);
     assert!(unnamed.contains("acloud new my-notes"), "{unnamed}");
     Ok(())
@@ -199,5 +195,5 @@ fn two_plugins_work_together() -> TestResult {
     manifest_follows_the_code(&workshop)?;
     breaking_the_offered_functions_is_found(&workshop)?;
     the_package_holds_what_the_catalog_shows(&workshop)?;
-    what_is_not_ready_says_so(&workshop)
+    a_bad_name_says_what_to_write(&workshop)
 }

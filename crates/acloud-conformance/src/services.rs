@@ -1,0 +1,228 @@
+//! The other services: what a plugin asks is written down, the answers are fixed.
+
+use wasmtime::component::Resource;
+
+use crate::host::Journal;
+use crate::host::bindings::acloud::platform::{
+    blobs, directory, events, files, http_client, jobs, live, notifications, render, search,
+    secrets, types,
+};
+
+type Answer<T> = Result<T, types::Error>;
+
+fn blob(id: &str, name: &str) -> types::Blob {
+    types::Blob {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        media_type: "text/plain".to_owned(),
+        size: 2,
+    }
+}
+
+fn entry(id: &str) -> files::Entry {
+    files::Entry {
+        id: id.to_owned(),
+        kind: files::EntryKind::File,
+        name: "a.txt".to_owned(),
+        media_type: "text/plain".to_owned(),
+        size: 2,
+        version: "1".to_owned(),
+        changed_at: 0,
+        writable: true,
+    }
+}
+
+fn about(subject: &types::Subject) -> String {
+    format!("{} {}", subject.kind, subject.id)
+}
+
+impl Journal {
+    fn note(&mut self, event: String) {
+        self.events.push(event);
+    }
+}
+
+impl types::Host for Journal {}
+
+impl blobs::Host for Journal {
+    fn get(&mut self, id: String) -> Answer<types::Blob> {
+        Ok(blob(&id, "a.txt"))
+    }
+
+    fn read(&mut self, _: String, offset: u64, _: u32) -> Answer<Vec<u8>> {
+        Ok(b"hi".get(offset as usize..).unwrap_or_default().to_vec())
+    }
+
+    fn keep(&mut self, id: String) -> Answer<()> {
+        self.note(format!("keep {id}"));
+        Ok(())
+    }
+
+    fn release(&mut self, id: String) -> Answer<()> {
+        self.note(format!("release {id}"));
+        Ok(())
+    }
+}
+
+impl blobs::HostUpload for Journal {
+    fn create(&mut self, name: String, _: String) -> Answer<Resource<blobs::Upload>> {
+        self.note(format!("upload {name}"));
+        Ok(Resource::new_own(1))
+    }
+
+    fn write(&mut self, _: Resource<blobs::Upload>, chunk: Vec<u8>) -> Answer<()> {
+        self.note(format!("write {}", chunk.len()));
+        Ok(())
+    }
+
+    fn finish(&mut self, _: Resource<blobs::Upload>) -> Answer<types::Blob> {
+        Ok(blob("b1", "a.txt"))
+    }
+
+    fn drop(&mut self, _: Resource<blobs::Upload>) -> wasmtime::Result<()> {
+        Ok(())
+    }
+}
+
+impl files::Host for Journal {
+    fn get(&mut self, _: String) -> Answer<files::Entry> {
+        Err(types::Error::NotFound)
+    }
+
+    fn children(
+        &mut self,
+        _: Option<String>,
+        _: Option<String>,
+        _: u32,
+    ) -> Answer<files::EntryPage> {
+        Ok(files::EntryPage {
+            entries: vec![entry("f1")],
+            next: None,
+        })
+    }
+
+    fn open(&mut self, id: String) -> Answer<types::Blob> {
+        Ok(blob(&id, "a.txt"))
+    }
+
+    fn create(&mut self, _: Option<String>, name: String, blob: String) -> Answer<files::Entry> {
+        self.note(format!("create {name} from {blob}"));
+        Ok(entry("f2"))
+    }
+
+    fn replace(&mut self, id: String, _: String, _: String) -> Answer<files::Entry> {
+        Ok(entry(&id))
+    }
+}
+
+impl events::Host for Journal {
+    fn publish(&mut self, name: String, subject: types::Subject) -> Answer<()> {
+        self.note(format!("publish {name} {}", about(&subject)));
+        Ok(())
+    }
+}
+
+impl jobs::Host for Journal {
+    fn enqueue(&mut self, job: jobs::Job) -> Answer<()> {
+        self.note(format!("enqueue {} {}", job.name, job.input));
+        Ok(())
+    }
+
+    fn cancel(&mut self, name: String, key: String) -> Answer<bool> {
+        self.note(format!("cancel {name} {key}"));
+        Ok(true)
+    }
+}
+
+impl notifications::Host for Journal {
+    fn send(
+        &mut self,
+        recipients: Vec<String>,
+        notification: notifications::Notification,
+    ) -> Answer<u32> {
+        let count = recipients.len();
+        let kind = notification.kind;
+        let about = notification.about.len();
+        self.note(format!("notify {kind} about {about} to {count}"));
+        Ok(count as u32)
+    }
+
+    fn withdraw(&mut self, subject: types::Subject) -> Answer<()> {
+        self.note(format!("withdraw {}", about(&subject)));
+        Ok(())
+    }
+}
+
+impl render::Host for Journal {
+    fn document(
+        &mut self,
+        name: String,
+        _: String,
+        images: Vec<String>,
+        _: render::Format,
+    ) -> Answer<types::Blob> {
+        self.note(format!("render {name} with {}", images.len()));
+        Ok(blob("r1", &name))
+    }
+}
+
+impl search::Host for Journal {
+    fn put(&mut self, entries: Vec<search::Entry>) -> Answer<()> {
+        self.note(format!("index {}", entries.len()));
+        Ok(())
+    }
+
+    fn remove(&mut self, ids: Vec<String>) -> Answer<()> {
+        self.note(format!("unindex {}", ids.join(",")));
+        Ok(())
+    }
+}
+
+impl live::Host for Journal {
+    fn changed(&mut self, subject: types::Subject) -> Answer<()> {
+        self.note(format!("changed {}", about(&subject)));
+        Ok(())
+    }
+}
+
+impl http_client::Host for Journal {
+    fn send(&mut self, request: http_client::Request) -> Answer<http_client::Response> {
+        self.note(format!("fetch {}", request.url));
+        Ok(http_client::Response {
+            status: 200,
+            headers: Vec::new(),
+            body: http_client::Content::Bytes(b"{}".to_vec()),
+        })
+    }
+}
+
+impl secrets::Host for Journal {
+    fn set(&mut self, name: String, _: String) -> Answer<()> {
+        self.note(format!("secret {name}"));
+        Ok(())
+    }
+
+    fn is_set(&mut self, _: String) -> Answer<bool> {
+        Ok(true)
+    }
+
+    fn remove(&mut self, name: String) -> Answer<()> {
+        self.note(format!("forget {name}"));
+        Ok(())
+    }
+}
+
+impl directory::Host for Journal {
+    fn find(&mut self, text: String, _: u32) -> Answer<Vec<directory::Party>> {
+        Ok(vec![directory::Party {
+            kind: directory::PartyKind::User,
+            id: "3".to_owned(),
+            name: text,
+        }])
+    }
+
+    fn lookup(&mut self, parties: Vec<directory::PartyRef>) -> Answer<Vec<directory::Party>> {
+        self.note(format!("lookup {}", parties.len()));
+        Ok(Vec::new())
+    }
+}

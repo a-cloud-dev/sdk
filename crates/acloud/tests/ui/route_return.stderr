@@ -12,10 +12,10 @@ help: the following other types implement trait `Respond`
  --> src/http/respond.rs
   |
   | impl<T: Serialize> Respond for Result<Json<T>> {
-  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Result<Json<T>, acloud::Error>`
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Result<acloud::http::Json<T>, acloud::Error>`
 ...
   | impl Respond for Result<Response> {
-  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Result<Response, acloud::Error>`
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Result<acloud::http::Response, acloud::Error>`
 ...
   | impl Respond for Result<()> {
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Result<(), acloud::Error>`

@@ -1,0 +1,216 @@
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+
+use super::session::Session;
+use super::shelf::Shelf;
+use super::signin;
+use crate::messages::stack as messages;
+use crate::stack::secrets::{self, Secrets};
+use crate::stack::{Stack, wait_for};
+use crate::{Result, messages as general};
+
+pub enum Choice<'a> {
+    Server(&'a str),
+    Binary(&'a Path),
+    Containers,
+}
+
+enum Owned {
+    Nothing,
+    Program(Child, Option<Stack>),
+    Containers(Stack),
+}
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        let stopped = match self {
+            Self::Nothing => Ok(()),
+            Self::Program(child, database) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                database.as_ref().map_or(Ok(()), Stack::stop)
+            }
+            Self::Containers(stack) => stack.stop(),
+        };
+        if let Err(failure) = stopped {
+            eprintln!("{failure}");
+        }
+    }
+}
+
+pub struct Backend {
+    pub session: Session,
+    pub shelf: Shelf,
+    pub address_of_shelf: String,
+    owned: Owned,
+    secrets: Option<Secrets>,
+}
+
+impl Backend {
+    pub fn stay_signed_in(&mut self) -> Result<()> {
+        if signin::is_signed_in(&mut self.session)? {
+            return Ok(());
+        }
+        let server = self.session.server.clone();
+        self.session = match &self.secrets {
+            Some(secrets) => signin::connect_own(&server, secrets)?,
+            None => signin::connect(&server)?,
+        };
+        Ok(())
+    }
+
+    pub fn what_stops(&self) -> &'static str {
+        match self.owned {
+            Owned::Nothing => "The plugin stays as it was last built.",
+            _ => "Your a.cloud is stopped; everything in it is kept.",
+        }
+    }
+}
+
+fn require_free(port: u16) -> Result<()> {
+    TcpListener::bind(("127.0.0.1", port))
+        .map(drop)
+        .map_err(|_| messages::port_taken(port))
+}
+
+fn server_folder(program: &Path) -> Option<PathBuf> {
+    program.ancestors().find_map(|folder| {
+        let server = folder.join("server");
+        server
+            .join("resources/views/app.html")
+            .is_file()
+            .then_some(server)
+    })
+}
+
+fn launch(program: &Path, database: &str, port: u16, secrets: &Secrets) -> Result<Child> {
+    let data = secrets.folder.join("data");
+    std::fs::create_dir_all(&data).map_err(|e| general::file(&data, e))?;
+    let log = secrets.folder.join("server.log");
+    let out = std::fs::File::create(&log).map_err(|e| general::file(&log, e))?;
+    let errors = out.try_clone().map_err(|e| general::file(&log, e))?;
+    let full = std::path::absolute(program).map_err(|e| general::file(program, e))?;
+    let mut command = Command::new(&full);
+    command
+        .arg("serve")
+        .env("DATABASE_URL", database)
+        .env("DATA_DIR", &data)
+        .env("APP_URL", format!("http://127.0.0.1:{port}"))
+        .env("SERVER_HOST", "127.0.0.1")
+        .env("SERVER_PORT", port.to_string())
+        .stdin(Stdio::null())
+        .stdout(out)
+        .stderr(errors);
+    if let Some(folder) = server_folder(&full) {
+        command.current_dir(folder);
+    }
+    command
+        .spawn()
+        .map_err(|e| general::cannot_run(&program.display().to_string(), e))
+}
+
+fn program(path: &Path, plugin: &str, secrets: &Secrets, port: u16) -> Result<Owned> {
+    let (database, stack) = if let Ok(url) = std::env::var("DATABASE_URL") {
+        (url, None)
+    } else {
+        let stack = Stack::new(plugin)?;
+        let local = stack.database(secrets)?;
+        let url = format!(
+            "postgres://acloud:{}@127.0.0.1:{local}/acloud",
+            secrets.database
+        );
+        (url, Some(stack))
+    };
+    require_free(port)?;
+    let mut owned = Owned::Program(launch(path, &database, port, secrets)?, stack);
+    if let Owned::Program(child, _) = &mut owned {
+        let mut probe = Session::new(&format!("http://127.0.0.1:{port}"), Default::default());
+        let log = secrets.folder.join("server.log");
+        wait_for("a.cloud", || {
+            if child.try_wait().ok().flatten().is_some() {
+                return Err(messages::server_program_stopped(&log));
+            }
+            Ok(probe.get("/up").is_ok_and(|answer| answer.status == 200))
+        })?;
+    }
+    Ok(owned)
+}
+
+fn containers(stack: Stack, secrets: &Secrets, port: u16) -> Result<Owned> {
+    let image = Stack::image()?;
+    let owned = Owned::Containers(stack);
+    if let Owned::Containers(stack) = &owned {
+        stack.database(secrets)?;
+        stack.server(&image, port, secrets)?;
+        let mut probe = Session::new(&format!("http://127.0.0.1:{port}"), Default::default());
+        wait_for("a.cloud", || {
+            stack.server_alive()?;
+            Ok(probe.get("/up").is_ok_and(|answer| answer.status == 200))
+        })?;
+    }
+    Ok(owned)
+}
+
+fn forget(plugin: &str, with_containers: bool) -> Result<()> {
+    if with_containers {
+        Stack::new(plugin)?.remove()?;
+    }
+    let folder = secrets::folder(plugin)?;
+    if folder.is_dir() {
+        std::fs::remove_dir_all(&folder).map_err(|e| general::file(&folder, e))?;
+    }
+    Ok(())
+}
+
+fn own(choice: &Choice, plugin: &str, fresh: bool) -> Result<Backend> {
+    let is_program = matches!(choice, Choice::Binary(_));
+    if fresh && is_program && std::env::var_os("DATABASE_URL").is_some() {
+        return Err(messages::outside_database());
+    }
+    if fresh {
+        let uses_docker = matches!(choice, Choice::Containers) || Stack::new(plugin).is_ok();
+        forget(plugin, uses_docker)?;
+    }
+    let secrets = secrets::load(plugin)?;
+    let port = secrets::port(&secrets)?;
+    let (owned, bind, host) = if let Choice::Binary(path) = choice {
+        let owned = program(path, plugin, &secrets, port)?;
+        (owned, "127.0.0.1".to_owned(), "127.0.0.1".to_owned())
+    } else {
+        let stack = Stack::new(plugin)?;
+        let reach = stack.reach()?;
+        println!("Starting your a.cloud ...");
+        (containers(stack, &secrets, port)?, reach.bind, reach.host)
+    };
+    let address = format!("http://127.0.0.1:{port}");
+    let session = signin::connect_own(&address, &secrets)?;
+    println!("Your a.cloud: {address}");
+    println!(
+        "Sign in there as `admin` with the password in {}",
+        secrets.folder.join("password").display()
+    );
+    let shelf = Shelf::open(&bind)?;
+    Ok(Backend {
+        address_of_shelf: format!("http://{host}:{}", shelf.port),
+        session,
+        shelf,
+        owned,
+        secrets: Some(secrets),
+    })
+}
+
+pub fn start(choice: &Choice, plugin: &str, fresh: bool) -> Result<Backend> {
+    let Choice::Server(given) = choice else {
+        return own(choice, plugin, fresh);
+    };
+    let session = signin::connect(given)?;
+    let shelf = Shelf::open("127.0.0.1")?;
+    Ok(Backend {
+        address_of_shelf: format!("http://127.0.0.1:{}", shelf.port),
+        session,
+        shelf,
+        owned: Owned::Nothing,
+        secrets: None,
+    })
+}

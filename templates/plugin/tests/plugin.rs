@@ -1,3 +1,5 @@
+use acloud::http::Method;
+use acloud::pages::Answer;
 use acloud::serde_json::json;
 use acloud::testing::TestApp;
 use plugin_crate as _;
@@ -11,5 +13,17 @@ fn a_created_note_is_listed() -> acloud::Result<()> {
 
     assert_eq!(created.status, 200);
     assert_eq!(listed[0]["title"], "Milk");
+    Ok(())
+}
+
+#[test]
+fn the_page_lists_a_note_sent_by_its_form() -> acloud::Result<()> {
+    let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR"))?;
+
+    let sent = app.visit(Method::Post, "/", &json!({ "title": "Milk" }));
+    let shown = app.visit(Method::Get, "/", &json!({}));
+
+    assert_eq!(sent, Answer::Redirect("/".to_owned()));
+    assert!(matches!(shown, Answer::Page(screen) if screen.props.contains("Milk")));
     Ok(())
 }

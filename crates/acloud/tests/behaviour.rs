@@ -288,13 +288,10 @@ fn settings_and_the_caller_come_from_the_server() -> Result<()> {
 }
 
 #[test]
-fn sharing_is_not_pretended_locally() -> Result<()> {
+fn a_thing_belongs_to_the_plugin_that_made_it() -> Result<()> {
     let mut app = app()?;
     let note = app.run(|| Note::insert(new_note("x")))?;
 
-    let shared = app.run(|| note.resource().register());
-
-    assert_eq!(shared.err().map(|e| e.kind().status()), Some(503));
     assert_eq!(note.resource().owner(), "acloud");
     Ok(())
 }

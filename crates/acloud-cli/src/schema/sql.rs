@@ -7,6 +7,9 @@ fn sql_type(kind: &str) -> &'static str {
         "i64" | "version" => "bigint",
         "f64" => "double precision",
         "bytes" => "bytea",
+        "timestamp" => "timestamptz",
+        "uuid" => "uuid",
+        "json" => "jsonb",
         _ => "text",
     }
 }
@@ -18,6 +21,9 @@ fn fill(kind: &str) -> &'static str {
         "i32" | "i64" | "f64" => "0",
         "version" => "1",
         "bytes" => "''::bytea",
+        "timestamp" => "'1970-01-01 00:00:00+00'",
+        "uuid" => "'00000000-0000-0000-0000-000000000000'",
+        "json" => "'{}'::jsonb",
         _ => "''",
     }
 }

@@ -127,6 +127,6 @@ fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
 pub fn compiled(project: &Project) -> Result<Built> {
     let module = compile(project)?;
     let built = inspect(project, &module)?;
-    page::build(project, &built.facts, &module)?;
+    page::build(project, &built.facts)?;
     Ok(built)
 }

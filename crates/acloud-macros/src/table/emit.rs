@@ -142,20 +142,15 @@ fn implementation(input: &DeriveInput, table: &Parsed) -> TokenStream {
     }
 }
 
-/// Reads a row in one step, the columns in the order of the statement.
+/// Reads a row, the columns in the order of the statement.
 fn from_row(table: &Parsed) -> TokenStream {
-    let idents: Vec<_> = table.columns.iter().map(|c| c.ident).collect();
-    let nexts = idents.iter().map(|_| quote!(row.next()));
-    let somes = idents.iter().map(|ident| quote!(Some(#ident)));
+    let idents = table.columns.iter().map(|c| c.ident);
     quote! {
         fn from_row(row: Vec<::acloud::Value>) -> Option<Self> {
             let mut row = row.into_iter();
-            match (#(#nexts,)*) {
-                (#(#somes,)*) => Some(Self {
-                    #(#idents: ::acloud::Field::from_value(#idents)?),*
-                }),
-                _ => None,
-            }
+            Some(Self {
+                #(#idents: ::acloud::Field::from_value(row.next()?)?),*
+            })
         }
     }
 }

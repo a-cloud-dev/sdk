@@ -50,7 +50,7 @@ pub const CASES: [Case; 4] = [
         body: "",
         rows: 0,
         status: 404,
-        recorded: 1.131,
+        recorded: 0.788,
     },
     Case {
         name: "list 50 rows",
@@ -59,7 +59,7 @@ pub const CASES: [Case; 4] = [
         body: "",
         rows: 50,
         status: 200,
-        recorded: 1.025,
+        recorded: 0.993,
     },
     Case {
         name: "show one",
@@ -68,7 +68,7 @@ pub const CASES: [Case; 4] = [
         body: "",
         rows: 1,
         status: 200,
-        recorded: 1.054,
+        recorded: 1.057,
     },
     Case {
         name: "create one",
@@ -77,6 +77,6 @@ pub const CASES: [Case; 4] = [
         body: r#"{"title":"Milk","done":false}"#,
         rows: 1,
         status: 200,
-        recorded: 1.022,
+        recorded: 1.025,
     },
 ];

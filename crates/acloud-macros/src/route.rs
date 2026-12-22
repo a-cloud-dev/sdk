@@ -7,8 +7,8 @@ use syn::{Error, FnArg, Ident, ItemFn, LitStr, Pat, PatType, Result, ReturnType,
 use crate::{note, types};
 
 pub(crate) struct Arguments {
-    path: LitStr,
-    read_only: bool,
+    pub(crate) path: LitStr,
+    pub(crate) read_only: bool,
 }
 
 impl Parse for Arguments {
@@ -36,7 +36,7 @@ impl Parse for Arguments {
 
 const MAX_PLACEHOLDERS: usize = 8;
 
-const FROM_REQUEST: [&str; 4] = ["Json", "Query", "Page", "Request"];
+const FROM_REQUEST: [&str; 5] = ["Json", "Query", "Page", "Request", "Blob"];
 
 fn placeholders(path: &LitStr) -> Result<Vec<String>> {
     let text = path.value();
@@ -121,6 +121,15 @@ pub(crate) fn expand(
     arguments: &Arguments,
     function: &ItemFn,
 ) -> Result<TokenStream> {
+    let (_, values) = values(arguments, function)?;
+    Ok(register(method, arguments, function, &values))
+}
+
+/// How many parts of the path are placeholders, and how each argument is read.
+pub(crate) fn values(
+    arguments: &Arguments,
+    function: &ItemFn,
+) -> Result<(usize, Vec<TokenStream>)> {
     check_shape(function)?;
     let path = &arguments.path;
     let names = placeholders(path)?;
@@ -140,11 +149,11 @@ pub(crate) fn expand(
         let message = format!("the path has {{{name}}} but no argument is named `{name}`");
         return Err(Error::new(path.span(), message));
     }
-    Ok(register(method, arguments, function, &values))
+    Ok((names.len(), values))
 }
 
 /// The test of a path, written out part by part.
-fn matcher(path: &str) -> TokenStream {
+pub(crate) fn matcher(path: &str) -> TokenStream {
     let mut found = 0usize;
     let steps = path.split('/').filter(|part| !part.is_empty()).map(|part| {
         if part.starts_with('{') {

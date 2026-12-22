@@ -1,0 +1,67 @@
+use std::fmt::Display;
+
+use crate::Failure;
+
+pub fn not_local(address: &str) -> Failure {
+    Failure::with_fix(
+        format!("`{address}` is not an a.cloud on this computer"),
+        "Start one here and use its address, for example http://127.0.0.1:8000",
+    )
+}
+
+pub fn unreachable(address: &str, problem: impl Display) -> Failure {
+    Failure::with_fix(
+        format!("{address} does not answer: {problem}"),
+        "Start your a.cloud, or name another one with --server.",
+    )
+}
+
+pub fn no_administrator_yet(address: &str) -> Failure {
+    Failure::with_fix(
+        "this a.cloud has no administrator yet",
+        format!("Open {address} in a browser, create it, then run acloud dev again."),
+    )
+}
+
+pub fn sign_in_refused(reason: &str) -> Failure {
+    Failure::with_fix(
+        format!("signing in did not work{reason}"),
+        "Run acloud dev again with the name and password of an administrator.",
+    )
+}
+
+pub fn own_sign_in_refused(reason: &str) -> Failure {
+    Failure::with_fix(
+        format!("signing in to your development a.cloud did not work: {reason}"),
+        "If its password was changed, start empty: acloud dev --fresh",
+    )
+}
+
+pub fn not_an_administrator() -> Failure {
+    Failure::with_fix(
+        "this account is not an administrator",
+        "Sign in with an administrator account.",
+    )
+}
+
+pub fn server_refused(step: &str, reason: &str) -> Failure {
+    Failure::new(format!("the server did not {step}: {reason}"))
+}
+
+pub fn installed_from_elsewhere(plugin: &str) -> Failure {
+    Failure::with_fix(
+        format!("this a.cloud offers {plugin} from another source"),
+        "Remove that one in the administration, or use another a.cloud for development.",
+    )
+}
+
+pub fn needs_choice(interface: &str) -> Failure {
+    Failure::with_fix(
+        format!("several installed apps provide {interface}"),
+        "Install the plugin once by hand in the administration and choose one.",
+    )
+}
+
+pub fn cannot_listen(problem: impl Display) -> Failure {
+    Failure::new(format!("cannot listen on this computer: {problem}"))
+}

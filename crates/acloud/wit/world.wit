@@ -4,7 +4,25 @@ world plugin {
     import acloud:platform/identity@1.0.0;
     import acloud:platform/authorization@1.0.0;
     import acloud:platform/sql@1.0.0;
+    import acloud:platform/transactions@1.0.0;
     import acloud:platform/config@1.0.0;
     import acloud:platform/log@1.0.0;
+    import wasi:clocks/wall-clock@0.2.0;
+    import wasi:random/random@0.2.0;
     export acloud:http/handler@1.0.0;
+}
+
+world full {
+    include plugin;
+    import acloud:platform/blobs@1.0.0;
+    import acloud:platform/files@1.0.0;
+    import acloud:platform/events@1.0.0;
+    import acloud:platform/jobs@1.0.0;
+    import acloud:platform/notifications@1.0.0;
+    import acloud:platform/search@1.0.0;
+    import acloud:platform/live@1.0.0;
+    import acloud:platform/http-client@1.0.0;
+    import acloud:platform/secrets@1.0.0;
+    import acloud:platform/directory@1.0.0;
+    import acloud:platform/render@1.0.0;
 }

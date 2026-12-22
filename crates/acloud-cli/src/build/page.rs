@@ -14,7 +14,6 @@ use crate::{Failure, Result, messages};
 
 pub const MAX_PAGE_BYTES: usize = 100_000;
 const BUILDER: &str = "node_modules/@a-cloud/ui/bin/build.mjs";
-const PAGE_FACT: &[u8] = b"\x01acloud-more:";
 const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 
 #[derive(Deserialize)]
@@ -25,7 +24,8 @@ struct Sizes {
 fn field_type(column: &Column) -> String {
     let plain = match column.kind.as_str() {
         "bool" => "boolean",
-        "text" => "string",
+        "text" | "timestamp" | "uuid" => "string",
+        "json" => "unknown",
         "bytes" => "number[]",
         _ => "number",
     };
@@ -75,34 +75,6 @@ fn path_type(path: &str) -> String {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
-enum Fact {
-    Page(Route),
-    #[serde(other)]
-    Other,
-}
-
-/// The addresses of the page handlers, as the build of the plugin records them.
-fn page_routes(module: &[u8]) -> Vec<Route> {
-    let mut routes: Vec<Route> = module
-        .windows(PAGE_FACT.len())
-        .enumerate()
-        .filter(|(_, window)| *window == PAGE_FACT)
-        .filter_map(|(at, _)| {
-            let rest = &module[at + PAGE_FACT.len()..];
-            let end = rest.iter().position(|byte| *byte == 1)?;
-            match serde_json::from_slice(&rest[..end]).ok()? {
-                Fact::Page(route) => Some(route),
-                Fact::Other => None,
-            }
-        })
-        .collect();
-    routes.sort();
-    routes.dedup();
-    routes
-}
-
 fn path_types(routes: &[Route]) -> String {
     let mut methods: BTreeMap<usize, Vec<String>> = BTreeMap::new();
     for route in routes {
@@ -133,9 +105,9 @@ fn path_types(routes: &[Route]) -> String {
     format!("{types}\n{functions}")
 }
 
-fn generated(facts: &Facts, routes: &[Route]) -> String {
+fn generated(facts: &Facts) -> String {
     let tables: String = facts.tables.iter().map(row_types).collect();
-    format!("{tables}\n{}", path_types(routes))
+    format!("{tables}\n{}", path_types(&facts.pages))
 }
 
 fn write_changed(project: &Project, path: &Path, text: &str) -> Result<()> {
@@ -203,12 +175,12 @@ fn require_small(compressed: usize) -> Result<()> {
     ))
 }
 
-pub(super) fn build(project: &Project, facts: &Facts, module: &[u8]) -> Result<()> {
+pub(super) fn build(project: &Project, facts: &Facts) -> Result<()> {
     if !project.root.join("page").join("index.tsx").is_file() {
         return Ok(());
     }
     let path = project.root.join("page").join("generated.ts");
-    write_changed(project, &path, &generated(facts, &page_routes(module)))?;
+    write_changed(project, &path, &generated(facts))?;
     install(project)?;
     require_small(bundle(project)?.compressed)
 }
@@ -247,17 +219,23 @@ mod tests {
                     column("done", "bool", false),
                 ],
             }],
+            pages: vec![route("get", "/"), route("post", "/")],
             ..Facts::default()
         };
 
-        assert_eq!(generated(&facts, &[]), TEMPLATE);
+        assert_eq!(generated(&facts), TEMPLATE);
     }
 
     #[test]
-    fn page_addresses_are_read_from_the_build() {
-        let module = b"noise \x01acloud-more:{\"kind\":\"job\",\"name\":\"a\"}\x01 \x01acloud-more:{\"kind\":\"page\",\"method\":\"get\",\"path\":\"/\"}\x01";
+    fn columns_have_the_types_their_json_has() {
+        let types =
+            ["timestamp", "uuid", "json"].map(|kind| field_type(&column("value", kind, false)));
 
-        assert_eq!(page_routes(module), vec![route("get", "/")]);
+        assert_eq!(types, ["string", "string", "unknown"]);
+        assert_eq!(
+            field_type(&column("at", "timestamp", true)),
+            "string | null"
+        );
     }
 
     #[test]

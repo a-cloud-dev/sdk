@@ -1,0 +1,91 @@
+mod checks;
+mod folder;
+
+use std::path::{Path, PathBuf};
+
+use crate::commands;
+use crate::index;
+use crate::keys::{self, Signer};
+use crate::messages::finish as messages;
+use crate::project::Project;
+use crate::{Result, listing, package};
+
+use folder::Folder;
+
+struct Release {
+    bytes: Vec<u8>,
+    api: Option<String>,
+}
+
+fn prepare(project: &Project) -> Result<Release> {
+    let output = commands::check(project)?;
+    let listed = listing::load(project)?;
+    commands::compile_tests(project)?;
+    let manifest = project.read(&project.output().join("manifest.toml"))?;
+    let bytes = package::bytes(project, &manifest, &output.built.component, &listed)?;
+    Ok(Release {
+        bytes,
+        api: output.built.api.map(|api| api.text),
+    })
+}
+
+fn web_address(text: &str) -> Result<String> {
+    let is_web = ["https://", "http://"].iter().any(|scheme| {
+        text.strip_prefix(scheme)
+            .is_some_and(|rest| !rest.is_empty() && !rest.starts_with('/'))
+    });
+    if !is_web || text.contains(char::is_whitespace) || text.contains(['?', '#']) {
+        return Err(messages::bad_address(text));
+    }
+    Ok(format!("{}/", text.trim_end_matches('/')))
+}
+
+fn author(project: &Project) -> Result<String> {
+    let text = project.read(&project.root.join("Cargo.toml"))?;
+    let table: toml::Table = text.parse().unwrap_or_default();
+    let first = table
+        .get("package")
+        .and_then(|package| package.get("authors"))
+        .and_then(toml::Value::as_array)
+        .and_then(|authors| authors.first())
+        .and_then(toml::Value::as_str)
+        .unwrap_or_default();
+    let name = first.split_once('<').map_or(first, |(name, _)| name);
+    Ok(name.trim().to_owned())
+}
+
+fn add(
+    project: &Project,
+    folder: &mut Folder,
+    signer: &Signer,
+    release: &Release,
+    url: Option<&str>,
+) -> Result<PathBuf> {
+    let base = match url {
+        Some(url) => web_address(url)?,
+        None => folder.address().ok_or_else(messages::address_needed)?,
+    };
+    let place = format!("{}/{}", project.name, project.version);
+    let file = package::file_name(&project.name, &project.version);
+    let download = format!("{base}{place}/{file}");
+    let entry = index::entry(&release.bytes, signer, &download, &author(project)?)?;
+    let target = folder.root().join(&place);
+    for art in &entry.artwork {
+        project.write(&target.join(&art.path), &art.bytes)?;
+    }
+    if let Some(api) = &release.api {
+        project.write(&target.join("api.wit"), api.as_bytes())?;
+    }
+    project.write(&target.join(&file), &release.bytes)?;
+    folder.put(&project.name, entry.value);
+    folder.save(signer)?;
+    Ok(target.join(file))
+}
+
+pub fn publish(project: &Project, to: &Path, url: Option<&str>) -> Result<PathBuf> {
+    let signer = keys::existing()?.ok_or_else(messages::no_key)?;
+    let release = prepare(project)?;
+    let mut folder = Folder::open(to, &signer)?;
+    checks::fits(project, &folder, &release.bytes, release.api.as_deref())?;
+    add(project, &mut folder, &signer, &release, url)
+}

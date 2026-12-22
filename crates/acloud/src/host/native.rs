@@ -1,21 +1,29 @@
+use std::any::Any;
 use std::cell::RefCell;
+use std::hash::{BuildHasher, Hasher, RandomState};
+use std::rc::Rc;
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::{Fault, FaultKind, Level, Rows, SettingValue};
-use crate::sharing::{Grantee, Resource, Share};
+use super::{Fault, FaultKind, Level, Rows, Services, SettingValue};
+use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Person, Value};
 
-type Answer<T> = Result<T, Fault>;
+pub type Answer<T> = Result<T, Fault>;
 
-fn not_offered<T>() -> Answer<T> {
+pub(crate) fn not_offered<T>() -> Answer<T> {
     Err(Fault::new(
         FaultKind::Unavailable,
-        "sharing is not available in local tests yet",
+        "this is not available in local tests yet",
     ))
 }
 
 /// Stands in for the server when plugin code runs as an ordinary program.
 pub trait Host {
     fn query(&mut self, statement: &str, parameters: Vec<Value>) -> Answer<Rows>;
+    /// Runs a change and says how many rows it touched.
+    fn execute(&mut self, _statement: &str, _parameters: Vec<Value>) -> Answer<u64> {
+        not_offered()
+    }
     fn begin(&mut self) -> Answer<()>;
     fn commit(&mut self) -> Answer<()>;
     fn rollback(&mut self) -> Answer<()>;
@@ -23,6 +31,15 @@ pub trait Host {
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>>;
     fn setting(&mut self, name: &str) -> Answer<Option<SettingValue>>;
     fn log(&mut self, level: Level, message: &str, fields: &[(&str, &str)]);
+
+    fn services(&mut self) -> Option<&mut dyn Services> {
+        None
+    }
+
+    /// The function a test put in place of one of another plugin.
+    fn peer(&mut self, _name: &str) -> Option<Rc<dyn Any>> {
+        None
+    }
 
     fn register(&mut self, _kind: &str, _id: &str) -> Answer<()> {
         not_offered()
@@ -45,6 +62,32 @@ pub trait Host {
     fn revoke(&mut self, _share: i64) -> Answer<()> {
         not_offered()
     }
+    fn register_shared(
+        &mut self,
+        _kind: &str,
+        _id: &str,
+        _members: &[(Grantee, &[&str])],
+    ) -> Answer<()> {
+        not_offered()
+    }
+    fn accessible(
+        &mut self,
+        _kind: &str,
+        _action: &str,
+        _after: Option<&str>,
+        _limit: u32,
+    ) -> Answer<(Vec<Held>, Option<String>)> {
+        not_offered()
+    }
+    fn allowed(
+        &mut self,
+        _kind: &str,
+        _id: &str,
+        _action: &str,
+        _people: &[String],
+    ) -> Answer<Vec<String>> {
+        not_offered()
+    }
 }
 
 thread_local! {
@@ -65,7 +108,7 @@ impl Drop for Installed {
     }
 }
 
-fn with<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
+pub(super) fn with<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
     HOST.with(|slot| match slot.try_borrow_mut() {
         Ok(mut slot) => match slot.as_mut() {
             Some(host) => run(host.as_mut()),
@@ -78,8 +121,16 @@ fn with<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
     })
 }
 
+pub(crate) fn peer(name: &str) -> Option<Rc<dyn Any>> {
+    with(|host| Ok(host.peer(name))).ok().flatten()
+}
+
 pub(crate) fn query(statement: &str, parameters: &[Value]) -> Answer<Rows> {
     with(|host| host.query(statement, parameters.to_vec()))
+}
+
+pub(crate) fn execute(statement: &str, parameters: &[Value]) -> Answer<u64> {
+    with(|host| host.execute(statement, parameters.to_vec()))
 }
 
 pub(crate) fn begin() -> Answer<()> {
@@ -139,4 +190,38 @@ pub(crate) fn grants(resource: &Resource) -> Answer<Vec<Share>> {
 
 pub(crate) fn revoke(share: i64) -> Answer<()> {
     with(|host| host.revoke(share))
+}
+
+pub(crate) fn register_shared(kind: &str, id: &str, members: &[(Grantee, &[&str])]) -> Answer<()> {
+    with(|host| host.register_shared(kind, id, members))
+}
+
+pub(crate) fn accessible(
+    kind: &str,
+    action: &str,
+    after: Option<&str>,
+    limit: u32,
+) -> Answer<(Vec<Held>, Option<String>)> {
+    with(|host| host.accessible(kind, action, after, limit))
+}
+
+pub(crate) fn allowed(
+    kind: &str,
+    id: &str,
+    action: &str,
+    people: &[String],
+) -> Answer<Vec<String>> {
+    with(|host| host.allowed(kind, id, action, people))
+}
+
+pub(crate) fn now_micros() -> i64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |since| {
+        i64::try_from(since.as_micros()).unwrap_or(i64::MAX)
+    })
+}
+
+/// Good enough for tests; the server has a real source of randomness.
+pub(crate) fn random_u64() -> u64 {
+    RandomState::new().build_hasher().finish()
 }

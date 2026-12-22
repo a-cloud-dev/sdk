@@ -5,39 +5,22 @@ use crate::{Actor, Person};
 pub(crate) mod bindings {
     wit_bindgen::generate!({
         path: ["../../wit/platform", "../../wit/http", "wit"],
-        world: "acloud:sdk/plugin@0.1.0",
+        world: "acloud:sdk/full@0.1.0",
         generate_all,
     });
 }
 
 pub(crate) mod authorization;
+mod fetch;
 #[allow(unsafe_code)]
 mod handler;
+mod services;
 
-use bindings::acloud::platform::{config, identity, log as sink, sql};
+use bindings::acloud::platform::{config, identity, log as sink, sql, transactions};
+use bindings::wasi::clocks::wall_clock;
+use bindings::wasi::random::random;
 
 type Answer<T> = Result<T, Fault>;
-
-macro_rules! faults {
-    ($($module:path),*) => {$(
-        impl From<$module> for Fault {
-            fn from(error: $module) -> Self {
-                type E = $module;
-                let (kind, message) = match error {
-                    E::Denied => (FaultKind::Denied, String::new()),
-                    E::Invalid(message) => (FaultKind::Invalid, message),
-                    E::Conflict(message) => (FaultKind::Conflict, message),
-                    E::Limit(message) => (FaultKind::Limit, message),
-                    E::Unavailable => (FaultKind::Unavailable, String::new()),
-                };
-                Self { kind, message }
-            }
-        }
-    )*};
-}
-
-faults!(sql::Error, identity::Error, config::Error);
-pub(crate) use faults;
 
 pub use bindings::acloud::platform::sql::{ColumnType as Kind, Value};
 
@@ -47,16 +30,20 @@ pub(crate) fn query(statement: &str, parameters: &[Value]) -> Answer<Rows> {
     Ok(Rows { rows: found.rows })
 }
 
+pub(crate) fn execute(statement: &str, parameters: &[Value]) -> Answer<u64> {
+    Ok(sql::execute(statement, parameters)?)
+}
+
 pub(crate) fn begin() -> Answer<()> {
-    Ok(sql::begin()?)
+    Ok(transactions::begin()?)
 }
 
 pub(crate) fn commit() -> Answer<()> {
-    Ok(sql::commit()?)
+    Ok(transactions::commit()?)
 }
 
 pub(crate) fn rollback() -> Answer<()> {
-    Ok(sql::rollback()?)
+    Ok(transactions::rollback()?)
 }
 
 pub(crate) fn actor() -> Answer<Actor> {
@@ -67,6 +54,7 @@ pub(crate) fn actor() -> Answer<Actor> {
         language: found.language,
         time_zone: found.time_zone,
         is_service: found.kind == identity::ActorKind::Service,
+        is_anonymous: found.kind == identity::ActorKind::Anonymous,
     })
 }
 
@@ -103,4 +91,20 @@ pub(crate) fn log(level: Level, message: &str, fields: &[(&str, &str)]) {
     let _ = sink::write(level, message, &fields);
 }
 
+#[inline]
+pub(crate) fn now_micros() -> i64 {
+    let now = wall_clock::now();
+    let seconds = i64::try_from(now.seconds).unwrap_or(i64::MAX);
+    seconds
+        .saturating_mul(1_000_000)
+        .saturating_add(i64::from(now.nanoseconds / 1000))
+}
+
+#[inline]
+pub(crate) fn random_u64() -> u64 {
+    random::get_random_u64()
+}
+
 pub(crate) use authorization::*;
+pub(crate) use fetch::send;
+pub(crate) use services::*;

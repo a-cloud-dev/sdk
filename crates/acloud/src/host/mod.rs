@@ -4,6 +4,8 @@
 
 #[cfg(not(target_family = "wasm"))]
 mod native;
+#[cfg(not(target_family = "wasm"))]
+mod services;
 #[cfg(target_family = "wasm")]
 mod wasm;
 
@@ -11,6 +13,10 @@ mod wasm;
 pub(crate) use native::*;
 #[cfg(not(target_family = "wasm"))]
 pub use native::{Host, Installed, install};
+#[cfg(not(target_family = "wasm"))]
+pub use services::Services;
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use services::*;
 #[cfg(target_family = "wasm")]
 pub(crate) use wasm::*;
 #[cfg(target_family = "wasm")]
@@ -20,6 +26,7 @@ pub use wasm::{Kind, Value};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FaultKind {
     Denied,
+    NotFound,
     Invalid,
     Conflict,
     Limit,

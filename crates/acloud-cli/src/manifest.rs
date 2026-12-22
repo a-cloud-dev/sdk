@@ -6,16 +6,32 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::build::{self, Built};
+use crate::declared::Declared;
+use crate::facts::{Job, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
 use crate::project::Project;
 use crate::{Result, messages};
 
 const PLATFORM: &str = "acloud:platform/";
+/// Interfaces of the platform that every plugin may use without approval.
+const FREE: [&str; 3] = ["log", "types", "transactions"];
+/// Time and randomness, which are not another plugin.
+const MACHINE: [&str; 2] = ["wasi:clocks/", "wasi:random/"];
 pub const ENTRY: &str = "component.wasm";
 
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Capabilities {
     pub scopes: Vec<String>,
+    /// The hosts `fetch` may ask.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub http: Vec<String>,
+}
+
+#[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Peers {
+    /// Plugins this one also works without.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub optional: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,6 +76,18 @@ pub struct Manifest {
     #[serde(default)]
     pub screenshots: Vec<Screenshot>,
     pub changelog: Vec<Change>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resources: Vec<Resource>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subscriptions: Vec<Subscription>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub jobs: Vec<Job>,
+    #[serde(default)]
+    pub peers: Peers,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub secrets: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub notifications: BTreeMap<String, Translated>,
 }
 
 /// The capabilities that belong to the interfaces a plugin needs.
@@ -68,13 +96,15 @@ pub fn scopes(imports: &[String]) -> Vec<String> {
         .iter()
         .filter(|name| name.starts_with(PLATFORM))
         .map(|name| name.split('@').next().unwrap_or(name).to_owned())
+        .filter(|name| !FREE.iter().any(|free| name.ends_with(&format!("/{free}"))))
         .collect()
 }
 
 /// Every call to another plugin needs a description added with `acloud add`.
 pub(crate) fn require_known_calls(project: &Project, imports: &[String]) -> Result<()> {
     for name in imports {
-        if name.starts_with(PLATFORM) {
+        let machine = MACHINE.iter().any(|prefix| name.starts_with(prefix));
+        if name.starts_with(PLATFORM) || machine {
             continue;
         }
         let plugin = name
@@ -96,7 +126,27 @@ fn english(texts: &Translated) -> String {
     texts.get("en").cloned().unwrap_or_default()
 }
 
-pub fn derive(project: &Project, built: &Built, listing: Listing, floor: Option<i64>) -> Manifest {
+fn optional_peers(built: &Built) -> Vec<String> {
+    let used = |plugin: &&String| {
+        let package = format!("plugin:{plugin}/");
+        built.imports.iter().any(|name| name.starts_with(&package))
+    };
+    built
+        .facts
+        .optional_peers
+        .iter()
+        .filter(used)
+        .cloned()
+        .collect()
+}
+
+pub fn derive(
+    project: &Project,
+    built: &Built,
+    listing: Listing,
+    declared: Declared,
+    floor: Option<i64>,
+) -> Manifest {
     let instance = built
         .facts
         .settings
@@ -121,6 +171,7 @@ pub fn derive(project: &Project, built: &Built, listing: Listing, floor: Option<
         entry: ENTRY.to_owned(),
         capabilities: Capabilities {
             scopes: scopes(&built.imports),
+            http: declared.fetch.hosts,
         },
         config: Config { instance },
         database: floor.map(|compatible_from| Database { compatible_from }),
@@ -129,6 +180,14 @@ pub fn derive(project: &Project, built: &Built, listing: Listing, floor: Option<
         descriptions: listing.descriptions,
         screenshots: listing.screenshots,
         changelog: listing.changelog,
+        resources: built.facts.resources.values().cloned().collect(),
+        subscriptions: built.facts.subscriptions.iter().cloned().collect(),
+        jobs: built.facts.jobs.values().cloned().collect(),
+        peers: Peers {
+            optional: optional_peers(built),
+        },
+        secrets: declared.secrets,
+        notifications: declared.notifications,
     }
 }
 
