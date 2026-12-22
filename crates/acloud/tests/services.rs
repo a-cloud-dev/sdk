@@ -1,0 +1,320 @@
+#![cfg(feature = "testing")]
+//! The services as a plugin uses them, against the stand-ins of the test support.
+
+use std::path::Path;
+use std::time::Duration;
+
+use acloud::http::Method;
+use acloud::pages::{Answer, invalid, redirect};
+use acloud::prelude::*;
+use acloud::serde_json::json;
+use acloud::testing::TestApp;
+use acloud::{blobs, directory, events, fetch, files, live, notifications, search, secrets};
+
+#[derive(Table)]
+pub struct Note {
+    id: Id,
+    title: String,
+    done: bool,
+}
+
+#[data]
+struct Import {
+    url: String,
+}
+
+#[acloud::view]
+struct Notes {
+    notes: Vec<Note>,
+    total: usize,
+}
+
+#[post("/notes/{title}")]
+fn create(title: String) -> Result<()> {
+    let note = Note::insert(NewNote {
+        title: title.clone(),
+        done: false,
+    })?;
+    events::publish("note-added", &note)?;
+    live::changed(&note)?;
+    let entry = search::Entry {
+        id: note.id.to_string(),
+        about: vec![(&note).into()],
+        title: title.clone(),
+        text: String::new(),
+        path: "/".to_owned(),
+        changed_at: Timestamp::now(),
+    };
+    search::put(&[entry])?;
+    notifications::Notification::new("added", &note, "/")
+        .argument("title", title.clone())
+        .send(&["7".to_owned()])?;
+    background::IMPORT
+        .key("latest")
+        .enqueue(&Import { url: title.clone() })?;
+    if title == "fail" {
+        return Err(Error::invalid("refused after telling everyone"));
+    }
+    Ok(())
+}
+
+#[post("/peek", read_only)]
+fn peek() -> Result<()> {
+    live::changed(acloud::Subject::new("note", 1))
+}
+
+#[acloud::jobs]
+mod background {
+    use acloud::prelude::*;
+
+    use super::{Import, NewNote, Note};
+
+    #[job]
+    fn import(input: Import) -> Result<()> {
+        if input.url == "broken" {
+            return Err(Error::invalid("cannot be read"));
+        }
+        acloud::log::info!("attempt {}", acloud::jobs::attempt());
+        Note::insert(NewNote {
+            title: format!("imported {}", input.url),
+            done: false,
+        })
+        .map(|_| ())
+    }
+
+    #[job]
+    fn cleanup() -> Result<()> {
+        acloud::log::info!("cleaned");
+        Ok(())
+    }
+}
+
+#[acloud::events]
+mod listening {
+    use acloud::events::Event;
+    use acloud::prelude::*;
+
+    use super::{NewNote, Note};
+
+    #[on("projects/item-changed")]
+    fn item_changed(event: Event) -> Result<()> {
+        Note::insert(NewNote {
+            title: format!("item {}", event.subject.id),
+            done: false,
+        })
+        .map(|_| ())
+    }
+}
+
+#[acloud::search_source]
+fn everything(after: Option<String>, limit: u32) -> Result<search::Batch> {
+    let from: i64 = after.and_then(|id| id.parse().ok()).unwrap_or(0);
+    let notes = Note::query()
+        .filter(Note::ID.gt(from))
+        .order_by(Note::ID)
+        .page(Page { offset: 0, limit })
+        .all()?;
+    Ok(search::Batch {
+        next: notes.last().map(|note| note.id.to_string()),
+        entries: notes
+            .into_iter()
+            .map(|note| search::Entry {
+                id: note.id.to_string(),
+                about: vec![(&note).into()],
+                title: note.title,
+                text: String::new(),
+                path: "/".to_owned(),
+                changed_at: Timestamp::now(),
+            })
+            .collect(),
+    })
+}
+
+#[acloud::pages]
+mod screens {
+    use acloud::pages::{Answer, invalid, redirect, show};
+    use acloud::prelude::*;
+
+    use super::{NewNote, Note, Notes};
+
+    #[get("/", read_only)]
+    fn list() -> Result<Answer> {
+        let notes = Note::query().order_by("title").all()?;
+        show(&Notes {
+            total: notes.len(),
+            notes,
+        })
+    }
+
+    #[get("/notes/{id}", read_only)]
+    fn one(id: Id) -> Result<Answer> {
+        let note = Note::get(id)?;
+        show(&Notes {
+            notes: vec![note],
+            total: 1,
+        })
+    }
+
+    #[post("/notes")]
+    fn add(input: Json<NewNote>) -> Result<Answer> {
+        let note = Note::insert(input)?;
+        if note.title.is_empty() {
+            return Ok(invalid("title", "a note needs a title"));
+        }
+        Ok(redirect("/"))
+    }
+}
+
+fn app() -> Result<TestApp> {
+    TestApp::start(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app"))
+}
+
+fn count(app: &mut TestApp) -> Result<i64> {
+    app.run(|| Note::query().count())
+}
+
+#[test]
+fn what_a_request_tells_others_happens_only_if_it_is_saved() -> Result<()> {
+    let mut app = app()?;
+
+    assert_eq!(app.post("/notes/fail", &()).status, 422);
+    assert!(app.stand_ins().events.is_empty());
+    assert!(app.stand_ins().jobs.is_empty());
+
+    assert_eq!(app.post("/notes/milk", &()).status, 204, "{:?}", app.log());
+    let held = app.stand_ins();
+    assert_eq!(held.events[0].0, "note-added");
+    assert_eq!(held.events[0].1.kind, "note");
+    assert_eq!(held.changes.len(), 1);
+    assert_eq!(held.search.len(), 1);
+    assert_eq!(held.notifications[0].1.arguments[0].1, "milk");
+    assert_eq!(held.jobs[0].key.as_deref(), Some("latest"));
+    drop(held);
+    assert_eq!(app.post("/peek", &()).status, 500);
+    Ok(())
+}
+
+#[test]
+fn a_queued_job_runs_and_a_failed_one_stays() -> Result<()> {
+    let mut app = app()?;
+    app.post("/notes/a", &());
+    app.post("/notes/b", &());
+
+    assert_eq!(app.run_jobs()?, 1);
+    assert_eq!(count(&mut app)?, 3);
+    assert!(app.log().join("\n").contains("attempt 1"));
+    app.run(|| {
+        background::IMPORT.enqueue(&Import {
+            url: "broken".into(),
+        })
+    })?;
+    assert!(app.run_jobs().is_err());
+    assert_eq!(app.stand_ins().jobs.len(), 1);
+    app.run_job("cleanup", "")?;
+    assert!(app.log().join("\n").contains("cleaned"));
+    Ok(())
+}
+
+#[test]
+fn a_later_job_waits_and_can_be_cancelled() -> Result<()> {
+    let mut app = app()?;
+    let later = Timestamp::now().plus(Duration::from_secs(3600));
+
+    app.run(|| {
+        let input = Import { url: "x".into() };
+        background::IMPORT.at(later).key("k").enqueue(&input)
+    })?;
+
+    assert_eq!(app.run_jobs()?, 0);
+    assert!(app.run(|| background::IMPORT.cancel("k"))?);
+    assert!(!app.run(|| background::IMPORT.cancel("k"))?);
+    Ok(())
+}
+
+#[test]
+fn events_and_search_reach_their_functions() -> Result<()> {
+    let mut app = app()?;
+
+    app.deliver("projects", "item-changed", acloud::Subject::new("item", 4))?;
+
+    assert_eq!(app.search_entries(None, 10)?.entries[0].title, "item 4");
+    assert!(
+        app.deliver("projects", "gone", acloud::Subject::new("item", 4))
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn a_page_shows_a_view_redirects_or_names_the_field() -> Result<()> {
+    let mut app = app()?;
+
+    let refused = app.visit(
+        Method::Post,
+        "/notes",
+        &json!({ "title": "", "done": false }),
+    );
+    assert_eq!(refused, invalid("title", "a note needs a title"));
+    assert_eq!(count(&mut app)?, 0, "nothing is saved with field errors");
+    let added = app.visit(
+        Method::Post,
+        "/notes",
+        &json!({ "title": "Milk", "done": false }),
+    );
+    assert_eq!(added, redirect("/"));
+
+    let shown = app.visit(Method::Get, "/", &());
+    let Answer::Page(screen) = shown else {
+        panic!("{shown:?}");
+    };
+    assert_eq!(screen.name, "Notes");
+    let props = screen.props;
+    assert!(props.contains("\"title\":\"Milk\""), "{props}");
+    assert_eq!(app.visit(Method::Get, "/notes/999", &()), Answer::NotFound);
+    assert_eq!(app.visit(Method::Get, "/nothing", &()), Answer::NotFound);
+    let wrong = app.visit(Method::Post, "/notes", &json!({}));
+    assert!(matches!(wrong, Answer::Invalid(_)), "{wrong:?}");
+    Ok(())
+}
+
+#[test]
+fn files_blobs_secrets_people_and_other_servers() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("3", "Grace Hopper");
+    app.stand_ins().add_file(None, "a.txt", b"hello");
+    app.stand_ins()
+        .answer("https://example.org/", 200, r#"{"n":1}"#);
+
+    app.run(|| {
+        let file = files::children(None, None, 10)?.entries.remove(0);
+        let content = files::open(&file.id)?;
+        assert_eq!(content.bytes()?, b"hello");
+        let copy = blobs::store("b.txt", "text/plain", &vec![7; 600_000])?;
+        assert_eq!(copy.size, 600_000);
+        assert_eq!(copy.bytes()?.len(), 600_000);
+        copy.keep()?;
+        let created = files::create(None, "b.txt", &copy)?;
+        let replaced = files::replace(&created.id, &content, &created.version)?;
+        assert!(files::replace(&created.id, &content, &created.version).is_err());
+        assert_eq!(replaced.size, 5);
+        assert_eq!(files::get(&created.id)?.name, "b.txt");
+
+        secrets::set("key", "s3cret")?;
+        assert!(secrets::is_set("key")?);
+        let reply = fetch::get("https://example.org/n").bearer("key").send()?;
+        assert_eq!(reply.json::<acloud::serde_json::Value>()?["n"], 1);
+        secrets::remove("key")?;
+
+        let found = directory::find("grace", 5)?;
+        assert_eq!(found[0].grantee(), Grantee::User("3".into()));
+        assert!(files::get("nothing").is_err_and(|e| e.kind().status() == 404));
+        Ok(())
+    })?;
+
+    assert_eq!(app.stand_ins().requests[0].url, "https://example.org/n");
+    assert_eq!(
+        app.stand_ins().blob("blob-2").map(|found| found.1),
+        Some(true)
+    );
+    Ok(())
+}

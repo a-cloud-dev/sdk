@@ -1,3 +1,5 @@
+use serde::Serialize;
+
 use super::{Method, PathValue, Request, Response};
 use crate::meta::{Found, MAX_PLACEHOLDERS, Route};
 use crate::{Error, ErrorKind, Result, db, log};
@@ -69,12 +71,20 @@ pub fn path_value<T: PathValue>(values: &[&str], at: usize) -> Result<T> {
     T::parse(values.get(at).ok_or_else(Error::not_found)?)
 }
 
+#[derive(Serialize)]
+struct Refusal<'e> {
+    error: &'e str,
+}
+
 fn refusal(error: Error) -> Response {
     if let Some(detail) = error.detail() {
         log::write(log::Level::Error, "a request failed", &[("detail", detail)]);
     }
     let status = error.kind().status();
-    let body = serde_json::json!({ "error": error.message() }).to_string();
+    let refusal = Refusal {
+        error: error.message(),
+    };
+    let body = serde_json::to_vec(&refusal).unwrap_or_default();
     Response::new(status, "application/json", body)
 }
 

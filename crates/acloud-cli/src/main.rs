@@ -44,6 +44,9 @@ enum Command {
         /// Its folder or description, ../<plugin> if left out
         #[arg(long)]
         from: Option<PathBuf>,
+        /// The plugin also works without it
+        #[arg(long)]
+        optional: bool,
     },
     /// Create the file to publish
     Package,
@@ -82,8 +85,17 @@ fn run(arguments: Arguments) -> Result<()> {
             allow_data_loss,
         } => migrate(&project()?, name.as_deref(), allow_data_loss)?,
         Command::Test { arguments } => commands::test(&project()?, &arguments)?,
-        Command::Add { plugin, from } => {
-            let added = add::add(&project()?, &plugin, from.as_deref())?;
+        Command::Add {
+            plugin,
+            from,
+            optional,
+        } => {
+            let add = if optional {
+                add::add_optional
+            } else {
+                add::add
+            };
+            let added = add(&project()?, &plugin, from.as_deref())?;
             println!(
                 "Added {plugin} {}: {}",
                 added.version,

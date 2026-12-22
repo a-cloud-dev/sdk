@@ -2,6 +2,8 @@
 
 use std::panic::Location;
 
+#[cfg(not(target_family = "wasm"))]
+use crate::host;
 use crate::{Error, ErrorKind, Result, db, log};
 
 /// An expected failure as it travels between plugins.
@@ -49,6 +51,34 @@ pub fn provide<T>(work: impl FnOnce() -> Result<T>) -> Result<T, Failure> {
     db::run(false, work).map_err(Failure::from_error)
 }
 
+/// What a test put in place of this function. `None` inside the server.
+#[cfg(target_family = "wasm")]
+#[inline]
+pub fn stand_in<A, R>(_name: &str, _arguments: impl FnOnce() -> A) -> Option<Result<R>> {
+    None
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[track_caller]
+pub fn stand_in<A: 'static, R: 'static>(
+    name: &str,
+    arguments: impl FnOnce() -> A,
+) -> Option<Result<R>> {
+    let location = Location::caller();
+    let found = host::peer(name)?;
+    if let Err(error) = db::before_call(name, location) {
+        return Some(Err(error));
+    }
+    Some(match found.downcast_ref::<Box<dyn Fn(A) -> Result<R>>>() {
+        Some(answer) => answer(arguments()),
+        None => Err(Error::internal(format_args!(
+            "the stand-in for {name} takes {} and returns {}",
+            std::any::type_name::<A>(),
+            std::any::type_name::<R>()
+        ))),
+    })
+}
+
 /// Calls another plugin. `call` only runs inside the server.
 #[track_caller]
 pub fn call<T>(name: &str, call: impl FnOnce() -> Result<T>) -> Result<T> {
@@ -58,6 +88,6 @@ pub fn call<T>(name: &str, call: impl FnOnce() -> Result<T>) -> Result<T> {
         return call();
     }
     Err(Error::of(ErrorKind::Unavailable).with_detail(format!(
-        "{location}: {name} cannot be called in local tests yet"
+        "{location}: in local tests, say what {name} answers with stand_ins().peer"
     )))
 }

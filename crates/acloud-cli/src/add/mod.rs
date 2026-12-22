@@ -87,8 +87,27 @@ fn declare_module(project: &Project, name: &str) -> Result<()> {
     project.write(&library, text.as_bytes())
 }
 
+/// Records in the built file that the plugin also works without `name`.
+fn optional(name: &str) -> String {
+    let fact = format!(r#"{{"kind":"optional-peer","plugin":"{name}"}}"#);
+    format!(
+        "\nconst _: () = {{\n    #[used]\n    static FACT: &str = {:?};\n}};\n",
+        format!("\u{1}acloud-more:{fact}\u{1}")
+    )
+}
+
 /// Pins the functions of `name` and writes a module that calls them.
 pub fn add(project: &Project, name: &str, from: Option<&Path>) -> Result<Added> {
+    take(project, name, from, false)
+}
+
+/// Like [`add`], for a plugin that may be missing: the calls then answer that it
+/// is unavailable.
+pub fn add_optional(project: &Project, name: &str, from: Option<&Path>) -> Result<Added> {
+    take(project, name, from, true)
+}
+
+fn take(project: &Project, name: &str, from: Option<&Path>, may_miss: bool) -> Result<Added> {
     if !valid_name(name) {
         return Err(messages::bad_name(name));
     }
@@ -107,7 +126,11 @@ pub fn add(project: &Project, name: &str, from: Option<&Path>) -> Result<Added> 
     );
     let description = project.root.join("deps").join(format!("{name}.wit"));
     project.write(&description, pinned.as_bytes())?;
-    project.write(&path, module.text.as_bytes())?;
+    let mut code = module.text;
+    if may_miss {
+        code.push_str(&optional(name));
+    }
+    project.write(&path, code.as_bytes())?;
     declare_module(project, name)?;
     Ok(Added {
         version,

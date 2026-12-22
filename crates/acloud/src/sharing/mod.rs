@@ -1,12 +1,20 @@
 //! Who may do what with a thing of a plugin.
 
+mod list;
+
 use std::fmt;
 use std::panic::Location;
 
 use serde::Serialize;
 
-use crate::host::{self, Fault};
+use crate::error::at;
+use crate::host;
 use crate::{Error, Result};
+
+pub use list::{Held, accessible};
+
+/// How many people the server answers about at once.
+const PEOPLE_AT_ONCE: usize = 100;
 
 /// A thing that can be shared, such as one note.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,10 +36,6 @@ pub struct Share {
     pub id: i64,
     pub grantee: Grantee,
     pub actions: Vec<String>,
-}
-
-fn at<T>(answer: Result<T, Fault>, location: &Location<'_>) -> Result<T> {
-    answer.map_err(|fault| Error::at(fault, location))
 }
 
 impl Resource {
@@ -62,6 +66,17 @@ impl Resource {
         at(host::register(&self.kind, &self.id), Location::caller())
     }
 
+    /// Makes a thing that belongs to nobody alone. The members start with their
+    /// actions, and one of them needs the action `share`.
+    #[track_caller]
+    pub fn register_shared(&self, members: &[(Grantee, &[&str])]) -> Result<()> {
+        let location = Location::caller();
+        at(
+            host::register_shared(&self.kind, &self.id, members),
+            location,
+        )
+    }
+
     /// Forgets the owner and every share.
     #[track_caller]
     pub fn unregister(&self) -> Result<()> {
@@ -88,6 +103,18 @@ impl Resource {
         } else {
             Err(Error::denied())
         }
+    }
+
+    /// Which of `people` may do `action`. The caller needs a right on the thing.
+    #[track_caller]
+    pub fn who_may(&self, action: &str, people: &[String]) -> Result<Vec<String>> {
+        let location = Location::caller();
+        let mut found = Vec::new();
+        for chunk in people.chunks(PEOPLE_AT_ONCE) {
+            let answer = host::allowed(&self.kind, &self.id, action, chunk);
+            found.extend(at(answer, location)?);
+        }
+        Ok(found)
     }
 
     #[track_caller]

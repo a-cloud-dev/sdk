@@ -1,0 +1,259 @@
+#![cfg(feature = "testing")]
+//! Statements of the plugin itself, sharing, other plugins and the parts of the
+//! page, all against the test support.
+
+use std::path::Path;
+
+use acloud::http::Method;
+use acloud::pages::{Answer, Presentation, data, done};
+use acloud::prelude::*;
+use acloud::render::{self, Format};
+use acloud::serde_json::json;
+use acloud::sharing::Resource;
+use acloud::shell::AgendaEntry;
+use acloud::testing::TestApp;
+use acloud::{db, directory, people};
+
+#[derive(Table)]
+pub struct Note {
+    id: Id,
+    title: String,
+    done: bool,
+}
+
+#[derive(Table)]
+pub struct Project {
+    id: Id,
+    name: String,
+}
+
+fn add(title: &str, done: bool) -> Result<Note> {
+    Note::insert(NewNote {
+        title: title.to_owned(),
+        done,
+    })
+}
+
+#[acloud::view]
+struct Board {
+    seen_by: Option<String>,
+}
+
+#[acloud::pages]
+mod screens {
+    use acloud::pages::{Answer, Presentation, data, done, files, show, visitor};
+    use acloud::prelude::*;
+
+    use super::Board;
+
+    #[get("/board", read_only)]
+    fn board() -> Result<Answer> {
+        let page = show(&Board { seen_by: visitor() })?;
+        let about = acloud::Subject::new("board", 1);
+        Ok(page.watch(about, &["seen_by"]))
+    }
+
+    #[post("/cover")]
+    fn cover() -> Result<Answer> {
+        let sent = files();
+        let Some(cover) = sent.first() else {
+            return Ok(done());
+        };
+        cover.keep()?;
+        let page = show(&Board { seen_by: None })?;
+        Ok(page.file("cover", cover, Presentation::Thumbnail))
+    }
+
+    #[post("/count", read_only)]
+    fn count() -> Result<Answer> {
+        data(&super::Note::query().count()?)
+    }
+}
+
+#[acloud::shell]
+mod frame {
+    use acloud::prelude::*;
+    use acloud::shell::AgendaEntry;
+
+    #[badge]
+    fn open() -> Result<u32> {
+        let open: Option<(i64,)> =
+            acloud::db::statement(r#"SELECT count(*) FROM "note" WHERE NOT "done""#).one()?;
+        Ok(open.map_or(0, |(count,)| count as u32))
+    }
+
+    #[agenda]
+    fn today(start: Timestamp, _end: Timestamp, _limit: u32) -> Result<Vec<AgendaEntry>> {
+        Ok(vec![AgendaEntry {
+            about: acloud::Subject::new("note", 1),
+            title: "Due".to_owned(),
+            detail: String::new(),
+            path: "/".to_owned(),
+            starts_at: Some(start),
+        }])
+    }
+}
+
+fn app() -> Result<TestApp> {
+    TestApp::start(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app"))
+}
+
+const COUNTED: &str = r#"
+WITH "open" AS (SELECT "project", count(*) AS "open" FROM "note" WHERE "done" = $1 GROUP BY "project")
+SELECT p."name", o."open" FROM "project" p JOIN "open" o ON o."project" = p."id""#;
+
+#[test]
+fn own_statements_join_count_search_and_change() -> Result<()> {
+    let mut app = app()?;
+    app.run(|| {
+        let project = Project::insert(NewProject {
+            name: "Home".to_owned(),
+        })?;
+        add("buy green milk", false)?;
+        let changed = db::statement(r#"UPDATE "note" SET "project" = $1"#)
+            .bind(project.id)
+            .execute()?;
+        assert_eq!(changed, 1);
+
+        let counted: Vec<(String, i64)> = db::statement(COUNTED).bind(false).rows()?;
+        assert_eq!(counted, [("Home".to_owned(), 1)]);
+
+        let found: Vec<Note> = db::statement(
+            r#"SELECT "id", "title", "done" FROM "note"
+               WHERE to_tsvector('simple', "title") @@ plainto_tsquery('simple', $1)"#,
+        )
+        .bind("milk".to_owned())
+        .rows()?;
+        assert_eq!(found[0].title, "buy green milk");
+
+        let wrong = db::statement(r#"SELECT "title" FROM "note""#).rows::<(i64,)>();
+        assert!(wrong.is_err());
+        Ok(())
+    })
+}
+
+#[test]
+fn a_statement_that_changes_is_undone_with_the_request() -> Result<()> {
+    let mut app = app()?;
+    app.run(|| add("x", false))?;
+
+    let failed: Result<()> = app.run(|| {
+        db::statement(r#"DELETE FROM "note""#).execute()?;
+        Err(Error::invalid("no"))
+    });
+
+    assert!(failed.is_err());
+    assert_eq!(app.run(|| Note::query().count())?, 1);
+    Ok(())
+}
+
+#[test]
+fn sharing_answers_from_owners_shares_and_groups() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_group("team", "Team", &["3"]);
+    let id = app.run(|| {
+        let note = add("x", false)?;
+        note.resource().register()?;
+        add("hidden", false)?;
+        note.resource()
+            .share(&Grantee::Group("team".to_owned()), &["view"])?;
+        Ok(note.id)
+    })?;
+
+    app.sign_in("3", "Grace");
+
+    app.run(|| {
+        let visible = Note::query().allowed_to("view")?.all()?;
+        assert_eq!(visible.len(), 1);
+        let thing = Resource::new("acloud", "note", id);
+        assert!(thing.can("view")?);
+        assert!(!thing.can("edit")?);
+        assert!(thing.shares().is_err());
+        let asked = ["1".to_owned(), "3".to_owned(), "4".to_owned()];
+        assert_eq!(thing.who_may("view", &asked)?, ["1", "3"]);
+        Ok(())
+    })
+}
+
+mod contacts {
+    pub fn notify(notes: &[i64]) -> acloud::Result<u32> {
+        let stand_in = acloud::peer::stand_in("contacts::notify", || (notes.to_vec(),));
+        if let Some(answer) = stand_in {
+            return answer;
+        }
+        acloud::peer::call("contacts::notify", || Ok(0))
+    }
+}
+
+#[test]
+fn another_plugin_is_stood_in_for() -> Result<()> {
+    let mut app = app()?;
+    let missing = app.run(|| contacts::notify(&[1]));
+    assert_eq!(missing.err().map(|e| e.kind().status()), Some(503));
+
+    app.stand_ins()
+        .peer("contacts::notify", |(notes,): (Vec<i64>,)| {
+            Ok(notes.len() as u32)
+        });
+    assert_eq!(app.run(|| contacts::notify(&[1, 2]))?, 2);
+
+    app.stand_ins().peer("contacts::notify", |(): ()| Ok(1_u32));
+    assert!(app.run(|| contacts::notify(&[1])).is_err());
+    Ok(())
+}
+
+#[test]
+fn pages_take_files_show_them_and_watch() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().visitor = Some("v1".to_owned());
+
+    let shown = app.visit(Method::Get, "/board", &());
+    let Answer::Page(screen) = shown else {
+        panic!("{shown:?}");
+    };
+    assert_eq!(screen.props, r#"{"seen_by":"v1"}"#);
+    assert_eq!(screen.watch[0].about.kind, "board");
+
+    assert_eq!(app.visit(Method::Post, "/cover", &()), done());
+    let sent = app.stand_ins().attach("a.png", "image/png", b"png");
+    let shown = app.visit(Method::Post, "/cover", &());
+    let Answer::Page(screen) = shown else {
+        panic!("{shown:?}");
+    };
+    assert_eq!(screen.files[0].blob, sent.id);
+    assert_eq!(screen.files[0].presentation, Presentation::Thumbnail);
+    assert_eq!(app.stand_ins().blob(&sent.id).map(|b| b.1), Some(true));
+    let counted = app.visit(Method::Post, "/count", &json!({}));
+    assert_eq!(counted, data(&0)?);
+    Ok(())
+}
+
+#[test]
+fn the_frame_asks_for_a_number_and_an_agenda() -> Result<()> {
+    let mut app = app()?;
+    app.run(|| add("x", false))?;
+
+    assert_eq!(app.badge()?, 1);
+    let start = Timestamp::from_unix_seconds(0);
+    let listed: Vec<AgendaEntry> = app.agenda(start, start)?;
+    assert_eq!(listed[0].starts_at, Some(start));
+    Ok(())
+}
+
+#[test]
+fn documents_are_rendered_and_names_looked_up() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("3", "Grace Hopper");
+
+    app.run(|| {
+        let text = json!({ "type": "doc" });
+        let document = render::document("report", &text, &[], Format::Pdf)?;
+        assert_eq!(document.name, "report.pdf");
+        assert_eq!(document.bytes()?, br#"{"type":"doc"}"#);
+        let known =
+            directory::lookup(&[Grantee::User("3".to_owned()), Grantee::User("9".to_owned())])?;
+        assert_eq!(known.len(), 1);
+        assert_eq!(people(&["3".to_owned()])?[0].name, "Grace Hopper");
+        Ok(())
+    })
+}

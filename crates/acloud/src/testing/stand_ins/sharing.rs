@@ -1,0 +1,184 @@
+//! Owners and shares of things, kept in memory.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::host::{Fault, FaultKind};
+use crate::sharing::{Grantee, Held, Share};
+
+/// What may be done with every thing of its owner.
+const OWNER: [&str; 4] = ["view", "edit", "delete", "share"];
+
+type Thing = (String, String);
+type Answer<T> = Result<T, Fault>;
+
+#[derive(Default)]
+pub(crate) struct Sharing {
+    owners: BTreeMap<Thing, String>,
+    shares: Vec<(Thing, Share)>,
+    pub(super) groups: BTreeMap<String, BTreeSet<String>>,
+    last: i64,
+}
+
+fn thing(kind: &str, id: &str) -> Thing {
+    (kind.to_owned(), id.to_owned())
+}
+
+fn taken<T>() -> Answer<T> {
+    Err(Fault::new(FaultKind::Conflict, "it is already registered"))
+}
+
+impl Sharing {
+    fn known(&self, thing: &Thing) -> bool {
+        self.owners.contains_key(thing) || self.shares.iter().any(|(held, _)| held == thing)
+    }
+
+    fn holds(&self, person: &str, grantee: &Grantee) -> bool {
+        match grantee {
+            Grantee::User(id) => id == person,
+            Grantee::Group(name) => self
+                .groups
+                .get(name)
+                .is_some_and(|members| members.contains(person)),
+        }
+    }
+
+    fn actions(&self, person: &str, thing: &Thing) -> BTreeSet<String> {
+        if self.owners.get(thing).is_some_and(|owner| owner == person) {
+            return OWNER.map(str::to_owned).into();
+        }
+        let shares = self.shares.iter();
+        let mine =
+            shares.filter(|(held, share)| held == thing && self.holds(person, &share.grantee));
+        mine.flat_map(|(_, share)| share.actions.clone()).collect()
+    }
+
+    pub(crate) fn may(&self, person: &str, kind: &str, id: &str, action: &str) -> bool {
+        self.actions(person, &thing(kind, id)).contains(action)
+    }
+
+    fn need(&self, person: &str, thing: &Thing, action: &str) -> Answer<()> {
+        if self.actions(person, thing).contains(action) {
+            Ok(())
+        } else {
+            Err(Fault::new(FaultKind::Denied, ""))
+        }
+    }
+
+    pub(crate) fn register(&mut self, person: &str, kind: &str, id: &str) -> Answer<()> {
+        let thing = thing(kind, id);
+        if self.known(&thing) {
+            return taken();
+        }
+        self.owners.insert(thing, person.to_owned());
+        Ok(())
+    }
+
+    pub(crate) fn register_shared(
+        &mut self,
+        kind: &str,
+        id: &str,
+        members: &[(Grantee, &[&str])],
+    ) -> Answer<()> {
+        let thing = thing(kind, id);
+        if self.known(&thing) {
+            return taken();
+        }
+        if !members
+            .iter()
+            .any(|(_, actions)| actions.contains(&"share"))
+        {
+            let message = "one member needs the action share";
+            return Err(Fault::new(FaultKind::Invalid, message));
+        }
+        for (grantee, actions) in members {
+            self.add(thing.clone(), grantee, actions);
+        }
+        Ok(())
+    }
+
+    fn add(&mut self, thing: Thing, grantee: &Grantee, actions: &[&str]) -> Share {
+        self.last += 1;
+        let share = Share {
+            id: self.last,
+            grantee: grantee.clone(),
+            actions: actions.iter().map(|a| (*a).to_owned()).collect(),
+        };
+        self.shares
+            .retain(|(held, s)| held != &thing || &s.grantee != grantee);
+        self.shares.push((thing, share.clone()));
+        share
+    }
+
+    pub(crate) fn grant(
+        &mut self,
+        person: &str,
+        (kind, id): (&str, &str),
+        to: &Grantee,
+        actions: &[&str],
+    ) -> Answer<Share> {
+        let thing = thing(kind, id);
+        self.need(person, &thing, "share")?;
+        Ok(self.add(thing, to, actions))
+    }
+
+    pub(crate) fn grants(&self, person: &str, kind: &str, id: &str) -> Answer<Vec<Share>> {
+        let thing = thing(kind, id);
+        self.need(person, &thing, "share")?;
+        let shares = self.shares.iter().filter(|(held, _)| held == &thing);
+        Ok(shares.map(|(_, share)| share.clone()).collect())
+    }
+
+    pub(crate) fn revoke(&mut self, person: &str, share: i64) -> Answer<()> {
+        let found = self.shares.iter().find(|(_, held)| held.id == share);
+        let Some((thing, _)) = found else {
+            return Err(Fault::new(FaultKind::NotFound, ""));
+        };
+        self.need(person, thing, "share")?;
+        self.shares.retain(|(_, held)| held.id != share);
+        Ok(())
+    }
+
+    pub(crate) fn transfer(&mut self, person: &str, kind: &str, id: &str, to: &str) -> Answer<()> {
+        let thing = thing(kind, id);
+        if self.owners.get(&thing).is_none_or(|owner| owner != person) {
+            return Err(Fault::new(FaultKind::Denied, ""));
+        }
+        self.owners.insert(thing, to.to_owned());
+        Ok(())
+    }
+
+    pub(crate) fn unregister(&mut self, person: &str, kind: &str, id: &str) -> Answer<()> {
+        let thing = thing(kind, id);
+        self.need(person, &thing, "delete")?;
+        self.owners.remove(&thing);
+        self.shares.retain(|(held, _)| held != &thing);
+        Ok(())
+    }
+
+    pub(crate) fn accessible(
+        &self,
+        person: &str,
+        kind: &str,
+        action: &str,
+        after: Option<&str>,
+        limit: u32,
+    ) -> (Vec<Held>, Option<String>) {
+        let things = self.owners.keys().chain(self.shares.iter().map(|(t, _)| t));
+        let ids: BTreeSet<&String> = things.filter(|t| t.0 == kind).map(|t| &t.1).collect();
+        let mut found: Vec<Held> = ids
+            .into_iter()
+            .filter(|id| after.is_none_or(|after| id.as_str() > after))
+            .filter_map(|id| {
+                let actions = self.actions(person, &thing(kind, id));
+                actions.contains(action).then(|| Held {
+                    id: id.clone(),
+                    actions: actions.into_iter().collect(),
+                })
+            })
+            .collect();
+        let more = found.len() > limit as usize;
+        found.truncate(limit as usize);
+        let next = found.last().filter(|_| more).map(|held| held.id.clone());
+        (found, next)
+    }
+}

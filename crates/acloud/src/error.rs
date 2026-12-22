@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::fmt;
 use std::panic::Location;
 
@@ -56,7 +57,7 @@ impl ErrorKind {
 /// internal error.
 pub struct Error {
     kind: ErrorKind,
-    message: String,
+    message: Cow<'static, str>,
     detail: Option<String>,
 }
 
@@ -68,7 +69,7 @@ impl Error {
     pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
         Self {
             kind,
-            message: message.into(),
+            message: Cow::Owned(message.into()),
             detail: None,
         }
     }
@@ -109,7 +110,11 @@ impl Error {
     }
 
     pub(crate) fn of(kind: ErrorKind) -> Self {
-        Self::new(kind, kind.standard_message())
+        Self {
+            kind,
+            message: Cow::Borrowed(kind.standard_message()),
+            detail: None,
+        }
     }
 
     pub(crate) fn with_detail(mut self, detail: String) -> Self {
@@ -117,9 +122,10 @@ impl Error {
         self
     }
 
-    pub(crate) fn at(fault: Fault, location: &Location<'_>) -> Self {
+    pub(crate) fn from_fault(fault: Fault, location: &Location<'_>) -> Self {
         let kind = match fault.kind {
             FaultKind::Denied => ErrorKind::Denied,
+            FaultKind::NotFound => ErrorKind::NotFound,
             FaultKind::Invalid => ErrorKind::Invalid,
             FaultKind::Conflict => ErrorKind::Conflict,
             FaultKind::Limit => ErrorKind::Limit,
@@ -127,6 +133,11 @@ impl Error {
         };
         Self::of(kind).with_detail(format!("{location}: {}", fault.message))
     }
+}
+
+/// Turns the answer of the server into the result of the line that asked.
+pub(crate) fn at<T>(answer: Result<T, Fault>, location: &Location<'_>) -> Result<T> {
+    answer.map_err(|fault| Error::from_fault(fault, location))
 }
 
 impl fmt::Debug for Error {

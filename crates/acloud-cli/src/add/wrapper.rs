@@ -124,21 +124,50 @@ impl Types<'_> {
     }
 }
 
+/// The argument as a value of its own, to hand to a stand-in of a test.
+fn owned_copy(argument: &str, passed: &str) -> String {
+    let convert = match passed {
+        "Option<&str>" => ".map(str::to_owned)",
+        _ if passed.starts_with("Option<&[") => ".map(<[_]>::to_vec)",
+        _ if passed.starts_with("Option<&") => ".cloned()",
+        _ if passed.starts_with("&[") => ".to_vec()",
+        _ => ".to_owned()",
+    };
+    format!("{argument}{convert}, ")
+}
+
+/// What the function takes, what it prepares and what it sends for one argument.
+fn taken(argument: &str, passed: String) -> (String, String, String) {
+    match passed.as_str() {
+        "i64" => (
+            "impl Into<i64>".to_owned(),
+            format!("    let {argument}: i64 = {argument}.into();\n"),
+            argument.to_owned(),
+        ),
+        "&[i64]" => (
+            "impl IntoIterator<Item = impl Into<i64>>".to_owned(),
+            format!(
+                "    let {argument}: Vec<i64> = \
+                 {argument}.into_iter().map(Into::into).collect();\n"
+            ),
+            format!("&{argument}"),
+        ),
+        _ => (passed, String::new(), argument.to_owned()),
+    }
+}
+
 fn function(types: &Types, module: &str, found: &Function) -> Result<String> {
     let name = rust_name(&found.name);
     let mut parameters = Vec::new();
     let mut arguments = Vec::new();
+    let mut copies = String::new();
+    let mut kept = String::new();
     for parameter in &found.params {
         let argument = rust_name(&parameter.name);
         let passed = types.passed(parameter.ty)?;
-        let (taken, sent) = match passed.as_str() {
-            "i64" => ("impl Into<i64>".to_owned(), format!("{argument}.into()")),
-            "&[i64]" => (
-                "impl IntoIterator<Item = impl Into<i64>>".to_owned(),
-                format!("&{argument}.into_iter().map(Into::into).collect::<Vec<_>>()"),
-            ),
-            _ => (passed, argument.clone()),
-        };
+        copies.push_str(&owned_copy(&argument, &passed));
+        let (taken, prepare, sent) = taken(&argument, passed);
+        kept.push_str(&prepare);
         parameters.push(format!("{argument}: {taken}"));
         arguments.push(sent);
     }
@@ -147,7 +176,9 @@ fn function(types: &Types, module: &str, found: &Function) -> Result<String> {
     let parameters = parameters.join(", ");
     let arguments = arguments.join(", ");
     Ok(format!(
-        "#[track_caller]\npub fn {name}({parameters}) -> acloud::Result<{result}> {{\n    \
+        "#[track_caller]\npub fn {name}({parameters}) -> acloud::Result<{result}> {{\n{kept}    \
+         let stand_in = acloud::peer::stand_in(\"{plugin}::{name}\", || ({copies}));\n    \
+         if let Some(answer) = stand_in {{\n        return answer;\n    }}\n    \
          acloud::peer::call(\"{plugin}::{name}\", || {{\n        \
          raw::plugin::{module}::api::{name}({arguments}).map_err(failed)\n    }})\n}}\n"
     ))

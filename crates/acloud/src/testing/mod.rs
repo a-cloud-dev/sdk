@@ -1,11 +1,16 @@
 //! Runs a plugin as an ordinary program against a real PostgreSQL.
 //!
-//! The database is real and is created from the migrations of the plugin.
-//! Sharing and calls to other plugins are not available here and answer with
-//! an error.
+//! The database is real and is created from the migrations of the plugin. The
+//! services of the server, sharing and other plugins have simple stand-ins, see
+//! [`StandIns`]. They show what your plugin asks for; the server decides rights,
+//! limits and delivery more strictly.
 
 mod database;
+mod handlers;
 mod host;
+mod raw;
+mod sharing;
+mod stand_ins;
 
 use std::cell::RefCell;
 use std::path::Path;
@@ -13,17 +18,21 @@ use std::rc::Rc;
 
 use serde::Serialize;
 
-use crate::host::{SettingValue, install};
+use crate::host::{Installed, SettingValue, install};
 use crate::http::{self, Method, Request, Response};
 use crate::{Actor, Error, Result};
 
 use database::Database;
 use host::{PostgresHost, State};
+use stand_ins::{Local, Shared};
+
+pub use stand_ins::{QueuedJob, StandIns};
 
 /// A plugin with an empty database.
 pub struct TestApp {
     state: Rc<RefCell<State>>,
     database: Database,
+    stand_ins: Shared,
 }
 
 impl TestApp {
@@ -41,7 +50,18 @@ impl TestApp {
             is_service: false,
         };
         let state = Rc::new(RefCell::new(State::new(client, actor)));
-        Ok(Self { state, database })
+        Ok(Self {
+            state,
+            database,
+            stand_ins: Shared::default(),
+        })
+    }
+
+    fn installed(&self) -> Installed {
+        install(Box::new(PostgresHost {
+            state: self.state.clone(),
+            services: Local(self.stand_ins.clone()),
+        }))
     }
 
     /// Makes the following requests come from this user.
@@ -63,7 +83,7 @@ impl TestApp {
 
     /// Runs code the way a request does: saved on success, undone on error.
     pub fn run<T>(&mut self, work: impl FnOnce() -> Result<T>) -> Result<T> {
-        let _installed = install(Box::new(PostgresHost(self.state.clone())));
+        let _installed = self.installed();
         crate::db::run(false, work)
     }
 
@@ -77,7 +97,7 @@ impl TestApp {
             headers: Vec::new(),
             body,
         };
-        let _installed = install(Box::new(PostgresHost(self.state.clone())));
+        let _installed = self.installed();
         http::handle(request)
     }
 

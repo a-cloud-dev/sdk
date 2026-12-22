@@ -4,7 +4,9 @@ mod extract;
 mod respond;
 mod router;
 
-use std::ops::Deref;
+use std::ops::{Deref, DerefMut};
+
+use serde::{Deserialize, Serialize};
 
 pub use extract::{FromRequest, PathValue};
 pub use respond::Respond;
@@ -67,8 +69,10 @@ impl Response {
     }
 }
 
-/// A JSON body, of a request or of an answer.
-#[derive(Clone, Debug)]
+/// A JSON body, of a request or of an answer. In a table it is a column that
+/// holds `T` as JSON.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
 pub struct Json<T>(pub T);
 
 impl<T> Deref for Json<T> {
@@ -76,6 +80,12 @@ impl<T> Deref for Json<T> {
 
     fn deref(&self) -> &T {
         &self.0
+    }
+}
+
+impl<T> DerefMut for Json<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.0
     }
 }
 

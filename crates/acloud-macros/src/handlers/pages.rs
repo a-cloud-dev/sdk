@@ -1,0 +1,166 @@
+use proc_macro2::TokenStream;
+use quote::{format_ident, quote};
+use syn::{Attribute, DeriveInput, ItemFn, ItemMod, Result};
+
+use super::wit::{self, Export};
+use crate::route::{self, Arguments};
+
+const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
+
+/// The test of one address, and how many parts of it are placeholders.
+fn arm(attribute: &Attribute, function: &ItemFn) -> Result<(usize, TokenStream)> {
+    let arguments: Arguments = attribute.parse_args()?;
+    let method = attribute.path().segments.last().map(|part| &part.ident);
+    let method = method.map(ToString::to_string).unwrap_or_default();
+    let method = format_ident!("{}", heck::ToUpperCamelCase::to_upper_camel_case(&*method));
+    let (placeholders, values) = route::values(&arguments, function)?;
+    let matcher = route::matcher(&arguments.path.value());
+    let read_only = arguments.read_only;
+    let called = &function.sig.ident;
+    let locals: Vec<_> = (0..values.len()).map(|at| format_ident!("a{at}")).collect();
+    let arm = quote! {
+        {
+            #matcher
+            let mut values = [""; 8];
+            let asked = request.method == ::acloud::http::Method::#method;
+            if asked && matches(&request.path, &mut values) {
+                let values: &[&str] = &values;
+                return Some(::acloud::pages::run(#read_only, || {
+                    #(let #locals = #values;)*
+                    #called(#(#locals),*)
+                }));
+            }
+        }
+    };
+    Ok((placeholders, arm))
+}
+
+pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
+    let mut arms = super::marked(&mut module, &METHODS)?
+        .iter()
+        .map(|(attribute, function)| arm(attribute, function))
+        .collect::<Result<Vec<_>>>()?;
+    arms.sort_by_key(|(placeholders, _)| *placeholders);
+    let arms = arms.into_iter().map(|(_, arm)| arm);
+    let export = wit::module(&Export::Page, "pages", export());
+    let generated = quote! {
+        #[allow(unused_variables, unused_mut)]
+        fn acloud_route(request: &::acloud::http::Request) -> Option<::acloud::pages::Answer> {
+            #(#arms)*
+            None
+        }
+
+        fn acloud_dispatch(visit: ::acloud::pages::Visit) -> ::acloud::pages::Answer {
+            ::acloud::pages::handle(visit, acloud_route)
+        }
+
+        #export
+
+        #[cfg(not(target_family = "wasm"))]
+        ::acloud::__private::inventory::submit! {
+            ::acloud::__private::PageHandler(acloud_dispatch)
+        }
+    };
+    super::append(module, generated)
+}
+
+fn export() -> TokenStream {
+    let answer = answer();
+    quote! {
+        impl wit::Guest for Handler {
+            fn handle(visit: wit::Visit) -> wit::Answer {
+                use ::acloud::http::Method;
+                let method = match visit.method {
+                    wit::Method::Get => Method::Get,
+                    wit::Method::Post => Method::Post,
+                    wit::Method::Put => Method::Put,
+                    wit::Method::Patch => Method::Patch,
+                    wit::Method::Delete => Method::Delete,
+                };
+                let files = visit.files.into_iter().map(|file| ::acloud::blobs::Blob {
+                    id: file.id,
+                    name: file.name,
+                    media_type: file.media_type,
+                    size: file.size,
+                });
+                answer(super::acloud_dispatch(::acloud::pages::Visit {
+                    method,
+                    path: visit.path,
+                    query: visit.query,
+                    input: visit.input,
+                    files: files.collect(),
+                    only: visit.only,
+                    visitor: visit.visitor,
+                }))
+            }
+        }
+
+        #answer
+    }
+}
+
+fn answer() -> TokenStream {
+    let page = page();
+    quote! {
+        fn answer(found: ::acloud::pages::Answer) -> wit::Answer {
+            use ::acloud::pages::Answer;
+            match found {
+                Answer::Page(screen) => wit::Answer::Page(page(screen)),
+                Answer::Redirect(to) => wit::Answer::Redirect(to),
+                Answer::Data(value) => wit::Answer::Data(value),
+                Answer::Done => wit::Answer::Done,
+                Answer::Invalid(fields) => wit::Answer::Invalid(fields),
+                Answer::NotFound => wit::Answer::NotFound,
+                Answer::Denied => wit::Answer::Denied,
+                Answer::Failed => wit::Answer::Failed,
+            }
+        }
+
+        #page
+    }
+}
+
+fn page() -> TokenStream {
+    quote! {
+        fn page(screen: ::acloud::pages::Screen) -> wit::Page {
+            use ::acloud::pages::Presentation;
+            let files = screen.files.into_iter().map(|file| wit::ShownFile {
+                key: file.key,
+                blob: file.blob,
+                presentation: match file.presentation {
+                    Presentation::Inline => wit::Presentation::Inline,
+                    Presentation::Thumbnail => wit::Presentation::Thumbnail,
+                    Presentation::Download => wit::Presentation::Download,
+                },
+            });
+            let watch = screen.watch.into_iter().map(|watch| wit::Watch {
+                about: acloud::platform::types::Subject {
+                    kind: watch.about.kind,
+                    id: watch.about.id,
+                },
+                only: watch.only,
+            });
+            wit::Page {
+                name: screen.name,
+                props: screen.props,
+                files: files.collect(),
+                watch: watch.collect(),
+            }
+        }
+    }
+}
+
+pub(crate) fn view(input: &DeriveInput) -> TokenStream {
+    let name = &input.ident;
+    let text = name.to_string();
+    let (generics, types, bounds) = input.generics.split_for_impl();
+    quote! {
+        #[derive(::acloud::serde::Serialize)]
+        #[serde(crate = "::acloud::serde")]
+        #input
+
+        impl #generics ::acloud::pages::View for #name #types #bounds {
+            const NAME: &'static str = #text;
+        }
+    }
+}

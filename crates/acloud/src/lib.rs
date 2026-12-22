@@ -8,28 +8,53 @@
 
 extern crate self as acloud;
 
+pub mod blobs;
 pub mod db;
+pub mod directory;
 mod error;
+pub mod events;
+pub mod fetch;
+pub mod files;
+mod handler;
 pub mod host;
 pub mod http;
 mod identity;
+pub mod jobs;
+pub mod live;
 pub mod log;
 mod meta;
+pub mod notifications;
+pub mod pages;
 pub mod peer;
+pub mod render;
+pub mod search;
+pub mod secrets;
 pub mod settings;
 pub mod sharing;
+pub mod shell;
+mod subject;
+mod time;
+mod uuid;
 mod value;
 
 #[cfg(all(feature = "testing", not(target_family = "wasm")))]
 pub mod testing;
 
-pub use acloud_macros::{Settings, Table, data, delete, export, get, patch, post, put};
+pub use acloud_macros::{
+    Settings, Table, agenda, badge, data, delete, events, export, get, job, jobs, on, pages, patch,
+    post, put, search_source, shell, view,
+};
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
+pub use subject::Subject;
+pub use time::Timestamp;
+pub use uuid::Uuid;
 pub use value::{Field, Id, Kind, Value, Version};
 
 #[doc(hidden)]
 pub mod __private {
+    #[cfg(not(target_family = "wasm"))]
+    pub use crate::meta::{EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler};
     pub use crate::meta::{Found, Route};
     pub use inventory;
     pub use serde;
@@ -47,7 +72,7 @@ pub mod prelude {
     pub use crate::settings::Settings;
     pub use crate::sharing::{Grantee, Resource};
     pub use crate::{
-        Actor, Error, Id, Result, Settings, Table, Version, data, delete, get, log, me, patch,
-        post, put,
+        Actor, Error, Id, Result, Settings, Subject, Table, Timestamp, Uuid, Version, data, delete,
+        get, log, me, patch, post, put,
     };
 }

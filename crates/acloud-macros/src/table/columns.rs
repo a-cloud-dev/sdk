@@ -78,6 +78,9 @@ fn kind(ty: &Type) -> Result<(&'static str, bool)> {
         Some("i64" | "Id") => "i64",
         Some("f64") => "f64",
         Some("String") => "text",
+        Some("Timestamp") => "timestamp",
+        Some("Uuid") => "uuid",
+        Some("Json") => "json",
         Some("Version") if !nullable => "version",
         Some("Vec")
             if types::arguments(ty)
@@ -88,7 +91,7 @@ fn kind(ty: &Type) -> Result<(&'static str, bool)> {
         }
         _ => {
             let message = "this type cannot be a column; use bool, i32, i64, f64, String, \
-                           Vec<u8>, Id, Version, or Option of these";
+                           Vec<u8>, Timestamp, Uuid, Json<T>, Id, Version, or Option of these";
             return Err(Error::new(ty.span(), message));
         }
     };

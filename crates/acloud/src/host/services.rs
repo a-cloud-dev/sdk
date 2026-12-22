@@ -1,0 +1,178 @@
+//! What the services need from the server, outside of it.
+
+use super::native::{Answer, not_offered, with};
+use crate::blobs::Blob;
+use crate::directory::Party;
+use crate::fetch::{Request, Response};
+use crate::files::{Entry, Listing};
+use crate::notifications::Notification;
+use crate::render::Format;
+use crate::search::Entry as SearchEntry;
+use crate::sharing::Grantee;
+use crate::{Subject, Timestamp};
+
+/// Stands in for the services of the server. See `acloud::testing`.
+///
+/// What is not implemented answers that it is not offered.
+pub trait Services {
+    fn upload_start(&mut self, _name: &str, _media_type: &str) -> u64 {
+        0
+    }
+    fn upload_write(&mut self, _upload: u64, _chunk: &[u8]) -> Answer<()> {
+        not_offered()
+    }
+    fn upload_finish(&mut self, _upload: u64) -> Answer<Blob> {
+        not_offered()
+    }
+    fn blob_get(&mut self, _id: &str) -> Answer<Blob> {
+        not_offered()
+    }
+    fn blob_read(&mut self, _id: &str, _offset: u64, _length: u32) -> Answer<Vec<u8>> {
+        not_offered()
+    }
+    fn blob_keep(&mut self, _id: &str) -> Answer<()> {
+        not_offered()
+    }
+    fn blob_release(&mut self, _id: &str) -> Answer<()> {
+        not_offered()
+    }
+    fn file_get(&mut self, _id: &str) -> Answer<Entry> {
+        not_offered()
+    }
+    fn file_children(
+        &mut self,
+        _folder: Option<&str>,
+        _after: Option<&str>,
+        _limit: u32,
+    ) -> Answer<Listing> {
+        not_offered()
+    }
+    fn file_open(&mut self, _id: &str) -> Answer<Blob> {
+        not_offered()
+    }
+    fn file_create(&mut self, _folder: Option<&str>, _name: &str, _blob: &str) -> Answer<Entry> {
+        not_offered()
+    }
+    fn file_replace(&mut self, _id: &str, _blob: &str, _version: &str) -> Answer<Entry> {
+        not_offered()
+    }
+    fn publish(&mut self, _name: &str, _about: &Subject) -> Answer<()> {
+        not_offered()
+    }
+    fn enqueue(
+        &mut self,
+        _name: &str,
+        _input: &str,
+        _run_at: Option<Timestamp>,
+        _key: Option<&str>,
+    ) -> Answer<()> {
+        not_offered()
+    }
+    fn cancel(&mut self, _name: &str, _key: &str) -> Answer<bool> {
+        not_offered()
+    }
+    fn notify(&mut self, _to: &[String], _notification: &Notification) -> Answer<u32> {
+        not_offered()
+    }
+    fn withdraw(&mut self, _about: &Subject) -> Answer<()> {
+        not_offered()
+    }
+    fn search_put(&mut self, _entries: &[SearchEntry]) -> Answer<()> {
+        not_offered()
+    }
+    fn search_remove(&mut self, _ids: &[String]) -> Answer<()> {
+        not_offered()
+    }
+    fn changed(&mut self, _about: &Subject) -> Answer<()> {
+        not_offered()
+    }
+    fn send(&mut self, _request: Request) -> Answer<Response> {
+        not_offered()
+    }
+    fn secret_set(&mut self, _name: &str, _value: &str) -> Answer<()> {
+        not_offered()
+    }
+    fn secret_is_set(&mut self, _name: &str) -> Answer<bool> {
+        not_offered()
+    }
+    fn secret_remove(&mut self, _name: &str) -> Answer<()> {
+        not_offered()
+    }
+    fn find(&mut self, _text: &str, _limit: u32) -> Answer<Vec<Party>> {
+        not_offered()
+    }
+    fn party_lookup(&mut self, _parties: &[Grantee]) -> Answer<Vec<Party>> {
+        not_offered()
+    }
+    fn render(
+        &mut self,
+        _name: &str,
+        _content: &str,
+        _images: &[String],
+        _format: Format,
+    ) -> Answer<Blob> {
+        not_offered()
+    }
+}
+
+fn service<T>(run: impl FnOnce(&mut dyn Services) -> Answer<T>) -> Answer<T> {
+    with(|host| match host.services() {
+        Some(services) => run(services),
+        None => not_offered(),
+    })
+}
+
+macro_rules! forward {
+    ($($name:ident($($argument:ident: $type:ty),*) -> $answer:ty;)*) => {$(
+        pub(crate) fn $name($($argument: $type),*) -> Answer<$answer> {
+            service(|services| services.$name($($argument),*))
+        }
+    )*};
+}
+
+forward! {
+    blob_get(id: &str) -> Blob;
+    blob_read(id: &str, offset: u64, length: u32) -> Vec<u8>;
+    blob_keep(id: &str) -> ();
+    blob_release(id: &str) -> ();
+    file_get(id: &str) -> Entry;
+    file_children(folder: Option<&str>, after: Option<&str>, limit: u32) -> Listing;
+    file_open(id: &str) -> Blob;
+    file_create(folder: Option<&str>, name: &str, blob: &str) -> Entry;
+    file_replace(id: &str, blob: &str, version: &str) -> Entry;
+    publish(name: &str, about: &Subject) -> ();
+    enqueue(name: &str, input: &str, run_at: Option<Timestamp>, key: Option<&str>) -> ();
+    cancel(name: &str, key: &str) -> bool;
+    notify(to: &[String], notification: &Notification) -> u32;
+    withdraw(about: &Subject) -> ();
+    search_put(entries: &[SearchEntry]) -> ();
+    search_remove(ids: &[String]) -> ();
+    changed(about: &Subject) -> ();
+    send(request: Request) -> Response;
+    secret_set(name: &str, value: &str) -> ();
+    secret_is_set(name: &str) -> bool;
+    secret_remove(name: &str) -> ();
+    find(text: &str, limit: u32) -> Vec<Party>;
+    party_lookup(parties: &[Grantee]) -> Vec<Party>;
+    render(name: &str, content: &str, images: &[String], format: Format) -> Blob;
+}
+
+pub(crate) type UploadHandle = u64;
+
+pub(crate) fn upload_start(name: &str, media_type: &str) -> UploadHandle {
+    let mut handle = 0;
+    let _ = service(|services| {
+        handle = services.upload_start(name, media_type);
+        Ok(())
+    });
+    handle
+}
+
+pub(crate) fn upload_write(upload: &mut UploadHandle, chunk: &[u8]) -> Answer<()> {
+    let upload = *upload;
+    service(|services| services.upload_write(upload, chunk))
+}
+
+pub(crate) fn upload_finish(upload: UploadHandle) -> Answer<Blob> {
+    service(|services| services.upload_finish(upload))
+}

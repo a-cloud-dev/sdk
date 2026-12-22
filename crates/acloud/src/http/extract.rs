@@ -2,7 +2,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use super::{Json, Page, Query, Request};
-use crate::{Error, Id, Result};
+use crate::{Error, Id, Result, Uuid};
 
 /// Something a route can ask for besides values from its path.
 #[diagnostic::on_unimplemented(
@@ -57,7 +57,7 @@ impl FromRequest for Request {
 /// A value that can stand in a path, such as `{id}`.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` cannot be read from a path",
-    note = "use Id, i32, i64, u32, u64, bool or String"
+    note = "use Id, Uuid, i32, i64, u32, u64, bool or String"
 )]
 pub trait PathValue: Sized {
     fn parse(text: &str) -> Result<Self>;
@@ -73,4 +73,4 @@ macro_rules! parsed_values {
     )*};
 }
 
-parsed_values!(Id, i32, i64, u32, u64, bool, String);
+parsed_values!(Id, Uuid, i32, i64, u32, u64, bool, String);

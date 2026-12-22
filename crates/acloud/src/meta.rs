@@ -18,3 +18,32 @@ pub struct Route {
 }
 
 inventory::collect!(Route);
+
+/// The handlers of a plugin, found by local tests.
+#[cfg(not(target_family = "wasm"))]
+mod local {
+    use crate::Timestamp;
+    use crate::events::Event;
+    use crate::pages::{Answer, Visit};
+    use crate::search::Batch;
+    use crate::shell::AgendaEntry;
+
+    /// `None` if the handler does not take this one.
+    pub struct EventHandler(pub fn(&Event) -> Option<Result<(), String>>);
+    pub struct JobHandler(pub fn(&str, &str, u32) -> Option<Result<(), String>>);
+    pub struct PageHandler(pub fn(Visit) -> Answer);
+    pub struct SearchHandler(pub fn(Option<String>, u32) -> Result<Batch, String>);
+    pub struct ShellHandler {
+        pub badge: fn() -> Result<u32, String>,
+        pub agenda: fn(Timestamp, Timestamp, u32) -> Result<Vec<AgendaEntry>, String>,
+    }
+
+    inventory::collect!(EventHandler);
+    inventory::collect!(JobHandler);
+    inventory::collect!(PageHandler);
+    inventory::collect!(SearchHandler);
+    inventory::collect!(ShellHandler);
+}
+
+#[cfg(not(target_family = "wasm"))]
+pub use local::{EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler};
