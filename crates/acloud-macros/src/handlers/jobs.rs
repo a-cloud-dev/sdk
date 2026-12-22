@@ -1,7 +1,10 @@
 use heck::ToShoutySnakeCase;
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
-use syn::{Error, FnArg, Ident, ItemFn, ItemMod, Result};
+use syn::{
+    Attribute, Error, Expr, ExprLit, FnArg, Ident, ItemFn, ItemMod, Lit, Meta, MetaNameValue,
+    Result,
+};
 
 use super::wit::{self, Export};
 use crate::note;
@@ -12,7 +15,48 @@ struct Job {
     fact: TokenStream,
 }
 
-fn job(function: &ItemFn) -> Result<Job> {
+/// When a job runs without being queued.
+enum Schedule {
+    Every(String),
+    Daily(String),
+}
+
+fn is_interval(text: &str) -> bool {
+    let number = text.strip_suffix(['m', 'h', 'd']);
+    number.is_some_and(|n| n.parse::<u32>().is_ok_and(|n| n > 0))
+}
+
+fn is_time(text: &str) -> bool {
+    let below =
+        |part: &str, limit: u8| part.len() == 2 && part.parse::<u8>().is_ok_and(|n| n < limit);
+    let parts = text.split_once(':');
+    parts.is_some_and(|(hour, minute)| below(hour, 24) && below(minute, 60))
+}
+
+fn schedule(attribute: &Attribute) -> Result<Option<Schedule>> {
+    if matches!(attribute.meta, Meta::Path(_)) {
+        return Ok(None);
+    }
+    let written: MetaNameValue = attribute.parse_args()?;
+    let message = "write #[job(every = \"1h\")] or #[job(daily = \"03:00\")]";
+    let Expr::Lit(ExprLit {
+        lit: Lit::Str(text),
+        ..
+    }) = &written.value
+    else {
+        return Err(Error::new_spanned(&written, message));
+    };
+    let value = text.value();
+    if written.path.is_ident("every") && is_interval(&value) {
+        Ok(Some(Schedule::Every(value)))
+    } else if written.path.is_ident("daily") && is_time(&value) {
+        Ok(Some(Schedule::Daily(value)))
+    } else {
+        Err(Error::new_spanned(&written, message))
+    }
+}
+
+fn job(attribute: &Attribute, function: &ItemFn) -> Result<Job> {
     let called = &function.sig.ident;
     let name = called.to_string();
     let inputs: Vec<&FnArg> = function.sig.inputs.iter().collect();
@@ -33,20 +77,31 @@ fn job(function: &ItemFn) -> Result<Job> {
             return Err(Error::new(called.span(), message));
         }
     };
+    let mut fact = serde_json::json!({ "kind": "job", "name": name });
+    if let Some(found) = schedule(attribute)? {
+        if !inputs.is_empty() {
+            let message = "a job that runs on its own takes nothing";
+            return Err(Error::new(called.span(), message));
+        }
+        match found {
+            Schedule::Every(value) => fact["every"] = value.into(),
+            Schedule::Daily(value) => fact["daily"] = value.into(),
+        }
+    }
     let constant = Ident::new(&name.to_shouty_snake_case(), Span::call_site());
     Ok(Job {
         constant: quote! {
             pub const #constant: ::acloud::jobs::Job<#input> = ::acloud::jobs::Job::new(#name);
         },
         arm: quote!(#name => Some(#run),),
-        fact: note::more(&serde_json::json!({ "kind": "job", "name": name })),
+        fact: note::more(&fact),
     })
 }
 
 pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
     let jobs = super::marked(&mut module, &["job"])?
         .iter()
-        .map(|(_, function)| job(function))
+        .map(|(attribute, function)| job(attribute, function))
         .collect::<Result<Vec<_>>>()?;
     let constants = jobs.iter().map(|job| &job.constant);
     let arms = jobs.iter().map(|job| &job.arm);

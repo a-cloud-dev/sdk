@@ -14,6 +14,8 @@ pub struct Actor {
     pub language: Option<String>,
     pub time_zone: Option<String>,
     pub is_service: bool,
+    /// A visitor without an account, on a public address.
+    pub is_anonymous: bool,
 }
 
 /// Someone the caller may see.

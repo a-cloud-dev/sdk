@@ -15,8 +15,8 @@ use crate::{Subject, Timestamp};
 ///
 /// What is not implemented answers that it is not offered.
 pub trait Services {
-    fn upload_start(&mut self, _name: &str, _media_type: &str) -> u64 {
-        0
+    fn upload_start(&mut self, _name: &str, _media_type: &str) -> Answer<u64> {
+        not_offered()
     }
     fn upload_write(&mut self, _upload: u64, _chunk: &[u8]) -> Answer<()> {
         not_offered()
@@ -159,13 +159,8 @@ forward! {
 
 pub(crate) type UploadHandle = u64;
 
-pub(crate) fn upload_start(name: &str, media_type: &str) -> UploadHandle {
-    let mut handle = 0;
-    let _ = service(|services| {
-        handle = services.upload_start(name, media_type);
-        Ok(())
-    });
-    handle
+pub(crate) fn upload_start(name: &str, media_type: &str) -> Answer<UploadHandle> {
+    service(|services| services.upload_start(name, media_type))
 }
 
 pub(crate) fn upload_write(upload: &mut UploadHandle, chunk: &[u8]) -> Answer<()> {

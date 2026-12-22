@@ -1,4 +1,5 @@
 use super::bindings::exports::acloud::http::handler as wit;
+use super::services::blob;
 use crate::http::{self, Method, Request};
 
 struct Plugin;
@@ -17,6 +18,10 @@ fn method(found: wit::Method) -> Method {
 
 impl wit::Guest for Plugin {
     fn handle(request: wit::Request) -> wit::Response {
+        let (body, upload) = match request.body {
+            wit::Content::Bytes(bytes) => (bytes, None),
+            wit::Content::Blob(found) => (Vec::new(), Some(blob(found))),
+        };
         let answer = http::handle(Request {
             method: method(request.method),
             path: request.path,
@@ -30,7 +35,8 @@ impl wit::Guest for Plugin {
                     .map(|header| (header.name, header.value))
                     .collect()
             },
-            body: request.body,
+            body,
+            upload,
         });
         wit::Response {
             status: answer.status,
@@ -39,7 +45,10 @@ impl wit::Guest for Plugin {
                 .into_iter()
                 .map(|(name, value)| wit::Header { name, value })
                 .collect(),
-            body: answer.body,
+            body: match answer.blob {
+                Some(id) => wit::AnswerBody::Blob(id),
+                None => wit::AnswerBody::Bytes(answer.body),
+            },
         }
     }
 }

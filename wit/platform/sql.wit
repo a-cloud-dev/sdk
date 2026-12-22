@@ -45,7 +45,4 @@ interface sql {
 
     query: func(statement: string, parameters: list<value>) -> result<rows, error>;
     execute: func(statement: string, parameters: list<value>) -> result<u64, error>;
-    begin: func() -> result<_, error>;
-    commit: func() -> result<_, error>;
-    rollback: func() -> result<_, error>;
 }

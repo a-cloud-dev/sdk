@@ -22,15 +22,16 @@ pub struct Blob {
 /// A blob being written.
 pub struct Upload(host::UploadHandle);
 
-/// Starts a new blob. Problems with the name show at the first write.
-pub fn create(name: &str, media_type: &str) -> Upload {
-    Upload(host::upload_start(name, media_type))
+/// Starts a new blob.
+#[track_caller]
+pub fn create(name: &str, media_type: &str) -> Result<Upload> {
+    at(host::upload_start(name, media_type), Location::caller()).map(Upload)
 }
 
 /// Stores bytes as a new blob.
 #[track_caller]
 pub fn store(name: &str, media_type: &str, bytes: &[u8]) -> Result<Blob> {
-    let mut upload = create(name, media_type);
+    let mut upload = create(name, media_type)?;
     upload.write(bytes)?;
     upload.finish()
 }

@@ -36,7 +36,7 @@ impl Parse for Arguments {
 
 const MAX_PLACEHOLDERS: usize = 8;
 
-const FROM_REQUEST: [&str; 4] = ["Json", "Query", "Page", "Request"];
+const FROM_REQUEST: [&str; 5] = ["Json", "Query", "Page", "Request", "Blob"];
 
 fn placeholders(path: &LitStr) -> Result<Vec<String>> {
     let text = path.value();

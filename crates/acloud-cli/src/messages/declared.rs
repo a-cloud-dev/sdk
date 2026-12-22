@@ -1,0 +1,46 @@
+use std::fmt::Display;
+
+use crate::Failure;
+
+pub fn unreadable(problem: impl Display) -> Failure {
+    Failure::with_fix(
+        format!("plugin.toml cannot be read: {problem}"),
+        "It holds [fetch] hosts, [secrets] and [notifications.<kind>].",
+    )
+}
+
+pub fn bad_host(host: &str) -> Failure {
+    Failure::new(format!(
+        "`{host}` under [fetch] hosts is not a host name like api.example.org"
+    ))
+}
+
+pub fn bad_entry(what: &str, name: &str) -> Failure {
+    Failure::new(format!(
+        "the {what} `{name}` in plugin.toml needs a name in small letters and a text"
+    ))
+}
+
+pub fn no_english(kind: &str) -> Failure {
+    Failure::new(format!(
+        "[notifications.{kind}] needs an English text: add en = \"...\""
+    ))
+}
+
+pub fn gaps_differ(kind: &str, language: &str) -> Failure {
+    Failure::new(format!(
+        "[notifications.{kind}] has other gaps like {{title}} in `{language}` than in `en`"
+    ))
+}
+
+pub fn not_named(call: &str, section: &str) -> Failure {
+    Failure::new(format!(
+        "the plugin {call}, but plugin.toml names nothing under {section}: add it there"
+    ))
+}
+
+pub fn not_used(section: &str, call: &str) -> Failure {
+    Failure::new(format!(
+        "plugin.toml has {section}, but the plugin never {call}: remove it"
+    ))
+}

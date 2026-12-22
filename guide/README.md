@@ -183,6 +183,7 @@ also shows the other things a plugin can do. Put it in `src/lib.rs` of `contacts
 ```rust file=contacts/src/lib.rs
 use acloud::prelude::*;
 
+#[acloud::resource("view", "edit", "share")]
 #[derive(Table)]
 pub struct Note {
     pub id: Id,
@@ -315,25 +316,43 @@ pub mod api {
 }
 ```
 
+The notifications of a plugin are read by the administrator before anyone gets
+one, so their words stand in `plugin.toml`, next to `Cargo.toml`:
+
+```toml file=contacts/plugin.toml
+[notifications.due]
+en = "{title} is due"
+de = "{title} ist fällig"
+```
+
+The same file names the servers `fetch` asks and the keys it needs:
+`[fetch]` with `hosts = ["api.example.org"]`, and `[secrets]` with one line per
+key, such as `weather = "Key of the weather service"`. `acloud check` tells you
+when the file and your code disagree.
+
 What happens here:
 
 - Columns can be a time (`Timestamp`), an id (`Uuid`) or any value with serde,
   stored as JSON. `Timestamp::now()` and `Uuid::random()` make new ones.
 - `acloud::log::info!` writes to the log. There are also `debug!`, `warn!` and
   `error!`.
+- `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
+  is one note, to share it and to ask who may do what.
 - `allowed_to("view")` lists only the rows that were shared with the person.
   It asks the server once, however many rows there are.
 - Events, jobs, notifications and live changes leave when the changes of the
   request are saved. If the request fails, none of them happen.
 - A job gets a constant of its name, `work::REMIND`. With `.key(..)`, a second
-  run replaces the first. A job may run twice, so it must cope with that.
+  run replaces the first. A job may run twice, so it must cope with that. A job
+  marked `#[job(every = "1h")]` or `#[job(daily = "03:00")]` also runs on its own.
 - A page handler shows a view of your page by name, sends the person elsewhere or
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
 There are more: `acloud::blobs` and `acloud::files` for content, `acloud::fetch`
 for other servers, `acloud::secrets` for their keys, `acloud::directory` to find
 people, `acloud::search` to be findable and `acloud::render` to make PDF and
-DOCX. A page gets the files a person sends with `acloud::pages::files()`, shows
+DOCX. A route that takes an `acloud::blobs::Blob` receives uploads of any size,
+and `Response::blob(..)` sends one back. A page gets the files a person sends with `acloud::pages::files()`, shows
 one with `.file(..)` and loads again with `.watch(..)`. A module marked
 `#[acloud::shell]` gives the frame a number (`#[badge]`) and lines for the home
 page (`#[agenda]`).

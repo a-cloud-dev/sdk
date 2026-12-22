@@ -7,7 +7,7 @@ use crate::build::{self, Built};
 use crate::manifest::{self, ENTRY};
 use crate::project::Project;
 use crate::stack::{Stack, secrets};
-use crate::{Failure, Result, api, listing, messages, package, schema};
+use crate::{Failure, Result, api, declared, listing, messages, package, schema};
 
 pub struct Output {
     pub built: Built,
@@ -17,10 +17,12 @@ pub struct Output {
 /// Compiles the plugin and writes it with its manifest to `target/acloud`.
 pub fn build(project: &Project) -> Result<Output> {
     let listing = listing::load(project)?;
+    let declared = declared::load(project)?;
     let built = build::compiled(project)?;
+    declared.compare(&built.imports)?;
     let recorded = schema::require_recorded(project, &built.facts.tables)?;
     let floor = (recorded.migration > 0).then_some(recorded.floor);
-    let derived = manifest::derive(project, &built, listing, floor);
+    let derived = manifest::derive(project, &built, listing, declared, floor);
     let manifest = manifest::text(&derived)?;
     let output = project.output();
     project.write(&output.join(ENTRY), &built.component)?;
@@ -88,7 +90,9 @@ pub fn migrate(
 
 pub fn test(project: &Project, arguments: &[String]) -> Result<()> {
     listing::load(project)?;
+    let declared = declared::load(project)?;
     let built = build::compiled(project)?;
+    declared.compare(&built.imports)?;
     schema::require_recorded(project, &built.facts.tables)?;
     let mut cargo = Command::new("cargo");
     cargo.arg("test").args(arguments).current_dir(&project.root);

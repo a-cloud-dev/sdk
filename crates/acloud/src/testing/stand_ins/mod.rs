@@ -17,6 +17,7 @@ use crate::files::{Entry, EntryKind};
 use crate::notifications::Notification;
 use crate::{Result, Subject, Timestamp, search};
 
+use super::declared::Declared;
 pub(super) use services::Local;
 pub(crate) use sharing::Sharing;
 
@@ -60,6 +61,7 @@ pub struct StandIns {
     pub visitor: Option<String>,
     pub(super) attached: Vec<Blob>,
     pub(crate) sharing: Sharing,
+    pub(super) declared: Option<Declared>,
     pub(super) peers: BTreeMap<String, Rc<dyn Any>>,
     answers: Vec<(String, Response)>,
     blobs: Vec<StoredBlob>,
@@ -130,7 +132,7 @@ impl StandIns {
         Some((&found.bytes, found.kept))
     }
 
-    fn new_blob(&mut self, name: &str, media_type: &str, bytes: Vec<u8>) -> Blob {
+    pub(super) fn new_blob(&mut self, name: &str, media_type: &str, bytes: Vec<u8>) -> Blob {
         let blob = Blob {
             id: format!("blob-{}", self.blobs.len() + 1),
             name: name.to_owned(),

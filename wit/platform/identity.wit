@@ -6,6 +6,7 @@ interface identity {
     enum actor-kind {
         user,
         service,
+        anonymous,
     }
 
     record actor {

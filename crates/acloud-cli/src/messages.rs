@@ -1,5 +1,6 @@
 //! Every message the command shows. Plain words, and the command that helps.
 
+pub mod declared;
 pub mod dev;
 pub mod finish;
 pub mod stack;
@@ -121,6 +122,10 @@ pub fn twice_the_same_route(method: &str, path: &str) -> Failure {
         format!("two functions answer {} {path}", method.to_uppercase()),
         "Give one of them another path.",
     )
+}
+
+pub fn twice_the_same(what: &str, name: &str) -> Failure {
+    Failure::new(format!("two {what} are called {name}: rename one of them"))
 }
 
 pub fn twice_the_same_table(name: &str) -> Failure {

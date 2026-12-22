@@ -155,7 +155,7 @@ fn attributes(column: &mut Column<'_>) -> Result<()> {
     Ok(())
 }
 
-fn table_name(input: &DeriveInput) -> Result<String> {
+pub(crate) fn table_name(input: &DeriveInput) -> Result<String> {
     let mut name = input.ident.to_string().to_snake_case();
     let mut span = input.ident.span();
     for attribute in &input.attrs {

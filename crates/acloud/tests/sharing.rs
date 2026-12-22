@@ -94,6 +94,7 @@ impl Host for Server {
             language: None,
             time_zone: None,
             is_service: false,
+            is_anonymous: false,
         })
     }
     fn people(&mut self, _: &[String]) -> Answer<Vec<Person>> {

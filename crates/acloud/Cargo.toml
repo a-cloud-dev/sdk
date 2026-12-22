@@ -7,7 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-testing = ["dep:postgres"]
+testing = ["dep:postgres", "dep:toml"]
 
 [dependencies]
 acloud-macros.workspace = true
@@ -19,6 +19,7 @@ wit-bindgen.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 postgres = { version = "0.19", optional = true }
+toml = { version = "0.9", optional = true }
 
 [dev-dependencies]
 trybuild = "1"

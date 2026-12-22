@@ -1,4 +1,4 @@
-//! Follows the guide: writes every Rust block to its file and runs every `acloud`
+//! Follows the guide: writes every block to its file and runs every `acloud`
 //! command, in the order a reader meets them.
 
 mod common;
@@ -71,12 +71,13 @@ fn every_block_of_the_guide_works_as_written() -> TestResult {
         let path = block
             .kind
             .strip_prefix("rust file=")
+            .or_else(|| block.kind.strip_prefix("toml file="))
             .ok_or_else(|| format!("a block nobody compiles: {}", block.kind))?;
         let text = format!("{}\n", block.lines.join("\n"));
         std::fs::write(workshop.root.join(path), text)?;
         files += 1;
     }
-    assert_eq!(files, 5);
+    assert_eq!(files, 6);
     for plugin in ["notes", "contacts"] {
         workshop.succeed(plugin, &["test"]);
         workshop.succeed(plugin, &["check"]);

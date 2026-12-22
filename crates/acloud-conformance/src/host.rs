@@ -8,7 +8,7 @@ pub mod bindings {
     });
 }
 
-use bindings::acloud::platform::{authorization, config, identity, log, sql, types};
+use bindings::acloud::platform::{authorization, config, identity, log, sql, transactions, types};
 use bindings::wasi::clocks::wall_clock;
 use bindings::wasi::random::random;
 
@@ -86,7 +86,9 @@ impl sql::Host for Journal {
     ) -> Result<u64, types::Error> {
         self.query(statement, parameters).map(|rows| rows.affected)
     }
+}
 
+impl transactions::Host for Journal {
     fn begin(&mut self) -> Result<(), types::Error> {
         self.command("begin")
     }

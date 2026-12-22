@@ -82,7 +82,7 @@ impl Plugin {
             path: path.to_owned(),
             query: query.to_owned(),
             headers: Vec::new(),
-            body: body.as_bytes().to_vec(),
+            body: handler::Content::Bytes(body.as_bytes().to_vec()),
         };
         let began = Instant::now();
         let mut running = self.start()?;
@@ -97,7 +97,10 @@ impl Plugin {
         let response = found?;
         let answer = Answer {
             status: response.status,
-            body: String::from_utf8_lossy(&response.body).into_owned(),
+            body: match response.body {
+                handler::AnswerBody::Bytes(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+                handler::AnswerBody::Blob(id) => format!("blob {id}"),
+            },
         };
         let spent = Spent {
             fuel,

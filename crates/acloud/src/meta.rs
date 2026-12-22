@@ -32,12 +32,17 @@ mod local {
     pub struct EventHandler(pub fn(&Event) -> Option<Result<(), String>>);
     pub struct JobHandler(pub fn(&str, &str, u32) -> Option<Result<(), String>>);
     pub struct PageHandler(pub fn(Visit) -> Answer);
+    pub struct DeclaredResource {
+        pub name: &'static str,
+        pub actions: &'static [&'static str],
+    }
     pub struct SearchHandler(pub fn(Option<String>, u32) -> Result<Batch, String>);
     pub struct ShellHandler {
         pub badge: fn() -> Result<u32, String>,
         pub agenda: fn(Timestamp, Timestamp, u32) -> Result<Vec<AgendaEntry>, String>,
     }
 
+    inventory::collect!(DeclaredResource);
     inventory::collect!(EventHandler);
     inventory::collect!(JobHandler);
     inventory::collect!(PageHandler);
@@ -46,4 +51,6 @@ mod local {
 }
 
 #[cfg(not(target_family = "wasm"))]
-pub use local::{EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler};
+pub use local::{
+    DeclaredResource, EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler,
+};

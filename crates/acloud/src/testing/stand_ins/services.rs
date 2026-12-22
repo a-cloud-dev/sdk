@@ -7,6 +7,7 @@ use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::sharing::Grantee;
+use crate::testing::declared::Declared;
 use crate::{Subject, Timestamp, search};
 
 pub(crate) struct Local(pub(crate) Shared);
@@ -16,6 +17,10 @@ fn missing<T>() -> Answer<T> {
 }
 
 impl Local {
+    fn declared(&self, check: impl FnOnce(&Declared) -> Answer<()>) -> Answer<()> {
+        self.0.borrow().declared.as_ref().map_or(Ok(()), check)
+    }
+
     fn with<T>(&mut self, run: impl FnOnce(&mut StandIns) -> T) -> Answer<T> {
         Ok(run(&mut self.0.borrow_mut()))
     }
@@ -26,11 +31,11 @@ impl Local {
 }
 
 impl Services for Local {
-    fn upload_start(&mut self, name: &str, media_type: &str) -> u64 {
+    fn upload_start(&mut self, name: &str, media_type: &str) -> Answer<u64> {
         let mut held = self.0.borrow_mut();
         let upload = (name.to_owned(), media_type.to_owned(), Vec::new());
         held.uploads.push(upload);
-        held.uploads.len() as u64 - 1
+        Ok(held.uploads.len() as u64 - 1)
     }
 
     fn upload_write(&mut self, upload: u64, chunk: &[u8]) -> Answer<()> {
@@ -167,6 +172,7 @@ impl Services for Local {
     }
 
     fn notify(&mut self, to: &[String], notification: &Notification) -> Answer<u32> {
+        self.declared(|declared| declared.notification(notification))?;
         let sent = (to.to_vec(), notification.clone());
         self.later(|held| held.notifications.push(sent))?;
         Ok(u32::try_from(to.len()).unwrap_or(u32::MAX))
@@ -199,6 +205,7 @@ impl Services for Local {
     }
 
     fn send(&mut self, request: Request) -> Answer<Response> {
+        self.declared(|declared| declared.request(&request))?;
         let mut held = self.0.borrow_mut();
         let found = held.answers.iter().rev();
         let found = found
@@ -216,6 +223,7 @@ impl Services for Local {
     }
 
     fn secret_set(&mut self, name: &str, value: &str) -> Answer<()> {
+        self.declared(|declared| declared.secret(name))?;
         let (name, value) = (name.to_owned(), value.to_owned());
         self.with(|held| {
             held.secrets.insert(name, value);
@@ -223,10 +231,12 @@ impl Services for Local {
     }
 
     fn secret_is_set(&mut self, name: &str) -> Answer<bool> {
+        self.declared(|declared| declared.secret(name))?;
         self.with(|held| held.secrets.contains_key(name))
     }
 
     fn secret_remove(&mut self, name: &str) -> Answer<()> {
+        self.declared(|declared| declared.secret(name))?;
         self.with(|held| {
             held.secrets.remove(name);
         })

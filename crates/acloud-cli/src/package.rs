@@ -64,16 +64,21 @@ fn archive(files: &[(String, Vec<u8>)]) -> std::io::Result<Vec<u8>> {
     zstd::encode_all(archive.into_inner()?.as_slice(), 3)
 }
 
+/// What the build made. A page belongs here too, next to the plugin itself.
+fn built(manifest: &str, component: &[u8]) -> Vec<(String, Vec<u8>)> {
+    vec![
+        ("manifest.toml".to_owned(), manifest.as_bytes().to_vec()),
+        (ENTRY.to_owned(), component.to_vec()),
+    ]
+}
+
 fn contents(
     project: &Project,
     manifest: &str,
     component: &[u8],
     listing: &Listing,
 ) -> Result<Vec<(String, Vec<u8>)>> {
-    let mut files = vec![
-        ("manifest.toml".to_owned(), manifest.as_bytes().to_vec()),
-        (ENTRY.to_owned(), component.to_vec()),
-    ];
+    let mut files = built(manifest, component);
     for path in migrations(project)? {
         let bytes = std::fs::read(&path).map_err(|e| messages::file(&path, e))?;
         let name = path.file_name().and_then(|name| name.to_str());

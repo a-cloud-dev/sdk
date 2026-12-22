@@ -16,7 +16,7 @@ mod fetch;
 mod handler;
 mod services;
 
-use bindings::acloud::platform::{config, identity, log as sink, sql};
+use bindings::acloud::platform::{config, identity, log as sink, sql, transactions};
 use bindings::wasi::clocks::wall_clock;
 use bindings::wasi::random::random;
 
@@ -35,15 +35,15 @@ pub(crate) fn execute(statement: &str, parameters: &[Value]) -> Answer<u64> {
 }
 
 pub(crate) fn begin() -> Answer<()> {
-    Ok(sql::begin()?)
+    Ok(transactions::begin()?)
 }
 
 pub(crate) fn commit() -> Answer<()> {
-    Ok(sql::commit()?)
+    Ok(transactions::commit()?)
 }
 
 pub(crate) fn rollback() -> Answer<()> {
-    Ok(sql::rollback()?)
+    Ok(transactions::rollback()?)
 }
 
 pub(crate) fn actor() -> Answer<Actor> {
@@ -54,6 +54,7 @@ pub(crate) fn actor() -> Answer<Actor> {
         language: found.language,
         time_zone: found.time_zone,
         is_service: found.kind == identity::ActorKind::Service,
+        is_anonymous: found.kind == identity::ActorKind::Anonymous,
     })
 }
 

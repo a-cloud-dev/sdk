@@ -6,8 +6,10 @@ wit_bindgen::generate!({
     generate_all,
 });
 
-use acloud::platform::sql;
-use exports::acloud::http::handler::{Guest, Header, Method, Request, Response};
+use acloud::platform::{sql, transactions};
+use exports::acloud::http::handler::{
+    AnswerBody, Content, Guest, Header, Method, Request, Response,
+};
 
 #[derive(Serialize)]
 struct Note {
@@ -51,7 +53,7 @@ fn answer(status: u16, body: Vec<u8>) -> Response {
             name: "content-type".to_owned(),
             value: "application/json".to_owned(),
         }],
-        body,
+        body: AnswerBody::Bytes(body),
     }
 }
 
@@ -101,15 +103,15 @@ fn create(body: &[u8]) -> Response {
     let Ok(new) = serde_json::from_slice::<NewNote>(body) else {
         return refusal(422, "the body is not what is expected");
     };
-    if sql::begin().is_err() {
+    if transactions::begin().is_err() {
         return refusal(500, "something went wrong");
     }
     let values = [sql::Value::Text(new.title), sql::Value::Boolean(new.done)];
     let created = notes(CREATE, &values).and_then(|found| found.into_iter().next());
     match created {
-        Some(found) if sql::commit().is_ok() => json(&found),
+        Some(found) if transactions::commit().is_ok() => json(&found),
         _ => {
-            let _ = sql::rollback();
+            let _ = transactions::rollback();
             refusal(500, "something went wrong")
         }
     }
@@ -120,9 +122,13 @@ struct Plugin;
 impl Guest for Plugin {
     fn handle(request: Request) -> Response {
         let path = request.path.trim_matches('/');
+        let body = match &request.body {
+            Content::Bytes(bytes) => bytes.as_slice(),
+            Content::Blob(_) => &[],
+        };
         match (request.method, path.split_once('/')) {
             (Method::Get, None) if path == "notes" => list(&request.query),
-            (Method::Post, None) if path == "notes" => create(&request.body),
+            (Method::Post, None) if path == "notes" => create(body),
             (Method::Get, Some(("notes", id))) => show(id),
             _ => refusal(404, "not found"),
         }

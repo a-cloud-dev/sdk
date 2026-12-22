@@ -4,6 +4,7 @@ pub mod add;
 pub mod api;
 pub mod build;
 pub mod commands;
+pub mod declared;
 pub mod dev;
 pub mod facts;
 pub mod failure;

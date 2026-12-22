@@ -31,8 +31,8 @@ pub(super) fn blob(found: types::Blob) -> Blob {
     }
 }
 
-pub(crate) fn upload_start(name: &str, media_type: &str) -> UploadHandle {
-    wit_blobs::Upload::new(name, media_type)
+pub(crate) fn upload_start(name: &str, media_type: &str) -> Answer<UploadHandle> {
+    Ok(wit_blobs::Upload::create(name, media_type)?)
 }
 
 pub(crate) fn upload_write(upload: &mut UploadHandle, chunk: &[u8]) -> Answer<()> {

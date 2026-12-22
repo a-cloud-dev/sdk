@@ -198,6 +198,7 @@ pub fn handle(visit: Visit, route: fn(&Request) -> Option<Answer>) -> Answer {
         query: visit.query,
         headers: Vec::new(),
         body: visit.input.into_bytes(),
+        upload: None,
     };
     VISIT.set((visit.files, visit.visitor));
     match route(&request) {

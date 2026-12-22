@@ -1,13 +1,14 @@
 //! What the macros recorded in the built plugin: routes, tables and settings.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::schema::Table;
 use crate::{Result, messages};
 
 const MARK: &[u8] = b"\x01acloud:";
+const MORE: &[u8] = b"\x01acloud-more:";
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub struct Route {
@@ -23,6 +24,43 @@ pub struct Setting {
     pub default: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Subscription {
+    pub source: String,
+    pub name: String,
+}
+
+/// Work of the plugin, and when it runs without being queued.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Job {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub every: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub daily: Option<String>,
+}
+
+/// A kind of thing that can be shared.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Resource {
+    #[serde(rename = "kind", alias = "name")]
+    pub name: String,
+    pub actions: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+enum More {
+    Subscription(Subscription),
+    Job(Job),
+    Resource(Resource),
+    OptionalPeer {
+        plugin: String,
+    },
+    #[serde(other)]
+    Unknown,
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 enum Fact {
@@ -36,15 +74,19 @@ pub struct Facts {
     pub routes: Vec<Route>,
     pub tables: Vec<Table>,
     pub settings: BTreeMap<String, Setting>,
+    pub subscriptions: BTreeSet<Subscription>,
+    pub jobs: BTreeMap<String, Job>,
+    pub resources: BTreeMap<String, Resource>,
+    pub optional_peers: BTreeSet<String>,
 }
 
-fn records(module: &[u8]) -> impl Iterator<Item = &[u8]> {
+fn records<'m>(module: &'m [u8], mark: &'m [u8]) -> impl Iterator<Item = &'m [u8]> {
     module
-        .windows(MARK.len())
+        .windows(mark.len())
         .enumerate()
-        .filter(|(_, window)| *window == MARK)
-        .filter_map(|(at, _)| {
-            let rest = &module[at + MARK.len()..];
+        .filter(move |(_, window)| *window == mark)
+        .filter_map(move |(at, _)| {
+            let rest = &module[at + mark.len()..];
             let end = rest.iter().position(|byte| *byte == 1)?;
             rest[..end].starts_with(b"{").then(|| &rest[..end])
         })
@@ -69,9 +111,43 @@ fn check_routes(routes: &[Route]) -> Result<()> {
     Ok(())
 }
 
+fn add<T: PartialEq>(
+    found: &mut BTreeMap<String, T>,
+    what: &str,
+    name: String,
+    value: T,
+) -> Result<()> {
+    match found.insert(name.clone(), value) {
+        Some(before) if found.get(&name) != Some(&before) => {
+            Err(messages::twice_the_same(what, &name))
+        }
+        _ => Ok(()),
+    }
+}
+
+fn read_more(module: &[u8], facts: &mut Facts) -> Result<()> {
+    for record in records(module, MORE) {
+        match serde_json::from_slice(record).map_err(messages::unreadable_build)? {
+            More::Subscription(found) => {
+                facts.subscriptions.insert(found);
+            }
+            More::Job(job) => add(&mut facts.jobs, "jobs", job.name.clone(), job)?,
+            More::Resource(found) => {
+                let name = found.name.clone();
+                add(&mut facts.resources, "kinds of things", name, found)?;
+            }
+            More::OptionalPeer { plugin } => {
+                facts.optional_peers.insert(plugin);
+            }
+            More::Unknown => {}
+        }
+    }
+    Ok(())
+}
+
 pub fn read(module: &[u8]) -> Result<Facts> {
     let mut facts = Facts::default();
-    for record in records(module) {
+    for record in records(module, MARK) {
         match serde_json::from_slice(record).map_err(messages::unreadable_build)? {
             Fact::Route(route) => facts.routes.push(route),
             Fact::Table(table) => facts.tables.push(table),
@@ -90,6 +166,7 @@ pub fn read(module: &[u8]) -> Result<Facts> {
         return Err(messages::twice_the_same_table(&pair[0].name));
     }
     check_routes(&facts.routes)?;
+    read_more(module, &mut facts)?;
     Ok(facts)
 }
 
@@ -113,6 +190,28 @@ mod tests {
         ]));
 
         assert!(found.is_err_and(|failure| failure.problem.contains("two functions")));
+    }
+
+    #[test]
+    fn newer_records_are_read_and_unknown_ones_skipped() -> Result<()> {
+        let mut bytes = Vec::new();
+        for record in [
+            r#"{"kind":"job","name":"remind","daily":"03:00"}"#,
+            r#"{"kind":"resource","name":"note","actions":["view"]}"#,
+            r#"{"kind":"subscription","source":"projects","name":"item-changed"}"#,
+            r#"{"kind":"optional-peer","plugin":"contacts"}"#,
+            r#"{"kind":"page","path":"/"}"#,
+        ] {
+            bytes.extend_from_slice(format!("\u{1}acloud-more:{record}\u{1}").as_bytes());
+        }
+
+        let found = read(&bytes)?;
+
+        assert_eq!(found.jobs["remind"].daily.as_deref(), Some("03:00"));
+        assert_eq!(found.resources["note"].actions, ["view"]);
+        assert_eq!(found.subscriptions.len(), 1);
+        assert!(found.optional_peers.contains("contacts"));
+        Ok(())
     }
 
     #[test]

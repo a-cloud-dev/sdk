@@ -9,11 +9,11 @@ use acloud::pages::{Answer, Presentation, data, done};
 use acloud::prelude::*;
 use acloud::render::{self, Format};
 use acloud::serde_json::json;
-use acloud::sharing::Resource;
 use acloud::shell::AgendaEntry;
 use acloud::testing::TestApp;
 use acloud::{db, directory, people};
 
+#[acloud::resource("view", "edit", "share")]
 #[derive(Table)]
 pub struct Note {
     id: Id,
@@ -165,7 +165,7 @@ fn sharing_answers_from_owners_shares_and_groups() -> Result<()> {
     app.run(|| {
         let visible = Note::query().allowed_to("view")?.all()?;
         assert_eq!(visible.len(), 1);
-        let thing = Resource::new("acloud", "note", id);
+        let thing = Note::item(id);
         assert!(thing.can("view")?);
         assert!(!thing.can("edit")?);
         assert!(thing.shares().is_err());

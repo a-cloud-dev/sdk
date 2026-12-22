@@ -65,9 +65,9 @@ impl blobs::Host for Journal {
 }
 
 impl blobs::HostUpload for Journal {
-    fn new(&mut self, name: String, _: String) -> Resource<blobs::Upload> {
+    fn create(&mut self, name: String, _: String) -> Answer<Resource<blobs::Upload>> {
         self.note(format!("upload {name}"));
-        Resource::new_own(1)
+        Ok(Resource::new_own(1))
     }
 
     fn write(&mut self, _: Resource<blobs::Upload>, chunk: Vec<u8>) -> Answer<()> {

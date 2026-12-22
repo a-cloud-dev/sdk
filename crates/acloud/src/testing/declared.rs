@@ -1,0 +1,92 @@
+//! What `plugin.toml` names, to refuse in a local test what the server would.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use serde::Deserialize;
+
+use crate::fetch::{HeaderValue, Request};
+use crate::host::{Fault, FaultKind};
+use crate::notifications::Notification;
+use crate::{Error, Result};
+
+type Answer<T> = std::result::Result<T, Fault>;
+
+#[derive(Default, Deserialize)]
+struct Fetch {
+    #[serde(default)]
+    hosts: BTreeSet<String>,
+}
+
+#[derive(Default, Deserialize)]
+pub(super) struct Declared {
+    #[serde(default)]
+    fetch: Fetch,
+    #[serde(default)]
+    secrets: BTreeMap<String, String>,
+    #[serde(default)]
+    notifications: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+fn refused<T>(message: String) -> Answer<T> {
+    Err(Fault::new(FaultKind::Invalid, message))
+}
+
+fn gaps(text: &str) -> impl Iterator<Item = &str> {
+    let after = text.split('{').skip(1);
+    after.filter_map(|part| part.split_once('}').map(|(gap, _)| gap))
+}
+
+fn host(url: &str) -> &str {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    rest.split(['/', ':', '?', '#']).next().unwrap_or_default()
+}
+
+impl Declared {
+    /// `None` without a `plugin.toml`: then nothing is compared.
+    pub(super) fn load(plugin: &Path) -> Result<Option<Self>> {
+        let path = plugin.join("plugin.toml");
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let text = std::fs::read_to_string(path).map_err(Error::internal)?;
+        toml::from_str(&text).map(Some).map_err(Error::internal)
+    }
+
+    pub(super) fn secret(&self, name: &str) -> Answer<()> {
+        if self.secrets.contains_key(name) {
+            Ok(())
+        } else {
+            refused(format!(
+                "name the secret {name} under [secrets] in plugin.toml"
+            ))
+        }
+    }
+
+    pub(super) fn notification(&self, sent: &Notification) -> Answer<()> {
+        let kind = &sent.kind;
+        let Some(texts) = self.notifications.get(kind) else {
+            return refused(format!("add [notifications.{kind}] to plugin.toml"));
+        };
+        let given = |gap: &&str| sent.arguments.iter().any(|(name, _)| name == gap);
+        let missing = texts
+            .values()
+            .flat_map(|text| gaps(text))
+            .find(|g| !given(g));
+        missing.map_or(Ok(()), |gap| {
+            refused(format!("the notification {kind} needs the argument {gap}"))
+        })
+    }
+
+    pub(super) fn request(&self, request: &Request) -> Answer<()> {
+        let asked = host(&request.url);
+        if !self.fetch.hosts.contains(asked) {
+            return refused(format!("name {asked} under [fetch] hosts in plugin.toml"));
+        }
+        let mut headers = request.headers.iter();
+        headers.try_for_each(|(_, value)| match value {
+            HeaderValue::Secret(name) | HeaderValue::Bearer(name) => self.secret(name),
+            HeaderValue::Plain(_) => Ok(()),
+        })
+    }
+}

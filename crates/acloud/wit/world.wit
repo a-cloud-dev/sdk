@@ -4,6 +4,7 @@ world plugin {
     import acloud:platform/identity@1.0.0;
     import acloud:platform/authorization@1.0.0;
     import acloud:platform/sql@1.0.0;
+    import acloud:platform/transactions@1.0.0;
     import acloud:platform/config@1.0.0;
     import acloud:platform/log@1.0.0;
     import wasi:clocks/wall-clock@0.2.0;

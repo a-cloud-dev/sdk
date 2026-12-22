@@ -4,6 +4,7 @@ mod data;
 mod export;
 mod handlers;
 mod note;
+mod resource;
 mod route;
 mod settings;
 mod table;
@@ -59,6 +60,16 @@ pub fn table(item: TokenStream) -> TokenStream {
     output(table::expand(&input))
 }
 
+/// Declares a kind of thing that can be shared, and what can be done with it:
+/// `#[acloud::resource("view", "edit", "share")] struct Note;`. The kind is the
+/// name of the struct, or of its table. `Note::item(id)` is one of them.
+#[proc_macro_attribute]
+pub fn resource(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let actions = parse_macro_input!(arguments with resource::Actions::parse_terminated);
+    let input = parse_macro_input!(item as syn::DeriveInput);
+    output(resource::expand(&actions, &input))
+}
+
 /// Declares settings an administrator can change.
 #[proc_macro_derive(Settings, attributes(setting))]
 pub fn settings(item: TokenStream) -> TokenStream {
@@ -91,7 +102,9 @@ pub fn events(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     output(handlers::events(module))
 }
 
-/// Work that runs later. Mark each function with `#[job]`.
+/// Work that runs later. Mark each function with `#[job]`. One that also runs on
+/// its own takes nothing and is marked `#[job(every = "1h")]` or
+/// `#[job(daily = "03:00")]`.
 #[proc_macro_attribute]
 pub fn jobs(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let module = parse_macro_input!(item as syn::ItemMod);

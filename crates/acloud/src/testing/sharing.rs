@@ -2,10 +2,27 @@
 
 use super::host::PostgresHost;
 use super::stand_ins::Sharing;
-use crate::host::Fault;
+use crate::__private::DeclaredResource;
+use crate::host::{Fault, FaultKind};
 use crate::sharing::{Grantee, Held, Resource, Share};
 
 type Answer<T> = std::result::Result<T, Fault>;
+
+/// The server knows no kind and no action that the plugin does not declare.
+fn declared(kind: &str, actions: &[&str]) -> Answer<()> {
+    let mut all = inventory::iter::<DeclaredResource>.into_iter();
+    let Some(found) = all.find(|resource| resource.name == kind) else {
+        let message = format!("declare the kind {kind} with #[acloud::resource]");
+        return Err(Fault::new(FaultKind::Invalid, message));
+    };
+    let unknown = actions
+        .iter()
+        .find(|action| !found.actions.contains(action));
+    unknown.map_or(Ok(()), |action| {
+        let message = format!("{kind} has no action {action} in its #[acloud::resource]");
+        Err(Fault::new(FaultKind::Invalid, message))
+    })
+}
 
 impl PostgresHost {
     /// The person asking, and the shares.
@@ -15,6 +32,7 @@ impl PostgresHost {
     }
 
     pub(super) fn do_register(&mut self, kind: &str, id: &str) -> Answer<()> {
+        declared(kind, &[])?;
         self.shares(|me, held| held.register(me, kind, id))
     }
 
@@ -36,6 +54,7 @@ impl PostgresHost {
         to: &Grantee,
         actions: &[&str],
     ) -> Answer<Share> {
+        declared(thing.kind(), actions)?;
         let thing = (thing.kind(), thing.id());
         self.shares(|me, held| held.grant(me, thing, to, actions))
     }
@@ -54,6 +73,9 @@ impl PostgresHost {
         id: &str,
         members: &[(Grantee, &[&str])],
     ) -> Answer<()> {
+        for (_, actions) in members {
+            declared(kind, actions)?;
+        }
         self.shares(|_, held| held.register_shared(kind, id, members))
     }
 

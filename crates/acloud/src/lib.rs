@@ -42,7 +42,7 @@ pub mod testing;
 
 pub use acloud_macros::{
     Settings, Table, agenda, badge, data, delete, events, export, get, job, jobs, on, pages, patch,
-    post, put, search_source, shell, view,
+    post, put, resource, search_source, shell, view,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -53,6 +53,8 @@ pub use value::{Field, Id, Kind, Value, Version};
 
 #[doc(hidden)]
 pub mod __private {
+    #[cfg(not(target_family = "wasm"))]
+    pub use crate::meta::DeclaredResource;
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler};
     pub use crate::meta::{Found, Route};
