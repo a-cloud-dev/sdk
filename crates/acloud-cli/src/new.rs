@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::project::valid_name;
 use crate::{Result, messages};
 
-const FILES: [(&str, &str); 8] = [
+const FILES: [(&str, &str); 14] = [
     (
         "Cargo.toml",
         include_str!("../../../templates/plugin/Cargo.toml.in"),
@@ -34,7 +34,31 @@ const FILES: [(&str, &str); 8] = [
         "assets/icon.svg",
         include_str!("../../../templates/plugin/assets/icon.svg"),
     ),
-    (".gitignore", "/target\n"),
+    (
+        "package.json",
+        include_str!("../../../templates/plugin/package.json.in"),
+    ),
+    (
+        "page/index.tsx",
+        include_str!("../../../templates/plugin/page/index.tsx"),
+    ),
+    (
+        "page/page.json",
+        include_str!("../../../templates/plugin/page/page.json"),
+    ),
+    (
+        "page/generated.ts",
+        include_str!("../../../templates/plugin/page/generated.ts"),
+    ),
+    (
+        "page/page.test.ts",
+        include_str!("../../../templates/plugin/page/page.test.ts"),
+    ),
+    (
+        "page/tsconfig.json",
+        include_str!("../../../templates/plugin/page/tsconfig.json"),
+    ),
+    (".gitignore", "/target\n/node_modules\n"),
 ];
 
 const COLORS: [&str; 6] = [
@@ -76,11 +100,12 @@ fn date(days: u64) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
-fn filled(template: &str, name: &str, sdk: &str) -> String {
+fn filled(template: &str, name: &str, sdk: &str, ui: &str) -> String {
     let title = title(name);
     let letter: String = title.chars().take(1).collect();
     template
         .replace("\"{{sdk}}\"", sdk)
+        .replace("\"{{ui}}\"", ui)
         .replace("{{name}}", name)
         .replace("{{title}}", &title)
         .replace("{{letter}}", &letter)
@@ -106,10 +131,13 @@ pub fn create(parent: &Path, name: &str, sdk: &Path) -> Result<PathBuf> {
         return Err(messages::already_exists(&root));
     }
     let sdk = sdk.canonicalize().map_err(|e| messages::file(sdk, e))?;
+    let ui = sdk.join("../../ui");
+    let ui = ui.canonicalize().map_err(|e| messages::file(&ui, e))?;
+    let ui = serde_json::Value::from(format!("file:{}", ui.display())).to_string();
     let sdk = toml::Value::from(sdk.display().to_string()).to_string();
     for (file, template) in FILES {
         let path = root.join(file);
-        let text = filled(template, name, &sdk);
+        let text = filled(template, name, &sdk, &ui);
         let parent = path.parent().unwrap_or(&root);
         std::fs::create_dir_all(parent).map_err(|e| messages::file(parent, e))?;
         std::fs::write(&path, text).map_err(|e| messages::file(&path, e))?;

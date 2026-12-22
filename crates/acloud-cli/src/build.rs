@@ -8,6 +8,8 @@ use crate::facts::{self, Facts};
 use crate::project::Project;
 use crate::{Result, api, manifest, messages};
 
+mod page;
+
 const TARGET: &str = "wasm32-unknown-unknown";
 pub const MAX_PLUGIN_BYTES: usize = 8 * 1024 * 1024;
 
@@ -120,8 +122,11 @@ fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
     })
 }
 
-/// Compiles the plugin and reads what it needs, without writing any file of its own.
+/// Compiles the plugin and reads what it needs. A plugin with a `page` folder also
+/// gets `page/generated.ts` and the bundled page in `target/acloud`.
 pub fn compiled(project: &Project) -> Result<Built> {
     let module = compile(project)?;
-    inspect(project, &module)
+    let built = inspect(project, &module)?;
+    page::build(project, &built.facts, &module)?;
+    Ok(built)
 }

@@ -1,0 +1,15 @@
+{
+  "name": "{{name}}-page",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsc --noEmit -p page && vitest run page"
+  },
+  "dependencies": {
+    "@a-cloud/ui": "{{ui}}"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

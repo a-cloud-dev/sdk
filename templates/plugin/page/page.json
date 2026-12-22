@@ -1,0 +1,5 @@
+{
+  "name": "{{title}}",
+  "icon": "note",
+  "nav": [{ "label": "All notes", "icon": "note", "path": "/" }]
+}
