@@ -21,6 +21,7 @@ pub fn build(project: &Project) -> Result<Output> {
     let built = build::compiled(project)?;
     declared.compare(&built.imports)?;
     let recorded = schema::require_recorded(project, &built.facts.tables)?;
+    schema::require_runnable(project)?;
     let floor = (recorded.migration > 0).then_some(recorded.floor);
     let derived = manifest::derive(project, &built, listing, declared, floor);
     let manifest = manifest::text(&derived)?;

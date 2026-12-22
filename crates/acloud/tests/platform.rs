@@ -120,7 +120,7 @@ fn own_statements_join_count_search_and_change() -> Result<()> {
 
         let found: Vec<Note> = db::statement(
             r#"SELECT "id", "title", "done" FROM "note"
-               WHERE to_tsvector('simple', "title") @@ plainto_tsquery('simple', $1)"#,
+               WHERE "title" ILIKE concat('%', $1, '%')"#,
         )
         .bind("milk".to_owned())
         .rows()?;

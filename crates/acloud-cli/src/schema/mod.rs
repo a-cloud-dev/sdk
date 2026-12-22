@@ -73,6 +73,22 @@ pub fn require_recorded(project: &Project, tables: &[Table]) -> Result<Recorded>
     }
 }
 
+/// Every migration must be one the server runs.
+pub fn require_runnable(project: &Project) -> Result<()> {
+    let folder = directory(&project.root);
+    if !folder.is_dir() {
+        return Ok(());
+    }
+    for entry in std::fs::read_dir(&folder).map_err(|e| messages::file(&folder, e))? {
+        let path = entry.map_err(|e| messages::file(&folder, e))?.path();
+        if path.extension().is_some_and(|extension| extension == "sql") {
+            acloud_gate::migration(&project.read(&path)?)
+                .map_err(|reason| messages::migration_refused(&path, &reason.message))?;
+        }
+    }
+    Ok(())
+}
+
 fn valid_migration_name(name: &str) -> bool {
     (1..=60).contains(&name.len())
         && name

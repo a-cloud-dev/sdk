@@ -1,5 +1,6 @@
 //! SQL of your own, for what the queries of a table cannot say: joins, common
-//! table expressions, sums and full-text search.
+//! table expressions and sums. The server runs `SELECT`, `INSERT`, `UPDATE`,
+//! `DELETE` and `MERGE` with a fixed list of functions, and so does the test kit.
 //!
 //! ```ignore
 //! let open: Vec<(String, i64)> = db::statement(

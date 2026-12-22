@@ -58,5 +58,10 @@ fn the_manifest_is_derived_from_code_and_plugin_toml() -> TestResult {
     }
     let component = workshop.component("notes")?;
     assert!(acloud_cli::manifest::verify(&manifest, &component).is_ok());
+
+    std::fs::create_dir_all(folder.join("migrations"))?;
+    std::fs::write(folder.join("migrations/0001_bad.sql"), "DROP SCHEMA other;")?;
+    let refused = workshop.refuse("notes", &["check"]);
+    assert!(refused.contains("the server would not run"), "{refused}");
     Ok(())
 }

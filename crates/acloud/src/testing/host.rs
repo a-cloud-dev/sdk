@@ -179,6 +179,22 @@ pub(super) struct PostgresHost {
 type Typed<'a> = [(&'a (dyn ToSql + Sync), Type)];
 
 impl PostgresHost {
+    /// Refuses a statement the server would not run, before it reaches the
+    /// database.
+    fn admit(statement: &str) -> Answer<()> {
+        let refused = |found: acloud_gate::Refused| {
+            let kind = if found.is_limit {
+                FaultKind::Limit
+            } else {
+                FaultKind::Invalid
+            };
+            Fault::new(kind, found.message)
+        };
+        acloud_gate::statement(statement)
+            .map(|_| ())
+            .map_err(refused)
+    }
+
     /// Runs one statement and marks the transaction as failed if it fails.
     fn run<T>(
         &mut self,
@@ -206,6 +222,7 @@ impl PostgresHost {
 
 impl Host for PostgresHost {
     fn query(&mut self, statement: &str, parameters: Vec<Value>) -> Answer<Rows> {
+        Self::admit(statement)?;
         self.run(parameters, |client, typed| {
             client.query_typed(statement, typed)
         })
@@ -213,6 +230,7 @@ impl Host for PostgresHost {
     }
 
     fn execute(&mut self, statement: &str, parameters: Vec<Value>) -> Answer<u64> {
+        Self::admit(statement)?;
         self.run(parameters, |client, typed| {
             client.execute_typed(statement, typed)
         })

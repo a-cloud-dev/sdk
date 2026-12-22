@@ -76,6 +76,12 @@ impl Database {
         let mut client = self.connect()?;
         for file in migrations(plugin_dir)? {
             let statements = std::fs::read_to_string(&file)?;
+            acloud_gate::migration(&statements).map_err(|reason| {
+                broken(
+                    &format!("{} is refused by the server", file.display()),
+                    reason,
+                )
+            })?;
             client.batch_execute(&statements).map_err(|error| {
                 let reason = error.as_db_error().map(|found| found.message().to_owned());
                 broken(
@@ -84,8 +90,23 @@ impl Database {
                 )
             })?;
         }
+        check_expressions(&mut client)?;
         set_tenant(&mut client).map_err(|error| broken("cannot prepare tables", error))
     }
+}
+
+/// Defaults and checks as the database stored them, which the server reads too.
+fn check_expressions(client: &mut Client) -> Result<()> {
+    let unread = |error| broken("cannot read the tables", error);
+    let found = client
+        .query(acloud_gate::STORED_EXPRESSIONS, &[&"public"])
+        .map_err(unread)?;
+    for row in found {
+        let expression: String = row.try_get(0).map_err(unread)?;
+        acloud_gate::expression(&expression)
+            .map_err(|reason| broken("the server refuses a table", reason))?;
+    }
+    Ok(())
 }
 
 fn set_tenant(client: &mut Client) -> std::result::Result<(), postgres::Error> {

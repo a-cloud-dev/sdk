@@ -1,0 +1,17 @@
+[package]
+name = "acloud-gate"
+description = "Which SQL a plugin may run, the same rules as on the a.cloud server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sqlparser = { version = "0.64", features = ["visitor"] }
+
+[dev-dependencies]
+serde.workspace = true
+toml = "0.9"
+
+[lints]
+workspace = true

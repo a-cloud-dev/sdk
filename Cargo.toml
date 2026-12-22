@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/acloud", "crates/acloud-macros", "crates/acloud-cli", "crates/acloud-conformance"]
+members = ["crates/acloud", "crates/acloud-macros", "crates/acloud-cli", "crates/acloud-conformance", "crates/acloud-gate"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,6 +10,7 @@ publish = false
 
 [workspace.dependencies]
 acloud = { path = "crates/acloud" }
+acloud-gate = { path = "crates/acloud-gate" }
 acloud-macros = { path = "crates/acloud-macros" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

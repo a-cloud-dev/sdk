@@ -156,7 +156,7 @@ fn a_published_change_to_tables_is_kept(workshop: &Workshop) -> TestResult {
         .find(|path| path.extension().is_some_and(|found| found == "sql"))
         .ok_or("no migration")?;
     let original = std::fs::read_to_string(&first)?;
-    std::fs::write(&first, format!("{original}\nSELECT 1;\n"))?;
+    std::fs::write(&first, format!("{original}\nDELETE FROM \"note\";\n"))?;
     let refused = workshop.refuse(PLUGIN, &["publish", "--to", "../shelf"]);
     assert!(refused.contains("was published"), "{refused}");
     std::fs::write(&first, original)?;

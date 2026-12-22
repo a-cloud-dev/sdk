@@ -364,3 +364,10 @@ pub fn picture_not_self_contained(file: &str) -> Failure {
         "Keep only shapes and text in the file.",
     )
 }
+
+pub fn migration_refused(path: &Path, reason: &str) -> Failure {
+    Failure::with_fix(
+        format!("the server would not run {}: {reason}", path.display()),
+        "Change that statement. Published migrations cannot be changed: add a new one.",
+    )
+}
