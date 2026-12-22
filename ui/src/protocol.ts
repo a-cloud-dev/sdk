@@ -33,7 +33,7 @@ export type Method = (typeof METHODS)[number]
 export type Errors = Record<string, string>
 
 export type HostMessage =
-  | { t: 'mount'; i: number; view: string; data: Json; errors: Errors; locale: string; remembered?: Record<string, Json> }
+  | { t: 'mount'; i: number; view: string; data: Json; errors: Errors; locale: string; remembered?: Record<string, Json>; kit?: number }
   | { t: 'update'; i: number; data: Json; errors: Errors }
   | { t: 'event'; i: number; node: number; name: string; detail: Json; seq: number }
   | { t: 'visited'; i: number; id: number; errors: Errors; value?: Json }

@@ -1,8 +1,9 @@
 import * as v from 'valibot'
 import { doc } from './doc.ts'
+import { UI_LEVEL } from './level.ts'
 import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
 
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
@@ -24,6 +25,15 @@ const action = v.strictObject({ id: key, icon, label: short, pressed: flag, disa
 const hit = v.strictObject({ id: nodeId, label: short, text: short })
 const found = v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short, hits: v.pipe(v.array(hit), v.maxLength(LIMITS.hits)) })
 const picture = v.strictObject({ src: address, file: key })
+
+const cell = v.union([short, mark, marks])
+const sorting = v.strictObject({ column: key, descending: v.boolean() })
+const count = v.pipe(v.number(), v.integer(), v.minValue(0))
+const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: flag, sortable: flag })
+const row = v.strictObject({ id: key, cells: v.pipe(v.array(cell), v.maxLength(LIMITS.columns)), to: v.optional(address), struck: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) })
+const rowKeys = v.pipe(v.array(key), v.maxLength(LIMITS.rows))
+
+export { UI_LEVEL }
 
 type Children = 'none' | 'nodes' | 'text'
 
@@ -50,7 +60,7 @@ export const contract = {
   List: component('nodes', { label: v.optional(short), empty: v.optional(short) }, {}),
   ListItem: component(
     'none',
-    { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
     { press: v.null(), action: key },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
@@ -139,6 +149,22 @@ export const contract = {
       add: short,
     },
   ),
+  Table: component(
+    'none',
+    {
+      label: short,
+      columns: v.pipe(v.array(column), v.maxLength(LIMITS.columns)),
+      rows: v.pipe(v.array(row), v.maxLength(LIMITS.rows)),
+      empty: v.optional(short),
+      sort: v.optional(sorting),
+      selectable: flag,
+      selected: v.optional(rowKeys),
+      page: v.optional(v.strictObject({ from: count, to: count, total: count })),
+    },
+    { sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
+  ),
+  Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'warning', 'danger'])), title: v.optional(short) }, {}),
+  NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
 }
 
 export type Contract = typeof contract

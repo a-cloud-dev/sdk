@@ -1,6 +1,7 @@
 import { createElement, createContext, type ReactNode } from 'react'
 import { createRoot, instanceOf } from './reconciler.ts'
 import { handlerOf, type Container } from './tree.ts'
+import { missing, notOffered, UNTOLD_LEVEL, type Commit } from './level.ts'
 import type { Errors, GuestMessage, HostMessage, Json, Method } from './protocol.ts'
 
 type View = { run(props: object): ReactNode }['run']
@@ -49,11 +50,17 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
     const report = (failure: unknown) => send({ t: 'error', message: String(failure).slice(0, 2000) })
     let instance = 0
     let ack = 0
+    let kit = UNTOLD_LEVEL
+    let blocked: Commit | null = null
     let current: { view: string; data: Json; errors: Errors; locale: string } | null = null
     const container: Container = {
       roots: [],
       dirty: new Set(),
-      publish: (nodes, roots) => send({ t: 'commit', i: instance, nodes, roots, ack }),
+      publish: (nodes, roots) => {
+        const newer = blocked ? null : missing(nodes, kit)
+        if (newer !== null) blocked = notOffered(newer, current?.view ?? '', current?.locale ?? 'en')
+        send({ t: 'commit', i: instance, ...(blocked ?? { nodes, roots }), ack })
+      },
     }
     const root = createRoot(container, report)
 
@@ -107,6 +114,8 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
           return send({ t: 'pong' })
         case 'mount':
           instance = message.i
+          kit = message.kit ?? UNTOLD_LEVEL
+          blocked = null
           current = message
           remembered = message.remembered ?? {}
           return render()
@@ -124,7 +133,7 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
           const handler = target && handlerOf(target, message.name)
           ack = message.seq
           if (handler) root.dispatch(() => handler(message.detail))
-          return send({ t: 'commit', i: instance, nodes: [], roots: container.roots.flatMap((child) => (child.id === null ? [] : [child.id])), ack })
+          return send({ t: 'commit', i: instance, nodes: [], roots: blocked?.roots ?? container.roots.flatMap((child) => (child.id === null ? [] : [child.id])), ack })
         }
       }
     }

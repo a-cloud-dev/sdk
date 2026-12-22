@@ -1,0 +1,32 @@
+import type { WireNode } from './protocol.ts'
+
+export const UI_LEVEL = 14
+export const UNTOLD_LEVEL = 13
+
+const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14 }
+
+export type Commit = { nodes: WireNode[]; roots: number[] }
+
+const PAGE_ID = 2_000_000_001
+const NOTICE_ID = 2_000_000_002
+
+const WORDS = {
+  en: { title: 'This page needs a newer a.cloud', body: (name: string) => `It uses ${name}, which this server does not have yet. Ask your administrator to update it.` },
+  de: { title: 'Diese Seite braucht ein neueres a.cloud', body: (name: string) => `Sie verwendet ${name}, das dieser Server noch nicht kennt. Bitte die Verwaltung um ein Update.` },
+}
+
+export function missing(nodes: readonly WireNode[], level: number): string | null {
+  const names = nodes.flatMap(([, type, props]) => [type, ...Object.keys(props).map((prop) => `${type}.${prop}`)])
+  return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
+}
+
+export function notOffered(name: string, view: string, locale: string): Commit {
+  const words = locale.startsWith('de') ? WORDS.de : WORDS.en
+  return {
+    nodes: [
+      [PAGE_ID, 'Page', { title: view }, [], [NOTICE_ID]],
+      [NOTICE_ID, 'Empty', { title: words.title, body: words.body(name) }, [], []],
+    ],
+    roots: [PAGE_ID],
+  }
+}

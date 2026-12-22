@@ -187,7 +187,10 @@ definePlugin({ views: { Tasks } })
 | `IconButton` | a button that is only an icon, with a label |
 | `Section` | a titled part of a page |
 | `List` | a list, with a text for when it is empty |
-| `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions |
+| `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
+| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging |
+| `Callout` | a note that stands out: information, a warning or a danger |
+| `NameField` | a name typed in place, saved with Enter and left with Escape |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
 | `Row` | children beside each other |
 | `Text` | a line of text: muted, subtle, danger, small, large, struck |

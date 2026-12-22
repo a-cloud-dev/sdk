@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { applyCommit, emptyTree, type Tree, type TreeNode } from './check.ts'
 import type { ComponentName } from './contract.ts'
+import { UI_LEVEL } from './level.ts'
 import { guestMessage, type Errors, type HostMessage, type Json, type Method } from './protocol.ts'
 import { definedPlugin, servePlugin } from './runtime.ts'
 
@@ -8,7 +9,7 @@ const QUIET_ROUNDS = 3
 
 export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; call?: boolean }
 export type Reply = { view?: string; data?: Json; errors?: Errors; value?: Json }
-export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply }
+export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number }
 
 type Found<K extends ComponentName> = Extract<TreeNode, { type: K }>
 
@@ -49,7 +50,7 @@ export async function openPage(options: Options) {
       view = reply.view
       instance += 1
       tree = emptyTree
-      post({ t: 'mount', i: instance, view, data, errors, locale: options.locale ?? 'en', remembered })
+      post({ t: 'mount', i: instance, view, data, errors, locale: options.locale ?? 'en', remembered, kit: options.server ?? UI_LEVEL })
     } else post({ t: 'update', i: instance, data, errors })
     post({ t: 'visited', i: asked, id, errors })
   }
@@ -59,7 +60,7 @@ export async function openPage(options: Options) {
       const message = v.parse(guestMessage, JSON.parse(event.data))
       if (message.t === 'pong') return ponged()
       received += 1
-      if (message.t === 'ready') post({ t: 'mount', i: instance, view, data, errors: {}, locale: options.locale ?? 'en', remembered })
+      if (message.t === 'ready') post({ t: 'mount', i: instance, view, data, errors: {}, locale: options.locale ?? 'en', remembered, kit: options.server ?? UI_LEVEL })
       else if (message.t === 'remember') remembered = { ...remembered, [message.key]: message.value }
       else if (message.t === 'error') failure = message.message
       else if (message.t === 'commit') {
