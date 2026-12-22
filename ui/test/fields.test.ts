@@ -63,6 +63,26 @@ describe('commands and keys', () => {
   })
 })
 
+const written = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hello' }] }] }
+
+describe('formatted text', () => {
+  test('a document with suggestions and pictures is taken', () => {
+    const props = { label: 'x', value: written, found: { kind: 'issue', query: 'a', hits: [{ id: 1, label: 'A', text: 'A-1' }] }, images: [{ src: 'upload:1', file: 'f' }] }
+    expect(one('RichText', props, ['save', 'change', 'search', 'upload']).nodes.size).toBe(2)
+    expect(one('RichText', { label: 'x', value: null }).nodes.size).toBe(2)
+  })
+
+  test.each<[string, Record<string, unknown>]>([
+    ['markup', { label: 'x', value: '<p>hello</p>' }],
+    ['no document', { label: 'x', value: { type: 'paragraph' } }],
+    ['too large', { label: 'x', value: { type: 'doc', content: [{ type: 'text', text: 'a'.repeat(200_001) }] } }],
+    ['too many suggestions', { label: 'x', value: null, found: { kind: 'issue', query: '', hits: Array.from({ length: 21 }, () => ({ id: 1, label: 'a', text: 'a' })) } }],
+    ['a picture with an address as file', { label: 'x', value: null, images: [{ src: 'a', url: 'https://evil.example' }] }],
+  ])('%s is refused', (_, props) => {
+    expect(() => one('RichText', props)).toThrow(Refused)
+  })
+})
+
 describe('the fields of a dense panel and a toolbar', () => {
   test.each<[string, Record<string, unknown>, string[]]>([
     ['Select', { label: 'x', value: 'a', options, search: true, compact: true }, ['change']],
