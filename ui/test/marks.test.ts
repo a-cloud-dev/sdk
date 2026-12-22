@@ -10,7 +10,7 @@ const row = (props: Record<string, unknown>): WireNode[] => [
   [3, 'ListItem', { title: 'x', ...props }, [], []],
 ]
 
-const apply = (props: Record<string, unknown>) => applyCommit(emptyTree, { nodes: row(props), roots: [1] }, local)
+const apply = (props: Record<string, unknown>) => applyCommit(emptyTree, { nodes: row(props), roots: [1] }, local, 'strict')
 
 test('a mark of every kind is taken', () => {
   const trailing = [
@@ -37,7 +37,7 @@ test.each([
   expect(() => apply({ leading })).toThrow(Refused)
 })
 
-const elements = (nodes: WireNode[]) => applyCommit(emptyTree, { nodes: [[1, 'Page', { title: 'x' }, [], [2]], ...nodes], roots: [1] }, local)
+const elements = (nodes: WireNode[]) => applyCommit(emptyTree, { nodes: [[1, 'Page', { title: 'x' }, [], [2]], ...nodes], roots: [1] }, local, 'strict')
 
 test.each<[string, WireNode[]]>([
   ['a navigation item outside a section', [[2, 'NavItem', { label: 'x', to: '/' }, [], []]]],

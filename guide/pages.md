@@ -188,7 +188,7 @@ definePlugin({ views: { Tasks } })
 | `Section` | a titled part of a page |
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
-| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging |
+| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events |
 | `Callout` | a note that stands out: information, a warning or a danger |
@@ -217,7 +217,7 @@ definePlugin({ views: { Tasks } })
 | `Toast` | a short confirmation, said each time it appears or its `message` changes |
 | `CommandPicker` | a window to type a command and pick it |
 | `Checkbox` | yes or no |
-| `Button` | a button |
+| `Button` | a button; as wide as its words unless `stretch` |
 | `Form` | fields that are sent together |
 | `Dialog` | a window above the page |
 | `FileField` | picking files, uploaded before they are sent |

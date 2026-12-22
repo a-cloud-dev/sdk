@@ -12,6 +12,8 @@ type Body = { [K in ComponentName]: Parsed<K> }[ComponentName]
 export type TreeNode = Body & { id: number; events: readonly string[]; children: readonly (number | string)[] }
 export type Tree = { nodes: ReadonlyMap<number, TreeNode>; roots: readonly number[] }
 
+export type Placement = 'strict' | 'lenient'
+
 export const emptyTree: Tree = { nodes: new Map(), roots: [] }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -39,7 +41,7 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   const definition = contract[type]
   const event = events.find((name) => !Object.hasOwn(definition.events, name))
   if (event !== undefined) throw new Refused(`${type} has no event ${event}`)
-  const allowed = { none: () => false, text: (child: number | string) => typeof child === 'string', nodes: (child: number | string) => typeof child === 'number' }[definition.children]
+  const allowed = { none: () => false, text: (child: number | string) => typeof child === 'string', nodes: () => true }[definition.children]
   if (!children.every(allowed)) throw new Refused(`${type} cannot hold that content`)
   const parsed = body(type, raw)
   if (!addresses(parsed.props).every(allow)) throw new Refused('link leaves the plugin')
@@ -58,7 +60,7 @@ function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   return (parent.type === 'List') !== (child.type === 'ListItem')
 }
 
-export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; roots: readonly number[] }, allow: (path: string) => boolean): Tree {
+export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; roots: readonly number[] }, allow: (path: string) => boolean, placement: Placement = 'lenient'): Tree {
   if (commit.nodes.length > TREE_NODES) throw new Refused('too many nodes')
   const known = new Map<number, TreeNode>(tree.nodes)
   commit.nodes.forEach((wire) => known.set(wire[0], parse(wire, allow)))
@@ -69,7 +71,7 @@ export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; ro
     const [id, parent] = next
     const node = known.get(id)
     if (!node || reached.has(id)) throw new Refused('not a tree')
-    if (misplaced(parent, node)) throw new Refused(`${node.type} is not allowed here`)
+    if (placement === 'strict' && misplaced(parent, node)) throw new Refused(`${node.type} is not allowed here`)
     reached.set(id, node)
     if (reached.size > TREE_NODES) throw new Refused('too many nodes')
     node.children.forEach((child) => {

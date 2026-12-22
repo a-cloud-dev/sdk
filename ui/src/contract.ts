@@ -29,7 +29,7 @@ const picture = v.strictObject({ src: address, file: key })
 const cell = v.union([short, mark, marks])
 const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
-const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: flag, sortable: flag })
+const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: flag, sortable: flag, hideOnNarrow: flag })
 const row = v.strictObject({ id: key, cells: v.pipe(v.array(cell), v.maxLength(LIMITS.columns)), to: v.optional(address), struck: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) })
 const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(v.pipe(v.string(), v.maxLength(8))), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address) })
 const move = v.strictObject({ key, parent: v.nullable(key), before: v.nullable(key) })
@@ -114,7 +114,7 @@ export const contract = {
   Checkbox: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Button: component(
     'text',
-    { variant: v.optional(v.picklist(['filled', 'outlined', 'text', 'danger'])), type: v.optional(v.picklist(['button', 'submit'])), disabled: flag },
+    { variant: v.optional(v.picklist(['filled', 'outlined', 'text', 'danger'])), type: v.optional(v.picklist(['button', 'submit'])), disabled: flag, stretch: flag },
     { press: v.null() },
   ),
   Form: component('nodes', { label: v.optional(short), error: v.optional(short) }, { submit: v.null() }),

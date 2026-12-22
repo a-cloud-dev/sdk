@@ -64,7 +64,7 @@ export async function openPage(options: Options) {
       else if (message.t === 'remember') remembered = { ...remembered, [message.key]: message.value }
       else if (message.t === 'error') failure = message.message
       else if (message.t === 'commit') {
-        if (message.i === instance) tree = applyCommit(tree, message, local)
+        if (message.i === instance) tree = applyCommit(tree, message, local, 'strict')
       }
       else if (message.t === 'visit' || message.t === 'call') {
         if (!local(message.path)) throw new Error(`visit outside of the plugin: ${message.path}`)

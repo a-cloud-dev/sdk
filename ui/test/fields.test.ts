@@ -3,7 +3,7 @@ import { applyCommit, emptyTree, Refused } from '../src/check.ts'
 import type { WireNode } from '../src/protocol.ts'
 
 const local = (path: string) => path.startsWith('/') && !path.startsWith('//')
-const page = (...nodes: WireNode[]) => applyCommit(emptyTree, { nodes: [[1, 'Page', { title: 'x' }, [], [2]], ...nodes], roots: [1] }, local)
+const page = (...nodes: WireNode[]) => applyCommit(emptyTree, { nodes: [[1, 'Page', { title: 'x' }, [], [2]], ...nodes], roots: [1] }, local, 'strict')
 const one = (type: string, props: Record<string, unknown>, events: string[] = []) => page([2, type, props, events, []])
 const options = [{ value: 'a', label: 'A', signal: 'red', mark: { kind: 'avatar', name: 'Pia Nord', colour: '#4f5bd5' } }]
 
