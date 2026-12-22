@@ -46,15 +46,6 @@ interface transactions {
 - Each call counts as one platform call.
 - `SAVEPOINT`, `RELEASE` and `ROLLBACK TO` stay refused as statements.
 
-## Needed first
-
-In `crates/core/src/capabilities/sql/session.rs`, `query_open` does not put the
-transaction back after a result that is too large or was cut off
-(`Failure::Overflow`, `was_cut_off`). The connection is closed, so the earlier
-changes are lost, but the session then holds no transaction: later statements of
-the same request run on their own and are committed one by one, although the
-request fails. The session should stay failed until `rollback` or `commit`.
-
 ## SDK side, once the host has it
 
 `db::attempt` joins the transaction, calls `savepoint`, runs the closure, then

@@ -29,7 +29,7 @@ The address it prints after that line is your page, `/apps/notes`, which you see
 
 Stop with Ctrl-C. Everything in that a.cloud is kept for the next time; `acloud-plugin dev --fresh` starts empty.
 
-The a.cloud that `acloud-plugin dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`, which runs in Docker. **It is not published yet.** Until it is, `acloud-plugin dev` needs one of these:
+The a.cloud that `acloud-plugin dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`, which runs in Docker. If you cannot pull it, use a program instead:
 
 - An a.cloud program: `acloud-plugin dev --binary <path>`, or set `ACLOUD_BINARY` once. It runs on this computer with a PostgreSQL of its own for this plugin, without Docker.
 - An a.cloud that already runs on this computer: `acloud-plugin dev --server http://127.0.0.1:<port>`. You sign in once as an administrator; the sign-in is remembered, the password is not.
