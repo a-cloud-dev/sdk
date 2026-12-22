@@ -88,6 +88,7 @@ pub fn entry(package: &[u8], signer: &Signer, download: &str, author: &str) -> R
         "category": manifest.category,
         "runtime": manifest.runtime,
         "scopes": manifest.capabilities.scopes,
+        "events": manifest.events,
         "names": manifest.names,
         "summaries": manifest.summaries,
         "descriptions": manifest.descriptions,

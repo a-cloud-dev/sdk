@@ -23,13 +23,13 @@ inventory::collect!(Route);
 #[cfg(not(target_family = "wasm"))]
 mod local {
     use crate::Timestamp;
-    use crate::events::Event;
+    use crate::events::Delivery;
     use crate::pages::{Answer, Visit};
     use crate::search::Batch;
     use crate::shell::AgendaEntry;
 
     /// `None` if the handler does not take this one.
-    pub struct EventHandler(pub fn(&Event) -> Option<Result<(), String>>);
+    pub struct EventHandler(pub fn(&Delivery) -> Option<Result<(), String>>);
     pub struct JobHandler(pub fn(&str, &str, u32) -> Option<Result<(), String>>);
     pub struct PageHandler(pub fn(Visit) -> Answer);
     pub struct DeclaredResource {

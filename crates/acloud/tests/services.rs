@@ -4,18 +4,31 @@
 use std::path::Path;
 use std::time::Duration;
 
+use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::{Answer, invalid, redirect};
 use acloud::prelude::*;
 use acloud::serde_json::json;
 use acloud::testing::TestApp;
-use acloud::{blobs, directory, events, fetch, files, live, notifications, search, secrets};
+use acloud::{blobs, directory, fetch, files, live, notifications, search, secrets};
 
 #[derive(Table)]
 pub struct Note {
     id: Id,
     title: String,
     done: bool,
+}
+
+/// A note was added.
+#[event]
+pub const NOTE_ADDED: Event<Note>;
+
+/// Stands for what `acloud add projects` writes.
+mod projects {
+    use acloud::events::{Elsewhere, Event};
+
+    pub const ITEM_CHANGED: Event<Elsewhere> = Event::of_peer("projects", "item-changed", "item");
+    pub const ITEM_GONE: Event<Elsewhere> = Event::of_peer("projects", "item-gone", "item");
 }
 
 #[data]
@@ -35,7 +48,7 @@ fn create(title: String) -> Result<()> {
         title: title.clone(),
         done: false,
     })?;
-    events::publish("note-added", &note)?;
+    NOTE_ADDED.publish(&note)?;
     live::changed(&note)?;
     let entry = search::Entry {
         id: note.id.to_string(),
@@ -91,18 +104,28 @@ mod background {
 
 #[acloud::events]
 mod listening {
-    use acloud::events::Event;
+    use acloud::events::platform;
     use acloud::prelude::*;
 
-    use super::{NewNote, Note};
+    use super::{NewNote, Note, projects};
 
-    #[on("projects/item-changed")]
-    fn item_changed(event: Event) -> Result<()> {
-        Note::insert(NewNote {
-            title: format!("item {}", event.subject.id),
-            done: false,
-        })
-        .map(|_| ())
+    fn note(title: String) -> Result<()> {
+        Note::insert(NewNote { title, done: false }).map(|_| ())
+    }
+
+    #[on(projects::ITEM_CHANGED)]
+    fn item_changed(about: Id) -> Result<()> {
+        note(format!("item {about}"))
+    }
+
+    #[on(platform::PERSON_REMOVED)]
+    fn person_removed(person: String) -> Result<()> {
+        note(format!("without {person}"))
+    }
+
+    #[on(platform::GROUP_REMOVED)]
+    fn group_removed(delivery: Delivery) -> Result<()> {
+        note(format!("{} {}", delivery.source, delivery.subject.kind))
     }
 }
 
@@ -183,7 +206,7 @@ fn what_a_request_tells_others_happens_only_if_it_is_saved() -> Result<()> {
 
     assert_eq!(app.post("/notes/milk", &()).status, 204, "{:?}", app.log());
     let held = app.stand_ins();
-    assert_eq!(held.events[0].0, "note-added");
+    assert_eq!(held.events[0].0, NOTE_ADDED.name());
     assert_eq!(held.events[0].1.kind, "note");
     assert_eq!(held.changes.len(), 1);
     assert_eq!(held.search.len(), 1);
@@ -235,13 +258,32 @@ fn a_later_job_waits_and_can_be_cancelled() -> Result<()> {
 fn events_and_search_reach_their_functions() -> Result<()> {
     let mut app = app()?;
 
-    app.deliver("projects", "item-changed", acloud::Subject::new("item", 4))?;
+    app.deliver(projects::ITEM_CHANGED, 4)?;
+    app.deliver(platform::PERSON_REMOVED, "u-7")?;
+    app.deliver(platform::GROUP_REMOVED, "g-1")?;
 
-    assert_eq!(app.search_entries(None, 10)?.entries[0].title, "item 4");
-    assert!(
-        app.deliver("projects", "gone", acloud::Subject::new("item", 4))
-            .is_err()
-    );
+    let titles: Vec<String> = app
+        .search_entries(None, 10)?
+        .entries
+        .into_iter()
+        .map(|entry| entry.title)
+        .collect();
+    assert_eq!(titles, ["item 4", "without u-7", "platform group"]);
+    assert!(app.deliver(projects::ITEM_GONE, 4).is_err());
+    assert!(app.deliver(projects::ITEM_CHANGED, "four").is_err());
+    Ok(())
+}
+
+#[test]
+fn a_declared_event_knows_its_name_and_what_it_is_about() -> Result<()> {
+    let mut app = app()?;
+
+    app.run(|| NOTE_ADDED.publish("9".parse::<Id>()?))?;
+
+    assert_eq!(NOTE_ADDED.name(), "note-added");
+    assert_eq!(NOTE_ADDED.source(), "acloud");
+    let held = app.stand_ins();
+    assert_eq!(held.events[0].1, acloud::Subject::new("note", 9));
     Ok(())
 }
 

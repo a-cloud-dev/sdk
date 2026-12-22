@@ -8,13 +8,14 @@ use crate::index;
 use crate::keys::{self, Signer};
 use crate::messages::finish as messages;
 use crate::project::Project;
-use crate::{Result, listing, package};
+use crate::{Result, events, listing, package};
 
 use folder::Folder;
 
 struct Release {
     bytes: Vec<u8>,
     api: Option<String>,
+    events: Option<String>,
 }
 
 fn prepare(project: &Project) -> Result<Release> {
@@ -26,6 +27,7 @@ fn prepare(project: &Project) -> Result<Release> {
     Ok(Release {
         bytes,
         api: output.built.api.map(|api| api.text),
+        events: output.built.events,
     })
 }
 
@@ -76,6 +78,9 @@ fn add(
     if let Some(api) = &release.api {
         project.write(&target.join("api.wit"), api.as_bytes())?;
     }
+    if let Some(events) = &release.events {
+        project.write(&target.join(events::FILE), events.as_bytes())?;
+    }
     project.write(&target.join(&file), &release.bytes)?;
     folder.put(&project.name, entry.value);
     folder.save(signer)?;
@@ -86,6 +91,10 @@ pub fn publish(project: &Project, to: &Path, url: Option<&str>) -> Result<PathBu
     let signer = keys::existing()?.ok_or_else(messages::no_key)?;
     let release = prepare(project)?;
     let mut folder = Folder::open(to, &signer)?;
-    checks::fits(project, &folder, &release.bytes, release.api.as_deref())?;
+    let offered = checks::Offered {
+        api: release.api.as_deref(),
+        events: release.events.as_deref(),
+    };
+    checks::fits(project, &folder, &release.bytes, &offered)?;
     add(project, &mut folder, &signer, &release, url)
 }

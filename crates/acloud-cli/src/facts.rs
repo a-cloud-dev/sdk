@@ -30,6 +30,16 @@ pub struct Subscription {
     pub name: String,
 }
 
+/// An event the plugin publishes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Published {
+    pub name: String,
+    /// The kind of thing it is about.
+    pub subject: String,
+    /// One sentence about what happened.
+    pub text: String,
+}
+
 /// Work of the plugin, and when it runs without being queued.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Job {
@@ -51,6 +61,7 @@ pub struct Resource {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 enum More {
+    Event(Published),
     Subscription(Subscription),
     Job(Job),
     Resource(Resource),
@@ -77,6 +88,7 @@ pub struct Facts {
     pub pages: Vec<Route>,
     pub tables: Vec<Table>,
     pub settings: BTreeMap<String, Setting>,
+    pub events: BTreeMap<String, Published>,
     pub subscriptions: BTreeSet<Subscription>,
     pub jobs: BTreeMap<String, Job>,
     pub resources: BTreeMap<String, Resource>,
@@ -131,6 +143,10 @@ fn add<T: PartialEq>(
 fn read_more(module: &[u8], facts: &mut Facts) -> Result<()> {
     for record in records(module, MORE) {
         match serde_json::from_slice(record).map_err(messages::unreadable_build)? {
+            More::Event(found) => {
+                let name = found.name.clone();
+                add(&mut facts.events, "events", name, found)?;
+            }
             More::Subscription(found) => {
                 facts.subscriptions.insert(found);
             }

@@ -6,6 +6,7 @@ pub mod build;
 pub mod commands;
 pub mod declared;
 pub mod dev;
+pub mod events;
 pub mod facts;
 pub mod failure;
 pub mod index;

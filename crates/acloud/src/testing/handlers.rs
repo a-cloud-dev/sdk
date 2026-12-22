@@ -1,13 +1,14 @@
 //! Runs the handlers of the plugin the way the server calls them.
 
 use std::cell::RefMut;
+use std::fmt::Display;
 
 use serde::Serialize;
 
 use super::TestApp;
 use crate::__private::SearchHandler;
 use crate::__private::ShellHandler;
-use crate::events::Event;
+use crate::events::{Delivery, Event};
 use crate::http::Method;
 use crate::pages::{Answer, Visit};
 use crate::search::Batch;
@@ -58,18 +59,19 @@ impl TestApp {
         told(outcome.ok_or_else(|| Error::internal("there is no job of this name"))?)
     }
 
-    /// Hands an event of the plugin `source` to the handler that asked for it.
-    pub fn deliver(&mut self, source: &str, name: &str, about: impl Into<Subject>) -> Result<()> {
-        let event = Event {
+    /// Hands an event to the handler that asked for it, as if its plugin had
+    /// published it about the thing with this id.
+    pub fn deliver<T>(&mut self, event: Event<T>, about: impl Display) -> Result<()> {
+        let delivery = Delivery {
             id: "1".to_owned(),
-            source: source.to_owned(),
-            name: name.to_owned(),
-            subject: about.into(),
+            source: event.source().to_owned(),
+            name: event.name().to_owned(),
+            subject: Subject::new(event.kind(), about),
             at: Timestamp::now(),
         };
         let _installed = self.installed();
         let mut handlers = inventory::iter::<EventHandler>.into_iter();
-        let outcome = handlers.find_map(|handler| (handler.0)(&event));
+        let outcome = handlers.find_map(|handler| (handler.0)(&delivery));
         told(outcome.ok_or_else(|| Error::internal("no handler hears this event"))?)
     }
 

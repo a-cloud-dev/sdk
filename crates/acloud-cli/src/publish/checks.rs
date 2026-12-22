@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use crate::messages::finish as messages;
 use crate::project::Project;
-use crate::{Result, api, messages as general, package};
+use crate::{Result, api, events, messages as general, package};
 
 use super::folder::Folder;
 
@@ -56,7 +57,21 @@ fn functions_fit(before: &str, now: Option<&str>) -> Result<()> {
     }
 }
 
-pub fn fits(project: &Project, folder: &Folder, bytes: &[u8], api: Option<&str>) -> Result<()> {
+/// What other plugins use of the new version.
+pub struct Offered<'a> {
+    pub api: Option<&'a str>,
+    pub events: Option<&'a str>,
+}
+
+fn heard_fit(project: &Project, place: &Path, now: Option<&str>) -> Result<()> {
+    let before = place.join(events::FILE);
+    if !before.exists() {
+        return Ok(());
+    }
+    events::require_kept(&project.read(&before)?, project, now)
+}
+
+pub fn fits(project: &Project, folder: &Folder, bytes: &[u8], now: &Offered) -> Result<()> {
     let file = package::file_name(&project.name, &project.version);
     let target = folder
         .root()
@@ -81,7 +96,7 @@ pub fn fits(project: &Project, folder: &Folder, bytes: &[u8], api: Option<&str>)
     tables_fit(&before, bytes)?;
     let offered = place.join("api.wit");
     if offered.exists() {
-        functions_fit(&project.read(&offered)?, api)?;
+        functions_fit(&project.read(&offered)?, now.api)?;
     }
-    Ok(())
+    heard_fit(project, &place, now.events)
 }

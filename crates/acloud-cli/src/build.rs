@@ -6,7 +6,7 @@ use wit_parser::{Resolve, WorldItem, WorldKey};
 
 use crate::facts::{self, Facts};
 use crate::project::Project;
-use crate::{Result, api, manifest, messages};
+use crate::{Result, api, events, manifest, messages};
 
 mod page;
 
@@ -20,6 +20,8 @@ pub struct Built {
     pub facts: Facts,
     pub imports: Vec<String>,
     pub api: Option<api::Offered>,
+    /// The description of the published events.
+    pub events: Option<String>,
 }
 
 fn target_directory(project: &Project) -> PathBuf {
@@ -113,12 +115,15 @@ fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
     }
     let imports = imports(&component)?;
     manifest::require_known_calls(project, &imports)?;
+    events::require_known(project, &facts)?;
     let api = api::offered(&component, &project.name)?;
+    let events = events::describe(project, &facts)?;
     Ok(Built {
         component,
         facts,
         imports,
         api,
+        events,
     })
 }
 

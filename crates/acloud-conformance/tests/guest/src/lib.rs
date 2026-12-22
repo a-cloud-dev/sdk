@@ -44,7 +44,7 @@ fn everything() -> Result<Json<String>> {
     let entry = acloud::files::create(None, "a.txt", &blob)?;
     let text = acloud::files::open(&entry.id)?.bytes()?;
     let about = acloud::Subject::new("note", 4);
-    acloud::events::publish("noted", &about)?;
+    NOTED.publish("4".parse::<Id>()?)?;
     acloud::live::changed(&about)?;
     acloud::search::remove(&["1".to_owned()])?;
     acloud::notifications::Notification::new("added", &about, "/")
@@ -84,10 +84,23 @@ mod work {
     }
 }
 
+/// What `acloud add projects` writes.
+mod projects {
+    use acloud::events::{Elsewhere, Event};
+
+    pub const ITEM_CHANGED: Event<Elsewhere> = Event::of_peer("projects", "item-changed", "item");
+}
+
+/// A note was noted.
+#[acloud::event]
+pub const NOTED: acloud::events::Event<Note>;
+
 #[acloud::events]
 mod heard {
-    #[on("projects/item-changed")]
-    fn item_changed(event: acloud::events::Event) -> acloud::Result<()> {
+    use super::projects;
+
+    #[on(projects::ITEM_CHANGED)]
+    fn item_changed(event: acloud::events::Delivery) -> acloud::Result<()> {
         acloud::log::info!("{} {}", event.subject.kind, event.subject.id);
         Ok(())
     }

@@ -7,6 +7,10 @@ pub struct Notice {
     recipient: String,
 }
 
+/// A card was changed.
+#[event]
+pub const CARD_CHANGED: Event<Notice>;
+
 #[acloud::export]
 pub mod api {
     use acloud::prelude::*;

@@ -13,6 +13,7 @@ pub mod db;
 pub mod directory;
 mod error;
 pub mod events;
+mod facts;
 pub mod fetch;
 pub mod files;
 mod handler;
@@ -41,8 +42,8 @@ mod value;
 pub mod testing;
 
 pub use acloud_macros::{
-    Settings, Table, agenda, badge, data, delete, events, export, get, job, jobs, on, pages, patch,
-    post, put, resource, search_source, shell, view,
+    Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs, on, pages,
+    patch, post, put, resource, search_source, shell, view,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -53,6 +54,7 @@ pub use value::{Field, Id, Kind, Value, Version};
 
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::facts::{joined, length};
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::DeclaredResource;
     #[cfg(not(target_family = "wasm"))]
@@ -70,11 +72,12 @@ pub use wit_bindgen;
 /// Everything a plugin usually needs.
 pub mod prelude {
     pub use crate::db::Table;
+    pub use crate::events::{Delivery, Event};
     pub use crate::http::{Json, Page, Query, Request, Response};
     pub use crate::settings::Settings;
     pub use crate::sharing::{Grantee, Resource};
     pub use crate::{
         Actor, Error, Id, Result, Settings, Subject, Table, Timestamp, Uuid, Version, data, delete,
-        get, log, me, patch, post, put,
+        event, get, log, me, patch, post, put,
     };
 }

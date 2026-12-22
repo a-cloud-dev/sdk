@@ -18,7 +18,7 @@ token = "Token of the other service"
 en = "{title} is done"
 "#;
 
-fn expected() -> [&'static str; 10] {
+fn expected() -> [&'static str; 11] {
     [
         r#"http = ["api.example.org"]"#,
         "[[resources]]",
@@ -27,6 +27,7 @@ fn expected() -> [&'static str; 10] {
         r#"name = "card-changed""#,
         r#"every = "1h""#,
         r#"optional = ["contacts"]"#,
+        r#"listens = ["contacts"]"#,
         r#"token = "Token of the other service""#,
         "[notifications.done]",
         r#"en = "{title} is done""#,

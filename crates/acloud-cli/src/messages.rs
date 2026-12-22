@@ -2,6 +2,7 @@
 
 pub mod declared;
 pub mod dev;
+pub mod events;
 pub mod finish;
 pub mod stack;
 
@@ -218,8 +219,8 @@ pub fn plugin_not_found(name: &str, tried: &Path) -> Failure {
 
 pub fn offers_nothing(name: &str) -> Failure {
     Failure::with_fix(
-        format!("{name} offers no functions to other plugins"),
-        "Its author adds them with #[acloud::export], then runs: acloud build",
+        format!("{name} offers no functions and no events to other plugins"),
+        "Its author adds them with #[acloud::export] or #[acloud::event], then runs: acloud build",
     )
 }
 

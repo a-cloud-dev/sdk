@@ -191,6 +191,10 @@ pub struct Note {
     pub done: bool,
 }
 
+/// A note was added.
+#[event]
+pub const NOTE_ADDED: Event<Note>;
+
 #[derive(Table)]
 pub struct Reminder {
     pub id: Id,
@@ -210,7 +214,7 @@ fn list(page: Page) -> Result<Json<Vec<Note>>> {
 fn create(input: Json<NewNote>) -> Result<Json<Note>> {
     let note = Note::insert(input)?;
     acloud::log::info!("note {} added", note.id);
-    acloud::events::publish("note-added", &note)?;
+    NOTE_ADDED.publish(&note)?;
     acloud::live::changed(&note)?;
     Ok(Json(note))
 }
@@ -256,12 +260,12 @@ mod work {
 
 #[acloud::events]
 mod heard {
-    use acloud::events::Event;
+    use acloud::events::platform;
     use acloud::prelude::*;
 
-    #[on("projects/item-changed")]
-    fn item_changed(event: Event) -> Result<()> {
-        acloud::log::info!("item {} changed", event.subject.id);
+    #[on(platform::PERSON_REMOVED)]
+    fn person_removed(person: String) -> Result<()> {
+        acloud::log::info!("{person} is gone");
         Ok(())
     }
 }
@@ -446,6 +450,19 @@ fn remind() -> Result<()> {
     let open = Note::query().filter(Note::DONE.eq(false)).all()?;
     contacts::notify(open.iter().map(|note| note.id), &me()?.id)
 }
+
+#[acloud::events]
+mod heard {
+    use acloud::prelude::*;
+
+    use super::contacts;
+
+    #[on(contacts::NOTE_ADDED)]
+    fn note_added(about: Id) -> Result<()> {
+        acloud::log::info!("contacts added note {about}");
+        Ok(())
+    }
+}
 ```
 
 `notify` takes a list. Every call to another plugin takes time. One call with a
@@ -462,6 +479,27 @@ tuple:
 
 If your plugin also works without it, use `acloud add --optional contacts`. The
 call then answers that the plugin is not there, and you can go on.
+
+## Events
+
+An event tells other plugins that something happened.
+
+- **Send.** `contacts` declares it once, with a sentence others read:
+  `/// A note was added.` above `#[event] pub const NOTE_ADDED: Event<Note>;`.
+  `NOTE_ADDED.publish(&note)?` publishes it. The event carries which note, never
+  its content.
+- **Find.** `acloud add contacts` writes `contacts::NOTE_ADDED` with that
+  sentence, so your editor offers and explains it. This also works for a plugin
+  that offers no functions. The catalog lists the events of every plugin.
+- **Listen.** `#[on(contacts::NOTE_ADDED)]` in a module marked `#[acloud::events]`.
+  The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
+  name does not build. Listening does not need the other plugin to be installed.
+
+The platform has `platform::PERSON_REMOVED` and `platform::GROUP_REMOVED` in
+`acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
+event as if it was published. Write `pub mod contacts;` to name it there.
+
+Removing an event, or changing what it is about, needs a new major version.
 
 ## Finish
 

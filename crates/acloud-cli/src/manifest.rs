@@ -1,13 +1,14 @@
 //! The description of a plugin that the server reads. It is derived, never written
 //! by hand.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
 use crate::build::{self, Built};
 use crate::declared::Declared;
-use crate::facts::{Job, Resource, Subscription};
+use crate::events;
+use crate::facts::{Job, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
 use crate::project::Project;
 use crate::{Result, messages};
@@ -32,6 +33,9 @@ pub struct Peers {
     /// Plugins this one also works without.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub optional: Vec<String>,
+    /// Plugins this one hears events of. None of them has to be installed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub listens: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,6 +82,8 @@ pub struct Manifest {
     pub changelog: Vec<Change>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub resources: Vec<Resource>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<Published>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub subscriptions: Vec<Subscription>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -140,6 +146,17 @@ fn optional_peers(built: &Built) -> Vec<String> {
         .collect()
 }
 
+fn listened(project: &Project, built: &Built) -> Vec<String> {
+    let sources: BTreeSet<&String> = built
+        .facts
+        .subscriptions
+        .iter()
+        .map(|subscription| &subscription.source)
+        .filter(|source| **source != project.name && *source != events::PLATFORM)
+        .collect();
+    sources.into_iter().cloned().collect()
+}
+
 pub fn derive(
     project: &Project,
     built: &Built,
@@ -181,10 +198,12 @@ pub fn derive(
         screenshots: listing.screenshots,
         changelog: listing.changelog,
         resources: built.facts.resources.values().cloned().collect(),
+        events: built.facts.events.values().cloned().collect(),
         subscriptions: built.facts.subscriptions.iter().cloned().collect(),
         jobs: built.facts.jobs.values().cloned().collect(),
         peers: Peers {
             optional: optional_peers(built),
+            listens: listened(project, built),
         },
         secrets: declared.secrets,
         notifications: declared.notifications,

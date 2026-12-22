@@ -7,7 +7,7 @@ use crate::build::{self, Built};
 use crate::manifest::{self, ENTRY};
 use crate::project::Project;
 use crate::stack::{Stack, secrets};
-use crate::{Failure, Result, api, declared, listing, messages, package, schema};
+use crate::{Failure, Result, api, declared, events, listing, messages, package, schema};
 
 pub struct Output {
     pub built: Built,
@@ -27,23 +27,30 @@ pub fn build(project: &Project) -> Result<Output> {
     let output = project.output();
     project.write(&output.join(ENTRY), &built.component)?;
     project.write(&output.join("manifest.toml"), manifest.as_bytes())?;
-    let offered = output.join("api.wit");
-    match &built.api {
-        Some(api) => project.write(&offered, api.text.as_bytes())?,
-        None if offered.exists() => {
-            std::fs::remove_file(&offered).map_err(|e| messages::file(&offered, e))?;
-        }
-        None => {}
-    }
+    keep(
+        project,
+        &output.join("api.wit"),
+        built.api.as_ref().map(|api| api.text.as_str()),
+    )?;
+    keep(project, &output.join(events::FILE), built.events.as_deref())?;
     Ok(Output { built, manifest })
 }
 
-fn released(project: &Project) -> PathBuf {
-    project.root.join("released").join("api.wit")
+/// Writes the file, or removes one of an earlier build.
+fn keep(project: &Project, path: &Path, text: Option<&str>) -> Result<()> {
+    match text {
+        Some(text) => project.write(path, text.as_bytes()),
+        None if path.exists() => std::fs::remove_file(path).map_err(|e| messages::file(path, e)),
+        None => Ok(()),
+    }
 }
 
-fn require_compatible(project: &Project, built: &Built) -> Result<()> {
-    let path = released(project);
+fn released(project: &Project, file: &str) -> PathBuf {
+    project.root.join("released").join(file)
+}
+
+fn require_same_functions(project: &Project, built: &Built) -> Result<()> {
+    let path = released(project, "api.wit");
     if !path.exists() {
         return Ok(());
     }
@@ -55,6 +62,15 @@ fn require_compatible(project: &Project, built: &Built) -> Result<()> {
             Err(messages::breaking_change(&gone, 1))
         }
     }
+}
+
+fn require_compatible(project: &Project, built: &Built) -> Result<()> {
+    require_same_functions(project, built)?;
+    let path = released(project, events::FILE);
+    if !path.exists() {
+        return Ok(());
+    }
+    events::require_kept(&project.read(&path)?, project, built.events.as_deref())
 }
 
 /// Builds and compares the offered functions with the released ones.
@@ -74,8 +90,10 @@ pub fn package(project: &Project) -> Result<PathBuf> {
     }
     let path = package::write(project, &written, &output.built.component, &listed)?;
     if let Some(api) = &output.built.api {
-        project.write(&released(project), api.text.as_bytes())?;
+        project.write(&released(project, "api.wit"), api.text.as_bytes())?;
     }
+    let events = output.built.events.as_deref();
+    keep(project, &released(project, events::FILE), events)?;
     Ok(path)
 }
 

@@ -24,8 +24,10 @@ fn tell(name: String) -> Result<Json<String>> {
 
 #[acloud::events]
 mod heard {
-    #[on("contacts/card-changed")]
-    fn changed(_event: acloud::events::Event) -> acloud::Result<()> {
+    use super::contacts;
+
+    #[on(contacts::CARD_CHANGED)]
+    fn changed(_about: acloud::Id) -> acloud::Result<()> {
         Ok(())
     }
 }

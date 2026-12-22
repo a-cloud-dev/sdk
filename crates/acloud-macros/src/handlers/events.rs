@@ -1,39 +1,63 @@
 use proc_macro2::TokenStream;
-use quote::quote;
-use syn::{Error, ItemMod, LitStr, Result};
+use quote::{ToTokens, quote};
+use syn::{Error, ItemFn, ItemMod, Path, Result};
 
 use super::wit::{self, Export};
 use crate::note;
 
+fn subscription(event: &Path) -> TokenStream {
+    let start = format!(r#"{}{{"kind":"subscription","source":""#, note::start());
+    let between = r#"","name":""#;
+    let end = format!(r#""}}{}"#, note::end());
+    note::joined(&[
+        quote!(#start),
+        quote!(#event.source()),
+        quote!(#between),
+        quote!(#event.name()),
+        quote!(#end),
+    ])
+}
+
+fn named(attribute: &syn::Attribute, function: &ItemFn) -> Result<Path> {
+    let event: Path = attribute.parse_args().map_err(|error| {
+        let message = "name the event itself: #[on(projects::ITEM_CHANGED)]";
+        Error::new(error.span(), message)
+    })?;
+    if function.sig.inputs.len() != 1 {
+        let message = "a handler takes what the event is about: an `Id`, a `String` \
+                       or the whole `Delivery`";
+        return Err(Error::new_spanned(&function.sig, message));
+    }
+    Ok(event)
+}
+
 pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
     let mut arms = Vec::new();
     let mut facts = Vec::new();
+    let mut heard = Vec::new();
     for (attribute, function) in super::marked(&mut module, &["on"])? {
-        let written: LitStr = attribute.parse_args()?;
-        let text = written.value();
-        let Some((source, name)) = text.split_once('/') else {
-            let message = "say whose event it is: #[on(\"projects/item-changed\")]";
-            return Err(Error::new(written.span(), message));
-        };
+        let event = named(&attribute, &function)?;
+        let written = event.to_token_stream().to_string();
+        if heard.contains(&written) {
+            let message = "one handler for each event: put the work of both into one";
+            return Err(Error::new_spanned(&event, message));
+        }
+        heard.push(written);
         let called = &function.sig.ident;
         arms.push(quote! {
-            (#source, #name) => Some(::acloud::events::handle(event.clone(), #called)),
+            if #event.is(delivery) {
+                return Some(::acloud::events::handle(delivery.clone(), #called));
+            }
         });
-        facts.push(note::more(&serde_json::json!({
-            "kind": "subscription",
-            "source": source,
-            "name": name,
-        })));
+        facts.push(subscription(&event));
     }
     let export = wit::module(&Export::Events, "events", export());
     let generated = quote! {
         fn acloud_dispatch(
-            event: &::acloud::events::Event,
+            delivery: &::acloud::events::Delivery,
         ) -> Option<::std::result::Result<(), ::std::string::String>> {
-            match (event.source.as_str(), event.name.as_str()) {
-                #(#arms)*
-                _ => None,
-            }
+            #(#arms)*
+            None
         }
 
         #export
@@ -52,7 +76,7 @@ fn export() -> TokenStream {
     quote! {
         impl wit::Guest for Handler {
             fn handle(found: wit::Event) -> ::std::result::Result<(), ::std::string::String> {
-                let event = ::acloud::events::Event {
+                let delivery = ::acloud::events::Delivery {
                     id: found.id,
                     source: found.source,
                     name: found.name,
@@ -62,7 +86,7 @@ fn export() -> TokenStream {
                     },
                     at: ::acloud::Timestamp::from_unix_micros(found.at),
                 };
-                super::acloud_dispatch(&event)
+                super::acloud_dispatch(&delivery)
                     .unwrap_or_else(|| Err("this event is not expected".to_owned()))
             }
         }

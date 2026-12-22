@@ -1,6 +1,7 @@
 //! Macros of the `acloud` crate. Use them through `acloud`.
 
 mod data;
+mod event;
 mod export;
 mod handlers;
 mod note;
@@ -94,8 +95,24 @@ pub fn export(arguments: TokenStream, item: TokenStream) -> TokenStream {
     output(export::expand(&arguments, module))
 }
 
-/// Functions that hear events of plugins. Mark each with
-/// `#[on("plugin/name")]`.
+/// Declares an event this plugin publishes, with one sentence about it:
+///
+/// ```ignore
+/// /// A work item was created or changed.
+/// #[event]
+/// pub const ITEM_CHANGED: Event<Item>;
+/// ```
+///
+/// `ITEM_CHANGED.publish(&item)` publishes it. Its name for others is
+/// `item-changed`, and it is about the table in `Event<..>`.
+#[proc_macro_attribute]
+pub fn event(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let declared = parse_macro_input!(item as event::Declared);
+    output(event::expand(&declared))
+}
+
+/// Functions that hear events. Mark each with the event it hears:
+/// `#[on(projects::ITEM_CHANGED)]`.
 #[proc_macro_attribute]
 pub fn events(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let module = parse_macro_input!(item as syn::ItemMod);

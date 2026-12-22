@@ -1,18 +1,24 @@
 //! Tells other plugins that something happened, and hears it from them.
 //!
 //! An event says what it is about and never carries content. Who hears it asks
-//! for the content with the rights of a person. Subscriptions are declared by
+//! for the content with the rights of a person.
+//!
+//! The plugin that publishes declares each event once, with [`event`](macro@crate::event).
+//! Others get the declaration with `acloud add`. Subscriptions are declared by
 //! writing a handler in a module marked [`events`](macro@crate::events).
 
-use std::panic::Location;
+mod declared;
+pub mod platform;
 
 use serde::Serialize;
 
-use crate::{Result, Subject, Timestamp, db, error::at, host};
+use crate::{Error, Id, Result, Subject, Timestamp};
+
+pub use declared::{About, Elsewhere, Event, Names};
 
 /// What a handler receives. It can arrive twice, so a handler must cope.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Event {
+pub struct Delivery {
     pub id: String,
     /// The plugin that published it.
     pub source: String,
@@ -21,16 +27,40 @@ pub struct Event {
     pub at: Timestamp,
 }
 
-/// Publishes an event. It leaves when the changes of the request are saved, and
-/// not at all if the request fails.
-#[track_caller]
-pub fn publish(name: &str, about: impl Into<Subject>) -> Result<()> {
-    let location = Location::caller();
-    db::join(location)?;
-    at(host::publish(name, &about.into()), location)
+/// What a handler may take: the [`Id`] of the thing the event is about, its id
+/// as text, or the whole [`Delivery`].
+#[diagnostic::on_unimplemented(
+    message = "a handler takes an `Id`, a `String` or a `Delivery`",
+    label = "`{Self}` cannot be taken from an event"
+)]
+pub trait Heard: Sized {
+    fn heard(delivery: Delivery) -> Result<Self>;
+}
+
+impl Heard for Delivery {
+    fn heard(delivery: Delivery) -> Result<Self> {
+        Ok(delivery)
+    }
+}
+
+impl Heard for String {
+    fn heard(delivery: Delivery) -> Result<Self> {
+        Ok(delivery.subject.id)
+    }
+}
+
+impl Heard for Id {
+    fn heard(delivery: Delivery) -> Result<Self> {
+        delivery.subject.id.parse().map_err(|_| {
+            Error::internal(format!(
+                "{} is about something without a number: take a String",
+                delivery.name
+            ))
+        })
+    }
 }
 
 #[doc(hidden)]
-pub fn handle(event: Event, work: fn(Event) -> Result<()>) -> Result<(), String> {
-    crate::handler::run(move || work(event))
+pub fn handle<P: Heard>(delivery: Delivery, work: fn(P) -> Result<()>) -> Result<(), String> {
+    crate::handler::run(move || work(P::heard(delivery)?))
 }
