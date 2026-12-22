@@ -12,13 +12,18 @@ pub struct Documents {
     pub documents: Vec<Document>,
 }
 
+#[acloud::view]
+pub struct Details {
+    pub document: Document,
+}
+
 #[acloud::pages]
 mod screens {
     use acloud::blobs;
     use acloud::pages::{Answer, Presentation, files, invalid, redirect, show};
     use acloud::prelude::*;
 
-    use super::{Document, Documents, NewDocument};
+    use super::{Details, Document, Documents, NewDocument};
 
     #[data]
     struct Titled {
@@ -27,15 +32,16 @@ mod screens {
 
     #[get("/", read_only)]
     fn documents() -> Result<Answer> {
-        let documents = Document::query().order_by("title").all()?;
-        let stored = documents
-            .iter()
-            .map(|document| blobs::get(&document.file))
-            .collect::<Result<Vec<_>>>()?;
-        let page = show(&Documents { documents })?;
-        Ok(stored.iter().fold(page, |page, blob| {
-            page.file(&blob.id, blob, Presentation::Download)
-        }))
+        show(&Documents {
+            documents: Document::query().order_by("title").all()?,
+        })
+    }
+
+    #[get("/{id}", read_only)]
+    fn details(id: Id) -> Result<Answer> {
+        let document = Document::get(id)?;
+        let file = blobs::get(&document.file)?;
+        Ok(show(&Details { document })?.file(&file.id, &file, Presentation::Download))
     }
 
     #[post("/")]

@@ -11,8 +11,8 @@ use serde_json::Value;
 
 const CONTENT: &str = "A plan that was made up for this test.";
 
-fn page(session: &mut Session) -> Result<Value, Box<dyn std::error::Error>> {
-    let (status, html) = session.open("/apps/papers")?;
+fn page(session: &mut Session, path: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    let (status, html) = session.open(path)?;
     assert_eq!(status, 200, "{html}");
     let (_, rest) = html
         .split_once("type=\"application/json\">")
@@ -56,18 +56,18 @@ fn a_new_plugin_with_files_shows_its_page_and_takes_a_file() -> TestResult {
     let password = std::fs::read_to_string(workshop.config().join("dev/papers/password"))?;
     let mut session = signed_in(&password)?;
 
-    let empty = page(&mut session)?;
+    let empty = page(&mut session, "/apps/papers")?;
     assert_eq!(empty["component"], "plugins/View", "{empty}");
     assert_eq!(empty["props"]["view"], "Documents", "{empty}");
 
     let file = upload(&mut session)?;
     attach(&mut session, &file)?;
-    let filled = page(&mut session)?;
-    assert_eq!(
-        filled["props"]["data"]["documents"][0]["title"], "Plan",
-        "{filled}"
-    );
-    let link = filled["props"]["files"][&file].as_str().ok_or("no link")?;
+    let filled = page(&mut session, "/apps/papers")?;
+    let listed = &filled["props"]["data"]["documents"][0];
+    assert_eq!(listed["title"], "Plan", "{filled}");
+    let opened = format!("/apps/papers/{}", listed["id"]);
+    let details = page(&mut session, &opened)?;
+    let link = details["props"]["files"][&file].as_str().ok_or("no link")?;
     let (status, content) = session.open(link)?;
     assert_eq!((status, content.as_str()), (200, CONTENT), "{link}");
 

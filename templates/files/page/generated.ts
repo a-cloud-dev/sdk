@@ -1,7 +1,7 @@
 export type Document = { id: number; title: string; file: string }
 export type NewDocument = { title: string; file: string }
 
-export type GetPath = '/'
+export type GetPath = '/' | `/${string}`
 export type PostPath = '/'
 export type DeletePath = `/${string}`
 

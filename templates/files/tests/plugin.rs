@@ -10,7 +10,7 @@ fn an_attached_file_is_kept_until_its_document_is_removed() -> acloud::Result<()
     let file = app.stand_ins().attach("plan.txt", "text/plain", b"plan");
 
     let added = app.visit(Method::Post, "/", &json!({ "title": "Plan" }));
-    let shown = app.visit(Method::Get, "/", &json!({}));
+    let shown = app.visit(Method::Get, "/1", &json!({}));
 
     assert_eq!(added, Answer::Redirect("/".to_owned()));
     assert!(matches!(shown, Answer::Page(screen) if screen.files[0].blob == file.id));
