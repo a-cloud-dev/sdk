@@ -50,6 +50,17 @@ fn permissions(offer: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// The events the plugin may hear, as far as this server has them.
+fn subscriptions(offer: &Value) -> Vec<Value> {
+    offer["subscriptions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|view| view["isAvailable"] == true)
+        .map(|view| view["subscription"].clone())
+        .collect()
+}
+
 fn choices(offer: &Value) -> Result<Vec<Value>> {
     let open = offer["choices"].as_array().into_iter().flatten();
     let mut picked = Vec::new();
@@ -102,6 +113,7 @@ impl Source {
             "expectedRevision": 0,
             "permissions": [],
             "connections": [],
+            "subscriptions": [],
             "turnOn": true,
         });
         let path = format!("/store/apps/{plugin}/install");
@@ -122,6 +134,7 @@ impl Source {
             body["expectedRevision"] = offer["revision"].clone();
             body["permissions"] = Value::Array(permissions(offer));
             body["connections"] = Value::Array(connections(offer));
+            body["subscriptions"] = Value::Array(subscriptions(offer));
             let picked = choices(offer)?;
             if !picked.is_empty() {
                 body["choices"] = Value::Array(picked);
@@ -130,5 +143,24 @@ impl Source {
         }
         let reason = last.map_or_else(String::new, |answer| answer.reason());
         Err(messages::server_refused("install the plugin", &reason))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::subscriptions;
+
+    #[test]
+    fn only_events_the_server_has_are_confirmed() {
+        let heard = json!({ "consumer": "a", "consumerDigest": "d", "source": "b", "name": "n" });
+        let offer = json!({ "subscriptions": [
+            { "subscription": heard, "isAvailable": true },
+            { "subscription": { "source": "gone" }, "isAvailable": false },
+        ] });
+
+        assert_eq!(subscriptions(&offer), [heard]);
+        assert!(subscriptions(&json!({})).is_empty());
     }
 }
