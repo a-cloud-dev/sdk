@@ -1,17 +1,24 @@
-//! The `acloud` command: create, build, check, test and package plugins.
+//! The `acloud` command: create, build, check, test, run and publish plugins.
 
 pub mod add;
 pub mod api;
 pub mod build;
 pub mod commands;
+pub mod dev;
 pub mod facts;
 pub mod failure;
+pub mod index;
+pub mod keys;
 pub mod listing;
 pub mod manifest;
 pub mod messages;
 pub mod new;
 pub mod package;
 pub mod project;
+pub mod publish;
 pub mod schema;
+pub mod stack;
+pub mod stop;
+pub mod user;
 
 pub use failure::{Failure, Result};

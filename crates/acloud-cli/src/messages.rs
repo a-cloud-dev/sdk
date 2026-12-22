@@ -1,5 +1,9 @@
 //! Every message the command shows. Plain words, and the command that helps.
 
+pub mod dev;
+pub mod finish;
+pub mod stack;
+
 use std::fmt::Display;
 use std::path::Path;
 
@@ -225,14 +229,6 @@ pub fn manifest_differs(what: &str) -> Failure {
     Failure::with_fix(
         format!("the manifest does not match the built plugin: {what}"),
         "Do not edit the files in target/acloud. Run: acloud build",
-    )
-}
-
-pub fn database_needed() -> Failure {
-    Failure::with_fix(
-        "tests need a PostgreSQL database",
-        "Set DATABASE_URL, for example: \
-         DATABASE_URL=postgres://user@localhost/postgres acloud test",
     )
 }
 

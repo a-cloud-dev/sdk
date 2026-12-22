@@ -2,12 +2,11 @@
 
 A plugin adds something to a.cloud. You write Rust. This takes about 15 minutes.
 
-You need Rust, and a PostgreSQL database for your tests.
+You need Rust and Docker.
 
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install --path crates/acloud-cli
-export DATABASE_URL=postgres://user@localhost/postgres
 ```
 
 ## Start
@@ -15,8 +14,24 @@ export DATABASE_URL=postgres://user@localhost/postgres
 ```sh
 acloud new notes
 cd notes
+acloud dev
+```
+
+`acloud dev` starts an a.cloud and its database for this plugin, reachable only from your computer, and installs the plugin in it. It prints the address, and the file that holds the password of its administrator `admin`. Every time you save, the plugin is built again and replaced within a few seconds. If it does not build, you see the first mistake and the last working version keeps running.
+
+Stop with Ctrl-C. Everything in that a.cloud is kept for the next time; `acloud dev --fresh` starts empty.
+
+The a.cloud that `acloud dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`. **It is not published yet.** Until it is, use one you run on this computer with `acloud dev --server http://127.0.0.1:<port>`, or, if you work on a.cloud itself, `acloud dev --binary <path to the acloud program>`. With `--server` you sign in once as an administrator; the sign-in is remembered, the password is not.
+
+## Test
+
+Open a second terminal in the plugin folder.
+
+```sh
 acloud test
 ```
+
+The tests use a real PostgreSQL. `acloud test` starts one with Docker and keeps it for the next run. To use your own instead, set `DATABASE_URL`, for example `DATABASE_URL=postgres://user@localhost/postgres`.
 
 You now have a plugin with one table, two routes and one test.
 Name and version are in `Cargo.toml`. What people see is in `listing.toml`,
@@ -302,9 +317,15 @@ Local tests cannot call another plugin. Such a call answers with an error there.
 
 ## Finish
 
+Your plugins are signed with a key that is yours alone. It is kept in your settings folder, never in a plugin. Show the public half with `acloud keys`, and keep a copy of the private file: without it you cannot publish new versions.
+
 ```sh
 acloud test
+acloud keys
 acloud package
+acloud publish --to ../published --url https://plugins.example.com/
 ```
 
-`acloud package` writes one file to `target/acloud`. Give it to your administrator.
+`acloud package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a source. The address is only needed the first time.
+
+A published version never changes. For the next one raise the version in `Cargo.toml` and describe it in `listing.toml`. Migrations that were published stay as they are.

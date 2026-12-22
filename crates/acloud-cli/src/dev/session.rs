@@ -1,0 +1,161 @@
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use serde_json::Value;
+use ureq::http::{Response, header};
+
+use crate::Result;
+use crate::messages::dev as messages;
+
+const PATIENCE: Duration = Duration::from_secs(120);
+const TOKEN_COOKIE: &str = "XSRF-TOKEN";
+
+pub type Cookies = BTreeMap<String, String>;
+
+pub struct Answer {
+    pub status: u16,
+    pub location: String,
+    pub body: Value,
+}
+
+impl Answer {
+    pub fn reason(&self) -> String {
+        let first = self.body["errors"]
+            .as_object()
+            .and_then(|errors| errors.values().next())
+            .and_then(|found| found.as_str().or_else(|| found[0].as_str()));
+        let message = first.or_else(|| self.body["message"].as_str());
+        message.map_or_else(|| format!("answer {}", self.status), str::to_owned)
+    }
+
+    pub fn is_done(&self) -> bool {
+        (200..400).contains(&self.status) && !self.location.ends_with("/login")
+    }
+}
+
+pub struct Session {
+    agent: ureq::Agent,
+    pub server: String,
+    pub cookies: Cookies,
+}
+
+fn percent_decoded(text: &str) -> String {
+    let mut bytes = Vec::with_capacity(text.len());
+    let mut rest = text.as_bytes();
+    while let Some((&first, tail)) = rest.split_first() {
+        let code = (first == b'%')
+            .then(|| tail.get(..2))
+            .flatten()
+            .and_then(|hex| std::str::from_utf8(hex).ok())
+            .and_then(|hex| u8::from_str_radix(hex, 16).ok());
+        match code {
+            Some(byte) => {
+                bytes.push(byte);
+                rest = &tail[2..];
+            }
+            None => {
+                bytes.push(first);
+                rest = tail;
+            }
+        }
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+impl Session {
+    pub fn new(server: &str, cookies: Cookies) -> Self {
+        let agent = ureq::Agent::config_builder()
+            .max_redirects(0)
+            .max_redirects_will_error(false)
+            .http_status_as_error(false)
+            .timeout_global(Some(PATIENCE))
+            .proxy(None)
+            .build()
+            .into();
+        Self {
+            agent,
+            server: server.to_owned(),
+            cookies,
+        }
+    }
+
+    fn headers(&self) -> (String, String) {
+        let jar: Vec<String> = self
+            .cookies
+            .iter()
+            .map(|(name, value)| format!("{name}={value}"))
+            .collect();
+        let token = self
+            .cookies
+            .get(TOKEN_COOKIE)
+            .map(|value| percent_decoded(value))
+            .unwrap_or_default();
+        (jar.join("; "), token)
+    }
+
+    fn keep(&mut self, response: &Response<ureq::Body>) {
+        for header in response.headers().get_all(header::SET_COOKIE) {
+            let pair = header.to_str().unwrap_or_default().split(';').next();
+            if let Some((name, value)) = pair.and_then(|pair| pair.split_once('=')) {
+                self.cookies
+                    .insert(name.trim().to_owned(), value.trim().to_owned());
+            }
+        }
+    }
+
+    fn read(
+        &mut self,
+        sent: std::result::Result<Response<ureq::Body>, ureq::Error>,
+    ) -> Result<Answer> {
+        let mut response = sent.map_err(|e| messages::unreachable(&self.server, e))?;
+        self.keep(&response);
+        let location = response
+            .headers()
+            .get(header::LOCATION)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .to_owned();
+        let text = response.body_mut().read_to_string().unwrap_or_default();
+        Ok(Answer {
+            status: response.status().as_u16(),
+            location,
+            body: serde_json::from_str(&text).unwrap_or(Value::Null),
+        })
+    }
+
+    pub fn get(&mut self, path: &str) -> Result<Answer> {
+        let (cookies, _) = self.headers();
+        let sent = self
+            .agent
+            .get(format!("{}{path}", self.server))
+            .header("Accept", "application/json")
+            .header("Cookie", cookies)
+            .call();
+        self.read(sent)
+    }
+
+    fn send(
+        &mut self,
+        request: ureq::RequestBuilder<ureq::typestate::WithBody>,
+        body: &Value,
+    ) -> Result<Answer> {
+        let (cookies, token) = self.headers();
+        let sent = request
+            .header("Accept", "application/json")
+            .header("Content-Type", "application/json")
+            .header("Cookie", cookies)
+            .header("X-XSRF-TOKEN", token)
+            .send(body.to_string());
+        self.read(sent)
+    }
+
+    pub fn post(&mut self, path: &str, body: &Value) -> Result<Answer> {
+        let request = self.agent.post(format!("{}{path}", self.server));
+        self.send(request, body)
+    }
+
+    pub fn put(&mut self, path: &str, body: &Value) -> Result<Answer> {
+        let request = self.agent.put(format!("{}{path}", self.server));
+        self.send(request, body)
+    }
+}

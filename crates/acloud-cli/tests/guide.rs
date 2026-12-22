@@ -46,6 +46,7 @@ fn follow(workshop: &Workshop, folder: &mut Vec<String>, line: &str) {
                 }
             }
         }
+        ["acloud", "dev", ..] => {}
         ["acloud", arguments @ ..] => {
             workshop.succeed(&folder.join("/"), arguments);
         }
@@ -56,6 +57,7 @@ fn follow(workshop: &Workshop, folder: &mut Vec<String>, line: &str) {
 
 #[test]
 fn every_block_of_the_guide_works_as_written() -> TestResult {
+    std::env::var("DATABASE_URL")?;
     let workshop = Workshop::new("guide")?;
     let mut folder = Vec::new();
     let mut files = 0;

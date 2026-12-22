@@ -6,6 +6,7 @@ use std::process::Command;
 use crate::build::{self, Built};
 use crate::manifest::{self, ENTRY};
 use crate::project::Project;
+use crate::stack::{Stack, secrets};
 use crate::{Failure, Result, api, listing, messages, package, schema};
 
 pub struct Output {
@@ -86,16 +87,15 @@ pub fn migrate(
 }
 
 pub fn test(project: &Project, arguments: &[String]) -> Result<()> {
-    if std::env::var_os("DATABASE_URL").is_none() {
-        return Err(messages::database_needed());
-    }
     listing::load(project)?;
     let built = build::compiled(project)?;
     schema::require_recorded(project, &built.facts.tables)?;
-    let status = Command::new("cargo")
-        .arg("test")
-        .args(arguments)
-        .current_dir(&project.root)
+    let mut cargo = Command::new("cargo");
+    cargo.arg("test").args(arguments).current_dir(&project.root);
+    if std::env::var_os("DATABASE_URL").is_none() {
+        cargo.env("DATABASE_URL", test_database(project)?);
+    }
+    let status = cargo
         .status()
         .map_err(|error| messages::cannot_run("cargo", error))?;
     if status.success() {
@@ -105,21 +105,26 @@ pub fn test(project: &Project, arguments: &[String]) -> Result<()> {
     }
 }
 
-pub fn dev(project: &Project) -> Result<()> {
-    build(project)?;
-    Err(messages::not_available_yet(
-        "installing into a running server and reloading on save",
-        "The plugin was built. Try it with: acloud test",
+fn test_database(project: &Project) -> Result<String> {
+    let secrets = secrets::load(&project.name)?;
+    let port = Stack::new(&project.name)?.database(&secrets)?;
+    Ok(format!(
+        "postgres://acloud:{}@127.0.0.1:{port}/postgres",
+        secrets.database
     ))
 }
 
-/// Checks everything publishing needs; sending it anywhere is not possible yet.
-pub fn publish(project: &Project) -> Result<()> {
-    check(project)?;
-    Err(messages::not_available_yet(
-        "signing and publishing",
-        "Create the package to hand to an administrator with: acloud package",
-    ))
+pub fn compile_tests(project: &Project) -> Result<()> {
+    let status = Command::new("cargo")
+        .args(["test", "--no-run"])
+        .current_dir(&project.root)
+        .status()
+        .map_err(|error| messages::cannot_run("cargo", error))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(messages::finish::tests_do_not_build())
+    }
 }
 
 /// The plugin in the current folder.

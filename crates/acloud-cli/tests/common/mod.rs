@@ -28,11 +28,17 @@ impl Workshop {
         Ok(Self { root })
     }
 
+    pub fn config(&self) -> PathBuf {
+        self.root.join(".acloud")
+    }
+
     pub fn run(&self, folder: &str, arguments: &[&str]) -> std::io::Result<Output> {
         Command::new(env!("CARGO_BIN_EXE_acloud"))
             .args(arguments)
             .current_dir(self.root.join(folder))
             .env("CARGO_TARGET_DIR", shared_target())
+            .env("ACLOUD_CONFIG_DIR", self.config())
+            .env("ACLOUD_DEV_PREFIX", "acloud-dev-test-")
             .env_remove("ACLOUD_SDK")
             .output()
     }
