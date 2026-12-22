@@ -183,6 +183,7 @@ definePlugin({ views: { Tasks } })
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `Toast` | a short confirmation, said each time it appears or its `message` changes |
+| `CommandPicker` | a window to type a command and pick it |
 | `Checkbox` | yes or no |
 | `Button` | a button |
 | `Form` | fields that are sent together |
@@ -192,7 +193,7 @@ definePlugin({ views: { Tasks } })
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files |
 | `FilePicker` | the person picks one of their files; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
-| `Hotkey` | a key that does something |
+| `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape` or `enter` |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
 
@@ -391,6 +392,36 @@ function Releases() {
 }
 
 definePlugin({ views: { Releases } })
+```
+
+Keys work while the person is not typing. `enter` leaves a focused button or
+link alone, and `escape` closes an open window before it reaches you. The
+buttons of a `Dialog` stand in a `Row` with `align="end"`.
+
+```tsx file=commands.tsx
+import { Button, CommandPicker, definePlugin, Dialog, Hotkey, Page, Row, useState } from '@a-cloud/ui'
+
+function Commands() {
+  const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <Page title="Commands">
+      <Hotkey keys="." label="Commands" onPress={() => setOpen(true)} />
+      <Hotkey keys="escape" label="Close" onPress={() => setOpen(false)} />
+      <CommandPicker label="Commands" open={open} onClose={() => setOpen(false)} onChoose={() => setConfirming(true)} options={[{ id: 'delete', label: 'Delete the sprint' }]} />
+      <Dialog title="Delete the sprint?" open={confirming} onClose={() => setConfirming(false)}>
+        <Row align="end" gap={2}>
+          <Button onPress={() => setConfirming(false)}>Cancel</Button>
+          <Button variant="danger" onPress={() => setConfirming(false)}>
+            Delete
+          </Button>
+        </Row>
+      </Dialog>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Commands } })
 ```
 
 ## Navigation

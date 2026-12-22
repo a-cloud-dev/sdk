@@ -85,6 +85,11 @@ export const contract = {
   Switch: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Empty: component('nodes', { title: short, body: v.optional(short), icon: v.optional(icon) }, {}),
   Toast: component('none', { message: short }, {}),
+  CommandPicker: component(
+    'none',
+    { label: short, open: v.boolean(), placeholder: v.optional(short), empty: v.optional(short), options: v.pipe(v.array(v.strictObject({ id: key, label: short })), v.maxLength(LIMITS.options)) },
+    { choose: key, close: v.null() },
+  ),
   Checkbox: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Button: component(
     'text',
@@ -98,7 +103,7 @@ export const contract = {
   FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(short) }, {}),
   FilePicker: component('none', { label: short, open: v.boolean() }, { choose: v.strictObject({ id: nodeId }), close: v.null() }),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
-  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^[a-z0-9/?.,]( [a-z0-9])?$/)), label: short }, { press: v.null() }),
+  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|enter|[a-z0-9/?.,]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
   Board: component(
     'none',

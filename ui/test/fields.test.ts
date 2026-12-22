@@ -47,6 +47,22 @@ describe('actions and feedback', () => {
   })
 })
 
+describe('commands and keys', () => {
+  test('a command window and the keys for it are taken', () => {
+    expect(one('CommandPicker', { label: 'x', open: true, options: [{ id: 'a', label: 'A' }] }, ['choose', 'close']).nodes.size).toBe(2)
+    for (const keys of ['.', 'escape', 'enter', 'g b']) expect(one('Hotkey', { keys, label: 'x' }, ['press']).nodes.size).toBe(2)
+  })
+
+  test.each(['mod+s', 'F5', 'escape a', 'tab', ''])('the key %s is refused', (keys) => {
+    expect(() => one('Hotkey', { keys, label: 'x' })).toThrow(Refused)
+  })
+
+  test('a command window holds as many commands as the limit', () => {
+    const options = Array.from({ length: 501 }, () => ({ id: 'a', label: 'A' }))
+    expect(() => one('CommandPicker', { label: 'x', open: true, options })).toThrow(Refused)
+  })
+})
+
 describe('the fields of a dense panel and a toolbar', () => {
   test.each<[string, Record<string, unknown>, string[]]>([
     ['Select', { label: 'x', value: 'a', options, search: true, compact: true }, ['change']],
