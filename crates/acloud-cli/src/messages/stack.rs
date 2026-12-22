@@ -51,7 +51,7 @@ pub fn not_ours(kind: &str, name: &str) -> Failure {
 
 pub fn image_unavailable(image: &str) -> Failure {
     Failure::with_fix(
-        format!("{image} cannot be loaded; it may not be published yet"),
+        format!("{image} cannot be loaded; you may not be able to pull it"),
         OTHERWISE,
     )
 }
