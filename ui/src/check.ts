@@ -1,0 +1,68 @@
+import * as v from 'valibot'
+import { contract, isComponentName, type ComponentName, type PropsOf } from './contract.ts'
+import type { WireNode } from './protocol.ts'
+
+export const TREE_NODES = 5000
+
+export class Refused extends Error {}
+
+type Parsed<K extends ComponentName> = { type: K; props: PropsOf<K> }
+type Body = { [K in ComponentName]: Parsed<K> }[ComponentName]
+
+export type TreeNode = Body & { id: number; events: readonly string[]; children: readonly (number | string)[] }
+export type Tree = { nodes: ReadonlyMap<number, TreeNode>; roots: readonly number[] }
+
+export const emptyTree: Tree = { nodes: new Map(), roots: [] }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isBody = (value: { type: ComponentName; props: unknown }): value is Body => v.is(contract[value.type].props, value.props)
+
+function body(type: ComponentName, raw: Record<string, unknown>): Body {
+  const schema = contract[type].props
+  const unknown = Object.keys(raw).find((key) => !Object.hasOwn(schema.entries, key))
+  if (unknown !== undefined) throw new Refused(`${type} has no property ${unknown}`)
+  const candidate = { type, props: raw }
+  if (isBody(candidate)) return candidate
+  throw new Refused(`${type}: ${v.safeParse(schema, raw).issues?.[0].message ?? 'not valid'}`)
+}
+
+function parse([id, type, raw, events, children]: WireNode, allow: (path: string) => boolean): TreeNode {
+  if (!isComponentName(type)) throw new Refused(`unknown element ${type}`)
+  if (!isRecord(raw)) throw new Refused(`${type} without properties`)
+  const definition = contract[type]
+  const event = events.find((name) => !Object.hasOwn(definition.events, name))
+  if (event !== undefined) throw new Refused(`${type} has no event ${event}`)
+  const allowed = { none: () => false, text: (child: number | string) => typeof child === 'string', nodes: (child: number | string) => typeof child === 'number' }[definition.children]
+  if (!children.every(allowed)) throw new Refused(`${type} cannot hold that content`)
+  const parsed = body(type, raw)
+  if (parsed.type === 'ListItem' && parsed.props.to !== undefined && !allow(parsed.props.to)) throw new Refused('link leaves the plugin')
+  return { ...parsed, id, events, children }
+}
+
+function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
+  if (child.type === 'Page') return parent !== null
+  if (parent === null) return true
+  return (parent.type === 'List') !== (child.type === 'ListItem')
+}
+
+export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; roots: readonly number[] }, allow: (path: string) => boolean): Tree {
+  if (commit.nodes.length > TREE_NODES) throw new Refused('too many nodes')
+  const known = new Map<number, TreeNode>(tree.nodes)
+  commit.nodes.forEach((wire) => known.set(wire[0], parse(wire, allow)))
+  if (commit.roots.length > 1) throw new Refused('more than one root')
+  const reached = new Map<number, TreeNode>()
+  const pending: [number, TreeNode | null][] = commit.roots.map((id) => [id, null])
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const [id, parent] = next
+    const node = known.get(id)
+    if (!node || reached.has(id)) throw new Refused('not a tree')
+    if (misplaced(parent, node)) throw new Refused(`${node.type} is not allowed here`)
+    reached.set(id, node)
+    if (reached.size > TREE_NODES) throw new Refused('too many nodes')
+    node.children.forEach((child) => {
+      if (typeof child === 'number') pending.push([child, node])
+    })
+  }
+  return { nodes: reached, roots: commit.roots }
+}

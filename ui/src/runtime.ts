@@ -1,0 +1,135 @@
+import { createElement, createContext, type ReactNode } from 'react'
+import { createRoot, instanceOf } from './reconciler.ts'
+import { handlerOf, type Container } from './tree.ts'
+import type { Errors, GuestMessage, HostMessage, Json, Method } from './protocol.ts'
+
+type View = { run(props: object): ReactNode }['run']
+type Messages = Record<string, Record<string, string>>
+
+export type Plugin = { views: Record<string, View>; messages?: Messages }
+
+export type Attach = { only?: string[]; files?: string[] }
+export type VisitOptions = Attach & { background?: boolean }
+export type Answer = { data: Json | undefined; errors: Errors }
+
+export type Session = {
+  errors: Errors
+  locale: string
+  messages: Messages
+  visit: (method: Method, path: string, data?: object, options?: VisitOptions) => Promise<Errors>
+  call: (method: Method, path: string, data?: object, options?: Attach) => Promise<Answer>
+  remembered: (key: string) => Json | undefined
+  remember: (key: string, value: Json) => void
+}
+
+export const SessionContext = createContext<Session | null>(null)
+
+let defined: Plugin | null = null
+
+export const definedPlugin = (): Plugin | null => defined
+
+export function definePlugin(plugin: Plugin): void {
+  defined = plugin
+  if (typeof self === 'undefined') return
+  self.addEventListener('message', function start(event: MessageEvent) {
+    self.removeEventListener('message', start)
+    const port = event.ports[0]
+    if (port) servePlugin(plugin, port)
+  })
+}
+
+export function servePlugin(plugin: Plugin, port: MessagePort): void {
+  const pending = new Map<number, (answer: Answer) => void>()
+  let lastVisit = 0
+
+  connect()
+
+  function connect(): void {
+    const send = (message: GuestMessage) => port.postMessage(JSON.stringify(message))
+    const report = (failure: unknown) => send({ t: 'error', message: String(failure).slice(0, 2000) })
+    let instance = 0
+    let ack = 0
+    let current: { view: string; data: Json; errors: Errors; locale: string } | null = null
+    const container: Container = {
+      roots: [],
+      dirty: new Set(),
+      publish: (nodes, roots) => send({ t: 'commit', i: instance, nodes, roots, ack }),
+    }
+    const root = createRoot(container, report)
+
+    let remembered: Record<string, Json> = {}
+
+    const ask = (message: (id: number) => GuestMessage): Promise<Answer> =>
+      new Promise((resolve) => {
+        pending.set(++lastVisit, resolve)
+        send(message(lastVisit))
+      })
+
+    const request = (method: Method, path: string, data: object | undefined, options: Attach) => ({
+      i: instance,
+      method,
+      path,
+      data: data === undefined ? undefined : { ...data },
+      only: options.only,
+      files: options.files,
+    })
+
+    const visit: Session['visit'] = (method, path, data, options = {}) =>
+      ask((id) => ({ t: 'visit', id, ...request(method, path, data, options), background: options.background })).then((answer) => answer.errors)
+
+    const call: Session['call'] = (method, path, data, options = {}) => ask((id) => ({ t: 'call', id, ...request(method, path, data, options) }))
+
+    const remember: Session['remember'] = (key, value) => {
+      remembered = { ...remembered, [key]: value }
+      send({ t: 'remember', i: instance, key, value })
+    }
+
+    const render = () => {
+      if (!current) return
+      const view = plugin.views[current.view]
+      if (!view) return report(`unknown view ${current.view}`)
+      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, visit, call, remember, remembered: (key) => remembered[key] }
+      const data = typeof current.data === 'object' && current.data !== null ? current.data : {}
+      root.render(createElement(SessionContext, { value: session }, createElement(view, { ...data, key: instance })))
+    }
+
+    port.onmessage = ({ data: message }: MessageEvent<HostMessage>) => {
+      try {
+        receive(message)
+      } catch (failure) {
+        report(failure)
+      }
+    }
+
+    function receive(message: HostMessage): void {
+      switch (message.t) {
+        case 'ping':
+          return send({ t: 'pong' })
+        case 'mount':
+          instance = message.i
+          current = message
+          remembered = message.remembered ?? {}
+          return render()
+        case 'update':
+          if (!current || message.i !== instance) return
+          current = { ...current, data: message.data, errors: message.errors }
+          return render()
+        case 'visited':
+          pending.get(message.id)?.({ data: message.value, errors: message.errors })
+          pending.delete(message.id)
+          return
+        case 'event': {
+          if (message.i !== instance) return
+          const target = instanceOf(message.node)
+          const handler = target && handlerOf(target, message.name)
+          ack = message.seq
+          if (handler) root.dispatch(() => handler(message.detail))
+          return send({ t: 'commit', i: instance, nodes: [], roots: container.roots.flatMap((child) => (child.id === null ? [] : [child.id])), ack })
+        }
+      }
+    }
+
+    port.start()
+    send({ t: 'ready' })
+  }
+}

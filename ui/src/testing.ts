@@ -1,0 +1,141 @@
+import * as v from 'valibot'
+import { applyCommit, emptyTree, type Tree, type TreeNode } from './check.ts'
+import type { ComponentName } from './contract.ts'
+import { guestMessage, type Errors, type HostMessage, type Json, type Method } from './protocol.ts'
+import { definedPlugin, servePlugin } from './runtime.ts'
+
+const QUIET_MS = 10
+
+export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; call?: boolean }
+export type Reply = { view?: string; data?: Json; errors?: Errors; value?: Json }
+export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply }
+
+type Found<K extends ComponentName> = Extract<TreeNode, { type: K }>
+
+const local = (path: string): boolean => path.startsWith('/') && !path.startsWith('//')
+
+const textOf = (node: TreeNode): string => node.children.filter((child) => typeof child === 'string').join('')
+
+const namesOf = (node: TreeNode): string[] => {
+  const props: Record<string, unknown> = node.props
+  return [props.label, props.title, textOf(node)].filter((name): name is string => typeof name === 'string')
+}
+
+export async function openPage(options: Options) {
+  const plugin = definedPlugin()
+  if (!plugin) throw new Error('import the page before opening it')
+  const { port1, port2 } = new MessageChannel()
+  const visits: Visit[] = []
+  let tree: Tree = emptyTree
+  let data: Json = options.data ?? {}
+  let view = options.view
+  let instance = 1
+  let failure: string | null = null
+  let received = 0
+  let remembered = options.remembered ?? {}
+  let sequence = 0
+
+  const post = (message: HostMessage) => port1.postMessage(message)
+
+  const answer = (id: number, visit: Visit) => {
+    visits.push(visit)
+    const reply = options.visit?.(visit) ?? {}
+    const errors = reply.errors ?? {}
+    const asked = instance
+    if (visit.call) return post({ t: 'visited', i: asked, id, errors, value: reply.value })
+    data = reply.data ?? data
+    if (reply.view !== undefined && reply.view !== view) {
+      view = reply.view
+      instance += 1
+      tree = emptyTree
+      post({ t: 'mount', i: instance, view, data, errors, locale: options.locale ?? 'en', remembered })
+    } else post({ t: 'update', i: instance, data, errors })
+    post({ t: 'visited', i: asked, id, errors })
+  }
+
+  port1.onmessage = (event: MessageEvent<string>) => {
+    received += 1
+    try {
+      const message = v.parse(guestMessage, JSON.parse(event.data))
+      if (message.t === 'ready') post({ t: 'mount', i: instance, view, data, errors: {}, locale: options.locale ?? 'en', remembered })
+      else if (message.t === 'remember') remembered = { ...remembered, [message.key]: message.value }
+      else if (message.t === 'error') failure = message.message
+      else if (message.t === 'commit') {
+        if (message.i === instance) tree = applyCommit(tree, message, local)
+      }
+      else if (message.t === 'visit' || message.t === 'call') {
+        if (!local(message.path)) throw new Error(`visit outside of the plugin: ${message.path}`)
+        answer(message.id, {
+          method: message.method,
+          path: message.path,
+          data: message.data,
+          ...(message.only && { only: message.only }),
+          ...(message.files && { files: message.files }),
+          ...(message.t === 'visit' && message.background && { background: true }),
+          ...(message.t === 'call' && { call: true }),
+        })
+      }
+    } catch (cause) {
+      failure = cause instanceof Error ? cause.message : String(cause)
+    }
+  }
+
+  const settle = async () => {
+    let seen = -1
+    while (seen !== received) {
+      seen = received
+      await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
+    }
+    if (failure !== null) throw new Error(failure)
+  }
+
+  const nodes = () => [...tree.nodes.values()]
+
+  const all = <K extends ComponentName>(type: K): Found<K>[] => nodes().filter((node): node is Found<K> => node.type === type)
+
+  const find = <K extends ComponentName>(type: K, name?: string): Found<K> => {
+    const found = all(type).filter((node) => name === undefined || namesOf(node).includes(name))
+    const [first, second] = found
+    if (!first) throw new Error(`no ${type} ${name ?? ''}`)
+    if (second) throw new Error(`more than one ${type} ${name ?? ''}`)
+    return first
+  }
+
+  const fire = async (node: TreeNode, name: string, detail: Json) => {
+    if (!node.events.includes(name)) throw new Error(`${node.type} does not listen to ${name}`)
+    sequence += 1
+    post({ t: 'event', i: instance, node: node.id, name, detail, seq: sequence })
+    await settle()
+  }
+
+  const formOf = (child: number): TreeNode | undefined => {
+    const parent = nodes().find((node) => node.children.includes(child))
+    if (!parent) return undefined
+    return parent.type === 'Form' ? parent : formOf(parent.id)
+  }
+
+  const press = async (node: TreeNode) => {
+    const props: Record<string, unknown> = node.props
+    if (props.disabled === true) return
+    if (props.type !== 'submit') return fire(node, 'press', null)
+    const form = formOf(node.id)
+    if (!form) throw new Error('a submit button needs a Form around it')
+    return fire(form, 'submit', null)
+  }
+
+  servePlugin(plugin, port2)
+  await settle()
+
+  return {
+    visits,
+    all,
+    find,
+    fire,
+    press,
+    change: (node: TreeNode, value: string | boolean) => fire(node, 'change', value),
+    close: () => {
+      port1.close()
+      port2.close()
+    },
+  }
+}

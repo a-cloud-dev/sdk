@@ -1,0 +1,37 @@
+import { createElement, type ReactNode } from 'react'
+import type { ComponentName, Contract, Detail, PropsOf } from './contract.ts'
+
+type Handlers<K extends ComponentName> = {
+  [E in keyof Contract[K]['events'] as `on${Capitalize<E & string>}`]?: (detail: Detail<K, E>) => void
+}
+
+type Content<K extends ComponentName> = Contract[K]['children'] extends 'none'
+  ? { children?: never }
+  : Contract[K]['children'] extends 'text'
+    ? { children: string | number | (string | number)[] }
+    : { children?: ReactNode }
+
+export type ComponentProps<K extends ComponentName> = PropsOf<K> & Handlers<K> & Content<K> & { key?: string | number }
+
+const tag =
+  <K extends ComponentName>(name: K) =>
+  (props: ComponentProps<K>): ReactNode =>
+    createElement<object>(name, props)
+
+export const Page = tag('Page')
+export const Section = tag('Section')
+export const List = tag('List')
+export const ListItem = tag('ListItem')
+export const TextField = tag('TextField')
+export const Select = tag('Select')
+export const Checkbox = tag('Checkbox')
+export const Button = tag('Button')
+export const Form = tag('Form')
+export const Dialog = tag('Dialog')
+export const Board = tag('Board')
+export const FileField = tag('FileField')
+export const Image = tag('Image')
+export const FileLink = tag('FileLink')
+export const WhenVisible = tag('WhenVisible')
+export const Hotkey = tag('Hotkey')
+export const Popover = tag('Popover')

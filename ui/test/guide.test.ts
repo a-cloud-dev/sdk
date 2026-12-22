@@ -1,0 +1,66 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import * as v from 'valibot'
+import { afterAll, describe, expect, test } from 'vitest'
+import { pageManifest } from '../src/manifest.ts'
+import { openPage, type Options } from '../src/testing.ts'
+
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+const folder = here('../.checks/guide/')
+
+const GENERATED = `export type Note = { id: number; title: string; done: boolean }
+export const post = (path: '/notes' | \`/cards/\${string}/move\`) => path
+export const remove = (path: \`/notes/\${string}\`) => path
+`
+
+const OPENED: Record<string, Options> = {
+  'list.tsx': { view: 'Notes', data: { notes: [{ id: 1, title: 'Milk', done: false }] } },
+  'form.tsx': { view: 'Create' },
+  'dialog.tsx': { view: 'Note', data: { id: 1 } },
+  'board.tsx': { view: 'Tasks', data: { cards: [{ id: '1', column: 'todo', title: 'Milk' }] } },
+  'links.tsx': { view: 'Start' },
+}
+
+const guide = readFileSync(here('../../guide/pages.md'), 'utf8')
+const fences = [...guide.matchAll(/^```(.*)\n([\s\S]*?)^```$/gm)].map((match) => ({ kind: match[1] ?? '', text: match[2] ?? '' }))
+const named = (language: string) => fences.filter((fence) => fence.kind.startsWith(`${language} file=`)).map((fence) => ({ file: fence.kind.slice(`${language} file=`.length), text: fence.text }))
+const pages = named('tsx')
+
+rmSync(folder, { recursive: true, force: true })
+mkdirSync(folder, { recursive: true })
+writeFileSync(`${folder}generated.ts`, GENERATED)
+pages.forEach((page) => writeFileSync(`${folder}${page.file}`, page.text))
+writeFileSync(
+  `${folder}tsconfig.json`,
+  JSON.stringify({ extends: '../../tsconfig.json', compilerOptions: { types: [] }, include: ['.'] }),
+)
+
+afterAll(() => rmSync(folder, { recursive: true, force: true }))
+
+describe('the guide for pages', () => {
+  test('has no block that nobody checks', () => {
+    const unknown = fences.map((fence) => fence.kind).filter((kind) => kind !== 'sh' && !/^(tsx|json) file=/.test(kind))
+
+    expect(unknown).toEqual([])
+    expect(pages.map((page) => page.file).sort()).toEqual(Object.keys(OPENED).sort())
+  })
+
+  test('has only examples that type-check', () => {
+    expect(() => execFileSync(here('../node_modules/.bin/tsc'), ['-p', folder], { stdio: 'pipe' })).not.toThrow()
+  })
+
+  test.each(named('json'))('has a valid $file', ({ text }) => {
+    expect(v.safeParse(pageManifest, JSON.parse(text)).success).toBe(true)
+  })
+
+  test.each(pages)('draws $file', async ({ file }) => {
+    await import(`${folder}${file}`)
+    const options = OPENED[file]
+    if (!options) throw new Error(`no data for ${file}`)
+    const page = await openPage(options)
+
+    expect(page.all('Page')).toHaveLength(1)
+    page.close()
+  })
+})
