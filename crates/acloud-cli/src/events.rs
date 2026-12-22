@@ -1,4 +1,4 @@
-//! The events a plugin publishes: what `acloud add` and the store read about
+//! The events a plugin publishes: what `acloud-plugin add` and the store read about
 //! them, what a new version must keep, and which subscriptions exist.
 
 use std::path::Path;
@@ -64,7 +64,7 @@ pub fn parse(text: &str, plugin: &str) -> Result<Description> {
     }
 }
 
-/// Where `acloud add` keeps the description of a dependency.
+/// Where `acloud-plugin add` keeps the description of a dependency.
 pub fn pinned(root: &Path, plugin: &str) -> std::path::PathBuf {
     root.join("deps").join(format!("{plugin}.{FILE}"))
 }

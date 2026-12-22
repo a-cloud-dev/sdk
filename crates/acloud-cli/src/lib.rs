@@ -1,4 +1,4 @@
-//! The `acloud` command: create, build, check, test, run and publish plugins.
+//! The `acloud-plugin` command: create, build, check, test, run and publish plugins.
 
 pub mod add;
 pub mod api;

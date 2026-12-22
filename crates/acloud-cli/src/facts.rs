@@ -69,6 +69,7 @@ enum More {
     OptionalPeer {
         plugin: String,
     },
+    Shape(Shape),
     #[serde(other)]
     Unknown,
 }
@@ -79,6 +80,27 @@ enum Fact {
     Route(Route),
     Table(Table),
     Setting(Setting),
+}
+
+/// The fields of a view or of a `#[data]` struct, as the page receives them.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Shape {
+    pub name: String,
+    pub view: bool,
+    pub fields: Vec<(String, Type)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Type {
+    Boolean,
+    Number,
+    String,
+    Unknown,
+    List(Box<Type>),
+    Optional(Box<Type>),
+    Map(Box<Type>),
+    Named(String),
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -93,6 +115,8 @@ pub struct Facts {
     pub jobs: BTreeMap<String, Job>,
     pub resources: BTreeMap<String, Resource>,
     pub optional_peers: BTreeSet<String>,
+    /// By name. `None` where two different structs have the same name.
+    pub shapes: BTreeMap<String, Option<Shape>>,
 }
 
 fn records<'m>(module: &'m [u8], mark: &'m [u8]) -> impl Iterator<Item = &'m [u8]> {
@@ -159,6 +183,15 @@ fn read_more(module: &[u8], facts: &mut Facts) -> Result<()> {
                 facts.optional_peers.insert(plugin);
             }
             More::Page(route) => facts.pages.push(route),
+            More::Shape(shape) => {
+                let held = facts
+                    .shapes
+                    .entry(shape.name.clone())
+                    .or_insert_with(|| Some(shape.clone()));
+                if held.as_ref() != Some(&shape) {
+                    *held = None;
+                }
+            }
             More::Unknown => {}
         }
     }

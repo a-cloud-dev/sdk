@@ -13,7 +13,7 @@ use syn::{Attribute, Error, Item, ItemFn, ItemMod, Result, parse_quote};
 
 pub(crate) use events::expand as events;
 pub(crate) use jobs::expand as jobs;
-pub(crate) use pages::{expand as pages, view};
+pub(crate) use pages::{Modules, expand as pages, view};
 pub(crate) use search::expand as search_source;
 pub(crate) use shell::expand as shell;
 

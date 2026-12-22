@@ -10,7 +10,7 @@ publish.workspace = true
 name = "acloud_cli"
 
 [[bin]]
-name = "acloud"
+name = "acloud-plugin"
 path = "src/main.rs"
 
 [dependencies]

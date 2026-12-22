@@ -199,7 +199,7 @@ fn keys_packages_and_publishing() -> TestResult {
     let workshop = Workshop::new("finish")?;
     workshop.succeed("", &["new", PLUGIN]);
     let unsigned = workshop.refuse(PLUGIN, &["publish", "--to", "../shelf", "--url", ADDRESS]);
-    assert!(unsigned.contains("acloud keys"), "{unsigned}");
+    assert!(unsigned.contains("acloud-plugin keys"), "{unsigned}");
     keys_stay_private(&workshop)?;
     a_package_is_signed(&workshop)?;
     the_page_is_built(&workshop)?;

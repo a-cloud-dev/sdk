@@ -21,22 +21,22 @@ To load only some properties again, name them:
 `visit('get', '/', undefined, { only: ['notes'] })`.
 
 You need Node 22.18 or newer. Until `@a-cloud/ui` is published, run
-`pnpm install` once in the `ui` folder of the SDK; `acloud build` tells you if
+`pnpm install` once in the `ui` folder of the SDK; `acloud-plugin build` tells you if
 you have not.
 
 ## Your first page
 
-While `acloud dev` runs, the page of the plugin `notes` is at `/apps/notes` of
+While `acloud-plugin dev` runs, the page of the plugin `notes` is at `/apps/notes` of
 the address it printed. Saving a file in `page` builds the page again; reload to
 see it.
 
-`acloud new notes` creates these files.
+`acloud-plugin new notes` creates these files.
 
 | File | What it is |
 | --- | --- |
 | `page/index.tsx` | your page |
 | `page/page.json` | name, icon and navigation |
-| `page/generated.ts` | the addresses and rows of your plugin, written by `acloud build` |
+| `page/generated.ts` | the addresses and rows of your plugin, written by `acloud-plugin build` |
 | `page/page.test.ts` | a test |
 
 ```tsx file=list.tsx
@@ -59,11 +59,11 @@ definePlugin({ views: { Notes } })
 A view gets its data as properties. `definePlugin` names the views.
 
 ```sh
-acloud build
+acloud-plugin build
 npm test
 ```
 
-`acloud build` writes `page/generated.ts` and puts the finished page in
+`acloud-plugin build` writes `page/generated.ts` and puts the finished page in
 `target/acloud`. `npm test` checks the types and runs your tests. A page may be
 100 KB when compressed. React and these building blocks take about half of it.
 
@@ -98,7 +98,7 @@ function Create() {
 definePlugin({ views: { Create } })
 ```
 
-`post` marks an address of your plugin. `acloud build` reads the addresses of
+`post` marks an address of your plugin. `acloud-plugin build` reads the addresses of
 your page handlers, so `npm test` finds a typing mistake in them.
 
 To ask before something is removed, use a dialog.
@@ -125,7 +125,7 @@ definePlugin({ views: { Note } })
 
 ## Files
 
-`acloud new papers --files` begins with a plugin that attaches a file to each
+`acloud-plugin new papers --files` begins with a plugin that attaches a file to each
 document. These are the parts.
 
 - **Pick.** `<FileField label="File" {...form.files} />`. The person's files are

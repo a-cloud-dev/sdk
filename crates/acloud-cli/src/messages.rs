@@ -15,7 +15,7 @@ use crate::Failure;
 pub fn not_a_plugin(directory: &Path) -> Failure {
     Failure::with_fix(
         format!("{} holds no plugin", directory.display()),
-        "Run this inside a plugin folder, or create one with: acloud new <name>",
+        "Run this inside a plugin folder, or create one with: acloud-plugin new <name>",
     )
 }
 
@@ -26,7 +26,7 @@ pub fn file(path: &Path, problem: impl Display) -> Failure {
 pub fn bad_name(name: &str) -> Failure {
     Failure::with_fix(
         format!("`{name}` cannot name a plugin"),
-        "Use a-z, 0-9 and -, start with a letter, for example: acloud new my-notes",
+        "Use a-z, 0-9 and -, start with a letter, for example: acloud-plugin new my-notes",
     )
 }
 
@@ -54,7 +54,7 @@ pub fn already_exists(path: &Path) -> Failure {
 pub fn compile_failed() -> Failure {
     Failure::with_fix(
         "the plugin does not compile; the compiler showed the lines above",
-        "Fix them and run: acloud build",
+        "Fix them and run: acloud-plugin build",
     )
 }
 
@@ -86,7 +86,7 @@ pub fn needs_machine_access(detail: &str) -> Failure {
 pub fn unreadable_build(problem: impl Display) -> Failure {
     Failure::with_fix(
         format!("the built plugin cannot be read{}", detail(problem)),
-        "Run: acloud build",
+        "Run: acloud-plugin build",
     )
 }
 
@@ -122,7 +122,7 @@ pub fn package_too_large(bytes: usize, limit: usize) -> Failure {
 pub fn unknown_call_target(interface: &str, plugin: &str) -> Failure {
     Failure::with_fix(
         format!("the plugin calls {interface}, which was not added"),
-        format!("Run: acloud add {plugin}"),
+        format!("Run: acloud-plugin add {plugin}"),
     )
 }
 
@@ -154,14 +154,14 @@ pub fn unknown_reference(table: &str, column: &str, target: &str) -> Failure {
 pub fn schema_changed() -> Failure {
     Failure::with_fix(
         "the tables changed since the last migration",
-        "Run: acloud migrate",
+        "Run: acloud-plugin migrate",
     )
 }
 
 pub fn data_would_be_lost(changes: &[String]) -> Failure {
     Failure::with_fix(
         format!("this change can lose data:\n  {}", changes.join("\n  ")),
-        "If that is intended, run: acloud migrate --allow-data-loss\n\
+        "If that is intended, run: acloud-plugin migrate --allow-data-loss\n\
          To rename instead, edit the new migration to use RENAME COLUMN.",
     )
 }
@@ -170,7 +170,7 @@ pub fn type_changed(table: &str, column: &str) -> Failure {
     Failure::with_fix(
         format!("the type of {table}.{column} changed, which cannot be done in place"),
         "Add a field with a new name, copy the values, and remove the old one later.\n\
-         Then run: acloud migrate",
+         Then run: acloud-plugin migrate",
     )
 }
 
@@ -184,27 +184,27 @@ pub fn circular_tables(names: &[String]) -> Failure {
 pub fn bad_migration_name(name: &str) -> Failure {
     Failure::with_fix(
         format!("`{name}` cannot name a migration"),
-        "Use a-z, 0-9, _ and -, for example: acloud migrate add_due_date",
+        "Use a-z, 0-9, _ and -, for example: acloud-plugin migrate add_due_date",
     )
 }
 
 pub fn plugin_not_found(name: &str, tried: &Path) -> Failure {
     Failure::with_fix(
         format!("nothing to add for {name} in {}", tried.display()),
-        format!("Build that plugin, then run: acloud add {name} --from <its folder>"),
+        format!("Build that plugin, then run: acloud-plugin add {name} --from <its folder>"),
     )
 }
 
 pub fn offers_nothing(name: &str) -> Failure {
     Failure::with_fix(
         format!("{name} offers no functions and no events to other plugins"),
-        "Its author adds them with #[acloud::export] or #[acloud::event], then runs: acloud build",
+        "Its author adds them with #[acloud::export] or #[acloud::event], then runs: acloud-plugin build",
     )
 }
 
 pub fn file_in_the_way(path: &Path) -> Failure {
     Failure::with_fix(
-        format!("{} was not written by acloud add", path.display()),
+        format!("{} was not written by acloud-plugin add", path.display()),
         "Rename your module, then run the command again.",
     )
 }
@@ -212,12 +212,15 @@ pub fn file_in_the_way(path: &Path) -> Failure {
 pub fn manifest_differs(what: &str) -> Failure {
     Failure::with_fix(
         format!("the manifest does not match the built plugin: {what}"),
-        "Do not edit the files in target/acloud. Run: acloud build",
+        "Do not edit the files in target/acloud. Run: acloud-plugin build",
     )
 }
 
 pub fn tests_failed() -> Failure {
-    Failure::with_fix("tests failed; see above", "Fix them and run: acloud test")
+    Failure::with_fix(
+        "tests failed; see above",
+        "Fix them and run: acloud-plugin test",
+    )
 }
 
 pub fn not_available_yet(what: &str, instead: &str) -> Failure {
@@ -227,7 +230,7 @@ pub fn not_available_yet(what: &str, instead: &str) -> Failure {
 pub fn listing_missing() -> Failure {
     Failure::with_fix(
         "listing.toml is missing; it holds the texts and pictures the catalog shows",
-        "Copy the one of a new plugin: acloud new example",
+        "Copy the one of a new plugin: acloud-plugin new example",
     )
 }
 

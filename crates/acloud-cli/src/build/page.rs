@@ -12,6 +12,8 @@ use crate::project::Project;
 use crate::schema::{Column, Table};
 use crate::{Failure, Result, messages};
 
+mod views;
+
 pub const MAX_PAGE_BYTES: usize = 100_000;
 const BUILDER: &str = "node_modules/@a-cloud/ui/bin/build.mjs";
 const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
@@ -107,7 +109,8 @@ fn path_types(routes: &[Route]) -> String {
 
 fn generated(facts: &Facts) -> String {
     let tables: String = facts.tables.iter().map(row_types).collect();
-    format!("{tables}\n{}", path_types(&facts.pages))
+    let views = views::types(facts);
+    format!("{tables}{views}\n{}", path_types(&facts.pages))
 }
 
 fn write_changed(project: &Project, path: &Path, text: &str) -> Result<()> {
@@ -131,7 +134,7 @@ fn install(project: &Project) -> Result<()> {
     } else {
         Err(Failure::with_fix(
             "what the page needs could not be installed; npm showed why above",
-            "Fix it and run: acloud build",
+            "Fix it and run: acloud-plugin build",
         ))
     }
 }
@@ -160,7 +163,7 @@ fn require_ready(root: &Path) -> Result<()> {
 fn node_missing() -> Failure {
     Failure::with_fix(
         "a plugin with a page needs Node 22.18 or newer",
-        "Install it from https://nodejs.org and run: acloud build",
+        "Install it from https://nodejs.org and run: acloud-plugin build",
     )
 }
 
@@ -176,7 +179,7 @@ fn bundle(project: &Project) -> Result<Sizes> {
         let why = String::from_utf8_lossy(&out.stderr);
         return Err(Failure::with_fix(
             format!("the page cannot be built\n{}", why.trim()),
-            "Fix it and run: acloud build",
+            "Fix it and run: acloud-plugin build",
         ));
     }
     serde_json::from_slice(&out.stdout).map_err(messages::unreadable_build)
@@ -192,7 +195,7 @@ fn require_small(compressed: usize) -> Result<()> {
             compressed.div_ceil(1000),
             MAX_PAGE_BYTES / 1000
         ),
-        "Remove a large package that page/ imports and run: acloud build",
+        "Remove a large package that page/ imports and run: acloud-plugin build",
     ))
 }
 
@@ -210,6 +213,7 @@ pub(super) fn build(project: &Project, facts: &Facts) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::facts::{Shape, Type};
 
     const TEMPLATE: &str = include_str!("../../../../templates/plugin/page/generated.ts");
 
@@ -235,6 +239,18 @@ mod tests {
     #[test]
     fn the_template_holds_what_its_first_build_writes() {
         let facts = Facts {
+            shapes: [(
+                "Notes".to_owned(),
+                Some(Shape {
+                    name: "Notes".to_owned(),
+                    view: true,
+                    fields: vec![(
+                        "notes".to_owned(),
+                        Type::List(Box::new(Type::Named("Note".to_owned()))),
+                    )],
+                }),
+            )]
+            .into(),
             tables: vec![Table {
                 name: "note".to_owned(),
                 columns: vec![

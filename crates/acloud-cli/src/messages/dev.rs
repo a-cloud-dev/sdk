@@ -19,21 +19,21 @@ pub fn unreachable(address: &str, problem: impl Display) -> Failure {
 pub fn no_administrator_yet(address: &str) -> Failure {
     Failure::with_fix(
         "this a.cloud has no administrator yet",
-        format!("Open {address} in a browser, create it, then run acloud dev again."),
+        format!("Open {address} in a browser, create it, then run acloud-plugin dev again."),
     )
 }
 
 pub fn sign_in_refused(reason: &str) -> Failure {
     Failure::with_fix(
         format!("signing in did not work{reason}"),
-        "Run acloud dev again with the name and password of an administrator.",
+        "Run acloud-plugin dev again with the name and password of an administrator.",
     )
 }
 
 pub fn own_sign_in_refused(reason: &str) -> Failure {
     Failure::with_fix(
         format!("signing in to your development a.cloud did not work: {reason}"),
-        "If its password was changed, start empty: acloud dev --fresh",
+        "If its password was changed, start empty: acloud-plugin dev --fresh",
     )
 }
 

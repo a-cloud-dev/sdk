@@ -23,7 +23,7 @@ pub struct Note {
 #[event]
 pub const NOTE_ADDED: Event<Note>;
 
-/// Stands for what `acloud add projects` writes.
+/// Stands for what `acloud-plugin add projects` writes.
 mod projects {
     use acloud::events::{Elsewhere, Event};
 

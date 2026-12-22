@@ -1,4 +1,4 @@
-//! An event declared by one plugin and heard by another, from `acloud new` on.
+//! An event declared by one plugin and heard by another, from `acloud-plugin new` on.
 
 mod common;
 

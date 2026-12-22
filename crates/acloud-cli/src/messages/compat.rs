@@ -34,11 +34,11 @@ fn todo(problem: &Problem) -> String {
     match problem.why {
         Why::Breaks => format!(
             "Undo the change, or add a new function beside the old one instead. If it has \
-             to be, run: acloud check --fix (it sets {}).",
+             to be, run: acloud-plugin check --fix (it sets {}).",
             set(problem)
         ),
         Why::Adds | Why::WentBack => {
-            format!("Run: acloud check --fix (it sets {}).", set(problem))
+            format!("Run: acloud-plugin check --fix (it sets {}).", set(problem))
         }
     }
 }
@@ -62,6 +62,6 @@ pub fn nowhere_to_write(version: &Version) -> Failure {
 pub fn nothing_released() -> Failure {
     Failure::with_fix(
         "there is nothing released to compare with",
-        "Run: acloud package once, or name a package with --against.",
+        "Run: acloud-plugin package once, or name a package with --against.",
     )
 }

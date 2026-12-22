@@ -46,8 +46,8 @@ fn follow(workshop: &Workshop, folder: &mut Vec<String>, line: &str) {
                 }
             }
         }
-        ["acloud", "dev", ..] => {}
-        ["acloud", arguments @ ..] => {
+        ["acloud-plugin", "dev", ..] => {}
+        ["acloud-plugin", arguments @ ..] => {
             workshop.succeed(&folder.join("/"), arguments);
         }
         ["rustup" | "cargo" | "export", ..] => {}

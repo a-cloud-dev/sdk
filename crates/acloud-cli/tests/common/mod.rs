@@ -37,7 +37,7 @@ impl Workshop {
     }
 
     pub fn run(&self, folder: &str, arguments: &[&str]) -> std::io::Result<Output> {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_acloud"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_acloud-plugin"));
         if self.drafts {
             command.env("ACLOUD_DRAFTS", "1");
         }
@@ -72,7 +72,7 @@ impl Workshop {
         }
     }
 
-    /// `acloud new`, with the given source instead of the example.
+    /// `acloud-plugin new`, with the given source instead of the example.
     pub fn plugin(&self, name: &str, source: &str) -> std::io::Result<PathBuf> {
         self.succeed("", &["new", name]);
         let folder = self.root.join(name);

@@ -47,7 +47,7 @@ fn a_breaking_change_is_named_and_fixed(workshop: &Workshop) -> TestResult {
         refused.contains("the field name was removed from card"),
         "{refused}"
     );
-    assert!(refused.contains("acloud check --fix"), "{refused}");
+    assert!(refused.contains("acloud-plugin check --fix"), "{refused}");
     assert!(fixed.contains("2.0.0"), "{fixed}");
     let written = workshop.file("cards/src/lib.rs")?;
     assert!(

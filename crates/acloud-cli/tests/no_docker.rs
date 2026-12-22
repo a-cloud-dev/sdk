@@ -9,7 +9,7 @@ fn without_docker_one_message_says_what_to_do() -> TestResult {
     let workshop = Workshop::new("no-docker")?;
     workshop.succeed("", &["new", "notes"]);
     for command in ["test", "dev"] {
-        let output = Command::new(env!("CARGO_BIN_EXE_acloud"))
+        let output = Command::new(env!("CARGO_BIN_EXE_acloud-plugin"))
             .arg(command)
             .current_dir(workshop.root.join("notes"))
             .env("ACLOUD_CONFIG_DIR", workshop.config())

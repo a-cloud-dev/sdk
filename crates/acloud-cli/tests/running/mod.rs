@@ -1,4 +1,4 @@
-//! Running `acloud dev` against a real a.cloud, and signing in to it.
+//! Running `acloud-plugin dev` against a real a.cloud, and signing in to it.
 
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
@@ -56,7 +56,7 @@ fn forward(source: impl std::io::Read + Send + 'static, to: std::sync::mpsc::Sen
 
 impl Developing {
     pub fn start(workshop: &Workshop, plugin: &str, arguments: &[&str]) -> std::io::Result<Self> {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_acloud"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_acloud-plugin"))
             .args(arguments)
             .current_dir(workshop.root.join(plugin))
             .env("CARGO_TARGET_DIR", workshop.root.join("../plugins"))

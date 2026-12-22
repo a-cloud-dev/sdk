@@ -84,7 +84,7 @@ mod work {
     }
 }
 
-/// What `acloud add projects` writes.
+/// What `acloud-plugin add projects` writes.
 mod projects {
     use acloud::events::{Elsewhere, Event};
 

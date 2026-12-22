@@ -96,7 +96,7 @@ fn what_is_not_ours_is_left_alone(workshop: &Workshop) -> TestResult {
 }
 
 fn a_missing_image_is_said_plainly(workshop: &Workshop) -> TestResult {
-    let output = Command::new(env!("CARGO_BIN_EXE_acloud"))
+    let output = Command::new(env!("CARGO_BIN_EXE_acloud-plugin"))
         .args(["dev", "--fresh"])
         .current_dir(workshop.root.join("notes"))
         .env("ACLOUD_CONFIG_DIR", workshop.config())

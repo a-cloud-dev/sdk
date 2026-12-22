@@ -28,6 +28,16 @@ struct Running {
     fingerprint: String,
 }
 
+/// What to open to see the plugin: its page, or else its routes.
+fn address(server: &str, project: &Project) -> String {
+    let plugin = &project.name;
+    if project.root.join("page").is_dir() {
+        format!("{server}/apps/{plugin}")
+    } else {
+        format!("{server}/plugins/{plugin}/api")
+    }
+}
+
 impl Running {
     fn publish(&mut self, plugin: &str, digest: &str) -> Result<()> {
         let source = match self.source.take() {
@@ -57,9 +67,9 @@ impl Running {
         self.publish(&plugin, &candidate.digest)?;
         self.fingerprint = candidate.fingerprint;
         println!(
-            "Running after {:.1} s: {}/plugins/{plugin}/api",
+            "Running after {:.1} s: {}",
             since.elapsed().as_secs_f32(),
-            self.backend.session.server
+            address(&self.backend.session.server, &self.project)
         );
         Ok(())
     }

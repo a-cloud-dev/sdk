@@ -41,12 +41,15 @@ pub fn no_random(problem: impl Display) -> Failure {
 pub fn no_key() -> Failure {
     Failure::with_fix(
         "publishing needs your signing key and there is none",
-        "Run: acloud keys",
+        "Run: acloud-plugin keys",
     )
 }
 
 pub fn tests_do_not_build() -> Failure {
-    Failure::with_fix("the tests do not build", "Fix them and run: acloud test")
+    Failure::with_fix(
+        "the tests do not build",
+        "Fix them and run: acloud-plugin test",
+    )
 }
 
 pub fn address_needed() -> Failure {
@@ -90,7 +93,7 @@ pub fn older_than_published(version: &str, published: &str) -> Failure {
 pub fn migration_changed(name: &str) -> Failure {
     Failure::with_fix(
         format!("{name} was published and is now different or missing"),
-        "Restore it. Describe further changes with a new one: acloud migrate",
+        "Restore it. Describe further changes with a new one: acloud-plugin migrate",
     )
 }
 

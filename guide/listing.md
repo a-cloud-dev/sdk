@@ -1,7 +1,7 @@
 # Your page in the catalog
 
 People find your plugin in the catalog. `listing.toml` says what they see there.
-`acloud new` already wrote a working one, with an icon in `assets`.
+`acloud-plugin new` already wrote a working one, with an icon in `assets`.
 Every plugin has the same fields.
 
 ```toml
@@ -52,5 +52,5 @@ A name has up to 40 characters, a summary 120, a description 4000.
 Files live in the `assets` folder of your plugin. Addresses on the web are not
 accepted. An `.svg` must not run scripts or load other files.
 
-`acloud test`, `acloud check`, `acloud package` and `acloud publish` check all
+`acloud-plugin test`, `acloud-plugin check`, `acloud-plugin package` and `acloud-plugin publish` check all
 of this. The message names the file and says what to do.

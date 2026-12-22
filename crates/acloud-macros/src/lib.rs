@@ -8,6 +8,7 @@ mod note;
 mod resource;
 mod route;
 mod settings;
+mod shape;
 mod table;
 mod types;
 
@@ -130,10 +131,14 @@ pub fn jobs(_arguments: TokenStream, item: TokenStream) -> TokenStream {
 
 /// Page handlers. Mark each with `#[get("/")]`, `#[post("/notes")]` and so on;
 /// each returns `Result<acloud::pages::Answer>`.
+///
+/// Handlers can be spread over modules next to each other: mark the others
+/// `#[pages(part)]` and name them once with `#[pages(with = [people])]`.
 #[proc_macro_attribute]
-pub fn pages(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+pub fn pages(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let modules = parse_macro_input!(arguments as handlers::Modules);
     let module = parse_macro_input!(item as syn::ItemMod);
-    output(handlers::pages(module))
+    output(handlers::pages(&modules, module))
 }
 
 /// The properties of a view: the name of the struct is the name of the view.

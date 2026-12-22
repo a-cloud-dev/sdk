@@ -4,7 +4,7 @@ use serde_json::Value;
 
 const MARK: char = '\u{1}';
 
-/// Records a fact about the plugin in the built file, for the `acloud` command.
+/// Records a fact about the plugin in the built file, for the `acloud-plugin` command.
 /// It is data only, nothing runs for it.
 pub(crate) fn record(fact: &Value) -> TokenStream {
     marked("acloud:", fact)

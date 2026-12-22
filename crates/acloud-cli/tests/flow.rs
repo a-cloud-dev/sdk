@@ -1,4 +1,4 @@
-//! Two plugins from `acloud new` to a call between their built files.
+//! Two plugins from `acloud-plugin new` to a call between their built files.
 
 mod common;
 
@@ -180,7 +180,7 @@ fn breaking_the_offered_functions_is_found(workshop: &Workshop) -> TestResult {
 
 fn a_bad_name_says_what_to_write(workshop: &Workshop) -> TestResult {
     let unnamed = workshop.refuse("", &["new", "Not A Name"]);
-    assert!(unnamed.contains("acloud new my-notes"), "{unnamed}");
+    assert!(unnamed.contains("acloud-plugin new my-notes"), "{unnamed}");
     Ok(())
 }
 

@@ -4,7 +4,7 @@
 //! for the content with the rights of a person.
 //!
 //! The plugin that publishes declares each event once, with [`event`](macro@crate::event).
-//! Others get the declaration with `acloud add`. Subscriptions are declared by
+//! Others get the declaration with `acloud-plugin add`. Subscriptions are declared by
 //! writing a handler in a module marked [`events`](macro@crate::events).
 
 mod declared;

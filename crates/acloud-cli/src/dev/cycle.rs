@@ -17,13 +17,13 @@ pub struct Candidate {
 }
 
 fn build(project: &Project) -> Result<()> {
-    let program = std::env::current_exe().map_err(|e| messages::cannot_run("acloud", e))?;
+    let program = std::env::current_exe().map_err(|e| messages::cannot_run("acloud-plugin", e))?;
     let output = Command::new(program)
         .arg("--dir")
         .arg(&project.root)
         .arg("build")
         .output()
-        .map_err(|e| messages::cannot_run("acloud", e))?;
+        .map_err(|e| messages::cannot_run("acloud-plugin", e))?;
     if output.status.success() {
         return Ok(());
     }

@@ -1,12 +1,42 @@
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
-use syn::{Attribute, DeriveInput, ItemFn, ItemMod, Result};
+use syn::parse::{Parse, ParseStream};
+use syn::punctuated::Punctuated;
+use syn::{Attribute, DeriveInput, Ident, ItemFn, ItemMod, Path, Result, Token};
 
 use super::wit::{self, Export};
 use crate::note;
 use crate::route::{self, Arguments};
+use crate::shape;
 
 const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
+
+/// `pages`, `pages(part)` or `pages(with = [people, settings])`.
+pub(crate) enum Modules {
+    Main(Vec<Path>),
+    Part,
+}
+
+impl Parse for Modules {
+    fn parse(input: ParseStream) -> Result<Self> {
+        if input.is_empty() {
+            return Ok(Self::Main(Vec::new()));
+        }
+        let name: Ident = input.parse()?;
+        if name == "part" {
+            return Ok(Self::Part);
+        }
+        if name != "with" {
+            let message = "write pages, pages(part) or pages(with = [people])";
+            return Err(syn::Error::new(name.span(), message));
+        }
+        input.parse::<Token![=]>()?;
+        let list;
+        syn::bracketed!(list in input);
+        let parts = Punctuated::<Path, Token![,]>::parse_terminated(&list)?;
+        Ok(Self::Main(parts.into_iter().collect()))
+    }
+}
 
 /// The test of one address, and how many parts of it are placeholders.
 fn arm(attribute: &Attribute, function: &ItemFn) -> Result<(usize, TokenStream)> {
@@ -23,7 +53,8 @@ fn arm(attribute: &Attribute, function: &ItemFn) -> Result<(usize, TokenStream)>
         {
             #matcher
             let mut values = [""; 8];
-            let asked = request.method == ::acloud::http::Method::#method;
+            let asked = placeholders == #placeholders
+                && request.method == ::acloud::http::Method::#method;
             if asked && matches(&request.path, &mut values) {
                 let values: &[&str] = &values;
                 return Some(::acloud::pages::run(#read_only, || {
@@ -36,7 +67,7 @@ fn arm(attribute: &Attribute, function: &ItemFn) -> Result<(usize, TokenStream)>
     Ok((placeholders, arm))
 }
 
-/// Records the address, so that `acloud build` can type the paths of the page.
+/// Records the address, so that `acloud-plugin build` can type the paths of the page.
 fn address(attribute: &Attribute) -> Result<TokenStream> {
     let arguments: Arguments = attribute.parse_args()?;
     let method = attribute.path().segments.last();
@@ -50,30 +81,49 @@ fn address(attribute: &Attribute) -> Result<TokenStream> {
     })))
 }
 
-pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
-    let marked = super::marked(&mut module, &METHODS)?;
+/// The addresses of one module, tried for one number of placeholders.
+fn route_function(module: &mut ItemMod) -> Result<(TokenStream, TokenStream)> {
+    let marked = super::marked(module, &METHODS)?;
     let addresses = marked
         .iter()
         .map(|(attribute, _)| address(attribute))
         .collect::<Result<Vec<_>>>()?;
-    let mut arms = marked
+    let arms = marked
         .iter()
         .map(|(attribute, function)| arm(attribute, function))
         .collect::<Result<Vec<_>>>()?;
-    arms.sort_by_key(|(placeholders, _)| *placeholders);
     let arms = arms.into_iter().map(|(_, arm)| arm);
-    let export = wit::module(&Export::Page, "pages", export());
-    let generated = quote! {
-        #(#addresses)*
-
+    let function = quote! {
         #[allow(unused_variables, unused_mut)]
-        fn acloud_route(request: &::acloud::http::Request) -> Option<::acloud::pages::Answer> {
+        pub(super) fn acloud_route(
+            request: &::acloud::http::Request,
+            placeholders: usize,
+        ) -> Option<::acloud::pages::Answer> {
             #(#arms)*
             None
         }
+    };
+    Ok((quote!(#(#addresses)*), function))
+}
+
+fn main_module(parts: &[Path]) -> TokenStream {
+    let parts = parts.iter().map(|part| match part.get_ident() {
+        Some(name) => quote!(super::#name),
+        None => quote!(#part),
+    });
+    let export = wit::module(&Export::Page, "pages", export());
+    quote! {
+        fn acloud_every_route(
+            request: &::acloud::http::Request,
+        ) -> Option<::acloud::pages::Answer> {
+            (0..=8).find_map(|placeholders| {
+                acloud_route(request, placeholders)
+                    #(.or_else(|| #parts::acloud_route(request, placeholders)))*
+            })
+        }
 
         fn acloud_dispatch(visit: ::acloud::pages::Visit) -> ::acloud::pages::Answer {
-            ::acloud::pages::handle(visit, acloud_route)
+            ::acloud::pages::handle(visit, acloud_every_route)
         }
 
         #export
@@ -82,8 +132,26 @@ pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
         ::acloud::__private::inventory::submit! {
             ::acloud::__private::PageHandler(acloud_dispatch)
         }
+    }
+}
+
+pub(crate) fn expand(modules: &Modules, mut module: ItemMod) -> Result<TokenStream> {
+    let (addresses, function) = route_function(&mut module)?;
+    let main = match modules {
+        Modules::Main(parts) => Some(main_module(parts)),
+        Modules::Part => None,
     };
-    super::append(module, generated)
+    let generated = quote!(#addresses #function #main);
+    match modules {
+        Modules::Main(_) => super::append(module, generated),
+        Modules::Part => {
+            let file: syn::File = syn::parse2(generated)?;
+            if let Some((_, items)) = &mut module.content {
+                items.extend(file.items);
+            }
+            Ok(quote!(#module))
+        }
+    }
 }
 
 fn export() -> TokenStream {
@@ -176,7 +244,10 @@ pub(crate) fn view(input: &DeriveInput) -> TokenStream {
     let name = &input.ident;
     let text = name.to_string();
     let (generics, types, bounds) = input.generics.split_for_impl();
+    let shape = shape::record(input, true);
     quote! {
+        #shape
+
         #[derive(::acloud::serde::Serialize)]
         #[serde(crate = "::acloud::serde")]
         #input

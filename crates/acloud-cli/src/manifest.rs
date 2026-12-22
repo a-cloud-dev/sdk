@@ -106,7 +106,7 @@ pub fn scopes(imports: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Every call to another plugin needs a description added with `acloud add`.
+/// Every call to another plugin needs a description added with `acloud-plugin add`.
 pub(crate) fn require_known_calls(project: &Project, imports: &[String]) -> Result<()> {
     for name in imports {
         let machine = MACHINE.iter().any(|prefix| name.starts_with(prefix));

@@ -16,33 +16,33 @@ cargo install --path crates/acloud-cli
 ## Start
 
 ```sh
-acloud new notes
+acloud-plugin new notes
 cd notes
-acloud dev
+acloud-plugin dev
 ```
 
-`acloud dev` starts an a.cloud and its database for this plugin, reachable only from your computer, and installs the plugin in it. It prints the address, and the file that holds the password of its administrator `admin`. Every time you save, the plugin is built again and replaced within a few seconds. If it does not build, you see the first mistake and the last working version keeps running.
+`acloud-plugin dev` starts an a.cloud and its database for this plugin, reachable only from your computer, and installs the plugin in it. It prints the address, and the file that holds the password of its administrator `admin`. Every time you save, the plugin is built again and replaced within a few seconds. If it does not build, you see the first mistake and the last working version keeps running.
 
-The first start builds everything your plugin uses, which takes a minute or two. After that a change shows within seconds, and `dev` says when: `Running after 2.3 s`. If you changed a table, it asks you to run `acloud migrate` first.
+The first start builds everything your plugin uses, which takes a minute or two. After that a change shows within seconds, and `dev` says when: `Running after 2.3 s`. If you changed a table, it asks you to run `acloud-plugin migrate` first.
 
-The address it prints after that line, `/plugins/notes/api`, is where your routes answer. A plugin with a page is seen at `/apps/notes` on the same a.cloud, after you sign in there as `admin`.
+The address it prints after that line is your page, `/apps/notes`, which you see after signing in there as `admin`; for a plugin without a page it is where your routes answer, `/plugins/notes/api`.
 
-Stop with Ctrl-C. Everything in that a.cloud is kept for the next time; `acloud dev --fresh` starts empty.
+Stop with Ctrl-C. Everything in that a.cloud is kept for the next time; `acloud-plugin dev --fresh` starts empty.
 
-The a.cloud that `acloud dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`, which runs in Docker. **It is not published yet.** Until it is, `acloud dev` needs one of these:
+The a.cloud that `acloud-plugin dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`, which runs in Docker. **It is not published yet.** Until it is, `acloud-plugin dev` needs one of these:
 
-- An a.cloud program: `acloud dev --binary <path>`, or set `ACLOUD_BINARY` once. It runs on this computer with a PostgreSQL of its own for this plugin, without Docker.
-- An a.cloud that already runs on this computer: `acloud dev --server http://127.0.0.1:<port>`. You sign in once as an administrator; the sign-in is remembered, the password is not.
+- An a.cloud program: `acloud-plugin dev --binary <path>`, or set `ACLOUD_BINARY` once. It runs on this computer with a PostgreSQL of its own for this plugin, without Docker.
+- An a.cloud that already runs on this computer: `acloud-plugin dev --server http://127.0.0.1:<port>`. You sign in once as an administrator; the sign-in is remembered, the password is not.
 
 ## Test
 
 Open a second terminal in the plugin folder.
 
 ```sh
-acloud test
+acloud-plugin test
 ```
 
-The tests use a real PostgreSQL. `acloud test` starts the one of this computer for this plugin, or one in Docker, and needs no setup. To use another, set `DATABASE_URL`, for example `DATABASE_URL=postgres://user@localhost/postgres`.
+The tests use a real PostgreSQL. `acloud-plugin test` starts the one of this computer for this plugin, or one in Docker, and needs no setup. To use another, set `DATABASE_URL`, for example `DATABASE_URL=postgres://user@localhost/postgres`.
 
 You now have a plugin with one table, two routes and one test.
 Name and version are in `Cargo.toml`. What people see is in `listing.toml`,
@@ -79,14 +79,14 @@ fn create(input: Json<NewNote>) -> Result<Json<Note>> {
 }
 ```
 
-The database needs to learn about the field. `acloud` writes the change for you.
+The database needs to learn about the field. `acloud-plugin` writes the change for you.
 
 ```sh
-acloud migrate add_due
+acloud-plugin migrate add_due
 ```
 
 Open the new file in `migrations`. It is SQL. You may edit it.
-A change that would lose data needs `acloud migrate --allow-data-loss`.
+A change that would lose data needs `acloud-plugin migrate --allow-data-loss`.
 
 To save many rows, use `Note::insert_all(rows)` with a list of `NewNote`. It
 takes one call for up to 1,000 rows, where `insert` in a loop takes one per row,
@@ -97,7 +97,7 @@ or `#[references(Project)]` for the id of another row. Deleting a row that other
 refer to is refused; with `#[references(Project, on_delete = cascade)]` they are
 deleted with it. For several fields, write
 `#[table(unique(project, number), index(project, done))]` above the struct.
-`acloud migrate` writes the changes.
+`acloud-plugin migrate` writes the changes.
 
 ## Your own API
 
@@ -192,7 +192,7 @@ fn a_finished_note_is_no_longer_open() -> acloud::Result<()> {
 ```
 
 ```sh
-acloud test
+acloud-plugin test
 ```
 
 ## Call another plugin
@@ -201,7 +201,7 @@ Make a second plugin that keeps reminders.
 
 ```sh
 cd ..
-acloud new contacts
+acloud-plugin new contacts
 ```
 
 Functions inside an `export` module can be called by other plugins. This plugin
@@ -408,13 +408,13 @@ handlers. The server decides rights and limits more strictly than the test does.
 
 ```sh
 cd contacts
-acloud migrate add_reminders
-acloud package
+acloud-plugin migrate add_reminders
+acloud-plugin package
 cd ../notes
-acloud add contacts
+acloud-plugin add contacts
 ```
 
-`acloud add` wrote `src/contacts.rs`. It added `mod contacts;` to your code.
+`acloud-plugin add` wrote `src/contacts.rs`. It added `mod contacts;` to your code.
 `contacts::notify` now works like your own function. Put this in `src/lib.rs` of `notes`.
 
 ```rust file=notes/src/lib.rs
@@ -512,7 +512,7 @@ tuple:
 
 `app.stand_ins().peer("contacts::notify", |_: (Vec<i64>, String)| Ok(()));`
 
-If your plugin also works without it, use `acloud add --optional contacts`. The
+If your plugin also works without it, use `acloud-plugin add --optional contacts`. The
 call then answers that the plugin is not there, and you can go on.
 
 ## Events
@@ -525,7 +525,7 @@ An event tells other plugins that something happened.
   `/// A note was added.` above `#[event] pub const NOTE_ADDED: Event<Note>;`.
   `NOTE_ADDED.publish(&note)?` publishes it. The event carries which note, never
   its content.
-- **Find.** `acloud add contacts` writes `contacts::NOTE_ADDED` with that
+- **Find.** `acloud-plugin add contacts` writes `contacts::NOTE_ADDED` with that
   sentence, so your editor offers and explains it. This also works for a plugin
   that offers no functions. The catalog lists the events of every plugin.
 - **Listen.** `#[on(contacts::NOTE_ADDED)]` in a module marked `#[acloud::events]`.
@@ -540,11 +540,11 @@ Removing an event, or changing what it is about, needs a new major version.
 
 ## Change what you offer
 
-Other plugins build against what you released. `acloud package` remembers it in
-the `released` folder, and `acloud check` compares your code with it. You do not
+Other plugins build against what you released. `acloud-plugin package` remembers it in
+the `released` folder, and `acloud-plugin check` compares your code with it. You do not
 keep version numbers by hand: when a change needs a new one, the message names
-the function or field, and `acloud check --fix` writes the version for you.
-`acloud check --against notes-1.0.0.acpkg` compares with a package instead.
+the function or field, and `acloud-plugin check --fix` writes the version for you.
+`acloud-plugin check --against notes-1.0.0.acpkg` compares with a package instead.
 
 A new function is fine with a higher version. Removing or changing a function,
 a field or a choice breaks the plugins that use it, so it needs a new major
@@ -576,19 +576,33 @@ pub mod api_next {
 Plugins built against 1.0 keep calling the first module, and a plugin that is
 added from now on gets the newest. Remove the old module when nobody uses it.
 
+## Limits
+
+| What | At most |
+| --- | --- |
+| one query | 5000 rows and 512 KiB |
+| one request to your plugin | 256 KiB |
+| data your plugin keeps | 1 GiB |
+| the page, compressed | 100 KB when built here, so that it opens quickly |
+| the built plugin | 8 MiB |
+| the package you publish | 16 MiB |
+
+Local tests stop at the first two. Files a person uploads have their own limits,
+see [Pages](pages.md#files).
+
 ## Finish
 
-Your plugins are signed with a key that is yours alone. It is kept in your settings folder, never in a plugin. Show the public half with `acloud keys`, and keep a copy of the private file: without it you cannot publish new versions.
+Your plugins are signed with a key that is yours alone. It is kept in your settings folder, never in a plugin. Show the public half with `acloud-plugin keys`, and keep a copy of the private file: without it you cannot publish new versions.
 
 ```sh
-acloud test
-acloud keys
-acloud package
-acloud publish --to ../published --url https://plugins.example.com/
+acloud-plugin test
+acloud-plugin keys
+acloud-plugin package
+acloud-plugin publish --to ../published --url https://plugins.example.com/
 ```
 
 To try the folder on your own computer, publish with `--url http://127.0.0.1:8099/`, serve it with `python3 -m http.server --bind 127.0.0.1 --directory ../published 8099`, and add it in the administration of your a.cloud as a source, with your public key. Trust the source, then install the plugin from the catalog.
 
-`acloud package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a source. The address is only needed the first time.
+`acloud-plugin package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud-plugin publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a source. The address is only needed the first time.
 
 A published version never changes. For the next one raise the version in `Cargo.toml` and describe it in `listing.toml`. Migrations that were published stay as they are.

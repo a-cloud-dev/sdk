@@ -4,8 +4,8 @@ use std::path::Path;
 use crate::Failure;
 
 const OTHERWISE: &str = "Or run an a.cloud program you have, with PostgreSQL on this computer and no \
-     Docker: acloud dev --binary <program> (or set ACLOUD_BINARY). Or use one that already \
-     runs: acloud dev --server http://127.0.0.1:<port>";
+     Docker: acloud-plugin dev --binary <program> (or set ACLOUD_BINARY). Or use one that already \
+     runs: acloud-plugin dev --server http://127.0.0.1:<port>";
 
 pub fn docker_missing() -> Failure {
     Failure::with_fix(
@@ -66,7 +66,7 @@ pub fn image_version(image: &str, found: &str, wanted: &str) -> Failure {
 pub fn never_ready(what: &str) -> Failure {
     Failure::with_fix(
         format!("{what} did not become ready"),
-        "Try again. To start empty: acloud dev --fresh",
+        "Try again. To start empty: acloud-plugin dev --fresh",
     )
 }
 
@@ -77,7 +77,7 @@ pub fn interrupted() -> Failure {
 pub fn server_stopped(log: &str) -> Failure {
     Failure::with_fix(
         format!("a.cloud stopped while starting:\n{log}"),
-        "To start empty: acloud dev --fresh",
+        "To start empty: acloud-plugin dev --fresh",
     )
 }
 
@@ -91,7 +91,7 @@ pub fn server_program_stopped(log: &Path) -> Failure {
 pub fn port_taken(port: u16) -> Failure {
     Failure::with_fix(
         format!("something else already listens on 127.0.0.1:{port}"),
-        "Stop it, or stop the other acloud dev of this plugin.",
+        "Stop it, or stop the other acloud-plugin dev of this plugin.",
     )
 }
 

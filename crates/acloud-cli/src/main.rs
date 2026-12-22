@@ -6,7 +6,7 @@ use acloud_cli::{Result, add, commands, compat, dev, keys, new, publish};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "acloud", version, about = "Write a.cloud plugins")]
+#[command(name = "acloud-plugin", version, about = "Write a.cloud plugins")]
 struct Arguments {
     /// The plugin folder, the current one if left out
     #[arg(long, global = true)]
@@ -95,7 +95,7 @@ fn create(
     let sdk = sdk.unwrap_or_else(new::default_sdk);
     let root = new::create(&parent, name, &sdk, with_files)?;
     println!(
-        "Created {}. Next: cd {name} && acloud test, or acloud dev to see it",
+        "Created {}. Next: cd {name} && acloud-plugin test, or acloud-plugin dev to see it",
         root.display()
     );
     Ok(())

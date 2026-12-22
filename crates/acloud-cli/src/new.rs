@@ -1,4 +1,4 @@
-//! `acloud new`: a small plugin that builds and has a test.
+//! `acloud-plugin new`: a small plugin that builds and has a test.
 
 use std::path::{Path, PathBuf};
 
@@ -61,7 +61,7 @@ const FILES: [(&str, &str); 14] = [
     (".gitignore", "/target\n/node_modules\n"),
 ];
 
-/// What `acloud new --files` writes instead: documents with an attached file.
+/// What `acloud-plugin new --files` writes instead: documents with an attached file.
 const WITH_FILES: [(&str, &str); 9] = [
     (
         "page/page.json",

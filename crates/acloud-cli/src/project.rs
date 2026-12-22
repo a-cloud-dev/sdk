@@ -61,7 +61,7 @@ impl Project {
         })
     }
 
-    /// Where `acloud build` puts its files.
+    /// Where `acloud-plugin build` puts its files.
     pub fn output(&self) -> PathBuf {
         self.root.join("target").join("acloud")
     }

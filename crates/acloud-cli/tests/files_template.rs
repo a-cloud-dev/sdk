@@ -1,4 +1,4 @@
-//! `acloud new --files` is a plugin that builds and passes its tests.
+//! `acloud-plugin new --files` is a plugin that builds and passes its tests.
 
 mod common;
 

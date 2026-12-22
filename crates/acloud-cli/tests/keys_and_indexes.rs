@@ -1,4 +1,4 @@
-//! `acloud migrate` writes what the row types declare, and no SQL by hand.
+//! `acloud-plugin migrate` writes what the row types declare, and no SQL by hand.
 
 mod common;
 
