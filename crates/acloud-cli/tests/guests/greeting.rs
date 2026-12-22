@@ -14,7 +14,7 @@ impl Guest for Plugin {
         Response {
             status: 200,
             headers: Vec::new(),
-            body: b"\"WORD\"".to_vec(),
+            body: exports::acloud::http::handler::AnswerBody::Bytes(b"\"WORD\"".to_vec()),
         }
     }
 }

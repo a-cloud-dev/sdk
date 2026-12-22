@@ -116,7 +116,11 @@ impl Developing {
         loop {
             let line = self.lines.recv_timeout(PATIENCE)?;
             let is_it = line.contains(part);
+            let failed = line.starts_with("error") && part != "keeps running";
             seen.push(line);
+            if failed && !is_it {
+                return Err(format!("dev failed: {seen:#?}").into());
+            }
             if is_it {
                 return Ok(seen);
             }
@@ -240,6 +244,7 @@ fn install(session: &mut Session, sha256: &str) -> TestResult {
         "expectedRevision": 0,
         "permissions": [],
         "connections": [],
+        "subscriptions": [],
         "turnOn": true,
     });
     let path = "/store/apps/notes/install";
