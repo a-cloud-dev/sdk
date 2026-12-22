@@ -1,5 +1,5 @@
-export type Document = { id: number; title: string; file: string }
-export type NewDocument = { title: string; file: string }
+export type Document = { id: number; title: string; file: string; name: string }
+export type NewDocument = { title: string; file: string; name: string }
 export type Details = { document: Document }
 export type Documents = { documents: Array<Document> }
 

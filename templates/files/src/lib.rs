@@ -5,6 +5,7 @@ pub struct Document {
     pub id: Id,
     pub title: String,
     pub file: String,
+    pub name: String,
 }
 
 #[acloud::view]
@@ -53,6 +54,7 @@ mod screens {
         Document::insert(NewDocument {
             title: input.title.clone(),
             file: file.id,
+            name: file.name,
         })?;
         Ok(redirect("/"))
     }

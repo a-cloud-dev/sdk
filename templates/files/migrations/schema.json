@@ -20,6 +20,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     }

@@ -32,7 +32,7 @@ function Details({ document }: { document?: Document }) {
   if (!document) return null
   return (
     <Page title={document.title}>
-      <FileLink label={t('download')} file={document.file} />
+      <FileLink label={document.name} file={document.file} />
     </Page>
   )
 }
@@ -40,7 +40,7 @@ function Details({ document }: { document?: Document }) {
 definePlugin({
   views: { Documents, Details },
   messages: {
-    en: { documents: 'Documents', title: 'Title', file: 'File', add: 'Add', remove: 'Remove', download: 'Download', empty: 'No documents yet' },
-    de: { documents: 'Dokumente', title: 'Titel', file: 'Datei', add: 'Hinzufügen', remove: 'Entfernen', download: 'Herunterladen', empty: 'Noch keine Dokumente' },
+    en: { documents: 'Documents', title: 'Title', file: 'File', add: 'Add', remove: 'Remove', empty: 'No documents yet' },
+    de: { documents: 'Dokumente', title: 'Titel', file: 'Datei', add: 'Hinzufügen', remove: 'Entfernen', empty: 'Noch keine Dokumente' },
   },
 })

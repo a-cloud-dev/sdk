@@ -6,7 +6,7 @@ test('a document is sent with its file', async () => {
   const page = await openPage({
     view: 'Documents',
     data: { documents: [] },
-    visit: () => ({ data: { documents: [{ id: 1, title: 'Plan', file: 'b1' }] } }),
+    visit: () => ({ data: { documents: [{ id: 1, title: 'Plan', file: 'b1', name: 'plan.txt' }] } }),
   })
 
   await page.change(page.find('TextField', 'Title'), 'Plan')
@@ -23,8 +23,8 @@ test('a document is sent with its file', async () => {
 })
 
 test('a document offers its file', async () => {
-  const page = await openPage({ view: 'Details', data: { document: { id: 1, title: 'Plan', file: 'b1' } } })
+  const page = await openPage({ view: 'Details', data: { document: { id: 1, title: 'Plan', file: 'b1', name: 'plan.txt' } } })
 
-  expect(page.find('FileLink', 'Download').props.file).toBe('b1')
+  expect(page.find('FileLink', 'plan.txt').props.file).toBe('b1')
   page.close()
 })
