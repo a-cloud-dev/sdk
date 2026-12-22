@@ -4,7 +4,7 @@ import type { ComponentName } from './contract.ts'
 import { guestMessage, type Errors, type HostMessage, type Json, type Method } from './protocol.ts'
 import { definedPlugin, servePlugin } from './runtime.ts'
 
-const QUIET_MS = 10
+const QUIET_ROUNDS = 3
 
 export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; call?: boolean }
 export type Reply = { view?: string; data?: Json; errors?: Errors; value?: Json }
@@ -34,6 +34,7 @@ export async function openPage(options: Options) {
   let received = 0
   let remembered = options.remembered ?? {}
   let sequence = 0
+  let ponged = (): void => undefined
 
   const post = (message: HostMessage) => port1.postMessage(message)
 
@@ -54,9 +55,10 @@ export async function openPage(options: Options) {
   }
 
   port1.onmessage = (event: MessageEvent<string>) => {
-    received += 1
     try {
       const message = v.parse(guestMessage, JSON.parse(event.data))
+      if (message.t === 'pong') return ponged()
+      received += 1
       if (message.t === 'ready') post({ t: 'mount', i: instance, view, data, errors: {}, locale: options.locale ?? 'en', remembered })
       else if (message.t === 'remember') remembered = { ...remembered, [message.key]: message.value }
       else if (message.t === 'error') failure = message.message
@@ -80,11 +82,21 @@ export async function openPage(options: Options) {
     }
   }
 
+  const roundTrip = async () => {
+    await new Promise<void>((resolve) => {
+      ponged = resolve
+      post({ t: 'ping' })
+    })
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
+
   const settle = async () => {
     let seen = -1
-    while (seen !== received) {
+    let quiet = 0
+    while (quiet < QUIET_ROUNDS) {
+      await roundTrip()
+      quiet = seen === received ? quiet + 1 : 0
       seen = received
-      await new Promise((resolve) => setTimeout(resolve, QUIET_MS))
     }
     if (failure !== null) throw new Error(failure)
   }

@@ -147,6 +147,147 @@ function Tasks({ cards = [] }: { cards?: Card[] }) {
 definePlugin({ views: { Tasks } })
 ```
 
+## Building blocks
+
+| Element | What it draws |
+| --- | --- |
+| `Page` | the page, with its title and a lead line |
+| `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons |
+| `Tabs` | tabs that are links with `to`, or say which one was chosen |
+| `NavSection` | a part of the side bar, with a `+` when it has an `action` |
+| `NavItem` | a link in a `NavSection` |
+| `NavAction` | the main button above the side bar |
+| `SidePanel` | a panel beside the page, as wide as the person drags it |
+| `IconButton` | a button that is only an icon, with a label |
+| `Section` | a titled part of a page |
+| `List` | a list, with a text for when it is empty |
+| `ListItem` | one row: title, description, marks before and after it, a link or a press |
+| `Stack` | children below each other, in up to three columns or with the last one aside |
+| `Row` | children beside each other |
+| `Text` | a line of text: muted, subtle, danger, small, large, struck |
+| `Icon` | a named icon with a label, in one of the signal colours |
+| `Avatar` | a person or, with `square`, a thing; `colour` takes `#rrggbb` |
+| `StatusChip` | a status with its dot |
+| `Tag` | a short label, with a dot or an icon |
+| `ProgressBar` | how far something is, from 0 to 1 |
+| `TextField` | a text input |
+| `Select` | a choice out of options |
+| `Checkbox` | yes or no |
+| `Button` | a button |
+| `Form` | fields that are sent together |
+| `Dialog` | a window above the page |
+| `FileField` | picking files, uploaded before they are sent |
+| `Image` | a file of the page shown as a picture |
+| `FileLink` | a link that downloads a file of the page |
+| `WhenVisible` | says when it comes into view |
+| `Hotkey` | a key that does something |
+| `Popover` | a small panel at its button |
+| `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
+
+Lists, cards and tables take marks: small typed values such as
+`{ kind: 'tag', label: 'ports', signal: 'blue' }`. The kinds are `text`,
+`icon`, `avatar`, `chip`, `tag` and `progress`, at most 12 in one place.
+
+```tsx file=marks.tsx
+import { Avatar, definePlugin, List, ListItem, Page, ProgressBar, Row, Stack, StatusChip, Tag, Text } from '@a-cloud/ui'
+
+function Release() {
+  return (
+    <Page title="Release">
+      <Stack gap={3}>
+        <Row gap={2}>
+          <Avatar name="Harbour app" square colour="#4f5bd5" />
+          <Text size="large">Harbour app</Text>
+          <StatusChip label="Active" signal="amber" />
+          <Tag label="ports" signal="blue" />
+        </Row>
+        <ProgressBar value={0.4} label="2 of 5 done" />
+        <List>
+          <ListItem
+            title="Print the list of arrivals"
+            leading={[{ kind: 'icon', icon: 'bookmark', label: 'Story', signal: 'green' }]}
+            trailing={[{ kind: 'avatar', name: 'Pia Nord' }]}
+          />
+        </List>
+      </Stack>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Release } })
+```
+
+`AppHeader`, `SidePanel`, `NavSection` and `NavAction` stand directly in
+`Page`. `settings` on `Page` is where the gear of the app leads.
+
+```tsx file=shell.tsx
+import { AppHeader, definePlugin, IconButton, NavAction, NavItem, NavSection, Page, SidePanel, Tabs, Text, useState } from '@a-cloud/ui'
+
+function Project() {
+  const [starred, setStarred] = useState(false)
+  const [open, setOpen] = useState(true)
+  return (
+    <Page title="Harbour app" settings="/settings">
+      <NavAction label="Create issue" icon="plus" onPress={() => setOpen(true)} />
+      <NavSection title="Projects">
+        <NavItem label="Harbour app" to="/har" colour="#4f5bd5" active />
+      </NavSection>
+      <AppHeader title="Harbour app" colour="#4f5bd5">
+        <IconButton icon="star" label="Star" pressed={starred} onPress={() => setStarred(!starred)} />
+        <Tabs label="Harbour app" active="board" items={[{ id: 'board', label: 'Board', to: '/har/board' }]} />
+      </AppHeader>
+      {open ? (
+        <SidePanel label="HAR-4" onClose={() => setOpen(false)}>
+          <Text>Print the list of arrivals</Text>
+        </SidePanel>
+      ) : null}
+    </Page>
+  )
+}
+
+definePlugin({ views: { Project } })
+```
+
+A `Board` is data. A card says its marks above (`leading`, `trailing`) and
+below (`marks`) its title; a move says the column, the lane and the place.
+
+```tsx file=sprint.tsx
+import { Board, definePlugin, Page, useState } from '@a-cloud/ui'
+
+function Sprint() {
+  const [selected, setSelected] = useState('')
+  const [cards, setCards] = useState([
+    {
+      id: 'HAR-4',
+      column: 'todo',
+      lane: 'pia',
+      title: 'Print the list of arrivals',
+      leading: [{ kind: 'text' as const, text: 'HAR-4', tone: 'muted' as const }],
+      marks: [{ kind: 'tag' as const, label: 'ports', signal: 'blue' as const }],
+    },
+  ])
+  return (
+    <Page title="Sprint">
+      <Board
+        label="Sprint"
+        selected={selected}
+        columns={[
+          { id: 'todo', title: 'To Do', signal: 'gray', add: 'Add to To Do' },
+          { id: 'doing', title: 'In Progress', signal: 'amber', limit: 2 },
+        ]}
+        lanes={[{ id: 'pia', title: 'Pia Nord', marks: [{ kind: 'avatar', name: 'Pia Nord' }] }]}
+        cards={cards}
+        onOpen={setSelected}
+        onAdd={(column) => setSelected(column)}
+        onMove={(move) => setCards(cards.map((card) => (card.id === move.card ? { ...card, column: move.column, lane: move.lane ?? card.lane } : card)))}
+      />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Sprint } })
+```
+
 ## Navigation
 
 The entries in the side bar are in `page/page.json`. They are shown before your

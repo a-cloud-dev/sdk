@@ -27,6 +27,12 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
   throw new Refused(`${type}: ${v.safeParse(schema, raw).issues?.[0].message ?? 'not valid'}`)
 }
 
+function addresses(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(addresses)
+  if (!isRecord(value)) return []
+  return Object.entries(value).flatMap(([key, held]) => (key === 'to' && typeof held === 'string' ? [held] : addresses(held)))
+}
+
 function parse([id, type, raw, events, children]: WireNode, allow: (path: string) => boolean): TreeNode {
   if (!isComponentName(type)) throw new Refused(`unknown element ${type}`)
   if (!isRecord(raw)) throw new Refused(`${type} without properties`)
@@ -36,13 +42,18 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   const allowed = { none: () => false, text: (child: number | string) => typeof child === 'string', nodes: (child: number | string) => typeof child === 'number' }[definition.children]
   if (!children.every(allowed)) throw new Refused(`${type} cannot hold that content`)
   const parsed = body(type, raw)
-  if (parsed.type === 'ListItem' && parsed.props.to !== undefined && !allow(parsed.props.to)) throw new Refused('link leaves the plugin')
+  if (!addresses(parsed.props).every(allow)) throw new Refused('link leaves the plugin')
   return { ...parsed, id, events, children }
 }
+
+const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection' }
 
 function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   if (child.type === 'Page') return parent !== null
   if (parent === null) return true
+  const home = HOMES[child.type]
+  if (home !== undefined && parent.type !== home) return true
+  if (parent.type === 'NavSection' && child.type !== 'NavItem') return true
   return (parent.type === 'List') !== (child.type === 'ListItem')
 }
 

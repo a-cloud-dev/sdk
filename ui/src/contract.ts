@@ -1,11 +1,15 @@
 import * as v from 'valibot'
+import { avatarProps, chipProps, colour, iconProps, ICONS, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
 
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
 const flag = v.optional(v.boolean())
 const key = v.pipe(v.string(), v.maxLength(200))
+const address = v.pipe(v.string(), v.maxLength(2000))
+const icon = v.picklist(ICONS)
+const gap = v.optional(v.picklist([0, 1, 2, 3, 4, 6]))
 const upload = v.strictObject({ id: key, name: short, size: v.pipe(v.number(), v.integer(), v.minValue(0)) })
 
 type Children = 'none' | 'nodes' | 'text'
@@ -17,10 +21,33 @@ const component = <P extends v.ObjectEntries, E extends Record<string, v.Generic
 })
 
 export const contract = {
-  Page: component('nodes', { title: short, lead: v.optional(short) }, {}),
+  Page: component('nodes', { title: short, lead: v.optional(short), settings: v.optional(address) }, {}),
+  AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
+  Tabs: component(
+    'none',
+    { label: short, items: v.pipe(v.array(v.strictObject({ id: key, label: short, to: v.optional(address) })), v.maxLength(LIMITS.tabs)), active: v.optional(key) },
+    { change: key },
+  ),
+  NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
+  NavItem: component('none', { label: short, to: address, icon: v.optional(icon), colour: v.optional(colour), active: flag }, {}),
+  NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
+  SidePanel: component('nodes', { label: short }, { close: v.null() }),
+  IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short) }, {}),
   List: component('nodes', { label: v.optional(short), empty: v.optional(short) }, {}),
-  ListItem: component('none', { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short) }, { press: v.null() }),
+  ListItem: component(
+    'none',
+    { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag },
+    { press: v.null() },
+  ),
+  Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
+  Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), wrap: flag }, {}),
+  Text: component('text', { tone: v.optional(v.picklist(tones)), size: v.optional(v.picklist(['small', 'normal', 'large'])), struck: flag }, {}),
+  Icon: component('none', iconProps, {}),
+  Avatar: component('none', avatarProps, {}),
+  StatusChip: component('none', chipProps, {}),
+  Tag: component('none', tagProps, {}),
+  ProgressBar: component('none', progressProps, {}),
   TextField: component(
     'none',
     {
@@ -57,10 +84,26 @@ export const contract = {
     'none',
     {
       label: short,
-      columns: v.pipe(v.array(v.strictObject({ id: short, title: short })), v.maxLength(LIMITS.columns)),
-      cards: v.pipe(v.array(v.strictObject({ id: short, column: short, title: short, meta: v.optional(short) })), v.maxLength(LIMITS.cards)),
+      columns: v.pipe(
+        v.array(
+          v.strictObject({ id: short, title: short, signal: v.optional(v.picklist(SIGNALS)), limit: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))), add: v.optional(short) }),
+        ),
+        v.maxLength(LIMITS.columns),
+      ),
+      cards: v.pipe(
+        v.array(
+          v.strictObject({ id: short, column: short, title: short, meta: v.optional(short), lane: v.optional(short), struck: flag, leading: v.optional(marks), trailing: v.optional(marks), marks: v.optional(marks) }),
+        ),
+        v.maxLength(LIMITS.cards),
+      ),
+      lanes: v.optional(v.pipe(v.array(v.strictObject({ id: short, title: short, marks: v.optional(marks) })), v.maxLength(LIMITS.lanes))),
+      selected: v.optional(short),
     },
-    { move: v.strictObject({ card: short, column: short, index: v.pipe(v.number(), v.integer(), v.minValue(0)) }) },
+    {
+      move: v.strictObject({ card: short, column: short, lane: v.optional(short), index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
+      open: short,
+      add: short,
+    },
   ),
 }
 
