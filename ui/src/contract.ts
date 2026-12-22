@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
 
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
@@ -18,6 +18,8 @@ const option = v.strictObject({ value: short, label: short, signal: v.optional(v
 const options = v.pipe(v.array(option), v.maxLength(LIMITS.options))
 const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
 const chosen = v.pipe(v.array(short), v.maxLength(LIMITS.chosen))
+const menuItem = v.strictObject({ id: key, label: short, icon: v.optional(icon), danger: flag, checked: flag, disabled: flag, separator: flag, copy: v.optional(address) })
+const action = v.strictObject({ id: key, icon, label: short, pressed: flag, disabled: flag, danger: flag })
 
 type Children = 'none' | 'nodes' | 'text'
 
@@ -44,8 +46,8 @@ export const contract = {
   List: component('nodes', { label: v.optional(short), empty: v.optional(short) }, {}),
   ListItem: component(
     'none',
-    { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag },
-    { press: v.null() },
+    { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { press: v.null(), action: key },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
   Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), wrap: flag }, {}),
@@ -65,6 +67,8 @@ export const contract = {
       disabled: flag,
       required: flag,
       placeholder: v.optional(short),
+      hint: v.optional(short),
+      autoFocus: flag,
       maxLength: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(20_000))),
     },
     { change: long, commit: long },
@@ -74,9 +78,13 @@ export const contract = {
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short }, {}),
-  SearchField: component('none', { label: short, value: long, placeholder: v.optional(short) }, { change: long, submit: long }),
+  SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag }, { change: long, submit: long }),
   ToggleChip: component('none', { label: short, pressed: v.boolean() }, { change: v.boolean() }),
   Spacer: component('none', {}, {}),
+  Menu: component('none', { label: short, icon: v.optional(icon), items: v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries)) }, { choose: key }),
+  Switch: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
+  Empty: component('nodes', { title: short, body: v.optional(short), icon: v.optional(icon) }, {}),
+  Toast: component('none', { message: short }, {}),
   Checkbox: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Button: component(
     'text',

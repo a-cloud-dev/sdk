@@ -36,6 +36,8 @@ export const ICONS = [
   'priority-medium',
   'priority-low',
   'priority-lowest',
+  'edit',
+  'link',
 ] as const
 
 export const MARK_LIMITS = { marks: 12, text: 200, label: 100 }

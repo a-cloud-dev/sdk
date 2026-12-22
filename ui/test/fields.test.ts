@@ -23,6 +23,30 @@ describe('files', () => {
   })
 })
 
+describe('actions and feedback', () => {
+  test('menus, switches, empty states, confirmations and row actions are taken', () => {
+    expect(one('Menu', { label: 'x', icon: 'more', items: [{ id: 'a', label: 'A', icon: 'link', copy: '/a' }] }, ['choose']).nodes.size).toBe(2)
+    expect(one('Switch', { label: 'x', checked: true }, ['change']).nodes.size).toBe(2)
+    expect(page([2, 'Empty', { title: 'x', icon: 'edit' }, [], [3]], [3, 'Button', {}, ['press'], ['go']]).nodes.size).toBe(3)
+    expect(one('Toast', { message: 'x' }).nodes.size).toBe(2)
+    expect(page([2, 'List', {}, [], [3]], [3, 'ListItem', { title: 'x', actions: [{ id: 'a', icon: 'star', label: 'A', pressed: true }] }, ['action'], []]).nodes.size).toBe(3)
+  })
+
+  test.each<[string, Record<string, unknown>]>([
+    ['a link that leaves the plugin', { label: 'x', items: [{ id: 'a', label: 'A', copy: 'https://evil.example' }] }],
+    ['a protocol relative link', { label: 'x', items: [{ id: 'a', label: 'A', copy: '//evil.example' }] }],
+    ['too many entries', { label: 'x', items: Array.from({ length: 51 }, () => ({ id: 'a', label: 'A' })) }],
+    ['an entry with markup', { label: 'x', items: [{ id: 'a', label: 'A', html: '<b>' }] }],
+  ])('a menu with %s is refused', (_, props) => {
+    expect(() => one('Menu', props)).toThrow(Refused)
+  })
+
+  test('a row takes five actions at most', () => {
+    const actions = Array.from({ length: 6 }, () => ({ id: 'a', icon: 'star', label: 'A' }))
+    expect(() => page([2, 'List', {}, [], [3]], [3, 'ListItem', { title: 'x', actions }, [], []])).toThrow(Refused)
+  })
+})
+
 describe('the fields of a dense panel and a toolbar', () => {
   test.each<[string, Record<string, unknown>, string[]]>([
     ['Select', { label: 'x', value: 'a', options, search: true, compact: true }, ['change']],

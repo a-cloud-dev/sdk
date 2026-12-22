@@ -30,7 +30,7 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
 function addresses(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(addresses)
   if (!isRecord(value)) return []
-  return Object.entries(value).flatMap(([key, held]) => (key === 'to' && typeof held === 'string' ? [held] : addresses(held)))
+  return Object.entries(value).flatMap(([key, held]) => ((key === 'to' || key === 'copy') && typeof held === 'string' ? [held] : addresses(held)))
 }
 
 function parse([id, type, raw, events, children]: WireNode, allow: (path: string) => boolean): TreeNode {

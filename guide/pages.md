@@ -179,6 +179,10 @@ definePlugin({ views: { Tasks } })
 | `SearchField` | a field to search, with `onSubmit` for Enter |
 | `ToggleChip` | a filter that is on or off |
 | `Spacer` | pushes what follows to the end of a `Row` |
+| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
+| `Switch` | on or off, taking effect at once |
+| `Empty` | says that there is nothing yet, with an icon, a line and buttons |
+| `Toast` | a short confirmation, said each time it appears or its `message` changes |
 | `Checkbox` | yes or no |
 | `Button` | a button |
 | `Form` | fields that are sent together |
@@ -356,6 +360,37 @@ function Attachments() {
 }
 
 definePlugin({ views: { Attachments } })
+```
+
+Rows of a `List` carry their own buttons as `actions`, and `onAction` says
+which one. `autoFocus` puts the cursor into a `TextField` or `SearchField`, and
+`hint` explains a `TextField`.
+
+```tsx file=actions.tsx
+import { Button, definePlugin, Empty, List, ListItem, Menu, Page, Switch, TextField, Toast, useState } from '@a-cloud/ui'
+
+function Releases() {
+  const [starred, setStarred] = useState(false)
+  const [archived, setArchived] = useState(false)
+  const [name, setName] = useState('')
+  const [done, setDone] = useState('')
+  return (
+    <Page title="Releases">
+      {done === '' ? null : <Toast message={done} />}
+      <Menu label="More" icon="more" onChoose={setDone} items={[{ id: 'copy', label: 'Copy link', icon: 'link', copy: '/releases' }, { id: 'delete', label: 'Delete', icon: 'trash', danger: true, separator: true }]} />
+      <Switch label="Show archived" checked={archived} onChange={setArchived} />
+      <TextField label="Name" value={name} onChange={setName} hint="Shown to everyone" autoFocus />
+      <List>
+        <ListItem title="1.0" actions={[{ id: 'star', icon: 'star', label: 'Star', pressed: starred }]} onAction={() => setStarred(!starred)} />
+      </List>
+      <Empty icon="rocket" title="No sprint" body="Plan one to see it here.">
+        <Button onPress={() => setDone('Sprint created')}>Create sprint</Button>
+      </Empty>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Releases } })
 ```
 
 ## Navigation
