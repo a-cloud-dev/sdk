@@ -217,10 +217,10 @@ definePlugin({ views: { Tasks } })
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | a link in a `NavSection` |
 | `NavAction` | the main button above the side bar |
-| `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it |
+| `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words |
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
-| `List` | a list, with a text for when it is empty |
+| `List` | a list, with a text for when it is empty; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed |

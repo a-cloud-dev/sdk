@@ -21,6 +21,11 @@ test('a page may be filled by its content', () => {
   expect(safeParse(contract.Page.props, { title: 'Calendar', fill: true }).success).toBe(true)
 })
 
+test('the rows of a list may line up their end marks', () => {
+  expect(safeParse(contract.List.props, { aligned: true }).success).toBe(true)
+  expect(missing([[2, 'List', { aligned: true }, [], []]], 47)).toBe('List.aligned')
+})
+
 test('a cloud without them says so', () => {
   expect(missing([[2, 'DateText', { value: '2027-01-03' }, [], []]], 47)).toBe('DateText')
   expect(missing([[2, 'Table', { rows: [{ id: 'a', cells: [{ kind: 'date', value: '14:30' }] }] }, [], []]], 47)).toBe('mark:date')

@@ -18,7 +18,7 @@ Object.assign(SINCE, { DropArea: 37, 'Banner.choose': 37, 'Banner.position': 37 
 Object.assign(SINCE, { 'SearchField.wide': 27, 'mark:dots': 27 })
 Object.assign(SINCE, { 'RichText.autoFocus': 28, 'Board.cardSignal': 28 })
 Object.assign(SINCE, { Banner: 29, Crumbs: 29, Diff: 29, 'Callout.success': 29, 'TitleField.mark': 29, 'IconButton.count': 29, 'icon:comment': 29 })
-Object.assign(SINCE, { DateText: 49, 'mark:date': 49, 'Page.fill': 49 })
+Object.assign(SINCE, { DateText: 49, 'mark:date': 49, 'Page.fill': 49, 'List.aligned': 49 })
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
