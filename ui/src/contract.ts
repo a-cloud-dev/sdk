@@ -89,10 +89,10 @@ export const contract = {
   NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
   NavItem: component('none', { label: short, to: address, icon: v.optional(icon), colour: v.optional(colour), active: flag, count: v.optional(v.pipe(count, v.maxValue(LIMITS.limit))), strong: flag }, {}),
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
-  SidePanel: component('nodes', { label: short, linked: flag }, { close: v.null() }),
+  SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions }, { close: v.null(), action: key }),
   Windows: component('nodes', {}, {}),
   DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag }, { close: v.null(), size: windowSize }),
-  IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))) }, { press: v.null() }),
+  IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))), copy: v.optional(address) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
     'nodes',
@@ -101,8 +101,8 @@ export const contract = {
   ),
   ListItem: component(
     'none',
-    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
-    { press: v.null(), action: key },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { press: v.null(), action: key, check: v.boolean() },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
   Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), wrap: flag }, {}),

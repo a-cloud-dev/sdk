@@ -1,6 +1,6 @@
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 67
+export const UI_LEVEL = 68
 export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
@@ -27,6 +27,7 @@ Object.assign(SINCE, { Calendar: 55 })
 SINCE.FileActions = 58
 Object.assign(SINCE, { 'Surface.autoFocus': 65, 'Surface.fill': 65 })
 SINCE.Notice = 66
+Object.assign(SINCE, { 'ListItem.checked': 68, 'StatusChip.tinted': 68, 'IconButton.copy': 68, 'SidePanel.actions': 68 })
 SINCE['ListItem.marked'] = 67
 Object.assign(SINCE, { 'Chart.ring': 67, 'Chart.curve': 67 })
 SINCE['Menu.value'] = 56
@@ -62,6 +63,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Menu' && /"copy":"(?!\/)/.test(JSON.stringify(props)))) names.push('Menu.value')
   if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'fill')) names.push('Surface.fill')
   if (nodes.some(([, type, props]) => type === 'Chart' && props.kind === 'ring')) names.push('Chart.ring')
+  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"tinted":true'))) names.push('StatusChip.tinted')
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
 }
 
