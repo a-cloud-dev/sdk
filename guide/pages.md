@@ -188,9 +188,10 @@ definePlugin({ views: { Tasks } })
 | `Section` | a titled part of a page, with buttons in its head line as `actions` |
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
+| `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title |
-| `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events |
+| `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, a warning or a danger |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
@@ -223,7 +224,7 @@ definePlugin({ views: { Tasks } })
 | `FileField` | picking files, uploaded before they are sent |
 | `Image` | a file of the page shown as a picture |
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files |
-| `FilePicker` | the person picks one of their files; `onChoose` says its `id` |
+| `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; `accept` lists media types; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape` or `enter` |
 | `Popover` | a small panel at its button |
@@ -341,7 +342,8 @@ per entry, and `null` leaves a gap. `target` is a second line to reach, such as
 the ideal of a burndown; `average` is a level line; `notes` in `x` name single
 points. `kind: 'points'` draws a control chart, `stacked` puts bars or areas on
 top of each other. A series without a `signal` gets one that stays apart for
-people who see colours differently.
+people who see colours differently. `onPress` says which bar or point was
+chosen, as `series` and `at`, the place in `x`.
 
 ```tsx file=burndown.tsx
 import { Chart, definePlugin, Page, Section } from '@a-cloud/ui'

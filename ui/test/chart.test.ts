@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { expect, test } from 'vitest'
 import { applyCommit, emptyTree, Refused } from '../src/check.ts'
 import { Chart, Page } from '../src/components.ts'
+import { useState } from 'react'
 import { definePlugin } from '../src/runtime.ts'
 import { openPage } from '../src/testing.ts'
 import type { WireNode } from '../src/protocol.ts'
@@ -15,7 +16,10 @@ const burndown = {
   target: { label: 'Ideal', values: [8, 0] },
 }
 
-const Sprint = () => createElement(Page, { title: 'Sprint' }, createElement(Chart, burndown))
+function Sprint() {
+  const [pressed, setPressed] = useState('')
+  return createElement(Page, { title: pressed || 'Sprint' }, createElement(Chart, { ...burndown, onPress: ({ series, at }) => setPressed(`${series} ${at}`) }))
+}
 
 definePlugin({ views: { Sprint } })
 
@@ -57,5 +61,14 @@ test('an older server says that it lacks the chart', async () => {
   const page = await openPage({ view: 'Sprint', server: 16 })
 
   expect(page.all('Chart')).toEqual([])
+  page.close()
+})
+
+test('a pressed point reaches the page', async () => {
+  const page = await openPage({ view: 'Sprint' })
+
+  await page.fire(page.find('Chart'), 'press', { series: 'left', at: 1 })
+
+  expect(page.find('Page').props.title).toBe('left 1')
   page.close()
 })

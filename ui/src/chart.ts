@@ -26,3 +26,5 @@ export const chartProps = {
   average: v.optional(v.strictObject({ label: short, value: number })),
   empty: v.optional(short),
 }
+
+export const chartEvents = { press: v.strictObject({ series: short, at: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(CHART_LIMITS.points - 1)) }) }

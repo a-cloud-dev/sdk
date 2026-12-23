@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { chartProps } from './chart.ts'
+import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import { doc } from './doc.ts'
@@ -8,6 +8,7 @@ import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progress
 
 export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
 
+const mediaType = v.pipe(v.string(), v.maxLength(127), v.regex(/^[\w.+-]+\/([\w.+-]+|\*)$/))
 const short = v.pipe(v.string(), v.maxLength(500))
 const long = v.pipe(v.string(), v.maxLength(20_000))
 const flag = v.optional(v.boolean())
@@ -34,7 +35,7 @@ const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: flag, sortable: flag, hideOnNarrow: flag })
 const row = v.strictObject({ id: key, cells: v.pipe(v.array(cell), v.maxLength(LIMITS.columns)), to: v.optional(address), struck: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) })
-const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(v.pipe(v.string(), v.maxLength(8))), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address) })
+const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(v.pipe(v.string(), v.maxLength(8))), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) })
 const move = v.strictObject({ key, parent: v.nullable(key), before: v.nullable(key) })
 const rowKeys = v.pipe(v.array(key), v.maxLength(LIMITS.rows))
 
@@ -62,10 +63,14 @@ export const contract = {
   SidePanel: component('nodes', { label: short }, { close: v.null() }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), actions: sectionActions }, { action: key }),
-  List: component('nodes', { label: v.optional(short), empty: v.optional(short) }, {}),
+  List: component(
+    'nodes',
+    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short) },
+    { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: short },
+  ),
   ListItem: component(
     'none',
-    { title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { id: v.optional(key), title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
     { press: v.null(), action: key },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
@@ -125,7 +130,11 @@ export const contract = {
   FileField: component('none', { label: short, accept: v.optional(short), multiple: flag, disabled: flag, error: v.optional(short) }, { change: v.pipe(v.array(upload), v.maxLength(LIMITS.files)) }),
   Image: component('none', { file: key, alt: short }, {}),
   FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(short) }, {}),
-  FilePicker: component('none', { label: short, open: v.boolean() }, { choose: v.strictObject({ id: nodeId }), close: v.null() }),
+  FilePicker: component(
+    'none',
+    { label: short, open: v.boolean(), kind: v.optional(v.picklist(['file', 'folder', 'both'])), write: flag, accept: v.optional(v.pipe(v.array(mediaType), v.maxLength(20))) },
+    { choose: v.strictObject({ id: nodeId }), close: v.null() },
+  ),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
   Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|enter|[a-z0-9/?.,]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
@@ -172,10 +181,10 @@ export const contract = {
   Tree: component(
     'none',
     { label: short, nodes: v.pipe(v.array(branch), v.maxLength(LIMITS.branches)), current: v.optional(key), empty: v.optional(short) },
-    { open: key, move, add: key, load: key },
+    { open: key, move, add: key, load: key, action: v.strictObject({ key, action: key }) },
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'warning', 'danger'])), title: v.optional(short) }, {}),
-  Chart: component('none', chartProps, {}),
+  Chart: component('none', chartProps, chartEvents),
   Timeline: component('none', timelineProps, timelineEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
