@@ -11,7 +11,7 @@ pub struct Source {
 }
 
 fn refused(step: &str, answer: &Answer) -> crate::Failure {
-    messages::server_refused(step, &answer.reason())
+    messages::server_refused(step, &answer.reason()).passing(answer.is_busy())
 }
 
 pub fn register(session: &mut Session, plugin: &str, url: &str, key: &str) -> Result<Source> {

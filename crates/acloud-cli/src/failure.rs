@@ -5,6 +5,8 @@ use std::fmt;
 pub struct Failure {
     pub problem: String,
     pub fix: Option<String>,
+    /// Trying the same again a little later may well work.
+    pub passing: bool,
 }
 
 pub type Result<T> = std::result::Result<T, Failure>;
@@ -14,6 +16,7 @@ impl Failure {
         Self {
             problem: problem.into(),
             fix: None,
+            passing: false,
         }
     }
 
@@ -21,7 +24,13 @@ impl Failure {
         Self {
             problem: problem.into(),
             fix: Some(fix.into()),
+            passing: false,
         }
+    }
+
+    pub fn passing(mut self, passing: bool) -> Self {
+        self.passing = passing;
+        self
     }
 }
 
