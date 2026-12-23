@@ -1,4 +1,5 @@
-//! Who hears a notification: only people who can see what it is about.
+//! Who hears a notification and who finds an entry of the search: only people
+//! who can see what it is about.
 
 use super::StandIns;
 use crate::__private::DeclaredResource;
@@ -36,19 +37,38 @@ impl StandIns {
             .is_some_and(|role| role >= Role::View)
     }
 
+    fn sees(&self, person: &str, about: &[Subject]) -> Answer<bool> {
+        for Subject { kind, id } in about {
+            let is_seen = match seen(kind)? {
+                Seen::Own => self.sharing.sees(person, kind, id),
+                Seen::Collection(kind) => self.reads(person, kind, id),
+            };
+            if !is_seen {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     pub(super) fn who_may_be_told(
         &self,
         about: &[Subject],
         people: &[String],
     ) -> Answer<Vec<String>> {
-        let mut told = people.to_vec();
-        for subject in about {
-            let (kind, id) = (&subject.kind, &subject.id);
-            match seen(kind)? {
-                Seen::Own => told.retain(|person| self.sharing.sees(person, kind, id)),
-                Seen::Collection(kind) => told.retain(|person| self.reads(person, kind, id)),
+        about.iter().try_for_each(|one| seen(&one.kind).map(drop))?;
+        let mut told = Vec::new();
+        for person in people {
+            if self.sees(person, about)? {
+                told.push(person.clone());
             }
         }
         Ok(told)
+    }
+
+    /// Whether the search shows this person the entry: only who can see
+    /// everything it is about finds it.
+    pub fn finds(&self, person: &str, entry: &str) -> bool {
+        let entry = self.search.get(entry);
+        entry.is_some_and(|entry| self.sees(person, &entry.about).unwrap_or(false))
     }
 }
