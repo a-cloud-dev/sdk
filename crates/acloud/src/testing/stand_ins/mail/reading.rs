@@ -193,8 +193,7 @@ impl StandIns {
         let Some(blob) = attached.get(index as usize).cloned() else {
             return missing();
         };
-        let found = self.blobs.iter().find(|stored| stored.blob.id == blob);
-        found.map_or_else(missing, |stored| Ok(stored.blob.clone()))
+        self.lend(&blob)
     }
 
     pub(super) fn mail_source_of(&mut self, message: &str) -> Answer<Blob> {

@@ -92,6 +92,11 @@ fn job(attribute: &Attribute, function: &ItemFn) -> Result<Job> {
     Ok(Job {
         constant: quote! {
             pub const #constant: ::acloud::jobs::Job<#input> = ::acloud::jobs::Job::new(#name);
+
+            #[cfg(not(target_family = "wasm"))]
+            ::acloud::__private::inventory::submit! {
+                ::acloud::__private::DeclaredJob(#name)
+            }
         },
         arm: quote!(#name => Some(#run),),
         fact: note::more(&fact),

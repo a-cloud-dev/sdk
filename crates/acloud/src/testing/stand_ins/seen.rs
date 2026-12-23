@@ -13,6 +13,7 @@ type Answer<T> = Result<T, Fault>;
 const EVERYONE: &str = "everyone";
 const MAX_EVERYONE: usize = 5000;
 const MAX_HITS: u32 = 50;
+const MAX_QUERY_CHARS: usize = 200;
 const SNIPPET_WORDS: usize = 28;
 
 fn words(text: &str) -> Vec<String> {
@@ -78,7 +79,8 @@ impl StandIns {
         if self.background {
             return Err(Fault::new(FaultKind::Denied, "only a person searches"));
         }
-        let wanted = words(query);
+        let query: String = query.chars().take(MAX_QUERY_CHARS).collect();
+        let wanted = words(&query);
         if wanted.is_empty() {
             return Ok(Vec::new());
         }

@@ -150,6 +150,8 @@ impl TestApp {
                 "name up to 20 different files".to_owned(),
             )]);
         }
+        let _installed = self.installed();
+        self.stand_ins.borrow_mut().hand_blobs(&files);
         let visit = || {
             Some(Visit {
                 method,
@@ -161,7 +163,6 @@ impl TestApp {
                 visitor,
             })
         };
-        let _installed = self.installed();
         let handler = inventory::iter::<PageHandler>.into_iter().next();
         match (handler, visit()) {
             (Some(handler), Some(visit)) => {

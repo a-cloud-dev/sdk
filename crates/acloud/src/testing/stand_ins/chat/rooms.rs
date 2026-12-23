@@ -4,7 +4,7 @@ use crate::calls::{Call, Participant};
 use crate::chat::{Mark, MembershipChange, NewRoom, Notify, Role, Settings};
 
 const MAX_PEOPLE: usize = 50;
-const MAX_NAME: usize = 255;
+const MAX_NAME: usize = 200;
 const MAX_CALL_ROOMS: usize = 200;
 
 impl TestChat {

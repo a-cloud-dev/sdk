@@ -1,6 +1,8 @@
 use super::limits;
 use super::outside::secret_name;
+use super::sizes;
 use super::{QueuedJob, Shared, StandIns};
+use crate::__private::{DeclaredEvent, DeclaredJob};
 use crate::blobs::Blob;
 use crate::directory::Party;
 use crate::fetch::{Reply, Request};
@@ -35,6 +37,7 @@ impl Local {
 
 impl Services for Local {
     fn upload_start(&mut self, name: &str, media_type: &str) -> Answer<u64> {
+        limits::blob_labels(name, media_type)?;
         let mut held = self.0.borrow_mut();
         let upload = (name.to_owned(), media_type.to_owned(), Vec::new());
         held.uploads.push(upload);
@@ -44,6 +47,7 @@ impl Services for Local {
     fn upload_write(&mut self, upload: u64, chunk: &[u8]) -> Answer<()> {
         match self.0.borrow_mut().uploads.get_mut(upload as usize) {
             Some(found) => {
+                limits::blob_size(found.2.len() + chunk.len())?;
                 found.2.extend_from_slice(chunk);
                 Ok(())
             }
@@ -61,17 +65,14 @@ impl Services for Local {
 
     fn blob_get(&mut self, id: &str) -> Answer<Blob> {
         let held = self.0.borrow();
-        let found = held.blobs.iter().find(|stored| stored.blob.id == id);
-        found.map_or_else(missing, |stored| Ok(stored.blob.clone()))
+        held.own_blob(id).map(|stored| stored.blob.clone())
     }
 
     fn blob_read(&mut self, id: &str, offset: u64, length: u32) -> Answer<Vec<u8>> {
         let held = self.0.borrow();
-        let Some((bytes, _)) = held.blob(id) else {
-            return missing();
-        };
+        let bytes = &held.own_blob(id)?.bytes;
         let start = bytes.len().min(offset as usize);
-        let end = bytes.len().min(start + length as usize);
+        let end = bytes.len().min(start + length.min(limits::READ) as usize);
         Ok(bytes[start..end].to_vec())
     }
 
@@ -113,9 +114,11 @@ impl Services for Local {
     }
 
     fn publish(&mut self, name: &str, about: &Subject) -> Answer<()> {
+        limits::name(name)?;
         limits::subject(about)?;
+        declared_event(name)?;
         let event = (name.to_owned(), about.clone());
-        let bytes = name.len() + about.kind.len() + about.id.len();
+        let bytes = sizes::published(name, about);
         self.later(bytes, |held| held.events.push(event))
     }
 
@@ -126,8 +129,11 @@ impl Services for Local {
         run_at: Option<Timestamp>,
         key: Option<&str>,
     ) -> Answer<()> {
+        limits::name(name)?;
+        declared_job(name)?;
         let waiting = self.0.borrow().jobs.len();
-        let bytes = limits::job(name, input, key, waiting)?;
+        limits::job(input, key, waiting)?;
+        let bytes = sizes::job(name, input, key);
         let job = QueuedJob {
             name: name.to_owned(),
             input: input.to_owned(),
@@ -144,29 +150,42 @@ impl Services for Local {
     }
 
     fn cancel(&mut self, name: &str, key: &str) -> Answer<bool> {
+        limits::name(name)?;
+        limits::id(key)?;
+        let bytes = sizes::cancel(name, key);
         let (name, key) = (name.to_owned(), Some(key.to_owned()));
         let is_it = move |job: &QueuedJob| job.name == name && job.key == key;
         let found = self.0.borrow().jobs.iter().any(&is_it);
-        self.later(0, move |held| held.jobs.retain(|job| !is_it(job)))?;
+        self.later(bytes, move |held| held.jobs.retain(|job| !is_it(job)))?;
         Ok(found)
     }
 
     fn notify(&mut self, to: &[String], notification: &Notification) -> Answer<u32> {
         self.declared(|declared| declared.notification(notification))?;
-        let bytes = limits::notification(to, notification)?;
+        limits::notification(to, notification)?;
         let to = self.0.borrow().recipients(to, &notification.about)?;
         let count = u32::try_from(to.len()).unwrap_or(u32::MAX);
         if to.is_empty() {
             return Ok(0);
         }
+        let bytes = {
+            let held = self.0.borrow();
+            let title = held.declared.as_ref().map_or_else(
+                || notification.kind.clone(),
+                |declared| declared.title(notification),
+            );
+            sizes::notification(&held.plugin, &title, &to, notification)
+        };
         let sent = (to, notification.clone());
         self.later(bytes, |held| held.notifications.push(sent))?;
         Ok(count)
     }
 
     fn withdraw(&mut self, about: &Subject) -> Answer<()> {
+        limits::subject(about)?;
+        let bytes = sizes::withdraw(about);
         let about = about.clone();
-        self.later(0, move |held| {
+        self.later(bytes, move |held| {
             held.notifications
                 .retain(|(_, sent)| !sent.about.contains(&about))
         })
@@ -174,7 +193,8 @@ impl Services for Local {
 
     fn search_put(&mut self, entries: &[search::Entry]) -> Answer<()> {
         entries.iter().try_for_each(|entry| {
-            let bytes = limits::entry(entry)?;
+            limits::entry(entry)?;
+            let bytes = sizes::entry(&self.0.borrow().plugin, entry);
             let entry = entry.clone();
             self.later(bytes, |held| {
                 held.search.insert(entry.id.clone(), entry);
@@ -195,7 +215,7 @@ impl Services for Local {
         ids.iter().try_for_each(|id| {
             limits::id(id)?;
             let id = id.clone();
-            self.later(id.len(), move |held| {
+            self.later(sizes::removal(&id), move |held| {
                 held.search.remove(&id);
             })
         })
@@ -203,8 +223,8 @@ impl Services for Local {
 
     fn changed(&mut self, about: &Subject) -> Answer<()> {
         limits::subject(about)?;
+        let bytes = sizes::changed(about);
         let about = about.clone();
-        let bytes = about.kind.len() + about.id.len();
         self.later(bytes, |held| held.changes.push(about))
     }
 
@@ -232,6 +252,8 @@ impl Services for Local {
     fn secret_set(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
         self.declared(|declared| declared.server(server))?;
+        let bytes = sizes::secret(name, value, server);
+        self.later(bytes, |_| {})?;
         self.0.borrow_mut().set_secret(name, value, server)
     }
 
@@ -244,6 +266,7 @@ impl Services for Local {
     fn secret_remove(&mut self, name: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
         secret_name(name)?;
+        self.later(sizes::secret_removal(name), |_| {})?;
         self.with(|held| {
             held.secrets.remove(name);
             held.secret_servers.remove(name);
@@ -251,14 +274,16 @@ impl Services for Local {
     }
 
     fn find(&mut self, text: &str, limit: u32) -> Answer<Vec<Party>> {
+        self.person()?;
         limits::directory_text(text)?;
         let wanted = text.to_lowercase();
         let mut found = self.named(|party| party.name.to_lowercase().contains(&wanted))?;
-        found.truncate(limit as usize);
+        found.truncate(limit.min(limits::FOUND) as usize);
         Ok(found)
     }
 
     fn party_lookup(&mut self, parties: &[Grantee]) -> Answer<Vec<Party>> {
+        self.person()?;
         limits::lookup(parties.len())?;
         self.named(|party| parties.contains(&party.grantee()))
     }
@@ -281,16 +306,60 @@ impl Services for Local {
 }
 
 impl Local {
+    /// A job and an event handler have no person to ask for.
+    fn person(&self) -> Answer<()> {
+        if self.0.borrow().background {
+            let message = "only a person looks into the directory";
+            return Err(Fault::new(FaultKind::Denied, message));
+        }
+        Ok(())
+    }
+
     fn named(&mut self, wanted: impl Fn(&Party) -> bool) -> Answer<Vec<Party>> {
         self.with(|held| held.people.iter().filter(|p| wanted(p)).cloned().collect())
     }
 
+    /// Keeping and giving back happen when the changes are saved.
     fn keeping(&mut self, id: &str, kept: bool) -> Answer<()> {
-        let mut held = self.0.borrow_mut();
-        let found = held.blobs.iter_mut().find(|stored| stored.blob.id == id);
-        found.map_or_else(missing, |stored| {
-            stored.kept = kept;
-            Ok(())
+        let bytes = {
+            let held = self.0.borrow();
+            let found = held.own_blob(id)?;
+            if kept && found.borrowed {
+                let message = "the content of a file or message is not yours to keep";
+                return Err(Fault::new(FaultKind::Denied, message));
+            }
+            if kept {
+                sizes::keep(id, found.bytes.len())
+            } else {
+                sizes::release(id)
+            }
+        };
+        let id = id.to_owned();
+        self.later(bytes, move |held| {
+            let mut all = held.blobs.iter_mut();
+            if let Some(stored) = all.find(|stored| stored.blob.id == id) {
+                stored.kept = kept;
+            }
         })
     }
+}
+
+/// The server takes only what the manifest names, and the manifest names what
+/// the code declares.
+fn declared_event(name: &str) -> Answer<()> {
+    let mut all = inventory::iter::<DeclaredEvent>.into_iter();
+    if all.any(|event| event.0 == name) {
+        return Ok(());
+    }
+    let message = format!("declare the event {name} with #[acloud::event]");
+    Err(Fault::new(FaultKind::Invalid, message))
+}
+
+fn declared_job(name: &str) -> Answer<()> {
+    let mut all = inventory::iter::<DeclaredJob>.into_iter();
+    if all.any(|job| job.0 == name) {
+        return Ok(());
+    }
+    let message = format!("declare the job {name} in a module marked #[acloud::jobs]");
+    Err(Fault::new(FaultKind::Invalid, message))
 }

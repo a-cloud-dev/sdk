@@ -1,6 +1,6 @@
 //! The answers to the plugin. Only a person has mail.
 
-use super::{Answer, FaultKind, at_most, fault, missing, post, reading};
+use super::{Answer, FaultKind, at_most, fault, post, reading};
 use crate::blobs::Blob;
 use crate::host::Mailing;
 use crate::mail::{
@@ -26,11 +26,7 @@ impl StandIns {
         let mut size = 0;
         for wanted in &draft.attachments {
             let blob = match &wanted.content {
-                Content::Blob(id) => {
-                    let mut held = self.blobs.iter();
-                    let found = held.find(|one| one.blob.id == *id);
-                    found.map_or_else(missing, |one| Ok(one.blob.clone()))?
-                }
+                Content::Blob(id) => self.own_blob(id)?.blob.clone(),
                 Content::Part { message, index } => self.open_mail_part(message, *index)?,
             };
             size += blob.size;

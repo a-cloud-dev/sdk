@@ -1,6 +1,6 @@
 //! The answers to the plugin. Only a person chats.
 
-use super::{Answer, FaultKind, fault, missing};
+use super::{Answer, FaultKind, fault};
 use crate::blobs::Blob;
 use crate::calls::Call;
 use crate::chat::{
@@ -22,8 +22,27 @@ impl StandIns {
         let Content::File { blob, .. } = &message.content else {
             return Ok(None);
         };
-        let found = self.blobs.iter().find(|held| held.blob.id == *blob);
-        found.map_or_else(missing, |held| Ok(Some(held.blob.clone())))
+        let found = self.own_blob(blob)?.blob.clone();
+        if found.size > MAX_FILE {
+            return fault(FaultKind::Limit, "a file is 20 MiB at most");
+        }
+        Ok(Some(found))
+    }
+}
+
+const MAX_FILE: u64 = 20 * 1024 * 1024;
+const MAX_AVATAR: u64 = 5 * 1024 * 1024;
+
+impl StandIns {
+    fn avatar(&self, blob: &str) -> Answer<()> {
+        let found = &self.own_blob(blob)?.blob;
+        if found.size > MAX_AVATAR {
+            return fault(FaultKind::Limit, "an avatar is 5 MiB at most");
+        }
+        if !found.media_type.starts_with("image/") {
+            return fault(FaultKind::Invalid, "an avatar is an image");
+        }
+        Ok(())
     }
 }
 
@@ -80,14 +99,17 @@ impl Chatting for Local {
             = |held, person| held.chat.change_membership(&person, room, (other, change));
         chat_set_role(room: &str, other: &str, role: Role) -> ()
             = |held, person| held.chat.set_role(&person, room, other, role);
-        chat_set_room(room: &str, changes: &Settings) -> ()
-            = |held, person| held.chat.set_room(&person, room, changes);
+        chat_set_room(room: &str, changes: &Settings) -> () = |held, person| {
+            if let Some(avatar) = &changes.avatar {
+                held.avatar(avatar)?;
+            }
+            held.chat.set_room(&person, room, changes)
+        };
         chat_set_notify(room: &str, notify: Notify) -> ()
             = |held, person| held.chat.set_notify(&person, room, notify);
         chat_open_media(uri: &str) -> Blob = |held, _person| {
             let id = uri.strip_prefix("mxc://example.org/").unwrap_or_default();
-            let found = held.blobs.iter().find(|stored| stored.blob.id == id);
-            found.map_or_else(missing, |stored| Ok(stored.blob.clone()))
+            held.lend(id)
         };
         calls_available() -> bool = |held, _person| Ok(!held.chat.no_calls);
         calls_active(rooms: &[String]) -> Vec<Call>

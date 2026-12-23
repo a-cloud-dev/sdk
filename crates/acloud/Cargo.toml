@@ -26,7 +26,7 @@ postgres = { version = "0.19", optional = true }
 toml = { version = "0.9", optional = true }
 
 [dev-dependencies]
-acloud = { path = ".", features = ["host-side"] }
+acloud = { path = ".", features = ["host-side", "testing"] }
 trybuild = "1"
 
 [lints]

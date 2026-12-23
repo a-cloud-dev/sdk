@@ -34,7 +34,54 @@ fn at_most(found: usize, most: usize, message: &str) -> Answer<()> {
     if found > most { over(message) } else { Ok(()) }
 }
 
-pub(super) fn id(id: &str) -> Answer<()> {
+const NAME: usize = 64;
+const FILE_NAME: usize = 255;
+const MEDIA_TYPE: usize = 127;
+const BLOB: usize = 256 * 1024 * 1024;
+pub(super) const READ: u32 = 1024 * 1024;
+pub(super) const FOUND: u32 = 50;
+
+pub(crate) fn name(name: &str) -> Answer<()> {
+    let allowed = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b);
+    if (1..=NAME).contains(&name.len()) && name.bytes().all(allowed) {
+        return Ok(());
+    }
+    invalid("names are 1 to 64 of a-z 0-9 . _ -")
+}
+
+fn label(text: &str, longest: usize) -> bool {
+    !text.is_empty() && text.len() <= longest && !text.chars().any(char::is_control)
+}
+
+pub(super) fn blob_labels(name: &str, media_type: &str) -> Answer<()> {
+    if label(name, FILE_NAME) && label(media_type, MEDIA_TYPE) {
+        return Ok(());
+    }
+    invalid("a blob has a name and a media type")
+}
+
+/// What Files refuses as the name of a file.
+pub(super) fn file_name(name: &str) -> Answer<()> {
+    let lower = name.to_lowercase();
+    let forbidden = name.trim().is_empty()
+        || name.len() > 250
+        || matches!(name, "." | "..")
+        || name.contains(['/', '\\'])
+        || name.chars().any(char::is_control)
+        || lower == ".htaccess"
+        || lower.ends_with(".part")
+        || lower.ends_with(".filepart");
+    if forbidden {
+        return invalid("Files does not take this name");
+    }
+    Ok(())
+}
+
+pub(super) fn blob_size(bytes: usize) -> Answer<()> {
+    at_most(bytes, BLOB, "a blob is 256 MiB at most")
+}
+
+pub(crate) fn id(id: &str) -> Answer<()> {
     if (1..=ID).contains(&id.len()) {
         return Ok(());
     }
@@ -42,6 +89,7 @@ pub(super) fn id(id: &str) -> Answer<()> {
 }
 
 pub(super) fn subject(about: &Subject) -> Answer<()> {
+    name(&about.kind)?;
     id(&about.id)
 }
 
@@ -59,18 +107,16 @@ fn path(path: &str) -> Answer<()> {
     invalid("a path starts with one / and is short")
 }
 
-/// How many bytes the entry takes of what one transaction holds.
-pub(super) fn entry(entry: &Entry) -> Answer<usize> {
+pub(super) fn entry(entry: &Entry) -> Answer<()> {
     id(&entry.id)?;
     subjects(&entry.about)?;
     path(&entry.path)?;
     let message = "a title is 300 bytes and a text 64 KiB at most";
     at_most(entry.title.len(), TITLE, message)?;
-    at_most(entry.text.len(), TEXT, message)?;
-    Ok(entry.id.len() + entry.title.len() + entry.text.len() + entry.path.len())
+    at_most(entry.text.len(), TEXT, message)
 }
 
-pub(super) fn notification(to: &[String], sent: &Notification) -> Answer<usize> {
+pub(super) fn notification(to: &[String], sent: &Notification) -> Answer<()> {
     subjects(&sent.about)?;
     path(&sent.path)?;
     sent.key.as_deref().map(id).transpose()?;
@@ -80,19 +126,17 @@ pub(super) fn notification(to: &[String], sent: &Notification) -> Answer<usize> 
     let size = arguments
         .map(|(name, value)| name.len() + value.len())
         .sum();
-    at_most(size, ARGUMENTS, "the arguments are too long")?;
-    Ok(sent.kind.len() + sent.path.len() + size)
+    at_most(size, ARGUMENTS, "the arguments are too long")
 }
 
-pub(super) fn job(name: &str, input: &str, key: Option<&str>, waiting: usize) -> Answer<usize> {
+pub(super) fn job(input: &str, key: Option<&str>, waiting: usize) -> Answer<()> {
     key.map(id).transpose()?;
     at_most(
         input.len(),
         JOB_INPUT,
         "the input of a job is 64 KiB at most",
     )?;
-    at_most(waiting + 1, WAITING_JOBS, "too much work is waiting")?;
-    Ok(name.len() + input.len() + key.map_or(0, str::len))
+    at_most(waiting + 1, WAITING_JOBS, "too much work is waiting")
 }
 
 /// Whether one more thing fits into what a transaction holds for later.

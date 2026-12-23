@@ -27,7 +27,7 @@ use crate::{Actor, Error, ErrorKind, Result};
 
 use calls::Calls;
 use database::Database;
-use declared::Declared;
+use declared::{Declared, package_name};
 use host::{PostgresHost, State};
 use stand_ins::{Local, Shared};
 
@@ -65,6 +65,7 @@ impl TestApp {
     fn on(database: Database, plugin_dir: &Path, actor: Actor) -> Result<Self> {
         let stand_ins = Shared::default();
         stand_ins.borrow_mut().declared = Declared::load(plugin_dir)?;
+        stand_ins.borrow_mut().plugin = package_name(plugin_dir);
         let client = database.connect()?;
         let state = Rc::new(RefCell::new(State::new(client, actor)));
         Ok(Self {

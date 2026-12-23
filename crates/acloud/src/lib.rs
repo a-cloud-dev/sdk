@@ -66,12 +66,12 @@ pub use value::{Field, Id, Kind, Value, Version};
 pub mod __private {
     pub use crate::facts::{joined, length};
     #[cfg(not(target_family = "wasm"))]
-    pub use crate::meta::DeclaredResource;
-    #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{
         AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler,
         ToolHandler,
     };
+    #[cfg(not(target_family = "wasm"))]
+    pub use crate::meta::{DeclaredEvent, DeclaredJob, DeclaredResource};
     pub use crate::meta::{Found, Route};
     pub use inventory;
     pub use serde;

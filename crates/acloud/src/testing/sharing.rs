@@ -1,12 +1,32 @@
 //! The part of the local server that answers about sharing.
 
 use super::host::PostgresHost;
-use super::stand_ins::{Sharing, asked_people};
+use super::stand_ins::{Sharing, asked_people, limits};
 use crate::__private::DeclaredResource;
 use crate::host::{Fault, FaultKind};
 use crate::sharing::{Grantee, Held, Resource, Share};
 
 type Answer<T> = std::result::Result<T, Fault>;
+
+const MAX_ACTIONS: usize = 16;
+
+/// The server takes no other names of kinds and no other ids.
+fn reference(kind: &str, id: &str) -> Answer<()> {
+    limits::name(kind)?;
+    if id.contains('\0') {
+        return Err(Fault::new(FaultKind::Invalid, "an id has no null byte"));
+    }
+    limits::id(id)
+}
+
+/// A share names at least one action and at most sixteen.
+fn shareable(kind: &str, actions: &[&str]) -> Answer<()> {
+    if !(1..=MAX_ACTIONS).contains(&actions.len()) {
+        let message = "1 to 16 actions that the plugin declares for this kind";
+        return Err(Fault::new(FaultKind::Invalid, message));
+    }
+    declared(kind, actions)
+}
 
 /// The server knows no kind and no action that the plugin does not declare.
 fn declared(kind: &str, actions: &[&str]) -> Answer<()> {
@@ -38,19 +58,23 @@ impl PostgresHost {
     }
 
     pub(super) fn do_register(&mut self, kind: &str, id: &str) -> Answer<()> {
+        reference(kind, id)?;
         declared(kind, &[])?;
         self.shares(|me, held| held.register(me, kind, id))
     }
 
     pub(super) fn do_unregister(&mut self, kind: &str, id: &str) -> Answer<()> {
+        reference(kind, id)?;
         self.shares(|me, held| held.unregister(me, kind, id))
     }
 
     pub(super) fn do_transfer(&mut self, kind: &str, id: &str, to: &str) -> Answer<()> {
+        reference(kind, id)?;
         self.shares(|me, held| held.transfer(me, kind, id, to))
     }
 
     pub(super) fn do_check(&mut self, thing: &Resource, action: &str) -> Answer<bool> {
+        reference(thing.kind(), thing.id())?;
         self.shares(|me, held| Ok(held.may(me, thing.kind(), thing.id(), action)))
     }
 
@@ -60,12 +84,14 @@ impl PostgresHost {
         to: &Grantee,
         actions: &[&str],
     ) -> Answer<Share> {
-        declared(thing.kind(), actions)?;
+        reference(thing.kind(), thing.id())?;
+        shareable(thing.kind(), actions)?;
         let thing = (thing.kind(), thing.id());
         self.shares(|me, held| held.grant(me, thing, to, actions))
     }
 
     pub(super) fn do_grants(&mut self, thing: &Resource) -> Answer<Vec<Share>> {
+        reference(thing.kind(), thing.id())?;
         self.shares(|me, held| held.grants(me, thing.kind(), thing.id()))
     }
 
@@ -79,8 +105,10 @@ impl PostgresHost {
         id: &str,
         members: &[(Grantee, &[&str])],
     ) -> Answer<()> {
+        reference(kind, id)?;
+        declared(kind, &[])?;
         for (_, actions) in members {
-            declared(kind, actions)?;
+            shareable(kind, actions)?;
         }
         self.shares(|_, held| held.register_shared(kind, id, members))
     }
@@ -92,13 +120,16 @@ impl PostgresHost {
         after: Option<&str>,
         limit: u32,
     ) -> Answer<(Vec<Held>, Option<String>)> {
+        declared(kind, &[action])?;
         self.shares(|me, held| Ok(held.accessible(me, kind, action, after, limit)))
     }
 
     pub(super) fn do_my_actions(&mut self, thing: &Resource) -> Answer<Vec<String>> {
+        reference(thing.kind(), thing.id())?;
+        declared(thing.kind(), &[])?;
         let mut all = inventory::iter::<DeclaredResource>.into_iter();
-        let declared = all.find(|resource| resource.name == thing.kind());
-        let actions = declared.map_or(&[][..], |resource| resource.actions);
+        let found = all.find(|resource| resource.name == thing.kind());
+        let actions = found.map_or(&[][..], |resource| resource.actions);
         self.shares(|me, held| {
             let may = actions.iter().copied();
             let may = may.filter(|action| held.may(me, thing.kind(), thing.id(), action));
@@ -113,8 +144,16 @@ impl PostgresHost {
         action: &str,
         people: &[String],
     ) -> Answer<Vec<String>> {
+        reference(kind, id)?;
+        declared(kind, &[action])?;
         asked_people(people.len())?;
-        let held = &self.services.0.borrow().sharing;
+        let caller = self.state.borrow().actor.id.clone();
+        let stand_ins = self.services.0.borrow();
+        let held = &stand_ins.sharing;
+        if !stand_ins.background && !held.has_any(&caller, kind, id) {
+            let message = "the caller needs a right on the thing";
+            return Err(Fault::new(FaultKind::Denied, message));
+        }
         let may = people.iter();
         let may = may.filter(|person| held.may(person, kind, id, action));
         Ok(may.cloned().collect())

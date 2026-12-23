@@ -1,7 +1,7 @@
 //! Files with an owner and shares, and what people gave the plugin, kept in
 //! memory. A share or gift of a folder holds for what is inside it.
 
-use super::{StandIns, StoredFile};
+use super::{StandIns, StoredFile, limits};
 use crate::Timestamp;
 use crate::blobs::Blob;
 use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
@@ -118,6 +118,7 @@ impl StandIns {
         self.opened = 0;
         self.asked = 0;
         self.background = false;
+        self.begin_blobs();
     }
 
     fn owner_of(&self, folder: Option<&str>, otherwise: &str) -> String {
@@ -261,11 +262,7 @@ impl StandIns {
         }
         self.opened += 1;
         let blob = self.stored_file(id).map(|file| file.blob.clone());
-        let found = self
-            .blobs
-            .iter()
-            .find(|held| Some(&held.blob.id) == blob.as_ref());
-        found.map_or_else(missing, |held| Ok(held.blob.clone()))
+        blob.map_or_else(missing, |blob| self.lend(&blob))
     }
 
     fn writing(&self) -> Answer<()> {
@@ -279,12 +276,12 @@ impl StandIns {
     }
 
     fn content(&self, id: &str) -> Answer<Blob> {
-        let found = self.blobs.iter().find(|held| held.blob.id == id);
-        found.map_or_else(missing, |held| Ok(held.blob.clone()))
+        self.own_blob(id).map(|held| held.blob.clone())
     }
 
     pub(super) fn create_file(&mut self, folder: &str, name: &str, blob: &str) -> Answer<Entry> {
         self.writing()?;
+        limits::file_name(name)?;
         let into = self.file(folder)?;
         if !into.is_folder() || !into.writable {
             return read_only();

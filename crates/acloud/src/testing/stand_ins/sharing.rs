@@ -62,7 +62,7 @@ impl Sharing {
         mine.flat_map(|(_, share)| share.actions.clone()).collect()
     }
 
-    pub(super) fn has_any(&self, person: &str, kind: &str, id: &str) -> bool {
+    pub(in crate::testing) fn has_any(&self, person: &str, kind: &str, id: &str) -> bool {
         !self.actions(person, &thing(kind, id)).is_empty()
     }
 
@@ -87,6 +87,48 @@ impl Sharing {
         Ok(())
     }
 
+    /// What is shared and belongs to nobody alone keeps someone who may share it.
+    fn has_manager(&self, thing: &Thing) -> bool {
+        let shares = self.shares.iter().filter(|(held, _)| held == thing);
+        shares
+            .filter(|(_, share)| share.actions.iter().any(|action| action == "share"))
+            .any(|(_, share)| match &share.grantee {
+                Grantee::Group(name) => self.groups.get(name).is_some_and(|of| !of.is_empty()),
+                Grantee::Everyone | Grantee::User(_) => true,
+            })
+    }
+
+    /// Nobody gives or takes what they may not do themselves.
+    fn may_change(&self, person: &str, thing: &Thing, to: &Grantee, wanted: &[&str]) -> Answer<()> {
+        let shares = self.shares.iter();
+        let current: Vec<&str> = shares
+            .filter(|(held, share)| held == thing && &share.grantee == to)
+            .flat_map(|(_, share)| share.actions.iter().map(String::as_str))
+            .collect();
+        let is_own = matches!(to, Grantee::User(id) if id == person);
+        if is_own && !current.is_empty() && wanted.iter().all(|a| current.contains(a)) {
+            return Ok(());
+        }
+        self.need(person, thing, "share")?;
+        let mut all = wanted.iter().chain(&current);
+        all.try_for_each(|action| self.need(person, thing, action))
+    }
+
+    fn keeping_a_manager<T>(
+        &mut self,
+        thing: &Thing,
+        change: impl FnOnce(&mut Self) -> T,
+    ) -> Answer<T> {
+        let before = self.shares.clone();
+        let done = change(self);
+        if self.owners.contains_key(thing) || self.has_manager(thing) {
+            return Ok(done);
+        }
+        self.shares = before;
+        let message = "a shared resource keeps at least one person who may share it";
+        Err(Fault::new(FaultKind::Conflict, message))
+    }
+
     pub(crate) fn register_shared(
         &mut self,
         kind: &str,
@@ -97,17 +139,14 @@ impl Sharing {
         if self.known(&thing) {
             return taken();
         }
-        if !members
-            .iter()
-            .any(|(_, actions)| actions.contains(&"share"))
-        {
-            let message = "one member needs the action share";
-            return Err(Fault::new(FaultKind::Invalid, message));
+        if members.len() > SHARES {
+            return Err(Fault::new(FaultKind::Limit, "too many shares"));
         }
-        for (grantee, actions) in members {
-            self.add(thing.clone(), grantee, actions);
-        }
-        Ok(())
+        self.keeping_a_manager(&thing, |held| {
+            for (grantee, actions) in members {
+                held.add(thing.clone(), grantee, actions);
+            }
+        })
     }
 
     fn add(&mut self, thing: Thing, grantee: &Grantee, actions: &[&str]) -> Share {
@@ -131,13 +170,13 @@ impl Sharing {
         actions: &[&str],
     ) -> Answer<Share> {
         let thing = thing(kind, id);
-        self.need(person, &thing, "share")?;
+        self.may_change(person, &thing, to, actions)?;
         let of_it = self.shares.iter().filter(|(held, _)| held == &thing);
         let others = of_it.filter(|(_, share)| &share.grantee != to).count();
         if others >= SHARES {
             return Err(Fault::new(FaultKind::Limit, "too many shares"));
         }
-        Ok(self.add(thing, to, actions))
+        self.keeping_a_manager(&thing.clone(), |held| held.add(thing, to, actions))
     }
 
     pub(crate) fn grants(&self, person: &str, kind: &str, id: &str) -> Answer<Vec<Share>> {
@@ -149,12 +188,14 @@ impl Sharing {
 
     pub(crate) fn revoke(&mut self, person: &str, share: i64) -> Answer<()> {
         let found = self.shares.iter().find(|(_, held)| held.id == share);
-        let Some((thing, _)) = found else {
-            return Err(Fault::new(FaultKind::NotFound, ""));
+        let Some((thing, of_it)) = found else {
+            return Err(Fault::new(FaultKind::Denied, ""));
         };
-        self.need(person, thing, "share")?;
-        self.shares.retain(|(_, held)| held.id != share);
-        Ok(())
+        self.may_change(person, thing, &of_it.grantee, &[])?;
+        let thing = thing.clone();
+        self.keeping_a_manager(&thing, |held| {
+            held.shares.retain(|(_, one)| one.id != share)
+        })
     }
 
     pub(crate) fn transfer(&mut self, person: &str, kind: &str, id: &str, to: &str) -> Answer<()> {
@@ -162,6 +203,7 @@ impl Sharing {
         if self.owners.get(&thing).is_none_or(|owner| owner != person) {
             return Err(Fault::new(FaultKind::Denied, ""));
         }
+        self.need(person, &thing, "share")?;
         self.owners.insert(thing, to.to_owned());
         Ok(())
     }

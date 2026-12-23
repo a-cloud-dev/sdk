@@ -5,6 +5,8 @@ use crate::__private::DeclaredResource;
 use crate::host::{Answer, Fault, FaultKind};
 use crate::sharing::{LiveDocument, Resource};
 
+const MAX_SNAPSHOT: usize = 8 * 1024 * 1024;
+
 #[derive(Default)]
 pub(super) struct Room {
     held: LiveDocument,
@@ -34,6 +36,9 @@ impl StandIns {
 
     /// Whether who asks may read, and write.
     fn standing(&self, about: &Resource) -> Answer<(bool, bool)> {
+        if self.background {
+            return Err(Fault::new(FaultKind::Denied, "only a person enters a room"));
+        }
         if about.kind() == "file" {
             return Ok((true, self.file(about.id())?.writable));
         }
@@ -64,6 +69,10 @@ impl StandIns {
 
     pub(super) fn live_seed(&mut self, about: &Resource, state: &str) -> Answer<bool> {
         let person = self.acting.clone();
+        if state.len() > MAX_SNAPSHOT {
+            let message = "a snapshot is 8 MiB at most";
+            return Err(Fault::new(FaultKind::Invalid, message));
+        }
         let room = self.room(about, true)?;
         let held = &mut room.held;
         if held.snapshot.is_some() || held.snapshot_version != held.version {

@@ -12,6 +12,8 @@ use crate::{Error, Result};
 
 type Answer<T> = std::result::Result<T, Fault>;
 
+const MAX_TITLE: usize = 300;
+
 #[derive(Default, Deserialize)]
 struct Fetch {
     #[serde(default)]
@@ -35,6 +37,21 @@ fn refused<T>(message: String) -> Answer<T> {
 fn gaps(text: &str) -> impl Iterator<Item = &str> {
     let after = text.split('{').skip(1);
     after.filter_map(|part| part.split_once('}').map(|(gap, _)| gap))
+}
+
+/// The name of the package in `plugin_dir`, empty if there is none.
+pub(super) fn package_name(plugin_dir: &Path) -> String {
+    #[derive(Deserialize)]
+    struct Package {
+        name: String,
+    }
+    #[derive(Deserialize)]
+    struct Manifest {
+        package: Package,
+    }
+    let text = std::fs::read_to_string(plugin_dir.join("Cargo.toml")).unwrap_or_default();
+    let manifest = toml::from_str::<Manifest>(&text);
+    manifest.map(|found| found.package.name).unwrap_or_default()
 }
 
 pub(super) fn host(url: &str) -> &str {
@@ -84,6 +101,17 @@ impl Declared {
         missing.map_or(Ok(()), |gap| {
             refused(format!("the notification {kind} needs the argument {gap}"))
         })
+    }
+
+    /// The words of a notification, as the server fills and cuts them.
+    pub(super) fn title(&self, sent: &Notification) -> String {
+        let texts = self.notifications.get(&sent.kind);
+        let text = texts.and_then(|all| all.get("en").or_else(|| all.values().next()));
+        let filled = sent.arguments.iter().fold(
+            text.cloned().unwrap_or_default(),
+            |filled, (name, value)| filled.replace(&format!("{{{name}}}"), value),
+        );
+        filled.chars().take(MAX_TITLE).collect()
     }
 
     pub(super) fn request(&self, request: &Request) -> Answer<()> {

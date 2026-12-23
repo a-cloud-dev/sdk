@@ -35,6 +35,10 @@ mod local {
     pub struct AlarmHandler(pub fn(Alarm) -> Result<(), String>);
     pub struct JobHandler(pub fn(&str, &str, u32) -> Option<Result<(), String>>);
     pub struct PageHandler(pub fn(Visit) -> Answer);
+    /// The name of an event the plugin publishes.
+    pub struct DeclaredEvent(pub &'static str);
+    /// The name of a job of the plugin.
+    pub struct DeclaredJob(pub &'static str);
     pub struct DeclaredResource {
         pub name: &'static str,
         pub actions: &'static [&'static str],
@@ -50,6 +54,8 @@ mod local {
     }
 
     inventory::collect!(AlarmHandler);
+    inventory::collect!(DeclaredEvent);
+    inventory::collect!(DeclaredJob);
     inventory::collect!(DeclaredResource);
     inventory::collect!(EventHandler);
     inventory::collect!(JobHandler);
@@ -61,6 +67,6 @@ mod local {
 
 #[cfg(not(target_family = "wasm"))]
 pub use local::{
-    AlarmHandler, DeclaredResource, EventHandler, JobHandler, PageHandler, SearchHandler,
-    ShellHandler, ToolHandler,
+    AlarmHandler, DeclaredEvent, DeclaredJob, DeclaredResource, EventHandler, JobHandler,
+    PageHandler, SearchHandler, ShellHandler, ToolHandler,
 };

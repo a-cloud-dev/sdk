@@ -9,3 +9,5 @@ The SDK is licensed under Apache-2.0, so a plugin can have any license. a.cloud 
 **For work on the SDK:** a new ability of the platform must never break a plugin that builds today, so every public enum that may grow and every struct plugins only receive is `non_exhaustive`; `crates/acloud/tests/open_types.rs` checks it.
 
 The files in `wit/` are copies of a.cloud's. To check that they are the same text: `ACLOUD_SOURCE=<checkout of a.cloud> cargo test -p acloud --test wit_copies -- --ignored`.
+
+`cargo test` runs everything: the crate turns on its own `testing` feature for its tests.

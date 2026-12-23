@@ -8,7 +8,7 @@ use postgres::types::{FromSql, ToSql, Type};
 
 use super::calls::Calls;
 use super::raw::{self, Raw};
-use super::stand_ins::Local;
+use super::stand_ins::{Local, asked_people};
 use crate::host::{
     Calendars, Chatting, Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue,
 };
@@ -422,6 +422,11 @@ impl Host for PostgresHost {
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>> {
         let actor = self.state.borrow().actor.clone();
         let held = self.services.0.borrow();
+        if held.background {
+            let message = "only a person looks people up";
+            return Err(Fault::new(FaultKind::Denied, message));
+        }
+        asked_people(ids.len())?;
         let found = ids.iter().filter_map(|id| {
             let added = held.people.iter().find(|party| &party.id == id);
             let name = added.map(|party| party.name.clone());

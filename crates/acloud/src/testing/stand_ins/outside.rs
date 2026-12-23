@@ -1,5 +1,7 @@
 //! Other servers and their keys, as the server admits them.
 
+use std::net::IpAddr;
+
 use super::StandIns;
 use crate::fetch::{Body, Content, HeaderValue, Reply, Request};
 use crate::host::{Fault, FaultKind};
@@ -31,6 +33,25 @@ pub(super) fn secret_name(name: &str) -> Answer<()> {
     }
 }
 
+/// The server calls names over https on its own port, nothing else.
+fn address(url: &str) -> Answer<()> {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return fault(FaultKind::Invalid, "only https");
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.contains('@') {
+        return fault(
+            FaultKind::Invalid,
+            "no user name or password in the address",
+        );
+    }
+    let (name, port) = authority.rsplit_once(':').unwrap_or((authority, "443"));
+    if port != "443" || name.starts_with('[') || name.parse::<IpAddr>().is_ok() {
+        return fault(FaultKind::Denied, "only a name of a server, on port 443");
+    }
+    Ok(())
+}
+
 impl StandIns {
     pub(super) fn set_secret(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         secret_name(name)?;
@@ -53,12 +74,8 @@ impl StandIns {
         if self.open {
             return fault(FaultKind::Invalid, "not inside a transaction");
         }
-        if !request.url.starts_with("https://") {
-            return fault(FaultKind::Invalid, "only https");
-        }
-        if matches!(&request.body, Body::Bytes(bytes) if bytes.len() > MAX_BODY) {
-            return fault(FaultKind::Limit, "a request is 32 MiB at most");
-        }
+        address(&request.url)?;
+        self.sendable(request)?;
         self.asked += 1;
         if self.asked > MAX_REQUESTS_PER_CALL {
             return fault(FaultKind::Limit, "32 requests in one call at most");
@@ -72,6 +89,26 @@ impl StandIns {
         });
         if elsewhere {
             return fault(FaultKind::Denied, "this key is not set for this server");
+        }
+        Ok(())
+    }
+
+    /// The body fits and the headers can be written.
+    fn sendable(&self, request: &Request) -> Answer<()> {
+        let size = match &request.body {
+            Body::Bytes(bytes) => bytes.len(),
+            Body::Blob(id) => self.own_blob(id)?.bytes.len(),
+            Body::Empty => 0,
+        };
+        if size > MAX_BODY {
+            return fault(FaultKind::Limit, "a request is 32 MiB at most");
+        }
+        let broken = request.headers.iter().any(|(_, value)| match value {
+            HeaderValue::Plain(text) => text.chars().any(|c| c != '\t' && c.is_control()),
+            HeaderValue::Secret(_) | HeaderValue::Bearer(_) => false,
+        });
+        if broken {
+            return fault(FaultKind::Invalid, "header");
         }
         Ok(())
     }

@@ -13,10 +13,25 @@ const MAX_AHEAD_SECONDS: i64 = 366 * 86_400;
 const MAX_RULES: usize = 100;
 const MAX_WORDS: usize = 4000;
 const MAX_CONTAINS: usize = 200;
+const MAX_RECIPIENTS: usize = 100;
+const MAX_SUBJECT_CHARS: usize = 998;
+const MAX_BODY_BYTES: usize = 1024 * 1024;
 
 fn check_key(key: &str) -> Answer<()> {
     if key.is_empty() || key.len() > MAX_KEY {
         return fault(FaultKind::Invalid, "a key has 1 to 128 bytes");
+    }
+    Ok(())
+}
+
+fn check_size(draft: &Draft) -> Answer<()> {
+    let people = draft.recipients.len() + draft.copies.len() + draft.blind_copies.len();
+    if people > MAX_RECIPIENTS {
+        return fault(FaultKind::Limit, "at most 100 recipients");
+    }
+    let body = draft.text.len() + draft.document.as_deref().map_or(0, str::len);
+    if draft.subject.chars().count() > MAX_SUBJECT_CHARS || body > MAX_BODY_BYTES {
+        return fault(FaultKind::Limit, "the message is too long");
     }
     Ok(())
 }
@@ -36,6 +51,7 @@ pub(super) fn identities(person: &str, name: &str) -> Vec<Identity> {
 
 impl TestMail {
     fn letter_of(&mut self, person: &str, draft: &Draft) -> Answer<Message> {
+        check_size(draft)?;
         if !draft
             .from
             .eq_ignore_ascii_case(&format!("{person}@example.org"))

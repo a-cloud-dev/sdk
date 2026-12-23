@@ -92,6 +92,11 @@ pub(crate) fn expand(declared: &Declared) -> Result<TokenStream> {
         #visibility const #constant: #kind =
             <#kind>::declared(env!("CARGO_PKG_NAME"), #name);
 
+        #[cfg(not(target_family = "wasm"))]
+        ::acloud::__private::inventory::submit! {
+            ::acloud::__private::DeclaredEvent(#name)
+        }
+
         #fact
     })
 }

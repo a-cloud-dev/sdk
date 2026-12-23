@@ -2,16 +2,18 @@
 //! simple stand-ins for what they hold. None of this is how the server decides
 //! rights, limits or delivery.
 
+mod blobs;
 mod calendars;
 mod chat;
 mod files;
-mod limits;
+pub(super) mod limits;
 mod live;
 mod mail;
 mod outside;
 mod seen;
 mod services;
 mod sharing;
+mod sizes;
 mod telling;
 mod versions;
 mod watch;
@@ -52,6 +54,8 @@ pub(super) struct StoredBlob {
     pub(super) blob: Blob,
     pub(super) bytes: Vec<u8>,
     pub(super) kept: bool,
+    borrowed: bool,
+    call: u64,
 }
 
 struct StoredFile {
@@ -100,9 +104,12 @@ pub struct StandIns {
     pub(crate) sharing: Sharing,
     rooms: BTreeMap<(String, String), live::Room>,
     pub(super) declared: Option<Declared>,
+    /// The name of the plugin, which stands in the addresses it sends.
+    pub(super) plugin: String,
     pub(super) peers: BTreeMap<String, Rc<dyn Any>>,
     answers: Vec<(String, Reply)>,
     blobs: Vec<StoredBlob>,
+    call: u64,
     uploads: Vec<(String, String, Vec<u8>)>,
     files: Vec<StoredFile>,
     given: Vec<files::Given>,
@@ -169,21 +176,6 @@ impl StandIns {
     pub fn blob(&self, id: &str) -> Option<(&[u8], bool)> {
         let found = self.blobs.iter().find(|stored| stored.blob.id == id)?;
         Some((&found.bytes, found.kept))
-    }
-
-    pub(super) fn new_blob(&mut self, name: &str, media_type: &str, bytes: Vec<u8>) -> Blob {
-        let blob = Blob {
-            id: format!("blob-{}", self.blobs.len() + 1),
-            name: name.to_owned(),
-            media_type: media_type.to_owned(),
-            size: bytes.len() as u64,
-        };
-        self.blobs.push(StoredBlob {
-            blob: blob.clone(),
-            bytes,
-            kept: false,
-        });
-        blob
     }
 
     /// Outside a transaction the effect happens at once. Inside one it waits,
