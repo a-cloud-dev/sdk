@@ -415,6 +415,9 @@ rows come out as tuples or as a table:
 
 `acloud::db::statement(r#"SELECT count(*) FROM "note" WHERE "done" = $1"#).bind(false).one::<(i64,)>()?`
 
+`ON CONFLICT` names the columns of a `#[unique]` or `#[table(unique(..))]`:
+`ON CONFLICT ("name") DO NOTHING` for the unique `name` of a table.
+
 A test needs no server. `app.stand_ins()` shows what your plugin asked for and
 holds sharing and people. `app.run_jobs()`,
 `app.deliver(..)`, `app.visit(..)`, `app.badge()` and `app.agenda(..)` call your

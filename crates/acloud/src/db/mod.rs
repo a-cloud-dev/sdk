@@ -1,6 +1,7 @@
 //! Tables, queries and the transaction of a request.
 
 mod batch;
+mod conflict;
 mod query;
 mod statement;
 mod tx;
