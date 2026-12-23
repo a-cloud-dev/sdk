@@ -388,6 +388,9 @@ What happens here:
 - A page handler shows a view of your page by name, sends the person elsewhere or
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
+The calendars and address books of a person are in
+`acloud::collections`, see [Calendars and contacts](calendars.md).
+
 There are more: `acloud::blobs` for content, `acloud::directory` to find
 people and `acloud::search` to be findable. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,
 the most the server takes in one request;

@@ -23,6 +23,7 @@ inventory::collect!(Route);
 #[cfg(not(target_family = "wasm"))]
 mod local {
     use crate::Timestamp;
+    use crate::collections::Alarm;
     use crate::events::Delivery;
     use crate::pages::{Answer, Visit};
     use crate::search::Batch;
@@ -30,6 +31,7 @@ mod local {
 
     /// `None` if the handler does not take this one.
     pub struct EventHandler(pub fn(&Delivery) -> Option<Result<(), String>>);
+    pub struct AlarmHandler(pub fn(Alarm) -> Result<(), String>);
     pub struct JobHandler(pub fn(&str, &str, u32) -> Option<Result<(), String>>);
     pub struct PageHandler(pub fn(Visit) -> Answer);
     pub struct DeclaredResource {
@@ -42,6 +44,7 @@ mod local {
         pub agenda: fn(Timestamp, Timestamp, u32) -> Result<Vec<AgendaEntry>, String>,
     }
 
+    inventory::collect!(AlarmHandler);
     inventory::collect!(DeclaredResource);
     inventory::collect!(EventHandler);
     inventory::collect!(JobHandler);
@@ -52,5 +55,6 @@ mod local {
 
 #[cfg(not(target_family = "wasm"))]
 pub use local::{
-    DeclaredResource, EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler,
+    AlarmHandler, DeclaredResource, EventHandler, JobHandler, PageHandler, SearchHandler,
+    ShellHandler,
 };

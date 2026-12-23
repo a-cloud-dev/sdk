@@ -11,6 +11,7 @@ pub(crate) mod bindings {
 }
 
 pub(crate) mod authorization;
+mod calendars;
 mod fetch;
 #[allow(unsafe_code)]
 mod handler;
@@ -106,5 +107,6 @@ pub(crate) fn random_u64() -> u64 {
 }
 
 pub(crate) use authorization::*;
+pub(crate) use calendars::*;
 pub(crate) use fetch::send;
 pub(crate) use services::*;

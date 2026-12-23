@@ -6,8 +6,9 @@ use std::fmt::Display;
 use serde::Serialize;
 
 use super::TestApp;
-use crate::__private::SearchHandler;
 use crate::__private::ShellHandler;
+use crate::__private::{AlarmHandler, SearchHandler};
+use crate::collections::{Alarm, Key};
 use crate::events::{Delivery, Event};
 use crate::http::Method;
 use crate::pages::{Answer, Visit};
@@ -60,6 +61,19 @@ impl TestApp {
         let mut handlers = inventory::iter::<JobHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(name, input, 1));
         let outcome = outcome.ok_or_else(|| Error::internal("there is no job of this name"))?;
+        self.over_limit().map_or_else(|| told(outcome), Err)
+    }
+
+    /// Lets the reminder of this event come due for the signed-in person.
+    pub fn ring(&mut self, key: &Key) -> Result<()> {
+        let person = self.state.borrow().actor.id.clone();
+        let _installed = self.installed();
+        let found = crate::collections::get(std::slice::from_ref(key))?;
+        let object = found.items.first().ok_or_else(Error::not_found)?;
+        let alarm = Alarm::of(person, object);
+        let mut handlers = inventory::iter::<AlarmHandler>.into_iter();
+        let outcome = handlers.next().map(|handler| (handler.0)(alarm));
+        let outcome = outcome.ok_or_else(|| Error::internal("no #[acloud::on_alarm] function"))?;
         self.over_limit().map_or_else(|| told(outcome), Err)
     }
 

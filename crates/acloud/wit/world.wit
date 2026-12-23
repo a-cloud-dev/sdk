@@ -25,4 +25,6 @@ world full {
     import acloud:platform/secrets@1.0.0;
     import acloud:platform/directory@1.0.0;
     import acloud:platform/render@1.0.0;
+    import acloud:platform/collections@1.0.0;
+    import acloud:platform/scheduling@1.0.0;
 }

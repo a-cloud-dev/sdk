@@ -4,7 +4,7 @@ use std::hash::{BuildHasher, Hasher, RandomState};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::{Fault, FaultKind, Level, Rows, Services, SettingValue};
+use super::{Calendars, Fault, FaultKind, Level, Rows, Services, SettingValue};
 use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Person, Value};
 
@@ -33,6 +33,10 @@ pub trait Host {
     fn log(&mut self, level: Level, message: &str, fields: &[(&str, &str)]);
 
     fn services(&mut self) -> Option<&mut dyn Services> {
+        None
+    }
+
+    fn calendars(&mut self) -> Option<&mut dyn Calendars> {
         None
     }
 

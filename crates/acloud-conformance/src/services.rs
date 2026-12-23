@@ -37,7 +37,7 @@ fn about(subject: &types::Subject) -> String {
 }
 
 impl Journal {
-    fn note(&mut self, event: String) {
+    pub(crate) fn note(&mut self, event: String) {
         self.events.push(event);
     }
 }

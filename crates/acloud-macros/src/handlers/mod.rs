@@ -1,6 +1,7 @@
 //! Modules and functions the server calls besides routes. Each one brings its own
 //! export, so a plugin without it carries none of it.
 
+mod alarm;
 mod events;
 mod jobs;
 mod pages;
@@ -11,6 +12,7 @@ mod wit;
 use proc_macro2::TokenStream;
 use syn::{Attribute, Error, Item, ItemFn, ItemMod, Result, parse_quote};
 
+pub(crate) use alarm::expand as on_alarm;
 pub(crate) use events::expand as events;
 pub(crate) use jobs::expand as jobs;
 pub(crate) use pages::{Modules, expand as pages, view};

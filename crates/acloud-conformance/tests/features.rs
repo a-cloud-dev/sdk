@@ -148,6 +148,28 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn calendars_are_asked_through_their_interface() -> TestResult {
+    let mut plugin = built()?;
+
+    let (answer, _) = plugin.request("POST", "/calendars", "")?;
+
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    assert_eq!(answer.body, r#""Personal 120 true""#);
+    assert_eq!(
+        plugin.journal.events,
+        [
+            "between 60 120",
+            "put n",
+            "remove a",
+            "move a to c2",
+            "respond a",
+            "busy 1 60 120",
+        ]
+    );
+    Ok(())
+}
+
 /// What the server asks the page: with a file and a visitor.
 fn visit() -> Val {
     let file = record(&[
@@ -170,7 +192,10 @@ fn visit() -> Val {
 fn board() -> Val {
     let cover = record(&[
         ("key", text("cover")),
-        ("blob", text("b9")),
+        (
+            "source",
+            Val::Variant("blob".to_owned(), Some(Box::new(text("b9")))),
+        ),
         ("presentation", Val::Enum("download".to_owned())),
     ]);
     let about = record(&[("kind", text("board")), ("id", text("1"))]);

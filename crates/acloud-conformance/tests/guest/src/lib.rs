@@ -75,6 +75,36 @@ fn everything() -> Result<Json<String>> {
     )))
 }
 
+#[post("/calendars")]
+fn calendars() -> Result<Json<String>> {
+    use acloud::Timestamp;
+    use acloud::collections::scheduling::{self, Rsvp};
+    use acloud::collections::{self, Batch, Kind};
+
+    let calendar = collections::all(Kind::Calendar)?.remove(0);
+    let at = |seconds| Timestamp::from_unix_seconds(seconds);
+    let span = collections::between(&[&calendar.id], at(60), at(120), None)?;
+    let found = span.objects.first().ok_or_else(Error::not_found)?;
+    Batch::new()
+        .add(&calendar.id, "n", "data")
+        .remove(found)
+        .move_to(found, "c2")
+        .apply()?;
+    scheduling::respond(&found.key, Rsvp::Tentative)?;
+    let times = scheduling::free_busy(&["3"], at(60), at(120))?;
+    let end = span.occurrences[0].end.unix_seconds();
+    Ok(Json(format!(
+        "{} {end} {}",
+        calendar.name, times[0].spans[0].tentative
+    )))
+}
+
+#[acloud::on_alarm]
+fn ring(alarm: acloud::collections::Alarm) -> acloud::Result<()> {
+    acloud::log::info!("ring {} {}", alarm.person, alarm.title);
+    Ok(())
+}
+
 #[acloud::jobs]
 mod work {
     #[job]

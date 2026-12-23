@@ -2,6 +2,7 @@
 //! simple stand-ins for what they hold. None of this is how the server decides
 //! rights, limits or delivery.
 
+mod calendars;
 mod files;
 mod services;
 mod sharing;
@@ -20,6 +21,7 @@ use crate::sharing::Grantee;
 use crate::{Result, Subject, Timestamp, search};
 
 use super::declared::Declared;
+pub use calendars::TestCalendars;
 pub(super) use services::Local;
 pub(crate) use sharing::Sharing;
 
@@ -64,6 +66,8 @@ pub struct StandIns {
     /// What was sent to other servers.
     pub requests: Vec<Request>,
     pub secrets: BTreeMap<String, String>,
+    /// Calendars and address books.
+    pub calendars: TestCalendars,
     /// Whom `directory::find` can find.
     pub people: Vec<Party>,
     /// The id of the browser session of the next visit of someone without an

@@ -9,6 +9,7 @@
 extern crate self as acloud;
 
 pub mod blobs;
+pub mod collections;
 pub mod db;
 pub mod directory;
 mod error;
@@ -59,8 +60,8 @@ mod value;
 pub mod testing;
 
 pub use acloud_macros::{
-    Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs, on, pages,
-    patch, post, put, resource, search_source, shell, view,
+    Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs, on,
+    on_alarm, pages, patch, post, put, resource, search_source, shell, view,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -75,7 +76,9 @@ pub mod __private {
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::DeclaredResource;
     #[cfg(not(target_family = "wasm"))]
-    pub use crate::meta::{EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler};
+    pub use crate::meta::{
+        AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler,
+    };
     pub use crate::meta::{Found, Route};
     pub use inventory;
     pub use serde;
@@ -98,3 +101,8 @@ pub mod prelude {
         event, get, log, me, patch, post, put,
     };
 }
+
+/// Compiles the examples of the guide.
+#[cfg(doctest)]
+#[doc = include_str!("../../../guide/calendars.md")]
+struct GuideCalendars;
