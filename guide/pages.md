@@ -252,7 +252,7 @@ definePlugin({ views: { Tasks } })
 | `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
-| `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text |
+| `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words |
 | `Toast` | a short confirmation, said each time it appears or its `message` changes |
 | `CommandPicker` | a window to type a command and pick it |
 | `Surface` | an area the plugin draws itself, see [Surfaces](#surfaces) |
@@ -614,6 +614,50 @@ For several people typing at once, add `session={{ kind, id }}`, a live room of
 your plugin. `value` then only fills a room that is still empty, and `onChange`
 fires from the page of exactly one person, whom the host picks, so the text is
 saved once.
+
+With `pages`, typing `[[` searches your pages: `onPagesearch` gives the words,
+and you answer in `pages` as `{ query, hits: [{ title, to }] }`, where `to` is
+the page's path, such as `/pages/3`. The link opens in the same tab, and `/pages/3#who-lies-where` goes to the
+heading "Who lies where".
+
+A reader can comment on selected words. `onComment` says the `quote` and the
+`block` it stands in; keep both with your comment and hand them back in
+`passages`, and the words stay marked. A press on them calls `onPassage` with
+the `id`; set `active` on the one whose thread is open.
+
+```tsx file=passages.tsx
+import { definePlugin, Page, RichText, SidePanel, Text, useState, type Doc } from '@a-cloud/ui'
+
+const text: Doc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Boats stay at pier B until April.' }] }] }
+
+function Passages() {
+  const [threads, setThreads] = useState<{ id: number; quote: string; block: string | null }[]>([])
+  const [open, setOpen] = useState<number | null>(null)
+  return (
+    <Page title="Berth plan">
+      <RichText
+        label="Text"
+        value={text}
+        readOnly
+        passages={threads.map(({ id, quote, block }) => ({ id, quote, block: block ?? undefined, active: id === open }))}
+        onComment={({ quote, block }) => {
+          const id = threads.length + 1
+          setThreads([...threads, { id, quote, block }])
+          setOpen(id)
+        }}
+        onPassage={setOpen}
+      />
+      {open === null ? null : (
+        <SidePanel label="Comments" onClose={() => setOpen(null)}>
+          <Text>{threads.find((thread) => thread.id === open)?.quote ?? ''}</Text>
+        </SidePanel>
+      )}
+    </Page>
+  )
+}
+
+definePlugin({ views: { Passages } })
+```
 
 In your code a text with pictures is a `FormattedText`. It keeps the new
 pictures, lets go of the ones that left the text and shows them again:

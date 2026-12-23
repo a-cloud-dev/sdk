@@ -31,6 +31,9 @@ const action = v.strictObject({ id: key, icon, label: short, pressed: flag, disa
 const hit = v.strictObject({ id: nodeId, label: short, text: short })
 const found = v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short, hits: v.pipe(v.array(hit), v.maxLength(LIMITS.hits)) })
 const picture = v.strictObject({ src: address, file: key })
+const pages = v.strictObject({ query: short, hits: v.pipe(v.array(v.strictObject({ title: short, to: address })), v.maxLength(LIMITS.hits)) })
+const passageId = v.pipe(v.number(), v.integer())
+const passage = v.strictObject({ id: passageId, quote: long, block: v.optional(short), active: flag })
 
 const cell = v.union([short, mark, marks, v.strictObject({ text: short, below: short })])
 const sorting = v.strictObject({ column: key, descending: v.boolean() })
@@ -123,8 +126,8 @@ export const contract = {
   Toast: component('none', { message: short }, {}),
   RichText: component(
     'none',
-    { label: short, value: v.nullable(doc), placeholder: v.optional(short), readOnly: flag, autoFocus: flag, session: v.optional(v.strictObject({ kind: key, id: key })), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
-    { save: v.nullable(doc), change: v.nullable(doc), check: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short }), upload },
+    { label: short, value: v.nullable(doc), placeholder: v.optional(short), readOnly: flag, autoFocus: flag, session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(v.pipe(v.array(passage), v.maxLength(LIMITS.entries))), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
+    { save: v.nullable(doc), change: v.nullable(doc), check: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short }), comment: v.strictObject({ quote: long, block: v.nullable(short) }), passage: passageId, pagesearch: short, upload },
   ),
   CommandPicker: component(
     'none',
