@@ -56,10 +56,10 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   return { ...parsed, id, events, children }
 }
 
-const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties', Spacer: 'Row' }
+const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', DockWindow: 'Windows', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties', Spacer: 'Row' }
 
 function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
-  if (child.type === 'Page') return parent !== null
+  if (child.type === 'Page' || child.type === 'Windows') return parent !== null
   if (parent === null) return true
   const home = HOMES[child.type]
   if (home !== undefined && parent.type !== home) return true
@@ -72,7 +72,7 @@ export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; ro
   if (commit.nodes.length > TREE_NODES) throw new Refused('too many nodes')
   const known = new Map<number, TreeNode>(tree.nodes)
   commit.nodes.forEach((wire) => known.set(wire[0], parse(wire, allow)))
-  if (commit.roots.length > 1) throw new Refused('more than one root')
+  if (commit.roots.length > 1 && (commit.roots.length > 2 || commit.roots.filter((id) => known.get(id)?.type === 'Windows').length !== 1)) throw new Refused('more than one root')
   const reached = new Map<number, TreeNode>()
   const pending: [number, TreeNode | null][] = commit.roots.map((id) => [id, null])
   for (let next = pending.pop(); next; next = pending.pop()) {
@@ -87,4 +87,20 @@ export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; ro
     })
   }
   return { nodes: reached, roots: commit.roots }
+}
+
+export function keptTree(tree: Tree): Tree {
+  const root = tree.roots.find((id) => tree.nodes.get(id)?.type === 'Windows')
+  if (root === undefined) return emptyTree
+  const nodes = new Map<number, TreeNode>()
+  const pending = [root]
+  for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+    const node = tree.nodes.get(id)
+    if (!node) continue
+    nodes.set(id, node)
+    node.children.forEach((child) => {
+      if (typeof child === 'number') pending.push(child)
+    })
+  }
+  return { nodes, roots: [root] }
 }

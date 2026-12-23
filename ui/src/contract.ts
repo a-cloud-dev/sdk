@@ -2,6 +2,7 @@ import { calendarEvents, calendarProps } from './calendar.ts'
 import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
+import { peopleEvents, peopleProps } from './people.ts'
 import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import type { Json } from './protocol.ts'
@@ -18,6 +19,7 @@ const flag = v.optional(v.boolean())
 const key = v.pipe(v.string(), v.maxLength(200))
 const address = v.pipe(v.string(), v.maxLength(2000))
 const icon = v.picklist(ICONS)
+const windowSize = v.picklist(['small', 'normal', 'large'])
 const gap = v.optional(v.picklist([0, 1, 2, 3, 4, 6]))
 const upload = v.strictObject({ id: key, name: short, size: v.pipe(v.number(), v.integer(), v.minValue(0)) })
 
@@ -88,6 +90,8 @@ export const contract = {
   NavItem: component('none', { label: short, to: address, icon: v.optional(icon), colour: v.optional(colour), active: flag }, {}),
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
   SidePanel: component('nodes', { label: short, linked: flag }, { close: v.null() }),
+  Windows: component('nodes', {}, {}),
+  DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag }, { close: v.null(), size: windowSize }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
@@ -165,7 +169,7 @@ export const contract = {
     { choose: v.strictObject({ id: nodeId }), close: v.null() },
   ),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
-  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|[a-z0-9/?.,]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
+  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|[a-zA-Z0-9/?.,#!*[\]_]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
   Board: component(
     'none',
@@ -227,6 +231,7 @@ export const contract = {
   Timeline: component('none', timelineProps, timelineEvents),
   Graph: component('none', graphProps, graphEvents),
   Calendar: component('nodes', calendarProps, calendarEvents),
+  PeopleField: component('none', peopleProps, peopleEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
 }

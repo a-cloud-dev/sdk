@@ -1,13 +1,14 @@
-import { createElement, createContext, type ReactNode } from 'react'
+import { createElement, createContext, Fragment, type ReactNode } from 'react'
 import { createRoot, instanceOf } from './reconciler.ts'
-import { handlerOf, type Container } from './tree.ts'
+import { handlerOf, resend, type Container } from './tree.ts'
+import { createStore, type Store } from './store.ts'
 import { missing, notOffered, UNTOLD_LEVEL, type Commit } from './level.ts'
 import type { Errors, GuestMessage, HostMessage, Json, Method } from './protocol.ts'
 
 type View = { run(props: object): ReactNode }['run']
 type Messages = Record<string, Record<string, string>>
 
-export type Plugin = { views: Record<string, View>; messages?: Messages }
+export type Plugin = { views: Record<string, View>; windows?: () => ReactNode; messages?: Messages }
 
 export type Attach = { only?: string[]; files?: string[] }
 export type VisitOptions = Attach & { background?: boolean }
@@ -17,6 +18,7 @@ export type Session = {
   errors: Errors
   locale: string
   messages: Messages
+  shared: Store
   visit: (method: Method, path: string, data?: object, options?: VisitOptions) => Promise<Errors>
   call: (method: Method, path: string, data?: object, options?: Attach) => Promise<Answer>
   remembered: (key: string) => Json | undefined
@@ -66,6 +68,7 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
     const root = createRoot(container, report)
 
     let remembered: Record<string, Json> = {}
+    const shared = createStore()
 
     const ask = (message: (id: number) => GuestMessage): Promise<Answer> =>
       new Promise((resolve) => {
@@ -82,10 +85,11 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
       files: options.files,
     })
 
-    const visit: Session['visit'] = (method, path, data, options = {}) =>
-      ask((id) => ({ t: 'visit', id, ...request(method, path, data, options), background: options.background })).then((answer) => answer.errors)
-
-    const call: Session['call'] = (method, path, data, options = {}) => ask((id) => ({ t: 'call', id, ...request(method, path, data, options) }))
+    const asking = (kept?: true): Pick<Session, 'visit' | 'call'> => ({
+      visit: (method, path, data, options = {}) =>
+        ask((id) => ({ t: 'visit', id, ...request(method, path, data, options), background: options.background, kept })).then((answer) => answer.errors),
+      call: (method, path, data, options = {}) => ask((id) => ({ t: 'call', id, ...request(method, path, data, options), kept })),
+    })
 
     const remember: Session['remember'] = (key, value) => {
       remembered = { ...remembered, [key]: value }
@@ -98,9 +102,11 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
       if (!current) return
       const view = plugin.views[current.view]
       if (!view) return report(`unknown view ${current.view}`)
-      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, visit, call, remember, toSurface, remembered: (key) => remembered[key] }
+      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, ...asking(), remember, toSurface, remembered: (key) => remembered[key] }
       const data = typeof current.data === 'object' && current.data !== null ? current.data : {}
-      root.render(createElement(SessionContext, { value: session }, createElement(view, { ...data, key: instance })))
+      const lasting: Session = { ...session, ...asking(true), remember: () => undefined, remembered: () => undefined }
+      const windows = plugin.windows && createElement(SessionContext, { key: 'windows', value: lasting }, createElement('Windows', null, createElement(plugin.windows)))
+      root.render(createElement(Fragment, null, createElement(SessionContext, { key: 'view', value: session }, createElement(view, { ...data, key: instance })), windows))
     }
 
     port.onmessage = ({ data: message }: MessageEvent<HostMessage>) => {
@@ -121,6 +127,7 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
           blocked = null
           current = message
           remembered = message.remembered ?? {}
+          resend(container, 'Windows')
           return render()
         case 'update':
           if (!current || message.i !== instance) return
