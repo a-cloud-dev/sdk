@@ -13,6 +13,6 @@ test('a window says where its pill leads, and nothing else', () => {
 })
 
 test('a cloud before it says what it lacks', () => {
-  expect(missing(kept, 65)).toBe('DockWindow.keep')
+  expect(missing(kept, 71)).toBe('DockWindow.keep')
   expect(missing(kept, UI_LEVEL)).toBeNull()
 })
