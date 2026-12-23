@@ -786,7 +786,7 @@ its types.
   wasm engine with `WebAssembly.instantiateStreaming(fetch(address))`.
 - Your own `surface/tsconfig.json` is used if there is one.
 
-The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage, no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`.
+The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage, no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`. `avatarLook(name, square)` of `@a-cloud/ui/surface` gives `initials`, `background`, `color` and `radius` to draw a person or a thing as the pages do.
 
 | On `surface` | What it does |
 | --- | --- |
