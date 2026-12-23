@@ -6,7 +6,7 @@ import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, ti
 import type { Json } from './protocol.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
-import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
+import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
 
 export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
 
@@ -76,7 +76,7 @@ export const contract = {
     { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))) },
     { message: v.strictObject({ type: key, data: json }) },
   ),
-  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])) }, {}),
+  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag }, {}),
   AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
   Tabs: component(
     'none',
@@ -106,6 +106,7 @@ export const contract = {
   Avatar: component('none', avatarProps, {}),
   StatusChip: component('none', chipProps, {}),
   Tag: component('none', tagProps, {}),
+  DateText: component('none', momentProps, {}),
   ProgressBar: component('none', progressProps, {}),
   TextField: component(
     'none',

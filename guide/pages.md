@@ -211,7 +211,7 @@ definePlugin({ views: { Tasks } })
 
 | Element | What it draws |
 | --- | --- |
-| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough |
+| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left |
 | `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
@@ -236,6 +236,7 @@ definePlugin({ views: { Tasks } })
 | `Stack` | children below each other, in up to three columns or with the last one aside |
 | `Row` | children beside each other |
 | `Text` | a line of text: muted, subtle, danger, small, large, struck |
+| `DateText` | a day, a time or a timestamp in the person's language: `value` is `YYYY-MM-DD`, `HH:MM`, an RFC 3339 timestamp or seconds since 1970; `show` is `date`, `time`, `datetime` or `relative`. In a `Table` cell, a list row or `facts` the same is the mark `{ kind: 'date', value, show }`. Never format a date by hand |
 | `Icon` | a named icon with a label, in one of the signal colours |
 | `Avatar` | a person or, with `square`, a thing; `colour` takes `#rrggbb` |
 | `StatusChip` | a status with its dot |
