@@ -55,7 +55,7 @@ const entry = v.strictObject({
 const soundEntry = v.pipe(entry, v.check((input: v.InferOutput<typeof entry>) => holds(input), (issue) => `entry "${issue.input.id}": ${fault(issue.input)}`))
 const draft = v.strictObject({ ...span, title: short, signal: v.optional(signal) })
 const suggestion = v.strictObject(span)
-const busy = v.pipe(v.strictObject({ ...moment, tentative: v.optional(v.boolean()) }), v.check(holds, (issue) => `busy time: ${fault(issue.input)}`))
+const busy = v.pipe(v.strictObject({ ...moment, tentative: v.optional(v.boolean()) }), v.check((input: Span & { tentative?: boolean | undefined }) => holds(input), (issue) => `busy time: ${fault(issue.input)}`))
 const open = v.pipe(v.strictObject(moment), v.check(holds, (issue) => `open time: ${fault(issue.input)}`))
 
 const lane = v.strictObject({
