@@ -10,6 +10,6 @@ test('a section states facts beside its buttons', () => {
 })
 
 test('a cloud without them says so', () => {
-  expect(missing([[2, 'Section', { title: 'Sprint 2', facts }, [], []]], 30)).toBe('Section.facts')
-  expect(UI_LEVEL).toBeGreaterThanOrEqual(31)
+  expect(missing([[2, 'Section', { title: 'Sprint 2', facts }, [], []]], 32)).toBe('Section.facts')
+  expect(UI_LEVEL).toBeGreaterThanOrEqual(33)
 })
