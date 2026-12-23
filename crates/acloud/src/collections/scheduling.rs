@@ -58,3 +58,18 @@ pub fn invitations(limit: u32) -> Result<Vec<Invitation>> {
 pub fn free_busy(people: &[&str], start: Timestamp, end: Timestamp) -> Result<Vec<FreeBusy>> {
     at(host::free_busy(people, start, end), Location::caller())
 }
+
+/// How `ORGANIZER` and `ATTENDEE` name these people, in the same order. The ids
+/// are those of the [`directory`](crate::directory), at most 200. Write the name
+/// into `CN`, it is what phones show.
+#[track_caller]
+pub fn addresses(people: &[&str]) -> Result<Vec<String>> {
+    at(host::addresses(people), Location::caller())
+}
+
+/// Every address that stands for the person who asks, also in older events. The
+/// first one is what new events use.
+#[track_caller]
+pub fn my_addresses() -> Result<Vec<String>> {
+    at(host::my_addresses(), Location::caller())
+}

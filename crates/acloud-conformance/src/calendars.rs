@@ -208,6 +208,15 @@ impl scheduling::Host for Journal {
         }])
     }
 
+    fn addresses(&mut self, people: Vec<String>) -> Answer<Vec<String>> {
+        self.note(format!("addresses {}", people.len()));
+        Ok(people)
+    }
+
+    fn my_addresses(&mut self) -> Answer<Vec<String>> {
+        Ok(vec!["principal:principals/users/ada".to_owned()])
+    }
+
     fn free_busy(
         &mut self,
         people: Vec<String>,
