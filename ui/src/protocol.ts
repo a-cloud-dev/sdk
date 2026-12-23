@@ -24,6 +24,7 @@ export const guestMessage = v.variant('t', [
   v.strictObject({ t: v.literal('visit'), ...request, background: v.optional(v.boolean()) }),
   v.strictObject({ t: v.literal('call'), ...request }),
   v.strictObject({ t: v.literal('remember'), i: count, key: v.pipe(v.string(), v.maxLength(100)), value: json }),
+  v.strictObject({ t: v.literal('surface'), i: count, node: id, type: v.pipe(v.string(), v.maxLength(200)), data: json }),
 ])
 
 export type GuestMessage = v.InferOutput<typeof guestMessage>

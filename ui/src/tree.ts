@@ -18,7 +18,7 @@ export type Container = { roots: Child[]; dirty: Set<Instance>; publish: (nodes:
 const isHandler = ([key, value]: [string, unknown]): boolean => key.startsWith('on') && typeof value === 'function'
 
 export function describe(props: object): { wire: Record<string, unknown>; events: string[] } {
-  const entries = Object.entries(props).filter(([key, value]) => key !== 'children' && value !== undefined)
+  const entries = Object.entries(props).filter(([key, value]) => key !== 'children' && key !== 'ref' && value !== undefined)
   return {
     wire: Object.fromEntries(entries.filter((entry) => !isHandler(entry))),
     events: entries.filter(isHandler).map(([key]) => key.slice(2).toLowerCase()),

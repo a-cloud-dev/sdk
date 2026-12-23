@@ -21,6 +21,7 @@ export type Session = {
   call: (method: Method, path: string, data?: object, options?: Attach) => Promise<Answer>
   remembered: (key: string) => Json | undefined
   remember: (key: string, value: Json) => void
+  toSurface: (node: number, type: string, data: Json) => void
 }
 
 export const SessionContext = createContext<Session | null>(null)
@@ -91,11 +92,13 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
       send({ t: 'remember', i: instance, key, value })
     }
 
+    const toSurface: Session['toSurface'] = (node, type, data) => send({ t: 'surface', i: instance, node, type, data })
+
     const render = () => {
       if (!current) return
       const view = plugin.views[current.view]
       if (!view) return report(`unknown view ${current.view}`)
-      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, visit, call, remember, remembered: (key) => remembered[key] }
+      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, visit, call, remember, toSurface, remembered: (key) => remembered[key] }
       const data = typeof current.data === 'object' && current.data !== null ? current.data : {}
       root.render(createElement(SessionContext, { value: session }, createElement(view, { ...data, key: instance })))
     }

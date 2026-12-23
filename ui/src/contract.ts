@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
+import type { Json } from './protocol.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
 import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
@@ -49,7 +50,17 @@ const component = <P extends v.ObjectEntries, E extends Record<string, v.Generic
   events,
 })
 
+export const DATA_CHARS = 256_000
+
+const json: v.GenericSchema<Json> = v.lazy(() => v.union([v.null(), v.boolean(), v.number(), v.string(), v.array(json), v.record(v.string(), json)]))
+const data = v.pipe(json, v.check((value) => JSON.stringify(value).length <= DATA_CHARS, 'too much data'))
+
 export const contract = {
+  Surface: component(
+    'none',
+    { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))) },
+    { message: v.strictObject({ type: key, data: json }) },
+  ),
   Page: component('nodes', { title: short, lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])) }, {}),
   AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
   Tabs: component(

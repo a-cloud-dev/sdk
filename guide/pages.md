@@ -217,6 +217,7 @@ definePlugin({ views: { Tasks } })
 | `RichText` | formatted text to read, to edit and save, or to edit live |
 | `Toast` | a short confirmation, said each time it appears or its `message` changes |
 | `CommandPicker` | a window to type a command and pick it |
+| `Surface` | an area the plugin draws itself, see [Surfaces](#surfaces) |
 | `Checkbox` | yes or no |
 | `Button` | a button; as wide as its words unless `stretch` |
 | `Form` | fields that are sent together |
@@ -560,6 +561,39 @@ function Writing() {
 
 definePlugin({ views: { Writing } })
 ```
+
+## Surfaces
+
+An editor, a canvas, a viewer or a map draws itself. Declare it in `page/page.json` as `"surfaces": { "editor": { "script": "editor.js" } }`, put its script and everything it loads into `assets/`, and list `acloud:surface` in `capabilities.scopes`.
+
+```tsx file=surface.tsx
+import { definePlugin, Page, Surface, useSurface } from '@a-cloud/ui'
+
+function Editor() {
+  const editor = useSurface()
+  return (
+    <Page title="Letter">
+      <Surface name="editor" label="Letter" surface={editor} files={{ document: 'document' }} onMessage={({ type }) => editor.send('seen', type)} />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Editor } })
+```
+
+`assets/editor.js` is a module whose default export gets the surface: `export default async function (surface) { const { bytes } = await surface.read('document') }`.
+
+The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage, no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`.
+
+| On `surface` | What it does |
+| --- | --- |
+| `data`, `onData(fn)` | the `data` property of the element |
+| `send(type, data)`, `onMessage(fn)` | talks with the page code, `editor.send` on the other side |
+| `files`, `read(name)` | the files named by the element, as bytes |
+| `upload(name, blob)` | stores a file for the next visit of the page, gives its id |
+| `theme`, `onTheme(fn)` | dark or light and the language |
+| `print()` | prints what the surface shows |
+| `live.join(kind, id, handlers)` | a live channel of one subject |
 
 ## Navigation
 
