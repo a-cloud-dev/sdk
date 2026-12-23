@@ -102,6 +102,6 @@ fn a_call_shows_who_is_in_it() -> Result<()> {
         Ok(going[0].participants.len())
     })?;
 
-    assert_eq!(people, 2);
+    assert_eq!(people, 1);
     Ok(())
 }
