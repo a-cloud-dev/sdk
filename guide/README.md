@@ -586,7 +586,7 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 | one query | 5000 rows and 512 KiB |
 | one request to your plugin | 256 KiB |
 | data your plugin keeps | 1 GiB |
-| the page, compressed | 100 KB when built here, so that it opens quickly |
+| the page, compressed | 250 KB when built here; it is loaded once per version and kept by the browser |
 | the built plugin | 8 MiB |
 | the package you publish | 16 MiB |
 

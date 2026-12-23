@@ -14,7 +14,7 @@ use crate::{Failure, Result, messages};
 
 mod views;
 
-pub const MAX_PAGE_BYTES: usize = 100_000;
+pub const MAX_PAGE_BYTES: usize = 250_000;
 const BUILDER: &str = "node_modules/@a-cloud/ui/bin/build.mjs";
 const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 
