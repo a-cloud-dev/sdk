@@ -11,7 +11,7 @@ use crate::events;
 use crate::facts::{Job, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
 use crate::project::Project;
-use crate::{Result, messages};
+use crate::{Result, messages, surfaces};
 
 const PLATFORM: &str = "acloud:platform/";
 /// Interfaces of the platform that every plugin may use without approval.
@@ -106,6 +106,12 @@ pub fn scopes(imports: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// What the plugin itself needs, and what its page draws with.
+fn needed(imports: &[String], draws: bool) -> Vec<String> {
+    let drawn = draws.then(|| surfaces::SCOPE.to_owned());
+    scopes(imports).into_iter().chain(drawn).collect()
+}
+
 /// Every call to another plugin needs a description added with `acloud-plugin add`.
 pub(crate) fn require_known_calls(project: &Project, imports: &[String]) -> Result<()> {
     for name in imports {
@@ -187,7 +193,7 @@ pub fn derive(
         runtime: "component".to_owned(),
         entry: ENTRY.to_owned(),
         capabilities: Capabilities {
-            scopes: scopes(&built.imports),
+            scopes: needed(&built.imports, built.draws),
             http: declared.fetch.hosts,
         },
         config: Config { instance },
@@ -215,10 +221,10 @@ pub fn text(manifest: &Manifest) -> Result<String> {
 }
 
 /// Fails if a manifest asks for more or less than the plugin uses.
-pub fn verify(manifest: &str, component: &[u8]) -> Result<Manifest> {
+pub fn verify(manifest: &str, component: &[u8], draws: bool) -> Result<Manifest> {
     let manifest: Manifest =
         toml::from_str(manifest).map_err(|error| messages::manifest_differs(&error.to_string()))?;
-    let used = scopes(&build::imports(component)?);
+    let used = needed(&build::imports(component)?, draws);
     let declared = &manifest.capabilities.scopes;
     if let Some(extra) = declared.iter().find(|scope| !used.contains(scope)) {
         let what = format!("{extra} is declared but not used");

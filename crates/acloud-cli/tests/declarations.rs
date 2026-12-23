@@ -60,7 +60,7 @@ fn the_manifest_is_derived_from_code_and_plugin_toml() -> TestResult {
         assert!(!manifest.contains(free), "{free}: {manifest}");
     }
     let component = workshop.component("notes")?;
-    assert!(acloud_cli::manifest::verify(&manifest, &component).is_ok());
+    assert!(acloud_cli::manifest::verify(&manifest, &component, false).is_ok());
 
     std::fs::create_dir_all(folder.join("migrations"))?;
     std::fs::write(folder.join("migrations/0001_bad.sql"), "DROP SCHEMA other;")?;

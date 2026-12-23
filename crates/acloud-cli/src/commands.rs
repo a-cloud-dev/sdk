@@ -9,7 +9,7 @@ use crate::manifest::{self, ENTRY};
 use crate::messages::compat as compat_messages;
 use crate::project::Project;
 use crate::stack::{Database, secrets};
-use crate::{Failure, Result, declared, events, listing, messages, package, schema};
+use crate::{Failure, Result, declared, events, listing, messages, package, schema, surfaces};
 
 pub struct Output {
     pub built: Built,
@@ -79,6 +79,7 @@ pub fn compare(project: &Project, built: &Built, against: Option<&Path>) -> Resu
 /// Builds and compares what is offered with what was released.
 pub fn check(project: &Project) -> Result<Output> {
     let output = build(project)?;
+    surfaces::check_types(project)?;
     compat::require(&compare(project, &output.built, None)?)?;
     Ok(output)
 }
@@ -86,7 +87,7 @@ pub fn check(project: &Project) -> Result<Output> {
 pub fn package(project: &Project) -> Result<PathBuf> {
     let output = check(project)?;
     let written = project.read(&project.output().join("manifest.toml"))?;
-    let verified = manifest::verify(&written, &output.built.component)?;
+    let verified = manifest::verify(&written, &output.built.component, output.built.draws)?;
     let listed = listing::load(project)?;
     if verified.icon != listed.icon {
         return Err(messages::manifest_differs("the icon"));

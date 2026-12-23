@@ -6,9 +6,11 @@ use wit_parser::{Resolve, WorldItem, WorldKey};
 
 use crate::facts::{self, Facts};
 use crate::project::Project;
-use crate::{Result, api, available, events, manifest, messages};
+use crate::{Result, api, available, events, manifest, messages, surfaces};
 
 mod page;
+
+pub(crate) use page::node_missing;
 
 const TARGET: &str = "wasm32-unknown-unknown";
 pub const MAX_PLUGIN_BYTES: usize = 8 * 1024 * 1024;
@@ -59,6 +61,8 @@ pub struct Built {
     pub api: Vec<api::Offered>,
     /// The description of the published events.
     pub events: Option<String>,
+    /// The page has surfaces.
+    pub draws: bool,
 }
 
 fn target_directory(project: &Project) -> PathBuf {
@@ -163,6 +167,7 @@ fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
         imports,
         api,
         events,
+        draws: false,
     })
 }
 
@@ -172,7 +177,8 @@ pub fn compiled(project: &Project, profile: Profile) -> Result<Built> {
     let module = compile(project, profile)?;
     let built = inspect(project, &module)?;
     page::build(project, &built.facts)?;
-    Ok(built)
+    let draws = surfaces::are_drawn(project)?;
+    Ok(Built { draws, ..built })
 }
 
 #[cfg(test)]

@@ -113,8 +113,8 @@ fn manifest_follows_the_code(workshop: &Workshop) -> TestResult {
 
     let component = workshop.component("notes")?;
     let edited = manifest.replace(r#""acloud:platform/sql""#, r#""acloud:platform/config""#);
-    assert!(acloud_cli::manifest::verify(&manifest, &component).is_ok());
-    assert!(acloud_cli::manifest::verify(&edited, &component).is_err());
+    assert!(acloud_cli::manifest::verify(&manifest, &component, false).is_ok());
+    assert!(acloud_cli::manifest::verify(&edited, &component, false).is_err());
     Ok(())
 }
 

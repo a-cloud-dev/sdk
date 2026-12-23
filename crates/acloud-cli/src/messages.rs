@@ -6,6 +6,7 @@ pub mod dev;
 pub mod events;
 pub mod finish;
 pub mod stack;
+pub mod surfaces;
 
 use std::fmt::Display;
 use std::path::Path;
