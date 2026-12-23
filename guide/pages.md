@@ -853,6 +853,11 @@ The entries in the side bar are in `page/page.json`. They are shown before your
 code runs. Icons are `app`, `note`, `board`, `list`, `check`, `inbox`,
 `calendar`, `people`, `folder`, `chart`, `tag` and `settings`.
 
+Write `nav="strip"` or `nav="none"` on your `Page` as it stands, and the build
+notes it in the package, so the side bar has its width before your page has
+drawn. Where the value is computed, or your pages differ, the column shows until
+the page is there.
+
 ```json file=page.json
 {
   "name": "Notes",
