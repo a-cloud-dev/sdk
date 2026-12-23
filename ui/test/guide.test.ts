@@ -16,6 +16,7 @@ export const remove = (path: \`/notes/\${string}\`) => path
 `
 
 const OPENED: Record<string, Options> = {
+  'workflow.tsx': { view: 'Workflow' },
   'list.tsx': { view: 'Notes', data: { notes: [{ id: 1, title: 'Milk', done: false }] } },
   'form.tsx': { view: 'Create' },
   'dialog.tsx': { view: 'Note', data: { id: 1 } },

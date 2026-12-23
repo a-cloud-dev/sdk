@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
+import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import type { Json } from './protocol.ts'
 import { doc } from './doc.ts'
@@ -61,7 +62,7 @@ export const contract = {
     { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))) },
     { message: v.strictObject({ type: key, data: json }) },
   ),
-  Page: component('nodes', { title: short, lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])) }, {}),
+  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])) }, {}),
   AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
   Tabs: component(
     'none',
@@ -113,7 +114,7 @@ export const contract = {
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short }, {}),
-  SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag }, { change: long, submit: long }),
+  SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag, wide: flag }, { change: long, submit: long }),
   ToggleChip: component('none', { label: short, pressed: v.boolean() }, { change: v.boolean() }),
   Spacer: component('none', {}, {}),
   Menu: component('none', { label: short, icon: v.optional(icon), items: v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries)) }, { choose: key }),
@@ -198,6 +199,7 @@ export const contract = {
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'warning', 'danger'])), title: v.optional(short) }, {}),
   Chart: component('none', chartProps, chartEvents),
   Timeline: component('none', timelineProps, timelineEvents),
+  Graph: component('none', graphProps, graphEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
 }

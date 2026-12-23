@@ -41,7 +41,7 @@ export const ICONS = [
   'file',
 ] as const
 
-export const MARK_LIMITS = { marks: 12, text: 200, label: 100 }
+export const MARK_LIMITS = { marks: 12, text: 200, label: 100, dots: 999 }
 
 const text = v.pipe(v.string(), v.maxLength(MARK_LIMITS.text))
 const label = v.pipe(v.string(), v.maxLength(MARK_LIMITS.label))
@@ -66,6 +66,7 @@ export const mark = v.variant('kind', [
   v.strictObject({ kind: v.literal('chip'), ...chipProps }),
   v.strictObject({ kind: v.literal('tag'), ...tagProps }),
   v.strictObject({ kind: v.literal('progress'), ...progressProps }),
+  v.strictObject({ kind: v.literal('dots'), count: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MARK_LIMITS.dots)), label }),
 ])
 
 export const marks = v.pipe(v.array(mark), v.maxLength(MARK_LIMITS.marks))

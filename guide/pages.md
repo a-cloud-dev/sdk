@@ -123,6 +123,12 @@ function Note({ id = 0 }: { id?: number }) {
 definePlugin({ views: { Note } })
 ```
 
+`useCall` asks a route and hands the answer to your code without loading the page again.
+It resolves to `{ value, errors }`. A refusal has the reason your handler gave in
+`errors`: under the field it names, or under `call` when it names none, as
+`Error::conflict` does. Where the server keeps the reason to itself, `errors.call` says
+only `failed` and the status.
+
 ## Files
 
 `acloud-plugin new papers --files` begins with a plugin that attaches a file to each
@@ -205,7 +211,7 @@ definePlugin({ views: { Tasks } })
 
 | Element | What it draws |
 | --- | --- |
-| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle |
+| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough |
 | `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
@@ -236,7 +242,7 @@ definePlugin({ views: { Tasks } })
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
 | `Properties` | rows of a thing, each with its label beside the value |
 | `Property` | one row of `Properties`; a field inside it is edited in place |
-| `SearchField` | a field to search, with `onSubmit` for Enter |
+| `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
 | `ToggleChip` | a filter that is on or off |
 | `Spacer` | pushes what follows to the end of a `Row` |
 | `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
@@ -258,13 +264,17 @@ definePlugin({ views: { Tasks } })
 | `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
-| `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn by dragging or with the keys |
+| `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
+| `Graph` | a workflow: states as boxes and transitions as arrows, with pan and zoom; states are moved, linked and unlinked by dragging or with the keys |
 | `ColourField` | a choice from the named colours |
 | `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; a legend that switches series, exact values on hover and with the keyboard |
 
 Lists, cards and tables take marks: small typed values such as
 `{ kind: 'tag', label: 'ports', signal: 'blue' }`. The kinds are `text`,
 `icon`, `avatar`, `chip`, `tag` and `progress`, at most 12 in one place.
+
+A `dots` mark shows how long something has been resting: `{ kind: 'dots', count, label }`
+draws one dot per unit, ten at most, and says `label` on hover and to screen readers.
 
 ```tsx file=marks.tsx
 import { Avatar, definePlugin, List, ListItem, Page, ProgressBar, Row, Stack, StatusChip, Tag, Text } from '@a-cloud/ui'
@@ -400,7 +410,11 @@ definePlugin({ views: { Report } })
 A `Timeline` is rows. A row with `parent` stands under it and folds with it.
 Days are `YYYY-MM-DD`; a row without them can be given a bar by drawing one.
 `onMove` says the new days, `onOpen` the row, `onLink` that one row has to come
-before another. Without `onMove` or `onLink` the person cannot do that.
+before another, `onUnlink` that it no longer has to. `onReorder` says that the
+row `id` now stands under `parent` (`null` for the top) before the row `before`
+(`null` for the end). With `onScale` the timeline has a switch for weeks, months
+and quarters; give the chosen one back as `scale`. Without one of these the person
+cannot do that.
 
 ```tsx file=roadmap.tsx
 import { ColourField, definePlugin, Page, Section, Timeline, useState, type Signal } from '@a-cloud/ui'
@@ -431,6 +445,37 @@ function Roadmap() {
 }
 
 definePlugin({ views: { Roadmap } })
+```
+
+A `Graph` is `nodes` and `edges` from `source` to `target`. A node without `x`
+and `y` is placed by a.cloud. `onMove` says a new place, `onConnect` and
+`onDisconnect` a transition to make or remove, `onOpen` a node and `onAdd` where a
+new one was asked for. Without any of them the graph is only read.
+
+```tsx file=workflow.tsx
+import { definePlugin, Graph, Page, useState } from '@a-cloud/ui'
+
+function Workflow() {
+  const [nodes, setNodes] = useState([
+    { id: 'todo', label: 'To do', signal: 'gray' as const, x: 0, y: 0 },
+    { id: 'doing', label: 'In progress', signal: 'blue' as const, x: 240, y: 0 },
+  ])
+  const [edges, setEdges] = useState([{ source: 'todo', target: 'doing', label: 'Start' }])
+  return (
+    <Page title="Workflow">
+      <Graph
+        label="Workflow of the issues"
+        nodes={nodes}
+        edges={edges}
+        onMove={({ id, x, y }) => setNodes(nodes.map((node) => (node.id === id ? { ...node, x, y } : node)))}
+        onConnect={({ from, to }) => setEdges([...edges, { source: from, target: to, label: 'Move' }])}
+        onDisconnect={({ from, to }) => setEdges(edges.filter((edge) => edge.source !== from || edge.target !== to))}
+      />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Workflow } })
 ```
 
 A field inside a `Property` shows as plain text until it is clicked. A toolbar
