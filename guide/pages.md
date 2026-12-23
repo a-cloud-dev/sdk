@@ -65,7 +65,7 @@ npm test
 
 `acloud-plugin build` writes `page/generated.ts` and puts the finished page in
 `target/acloud`. `npm test` checks the types and runs your tests. A page may be
-100 KB when compressed. React and these building blocks take about half of it.
+250 KB when compressed. React and these building blocks take about 45 KB of it.
 
 ## A form
 
