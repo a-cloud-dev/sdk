@@ -5,6 +5,7 @@
 mod calendars;
 mod chat;
 mod files;
+mod limits;
 mod mail;
 mod outside;
 mod seen;
@@ -22,6 +23,7 @@ use crate::blobs::Blob;
 use crate::directory::{Party, PartyKind};
 use crate::fetch::{Content, Reply, Request};
 use crate::files::Entry;
+use crate::host::Answer;
 use crate::notifications::Notification;
 use crate::sharing::Grantee;
 use crate::{Result, Subject, Timestamp, search};
@@ -29,6 +31,7 @@ use crate::{Result, Subject, Timestamp, search};
 use super::declared::Declared;
 pub use calendars::TestCalendars;
 pub use chat::TestChat;
+pub(super) use limits::asked_people;
 pub use mail::TestMail;
 pub(super) use services::Local;
 pub(crate) use sharing::Sharing;
@@ -105,7 +108,7 @@ pub struct StandIns {
     pub(super) background: bool,
     /// Who the plugin is asking for.
     pub(super) acting: String,
-    pending: Vec<Effect>,
+    pending: Vec<(usize, Effect)>,
     marks: Vec<(usize, Secrets)>,
     open: bool,
 }
@@ -179,12 +182,17 @@ impl StandIns {
         blob
     }
 
-    fn effect(&mut self, effect: impl FnOnce(&mut Self) + 'static) {
-        if self.open {
-            self.pending.push(Box::new(effect));
-        } else {
+    /// Outside a transaction the effect happens at once. Inside one it waits,
+    /// and there is only so much room for what waits.
+    fn effect(&mut self, bytes: usize, effect: impl FnOnce(&mut Self) + 'static) -> Answer<()> {
+        if !self.open {
             effect(self);
+            return Ok(());
         }
+        let held: usize = self.pending.iter().map(|(size, _)| size).sum();
+        limits::room(self.pending.len(), held + bytes)?;
+        self.pending.push((bytes, Box::new(effect)));
+        Ok(())
     }
 
     pub(super) fn begin(&mut self) {
@@ -213,7 +221,7 @@ impl StandIns {
         if let Some(kept) = self.kept_secrets.take().filter(|_| !saved) {
             (self.secrets, self.secret_servers) = kept;
         }
-        for effect in std::mem::take(&mut self.pending) {
+        for (_, effect) in std::mem::take(&mut self.pending) {
             if saved {
                 effect(self);
             }

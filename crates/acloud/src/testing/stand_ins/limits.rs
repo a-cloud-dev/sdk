@@ -1,0 +1,116 @@
+//! The sizes the server refuses, so that a local test refuses them too.
+
+use std::collections::BTreeSet;
+
+use crate::Subject;
+use crate::host::{Answer, Fault, FaultKind};
+use crate::notifications::Notification;
+use crate::search::Entry;
+
+const ID: usize = 200;
+const PATH: usize = 400;
+const SUBJECTS: usize = 10;
+const TITLE: usize = 300;
+const TEXT: usize = 64 * 1024;
+const ARGUMENTS: usize = 2048;
+const RECIPIENTS: usize = 500;
+const JOB_INPUT: usize = 64 * 1024;
+const WAITING_JOBS: usize = 10_000;
+const EFFECTS: usize = 1000;
+const EFFECT_BYTES: usize = 1024 * 1024;
+const DIRECTORY_TEXT: usize = 100;
+const LOOKUP: usize = 200;
+const ASKED_PEOPLE: usize = 100;
+
+fn invalid<T>(message: &str) -> Answer<T> {
+    Err(Fault::new(FaultKind::Invalid, message))
+}
+
+fn over<T>(message: &str) -> Answer<T> {
+    Err(Fault::new(FaultKind::Limit, message))
+}
+
+fn at_most(found: usize, most: usize, message: &str) -> Answer<()> {
+    if found > most { over(message) } else { Ok(()) }
+}
+
+pub(super) fn id(id: &str) -> Answer<()> {
+    if (1..=ID).contains(&id.len()) {
+        return Ok(());
+    }
+    invalid("ids and keys are 1 to 200 bytes")
+}
+
+pub(super) fn subject(about: &Subject) -> Answer<()> {
+    id(&about.id)
+}
+
+fn subjects(about: &[Subject]) -> Answer<()> {
+    if about.is_empty() || about.len() > SUBJECTS {
+        return invalid("about names 1 to 10 things");
+    }
+    about.iter().try_for_each(subject)
+}
+
+fn path(path: &str) -> Answer<()> {
+    if path.starts_with('/') && !path.starts_with("//") && path.len() <= PATH {
+        return Ok(());
+    }
+    invalid("a path starts with one / and is short")
+}
+
+/// How many bytes the entry takes of what one transaction holds.
+pub(super) fn entry(entry: &Entry) -> Answer<usize> {
+    id(&entry.id)?;
+    subjects(&entry.about)?;
+    path(&entry.path)?;
+    let message = "a title is 300 bytes and a text 64 KiB at most";
+    at_most(entry.title.len(), TITLE, message)?;
+    at_most(entry.text.len(), TEXT, message)?;
+    Ok(entry.id.len() + entry.title.len() + entry.text.len() + entry.path.len())
+}
+
+pub(super) fn notification(to: &[String], sent: &Notification) -> Answer<usize> {
+    subjects(&sent.about)?;
+    path(&sent.path)?;
+    sent.key.as_deref().map(id).transpose()?;
+    let people = to.iter().collect::<BTreeSet<_>>().len();
+    at_most(people, RECIPIENTS, "at most 500 recipients")?;
+    let arguments = sent.arguments.iter();
+    let size = arguments
+        .map(|(name, value)| name.len() + value.len())
+        .sum();
+    at_most(size, ARGUMENTS, "the arguments are too long")?;
+    Ok(sent.kind.len() + sent.path.len() + size)
+}
+
+pub(super) fn job(name: &str, input: &str, key: Option<&str>, waiting: usize) -> Answer<usize> {
+    key.map(id).transpose()?;
+    at_most(
+        input.len(),
+        JOB_INPUT,
+        "the input of a job is 64 KiB at most",
+    )?;
+    at_most(waiting + 1, WAITING_JOBS, "too much work is waiting")?;
+    Ok(name.len() + input.len() + key.map_or(0, str::len))
+}
+
+/// Whether one more thing fits into what a transaction holds for later.
+pub(super) fn room(held: usize, bytes: usize) -> Answer<()> {
+    let message = "one transaction holds too much work";
+    at_most(held + 1, EFFECTS, message)?;
+    at_most(bytes, EFFECT_BYTES, message)
+}
+
+pub(super) fn directory_text(text: &str) -> Answer<()> {
+    at_most(text.len(), DIRECTORY_TEXT, "the text is too long")
+}
+
+pub(super) fn lookup(wanted: usize) -> Answer<()> {
+    let message = "at most 200 people and groups in one lookup";
+    at_most(wanted, LOOKUP, message)
+}
+
+pub(crate) fn asked_people(people: usize) -> Answer<()> {
+    at_most(people, ASKED_PEOPLE, "at most 100 people in one question")
+}

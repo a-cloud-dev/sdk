@@ -2,11 +2,20 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::__private::DeclaredResource;
 use crate::host::{Fault, FaultKind};
 use crate::sharing::{Grantee, Held, Share};
 
-/// What may be done with every thing of its owner.
-const OWNER: [&str; 4] = ["view", "edit", "delete", "share"];
+/// The owner of a thing may do everything its kind declares.
+fn declared(kind: &str) -> BTreeSet<String> {
+    let mut all = inventory::iter::<DeclaredResource>.into_iter();
+    let found = all.find(|resource| resource.name == kind);
+    let actions = found.map_or(&[][..], |resource| resource.actions);
+    actions.iter().map(|&action| action.to_owned()).collect()
+}
+
+/// The most shares of one thing.
+const SHARES: usize = 200;
 
 type Thing = (String, String);
 type Answer<T> = Result<T, Fault>;
@@ -45,7 +54,7 @@ impl Sharing {
 
     fn actions(&self, person: &str, thing: &Thing) -> BTreeSet<String> {
         if self.owners.get(thing).is_some_and(|owner| owner == person) {
-            return OWNER.map(str::to_owned).into();
+            return declared(&thing.0);
         }
         let shares = self.shares.iter();
         let mine =
@@ -123,6 +132,11 @@ impl Sharing {
     ) -> Answer<Share> {
         let thing = thing(kind, id);
         self.need(person, &thing, "share")?;
+        let of_it = self.shares.iter().filter(|(held, _)| held == &thing);
+        let others = of_it.filter(|(_, share)| &share.grantee != to).count();
+        if others >= SHARES {
+            return Err(Fault::new(FaultKind::Limit, "too many shares"));
+        }
         Ok(self.add(thing, to, actions))
     }
 
@@ -154,7 +168,15 @@ impl Sharing {
 
     pub(crate) fn unregister(&mut self, person: &str, kind: &str, id: &str) -> Answer<()> {
         let thing = thing(kind, id);
-        self.need(person, &thing, "delete")?;
+        let owner = self.owners.get(&thing);
+        if owner.is_some_and(|owner| owner != person) {
+            return Err(Fault::new(FaultKind::Denied, ""));
+        }
+        self.need(person, &thing, "share")?;
+        let shared = self.shares.iter().filter(|(held, _)| held == &thing);
+        for action in shared.flat_map(|(_, share)| &share.actions) {
+            self.need(person, &thing, action)?;
+        }
         self.owners.remove(&thing);
         self.shares.retain(|(held, _)| held != &thing);
         Ok(())

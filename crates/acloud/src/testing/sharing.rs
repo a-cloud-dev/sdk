@@ -1,7 +1,7 @@
 //! The part of the local server that answers about sharing.
 
 use super::host::PostgresHost;
-use super::stand_ins::Sharing;
+use super::stand_ins::{Sharing, asked_people};
 use crate::__private::DeclaredResource;
 use crate::host::{Fault, FaultKind};
 use crate::sharing::{Grantee, Held, Resource, Share};
@@ -113,6 +113,7 @@ impl PostgresHost {
         action: &str,
         people: &[String],
     ) -> Answer<Vec<String>> {
+        asked_people(people.len())?;
         let held = &self.services.0.borrow().sharing;
         let may = people.iter();
         let may = may.filter(|person| held.may(person, kind, id, action));
