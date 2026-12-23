@@ -43,6 +43,7 @@ pub mod sharing;
 pub mod shell;
 mod subject;
 mod time;
+pub mod tools;
 mod uuid;
 mod value;
 
@@ -52,7 +53,7 @@ pub mod testing;
 
 pub use acloud_macros::{
     Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs, on,
-    on_alarm, pages, patch, post, put, resource, search_source, shell, view,
+    on_alarm, pages, patch, post, put, resource, search_source, shell, tools, view,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -69,6 +70,7 @@ pub mod __private {
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{
         AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler,
+        ToolHandler,
     };
     pub use crate::meta::{Found, Route};
     pub use inventory;
@@ -113,3 +115,7 @@ struct GuideMail;
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/chat.md")]
 struct GuideChat;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../guide/tools.md")]
+struct GuideTools;

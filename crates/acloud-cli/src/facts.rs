@@ -50,6 +50,16 @@ pub struct Job {
     pub daily: Option<String>,
 }
 
+/// What an assistant may do for a person.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Tool {
+    pub name: String,
+    pub access: String,
+    pub about: BTreeMap<String, String>,
+    /// The JSON Schema of what it takes.
+    pub input: serde_json::Value,
+}
+
 /// A kind of thing that can be shared.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Resource {
@@ -65,6 +75,7 @@ enum More {
     Subscription(Subscription),
     Job(Job),
     Resource(Resource),
+    Tool(Tool),
     Page(Route),
     OptionalPeer {
         plugin: String,
@@ -103,7 +114,7 @@ pub enum Type {
     Named(String),
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Default, PartialEq)]
 pub struct Facts {
     pub routes: Vec<Route>,
     /// The addresses of the page handlers.
@@ -114,6 +125,7 @@ pub struct Facts {
     pub subscriptions: BTreeSet<Subscription>,
     pub jobs: BTreeMap<String, Job>,
     pub resources: BTreeMap<String, Resource>,
+    pub tools: BTreeMap<String, Tool>,
     pub optional_peers: BTreeSet<String>,
     /// By name. `None` where two different structs have the same name.
     pub shapes: BTreeMap<String, Option<Shape>>,
@@ -178,6 +190,9 @@ fn read_more(module: &[u8], facts: &mut Facts) -> Result<()> {
             More::Resource(found) => {
                 let name = found.name.clone();
                 add(&mut facts.resources, "kinds of things", name, found)?;
+            }
+            More::Tool(found) => {
+                add(&mut facts.tools, "tools", found.name.clone(), found)?;
             }
             More::OptionalPeer { plugin } => {
                 facts.optional_peers.insert(plugin);

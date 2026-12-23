@@ -135,6 +135,18 @@ pub fn jobs(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     output(handlers::jobs(module))
 }
 
+/// What assistants may do for a person. Mark each function with
+/// `#[tool(read, about = "...")]` or `#[tool(write, about = "...")]`; it returns
+/// `Result<String>` or `Result<acloud::tools::Outcome>`.
+///
+/// The name of the function is the name of the tool and its arguments are the
+/// input. A tool that only reads cannot change anything.
+#[proc_macro_attribute]
+pub fn tools(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(item as syn::ItemMod);
+    output(handlers::tools(module))
+}
+
 /// Page handlers. Mark each with `#[get("/")]`, `#[post("/notes")]` and so on;
 /// each returns `Result<acloud::pages::Answer>`.
 ///

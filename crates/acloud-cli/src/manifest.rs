@@ -11,7 +11,7 @@ use crate::events;
 use crate::facts::{Job, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
 use crate::project::Project;
-use crate::{Result, messages, surfaces};
+use crate::{Result, messages, surfaces, tools};
 
 const PLATFORM: &str = "acloud:platform/";
 /// Interfaces of the platform that every plugin may use without approval.
@@ -94,6 +94,8 @@ pub struct Manifest {
     pub secrets: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub notifications: BTreeMap<String, Translated>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<tools::Listed>,
 }
 
 /// The capabilities that belong to the interfaces a plugin needs.
@@ -106,10 +108,16 @@ pub fn scopes(imports: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// What the plugin itself needs, and what its page draws with.
-fn needed(imports: &[String], draws: bool) -> Vec<String> {
+/// What the plugin itself needs, what its page draws with and, if it has
+/// tools, that it has them.
+fn needed(imports: &[String], draws: bool, tools: bool) -> Vec<String> {
     let drawn = draws.then(|| surfaces::SCOPE.to_owned());
-    scopes(imports).into_iter().chain(drawn).collect()
+    let offered = tools.then(|| tools::SCOPE.to_owned());
+    scopes(imports)
+        .into_iter()
+        .chain(drawn)
+        .chain(offered)
+        .collect()
 }
 
 /// Every call to another plugin needs a description added with `acloud-plugin add`.
@@ -193,7 +201,7 @@ pub fn derive(
         runtime: "component".to_owned(),
         entry: ENTRY.to_owned(),
         capabilities: Capabilities {
-            scopes: needed(&built.imports, built.draws),
+            scopes: needed(&built.imports, built.draws, !built.facts.tools.is_empty()),
             http: declared.fetch.hosts,
         },
         config: Config { instance },
@@ -213,6 +221,7 @@ pub fn derive(
         },
         secrets: declared.secrets,
         notifications: declared.notifications,
+        tools: tools::listed(&built.facts),
     }
 }
 
@@ -224,7 +233,8 @@ pub fn text(manifest: &Manifest) -> Result<String> {
 pub fn verify(manifest: &str, component: &[u8], draws: bool) -> Result<Manifest> {
     let manifest: Manifest =
         toml::from_str(manifest).map_err(|error| messages::manifest_differs(&error.to_string()))?;
-    let used = needed(&build::imports(component)?, draws);
+    let answers = tools::answered(&build::exports(component)?);
+    let used = needed(&build::imports(component)?, draws, answers);
     let declared = &manifest.capabilities.scopes;
     if let Some(extra) = declared.iter().find(|scope| !used.contains(scope)) {
         let what = format!("{extra} is declared but not used");

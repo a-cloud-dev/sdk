@@ -6,7 +6,7 @@ use wit_parser::{Resolve, WorldItem, WorldKey};
 
 use crate::facts::{self, Facts};
 use crate::project::Project;
-use crate::{Result, api, available, events, manifest, messages, surfaces};
+use crate::{Result, api, available, events, manifest, messages, surfaces, tools};
 
 mod page;
 
@@ -138,10 +138,15 @@ pub fn imports(component: &[u8]) -> Result<Vec<String>> {
     Ok(interface_names(&resolve, world.imports.iter()))
 }
 
-fn answers_requests(component: &[u8]) -> Result<bool> {
+/// The interfaces a built plugin offers.
+pub fn exports(component: &[u8]) -> Result<Vec<String>> {
     let (resolve, world) = decoded(component)?;
-    let exports = interface_names(&resolve, resolve.worlds[world].exports.iter());
-    Ok(exports
+    let exports = resolve.worlds[world].exports.iter();
+    Ok(interface_names(&resolve, exports))
+}
+
+fn answers_requests(component: &[u8]) -> Result<bool> {
+    Ok(exports(component)?
         .iter()
         .any(|name| name.starts_with("acloud:http/handler@")))
 }
@@ -177,6 +182,7 @@ pub fn compiled(project: &Project, profile: Profile) -> Result<Built> {
     let module = compile(project, profile)?;
     let built = inspect(project, &module)?;
     page::build(project, &built.facts)?;
+    tools::write(project, &built.facts)?;
     let draws = surfaces::are_drawn(project)?;
     Ok(Built { draws, ..built })
 }

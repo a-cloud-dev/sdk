@@ -28,6 +28,7 @@ mod local {
     use crate::pages::{Answer, Visit};
     use crate::search::Batch;
     use crate::shell::AgendaEntry;
+    use crate::tools::Outcome;
 
     /// `None` if the handler does not take this one.
     pub struct EventHandler(pub fn(&Delivery) -> Option<Result<(), String>>);
@@ -38,6 +39,8 @@ mod local {
         pub name: &'static str,
         pub actions: &'static [&'static str],
     }
+    /// `None` if the plugin has no tool of this name in this module.
+    pub struct ToolHandler(pub fn(&str, &str) -> Option<crate::Result<Outcome>>);
     pub struct SearchHandler(pub fn(Option<String>, u32) -> Result<Batch, String>);
     pub struct ShellHandler {
         pub badge: fn() -> Result<u32, String>,
@@ -51,10 +54,11 @@ mod local {
     inventory::collect!(PageHandler);
     inventory::collect!(SearchHandler);
     inventory::collect!(ShellHandler);
+    inventory::collect!(ToolHandler);
 }
 
 #[cfg(not(target_family = "wasm"))]
 pub use local::{
     AlarmHandler, DeclaredResource, EventHandler, JobHandler, PageHandler, SearchHandler,
-    ShellHandler,
+    ShellHandler, ToolHandler,
 };

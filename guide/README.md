@@ -57,6 +57,13 @@ requests at the same time: another person signs in there and sees what was
 shared before. Local tests stop a request at the same limits as the
 server, and refuse the same SQL.
 
+The server is stricter in a few places a local test does not know about:
+
+- how much a plugin may keep in blobs and uploads
+- how long and how much all requests together may use the database
+- how often a person or a plugin may do something in a given time
+- what an administrator has forbidden for a plugin or a person
+
 ## A table
 
 Give each note a due date. Add the field `due`. Put this in `src/lib.rs`.
@@ -392,7 +399,8 @@ What happens here:
 The calendars and address books of a person are in
 `acloud::collections`, see [Calendars and contacts](calendars.md). Their mail is in `acloud::mail`,
 see [Mail](mail.md), their conversations and calls in `acloud::chat` and
-`acloud::calls`, see [Chat and calls](chat.md).
+`acloud::calls`, see [Chat and calls](chat.md). What assistants may do for a person is in
+[Tools for assistants](tools.md).
 
 There are more: `acloud::blobs` for content, `acloud::directory` to find
 people and `acloud::search` to be findable. `search::find` searches your own

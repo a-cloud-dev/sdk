@@ -39,3 +39,18 @@ mod background {
         Ok(())
     }
 }
+
+#[acloud::tools]
+mod assistant {
+    #[tool(read, about(en = "Find things.", de = "Findet Dinge."))]
+    fn find_things(words: String, most: Option<u32>) -> acloud::Result<String> {
+        acloud::log::info!("{words} {most:?}");
+        Ok(words)
+    }
+
+    #[tool(write, about = "File things.")]
+    fn file_things(names: Vec<String>) -> acloud::Result<()> {
+        acloud::log::info!("{names:?}");
+        Ok(())
+    }
+}

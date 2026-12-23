@@ -9,6 +9,7 @@ const EVENTS: &str = include_str!("../../../../wit/platform/events.wit");
 const JOBS: &str = include_str!("../../../../wit/platform/jobs.wit");
 const SEARCH: &str = include_str!("../../../../wit/platform/search.wit");
 const SHELL: &str = include_str!("../../../../wit/shell/shell.wit");
+const TOOLS: &str = include_str!("../../../../wit/platform/assistant-tools.wit");
 const PAGE: &str = include_str!("../../../../wit/page/page.wit");
 
 pub(super) enum Export {
@@ -18,6 +19,7 @@ pub(super) enum Export {
     Search,
     Page,
     Shell,
+    Tools,
 }
 
 fn body(file: &str) -> &str {
@@ -63,6 +65,7 @@ pub(super) fn module(export: &Export, name: &str, body: TokenStream) -> TokenStr
             "platform",
             vec![("platform", &[TYPES, SEARCH])],
         ),
+        Export::Tools => ("assistant-tools", "platform", vec![("platform", &[TOOLS])]),
         Export::Page => ("handler", "page", vec![types, ("page", &[PAGE])]),
         Export::Shell => ("contributions", "shell", vec![types, ("shell", &[SHELL])]),
     };

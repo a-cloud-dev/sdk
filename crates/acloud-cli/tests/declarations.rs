@@ -18,8 +18,12 @@ token = "Token of the other service"
 en = "{title} is done"
 "#;
 
-fn expected() -> [&'static str; 11] {
+fn expected() -> [&'static str; 15] {
     [
+        r#""acloud:platform/assistant-tools""#,
+        "[[tools]]",
+        r#"name = "find_things""#,
+        r#"input = "tools/file_things.json""#,
         r#"http = ["api.example.org"]"#,
         "[[resources]]",
         r#"actions = ["view", "share"]"#,
@@ -32,6 +36,16 @@ fn expected() -> [&'static str; 11] {
         "[notifications.done]",
         r#"en = "{title} is done""#,
     ]
+}
+
+fn packed(file: &std::path::Path) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let unpacked = zstd::decode_all(std::fs::File::open(file)?)?;
+    let mut archive = tar::Archive::new(unpacked.as_slice());
+    let names = archive
+        .entries()?
+        .map(|entry| Ok(entry?.path()?.display().to_string()))
+        .collect::<std::io::Result<Vec<_>>>()?;
+    Ok(names)
 }
 
 #[test]
@@ -59,8 +73,24 @@ fn the_manifest_is_derived_from_code_and_plugin_toml() -> TestResult {
     for free in ["platform/log", "platform/types", "platform/transactions"] {
         assert!(!manifest.contains(free), "{free}: {manifest}");
     }
+    let schema = workshop.file("notes/target/acloud/tools/find_things.json")?;
+    assert_eq!(
+        schema,
+        r#"{"additionalProperties":false,"properties":{"most":{"minimum":0,"type":"integer"},"words":{"type":"string"}},"required":["words"],"type":"object"}"#
+    );
+    let names = workshop.file("notes/target/acloud/tools/file_things.json")?;
+    assert!(
+        names.contains(r#""items":{"type":"string"},"type":"array""#),
+        "{names}"
+    );
     let component = workshop.component("notes")?;
     assert!(acloud_cli::manifest::verify(&manifest, &component, false).is_ok());
+
+    workshop.succeed("notes", &["package"]);
+    let packed = packed(&workshop.root.join("notes/target/acloud/notes-0.1.0.acpkg"))?;
+    for wanted in ["tools/find_things.json", "tools/file_things.json"] {
+        assert!(packed.iter().any(|name| name == wanted), "{packed:?}");
+    }
 
     std::fs::create_dir_all(folder.join("migrations"))?;
     std::fs::write(folder.join("migrations/0001_bad.sql"), "DROP SCHEMA other;")?;
