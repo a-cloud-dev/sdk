@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { AppHeader, IconButton, Page, Tabs } from '../src/components.ts'
 import { definePlugin } from '../src/runtime.ts'
 import { openPage } from '../src/testing.ts'
+import { ICONS } from '../src/marks.ts'
 
 const reply = createElement(IconButton, { icon: 'reply', label: 'Reply', onPress: () => {} })
 const tabs = createElement(Tabs, { label: 'Views', items: [{ id: 'all', label: 'All' }] })
@@ -25,4 +26,8 @@ test('the actions of a header stand behind a gap, at its right edge', async () =
 
 test('a header without actions has no gap', async () => {
   expect(await inHeader('Plain')).toEqual(['Tabs'])
+})
+
+test('the icons of mail and lists are offered', () => {
+  expect(ICONS).toEqual(expect.arrayContaining(['archive', 'reply', 'reply-all', 'forward', 'send', 'spam', 'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'refresh', 'pin']))
 })
