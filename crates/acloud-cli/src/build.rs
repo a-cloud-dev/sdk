@@ -13,6 +13,42 @@ mod page;
 const TARGET: &str = "wasm32-unknown-unknown";
 pub const MAX_PLUGIN_BYTES: usize = 8 * 1024 * 1024;
 
+const QUICK: &str = "acloud-dev";
+const QUICK_SETTINGS: [&str; 5] = [
+    "inherits=\"release\"",
+    "lto=false",
+    "codegen-units=16",
+    "incremental=true",
+    "opt-level=2",
+];
+
+/// How the plugin is compiled: small and fast to run, or fast to build.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Profile {
+    Release,
+    Quick,
+}
+
+impl Profile {
+    fn folder(self) -> &'static str {
+        match self {
+            Profile::Release => "release",
+            Profile::Quick => QUICK,
+        }
+    }
+
+    fn arguments(self) -> Vec<String> {
+        let mut arguments = vec!["--profile".to_owned(), self.folder().to_owned()];
+        if self == Profile::Quick {
+            for setting in QUICK_SETTINGS {
+                arguments.push("--config".to_owned());
+                arguments.push(format!("profile.{QUICK}.{setting}"));
+            }
+        }
+        arguments
+    }
+}
+
 /// A plugin that was compiled and inspected.
 #[derive(Debug)]
 pub struct Built {
@@ -38,13 +74,14 @@ fn has_target() -> bool {
         .is_some_and(|path| PathBuf::from(path.trim()).is_dir())
 }
 
-fn compile(project: &Project) -> Result<Vec<u8>> {
+fn compile(project: &Project, profile: Profile) -> Result<Vec<u8>> {
     if !has_target() {
         return Err(messages::no_compiler_target());
     }
     let target = target_directory(project);
     let status = Command::new("cargo")
-        .args(["build", "--release", "--lib", "--target", TARGET])
+        .args(["build", "--lib", "--target", TARGET])
+        .args(profile.arguments())
         .arg("--target-dir")
         .arg(&target)
         .current_dir(&project.root)
@@ -56,7 +93,7 @@ fn compile(project: &Project) -> Result<Vec<u8>> {
         return Err(messages::compile_failed());
     }
     let file = format!("{}.wasm", project.name.replace('-', "_"));
-    let path = target.join(TARGET).join("release").join(file);
+    let path = target.join(TARGET).join(profile.folder()).join(file);
     std::fs::read(&path).map_err(|error| messages::file(&path, error))
 }
 
@@ -131,9 +168,29 @@ fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
 
 /// Compiles the plugin and reads what it needs. A plugin with a `page` folder also
 /// gets `page/generated.ts` and the bundled page in `target/acloud`.
-pub fn compiled(project: &Project) -> Result<Built> {
-    let module = compile(project)?;
+pub fn compiled(project: &Project, profile: Profile) -> Result<Built> {
+    let module = compile(project, profile)?;
     let built = inspect(project, &module)?;
     page::build(project, &built.facts)?;
     Ok(built)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn publishing_compiles_the_release_profile_as_the_plugin_wrote_it() {
+        assert_eq!(Profile::Release.arguments(), ["--profile", "release"]);
+    }
+
+    #[test]
+    fn developing_compiles_incrementally_without_link_time_optimisation() {
+        let arguments = Profile::Quick.arguments();
+
+        assert_eq!(arguments[..2], ["--profile", "acloud-dev"]);
+        for setting in ["inherits=\"release\"", "lto=false", "incremental=true"] {
+            assert!(arguments.contains(&format!("profile.acloud-dev.{setting}")));
+        }
+    }
 }

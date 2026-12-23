@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::build::{self, Built};
+use crate::build::{self, Built, Profile};
 use crate::compat::{self, Report, Snapshot};
 use crate::manifest::{self, ENTRY};
 use crate::messages::compat as compat_messages;
@@ -18,9 +18,13 @@ pub struct Output {
 
 /// Compiles the plugin and writes it with its manifest to `target/acloud`.
 pub fn build(project: &Project) -> Result<Output> {
+    build_with(project, Profile::Release)
+}
+
+pub fn build_with(project: &Project, profile: Profile) -> Result<Output> {
     let listing = listing::load(project)?;
     let declared = declared::load(project)?;
-    let built = build::compiled(project)?;
+    let built = build::compiled(project, profile)?;
     declared.compare(&built.imports)?;
     let recorded = schema::require_recorded(project, &built.facts.tables)?;
     schema::require_runnable(project)?;
@@ -99,14 +103,14 @@ pub fn migrate(
     name: Option<&str>,
     allow_data_loss: bool,
 ) -> Result<Option<schema::Written>> {
-    let built = build::compiled(project)?;
+    let built = build::compiled(project, Profile::Release)?;
     schema::migrate(project, &built.facts.tables, name, allow_data_loss)
 }
 
 pub fn test(project: &Project, arguments: &[String]) -> Result<()> {
     listing::load(project)?;
     let declared = declared::load(project)?;
-    let built = build::compiled(project)?;
+    let built = build::compiled(project, Profile::Release)?;
     declared.compare(&built.imports)?;
     schema::require_recorded(project, &built.facts.tables)?;
     let mut cargo = Command::new("cargo");
