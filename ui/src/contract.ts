@@ -91,7 +91,7 @@ export const contract = {
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
   SidePanel: component('nodes', { label: short, linked: flag }, { close: v.null() }),
   Windows: component('nodes', {}, {}),
-  DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag }, { close: v.null(), size: windowSize }),
+  DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag, keep: v.optional(v.strictObject({ to: address })) }, { close: v.null(), size: windowSize }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
