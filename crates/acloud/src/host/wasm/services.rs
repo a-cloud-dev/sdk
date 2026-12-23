@@ -6,7 +6,7 @@ use super::bindings::acloud::platform::{
 use super::{Answer, Fault, FaultKind};
 use crate::blobs::Blob;
 use crate::directory::{Party, PartyKind};
-use crate::files::{Entry, EntryKind, FolderGrant, Grants, Listing};
+use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::Entry as SearchEntry;
@@ -120,8 +120,12 @@ pub(crate) fn file_create(folder: &str, name: &str, content: &str) -> Answer<Ent
     Ok(entry(wit_files::create(folder, name, content)?))
 }
 
-pub(crate) fn file_replace(id: &str, content: &str, version: &str) -> Answer<Entry> {
-    Ok(entry(wit_files::replace(id, content, version)?))
+pub(crate) fn file_replace(id: &str, content: &str, version: &str, keep: Keep) -> Answer<Entry> {
+    let keep = match keep {
+        Keep::Version => wit_files::Keep::Version,
+        Keep::Running => wit_files::Keep::Running,
+    };
+    Ok(entry(wit_files::replace(id, content, version, keep)?))
 }
 
 pub(crate) fn publish(name: &str, about: &Subject) -> Answer<()> {

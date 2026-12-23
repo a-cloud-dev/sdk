@@ -3,7 +3,7 @@ use super::{QueuedJob, Shared, StandIns};
 use crate::blobs::Blob;
 use crate::directory::Party;
 use crate::fetch::{Reply, Request};
-use crate::files::{Entry, Grants, Listing};
+use crate::files::{Entry, Grants, Keep, Listing};
 use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::notifications::Notification;
 use crate::render::Format;
@@ -106,8 +106,8 @@ impl Services for Local {
         self.0.borrow_mut().create_file(folder, name, blob)
     }
 
-    fn file_replace(&mut self, id: &str, blob: &str, version: &str) -> Answer<Entry> {
-        self.0.borrow_mut().replace_file(id, blob, version)
+    fn file_replace(&mut self, id: &str, blob: &str, version: &str, keep: Keep) -> Answer<Entry> {
+        self.0.borrow_mut().replace_file(id, blob, (version, keep))
     }
 
     fn publish(&mut self, name: &str, about: &Subject) -> Answer<()> {

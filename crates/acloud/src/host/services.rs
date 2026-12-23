@@ -4,7 +4,7 @@ use super::native::{Answer, not_offered, with};
 use crate::blobs::Blob;
 use crate::directory::Party;
 use crate::fetch::{Reply, Request};
-use crate::files::{Entry, Grants, Listing};
+use crate::files::{Entry, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::Entry as SearchEntry;
@@ -56,7 +56,13 @@ pub trait Services {
     fn file_create(&mut self, _folder: &str, _name: &str, _blob: &str) -> Answer<Entry> {
         not_offered()
     }
-    fn file_replace(&mut self, _id: &str, _blob: &str, _version: &str) -> Answer<Entry> {
+    fn file_replace(
+        &mut self,
+        _id: &str,
+        _blob: &str,
+        _version: &str,
+        _keep: Keep,
+    ) -> Answer<Entry> {
         not_offered()
     }
     fn publish(&mut self, _name: &str, _about: &Subject) -> Answer<()> {
@@ -143,7 +149,7 @@ forward! {
     file_open(id: &str) -> Blob;
     file_create(folder: &str, name: &str, blob: &str) -> Entry;
     file_granted(after: Option<&str>, limit: u32) -> Grants;
-    file_replace(id: &str, blob: &str, version: &str) -> Entry;
+    file_replace(id: &str, blob: &str, version: &str, keep: Keep) -> Entry;
     publish(name: &str, about: &Subject) -> ();
     enqueue(name: &str, input: &str, run_at: Option<Timestamp>, key: Option<&str>) -> ();
     cancel(name: &str, key: &str) -> bool;

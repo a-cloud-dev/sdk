@@ -2,6 +2,7 @@
 //! A plugin sees the files a person gave it, with that person's rights.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
@@ -161,5 +162,35 @@ fn one_call_opens_64_files_at_most() -> Result<()> {
 
     assert!(within.is_ok());
     assert_eq!(status(over), Some(429));
+    Ok(())
+}
+
+fn save(entry: &files::Entry, text: &str, running: bool) -> Result<files::Entry> {
+    let content = blobs::store("may.txt", "text/plain", text.as_bytes())?;
+    match running {
+        true => entry.autosave(&content),
+        false => entry.replace(&content),
+    }
+}
+
+#[test]
+fn autosaves_replace_one_running_version() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    let may = app.stand_ins().add_file(None, "may.txt", b"one");
+    app.stand_ins().give_file("1", &may, true);
+
+    let entry = app.run(|| files::get(&may))?;
+    let entry = app.run(|| save(&entry, "two", true))?;
+    let entry = app.run(|| save(&entry, "three", true))?;
+    app.stand_ins().pass_time(Duration::from_secs(14 * 60));
+    let entry = app.run(|| save(&entry, "four", true))?;
+    app.stand_ins().pass_time(Duration::from_secs(16 * 60));
+    let entry = app.run(|| save(&entry, "five", true))?;
+    let entry = app.run(|| save(&entry, "six", false))?;
+    app.run(|| save(&entry, "seven", true))?;
+
+    let versions = app.stand_ins().file_versions(&may);
+    let texts: Vec<&[u8]> = versions.iter().map(Vec::as_slice).collect();
+    assert_eq!(texts, [&b"one"[..], b"four", b"five", b"six", b"seven"]);
     Ok(())
 }

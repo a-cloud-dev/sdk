@@ -12,7 +12,13 @@ use crate::{Result, messages as general};
 
 pub const FILE: &str = "events.toml";
 pub const PLATFORM: &str = "platform";
-const PLATFORM_EVENTS: [&str; 2] = ["person.removed", "group.removed"];
+const PLATFORM_EVENTS: [&str; 5] = [
+    "person.removed",
+    "group.removed",
+    "file.changed",
+    "file.removed",
+    "folder.withdrawn",
+];
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Description {

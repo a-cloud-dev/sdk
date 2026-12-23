@@ -10,7 +10,8 @@ use std::panic::Location;
 use serde::Serialize;
 
 use crate::blobs::Blob;
-use crate::{Result, Timestamp, db, error::at, host};
+use crate::events::{Delivery, Heard};
+use crate::{Error, Result, Subject, Timestamp, db, error::at, host};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum EntryKind {
@@ -38,6 +39,35 @@ pub struct Listing {
     pub next: Option<String>,
 }
 
+/// What a file event is about.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub enum Node {
+    File(String),
+    Folder(String),
+}
+
+impl Node {
+    pub fn id(&self) -> &str {
+        match self {
+            Self::File(id) | Self::Folder(id) => id,
+        }
+    }
+}
+
+impl Heard for Node {
+    fn heard(delivery: Delivery) -> Result<Self> {
+        let Subject { kind, id } = delivery.subject;
+        match kind.as_str() {
+            "file" => Ok(Self::File(id)),
+            "folder" => Ok(Self::Folder(id)),
+            _ => Err(Error::internal(format_args!(
+                "{} is not about a file or folder",
+                delivery.name
+            ))),
+        }
+    }
+}
+
 /// A folder a person gave to the plugin.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct FolderGrant {
@@ -45,6 +75,13 @@ pub struct FolderGrant {
     /// The id of who gave it.
     pub person: String,
     pub since: Timestamp,
+}
+
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Keep {
+    Version,
+    Running,
 }
 
 #[doc(hidden)]
@@ -66,10 +103,17 @@ impl Entry {
         open(&self.id)
     }
 
-    /// New content, if nobody changed the file since this entry was read.
+    /// New content as a version of its own, if nobody changed the file since
+    /// this entry was read.
     #[track_caller]
     pub fn replace(&self, content: &Blob) -> Result<Entry> {
         replace(&self.id, content, &self.version)
+    }
+
+    /// Like [`autosave`].
+    #[track_caller]
+    pub fn autosave(&self, content: &Blob) -> Result<Entry> {
+        autosave(&self.id, content, &self.version)
     }
 }
 
@@ -132,11 +176,24 @@ pub fn create(folder: &str, name: &str, content: &Blob) -> Result<Entry> {
     at(host::file_create(folder, name, &content.id), location)
 }
 
-/// New content for a file. Fails with status 409 if it was changed since
-/// `version` was read.
+/// New content for a file, kept as a version that nothing overwrites later.
+/// Fails with status 409 if it was changed since `version` was read.
 #[track_caller]
 pub fn replace(id: &str, content: &Blob, version: &str) -> Result<Entry> {
+    save(id, content, version, Keep::Version)
+}
+
+/// Like [`replace`], for what an editor saves while a person types: it
+/// replaces the running version of the same person, until 15 minutes pass
+/// without a save.
+#[track_caller]
+pub fn autosave(id: &str, content: &Blob, version: &str) -> Result<Entry> {
+    save(id, content, version, Keep::Running)
+}
+
+#[track_caller]
+fn save(id: &str, content: &Blob, version: &str, keep: Keep) -> Result<Entry> {
     let location = Location::caller();
     db::changing(location)?;
-    at(host::file_replace(id, &content.id, version), location)
+    at(host::file_replace(id, &content.id, version, keep), location)
 }

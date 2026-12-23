@@ -7,6 +7,8 @@ mod files;
 mod outside;
 mod services;
 mod sharing;
+mod versions;
+mod watch;
 
 use std::any::Any;
 use std::cell::RefCell;
@@ -46,6 +48,8 @@ struct StoredFile {
     folder: Option<String>,
     blob: String,
     owner: String,
+    older: Vec<String>,
+    running: Option<(String, Timestamp)>,
     shares: Vec<(Grantee, bool)>,
 }
 
@@ -88,6 +92,8 @@ pub struct StandIns {
     uploads: Vec<(String, String, Vec<u8>)>,
     files: Vec<StoredFile>,
     given: Vec<files::Given>,
+    told: Vec<watch::Told>,
+    made_files: u32,
     pub(super) opened: u32,
     pub(super) background: bool,
     /// Who the plugin is asking for.

@@ -4,7 +4,7 @@
 use super::{StandIns, StoredFile};
 use crate::Timestamp;
 use crate::blobs::Blob;
-use crate::files::{Entry, EntryKind, FolderGrant, Grants, Listing};
+use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
 use crate::host::{Fault, FaultKind};
 use crate::sharing::Grantee;
 
@@ -20,7 +20,7 @@ const MAX_OPEN_SIZE: u64 = 256 * 1024 * 1024;
 
 pub(super) struct Given {
     person: String,
-    id: String,
+    pub(super) id: String,
     writable: bool,
     since: Timestamp,
 }
@@ -58,22 +58,24 @@ impl StandIns {
     pub fn add_file(&mut self, folder: Option<&str>, name: &str, content: &[u8]) -> String {
         let blob = self.new_blob(name, "application/octet-stream", content.to_vec());
         let owner = self.owner_of(folder, FIRST_USER);
-        self.new_entry(EntryKind::File, folder, name, (&blob, owner))
-            .id
+        let made = self.new_entry(EntryKind::File, folder, name, (&blob, owner));
+        self.noticed(&made.id);
+        made.id
     }
 
     /// Makes a folder, in another one or in the home folder.
     pub fn add_folder(&mut self, folder: Option<&str>, name: &str) -> String {
         let blob = self.new_blob(name, "httpd/unix-directory", Vec::new());
         let owner = self.owner_of(folder, FIRST_USER);
-        self.new_entry(EntryKind::Folder, folder, name, (&blob, owner))
-            .id
+        let made = self.new_entry(EntryKind::Folder, folder, name, (&blob, owner));
+        self.noticed(&made.id);
+        made.id
     }
 
     /// What a person does in the file picker: hands a file or folder to the
     /// plugin, for changes too if `writable`.
     pub fn give_file(&mut self, person: &str, id: &str, writable: bool) {
-        self.take_back_file(person, id);
+        self.forget_gift(person, id);
         self.given.push(Given {
             person: person.to_owned(),
             id: id.to_owned(),
@@ -82,9 +84,18 @@ impl StandIns {
         });
     }
 
+    /// The person takes their choice back.
     pub fn take_back_file(&mut self, person: &str, id: &str) {
+        if self.forget_gift(person, id) && !self.given.iter().any(|given| given.id == id) {
+            self.withdrawn(id);
+        }
+    }
+
+    fn forget_gift(&mut self, person: &str, id: &str) -> bool {
+        let before = self.given.len();
         self.given
             .retain(|given| given.person != person || given.id != id);
+        self.given.len() < before
     }
 
     /// Makes a file or folder belong to this user.
@@ -114,11 +125,14 @@ impl StandIns {
         found.map_or_else(|| otherwise.to_owned(), |file| file.owner.clone())
     }
 
-    fn stored_file(&self, id: &str) -> Option<&StoredFile> {
+    pub(super) fn stored_file(&self, id: &str) -> Option<&StoredFile> {
         self.files.iter().find(|file| file.entry.id == id)
     }
 
-    fn lineage<'a>(&'a self, file: &'a StoredFile) -> impl Iterator<Item = &'a StoredFile> {
+    pub(super) fn lineage<'a>(
+        &'a self,
+        file: &'a StoredFile,
+    ) -> impl Iterator<Item = &'a StoredFile> {
         let parent = |file: &&'a StoredFile| {
             let folder = file.folder.as_deref();
             folder.and_then(|id| self.stored_file(id))
@@ -282,27 +296,33 @@ impl StandIns {
             return fault(FaultKind::Conflict, "the name is taken");
         }
         let owner = self.owner_of(Some(folder), &self.acting);
-        Ok(self.new_entry(EntryKind::File, Some(folder), name, (&content, owner)))
+        let made = self.new_entry(EntryKind::File, Some(folder), name, (&content, owner));
+        self.noticed(&made.id);
+        Ok(made)
     }
 
-    pub(super) fn replace_file(&mut self, id: &str, blob: &str, version: &str) -> Answer<Entry> {
+    pub(super) fn replace_file(
+        &mut self,
+        id: &str,
+        blob: &str,
+        (version, keep): (&str, Keep),
+    ) -> Answer<Entry> {
         self.writing()?;
         let found = self.file(id)?;
         if found.is_folder() || !found.writable {
             return read_only();
         }
         let content = self.content(blob)?;
+        let running = (keep == Keep::Running).then(|| (self.acting.clone(), Timestamp::now()));
         let Some(file) = self.files.iter_mut().find(|file| file.entry.id == id) else {
             return missing();
         };
         if file.entry.version != version {
             return fault(FaultKind::Conflict, "the version changed");
         }
-        file.entry.version = format!("{version}+");
-        file.entry.size = content.size;
-        file.entry.changed_at = Timestamp::now();
-        file.blob = content.id;
-        Ok(file.entry.clone())
+        let saved = file.save(content, running);
+        self.noticed(id);
+        Ok(saved)
     }
 
     fn new_entry(
@@ -312,8 +332,9 @@ impl StandIns {
         name: &str,
         (blob, owner): (&Blob, String),
     ) -> Entry {
+        self.made_files += 1;
         let entry = Entry {
-            id: format!("file-{}", self.files.len() + 1),
+            id: format!("file-{}", self.made_files),
             kind,
             name: name.to_owned(),
             media_type: blob.media_type.clone(),
@@ -327,6 +348,8 @@ impl StandIns {
             folder: folder.map(str::to_owned),
             blob: blob.id.clone(),
             owner,
+            older: Vec::new(),
+            running: None,
             shares: Vec::new(),
         });
         entry

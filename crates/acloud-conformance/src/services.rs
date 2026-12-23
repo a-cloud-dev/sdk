@@ -117,7 +117,13 @@ impl files::Host for Journal {
         Ok(entry("f2"))
     }
 
-    fn replace(&mut self, id: String, _: String, _: String) -> Answer<files::Entry> {
+    fn replace(
+        &mut self,
+        id: String,
+        _: String,
+        _: String,
+        _: files::Keep,
+    ) -> Answer<files::Entry> {
         Ok(entry(&id))
     }
 }

@@ -44,13 +44,58 @@ fn main() {}
   with who gave each. `get`, `children` and `open` do one thing each.
 - `open` gives a `Blob`. Read a large one in pieces with `reader()`, see
   [Pages](pages.md#files).
-- `replace` fails with status 409 if the file changed since you read the entry,
-  `create` if the name is taken.
+- `replace` keeps the new content as a version that nothing overwrites later.
+  An editor that saves while a person types uses `autosave` instead: it keeps one
+  running version until 15 minutes pass without a save.
+- `replace` and `autosave` fail with status 409 if the file changed since you
+  read the entry, `create` if the name is taken.
 - Write before your first database change of a request, or after `db::save()`.
   A write inside an open transaction is refused.
 - Jobs and event handlers can only read, and only inside given folders.
 - A request opens 64 files at most, each up to 256 MiB. A page of `children`
   holds 200.
+
+## Hear about changes
+
+```rust,no_run
+use acloud::events::platform;
+use acloud::files::Node;
+use acloud::prelude::*;
+
+#[acloud::events]
+mod watching {
+    use super::*;
+
+    #[on(platform::FILE_CHANGED)]
+    fn changed(node: Node) -> Result<()> {
+        match node {
+            Node::File(id) => acloud::log::info!("read {id} again"),
+            Node::Folder(id) => acloud::log::info!("list {id} again"),
+        }
+        Ok(())
+    }
+
+    #[on(platform::FILE_REMOVED)]
+    fn removed(node: Node) -> Result<()> {
+        acloud::log::info!("forget {}", node.id());
+        Ok(())
+    }
+
+    #[on(platform::FOLDER_WITHDRAWN)]
+    fn withdrawn(node: Node) -> Result<()> {
+        acloud::log::info!("forget all of {}", node.id());
+        Ok(())
+    }
+}
+
+fn main() {}
+```
+
+- You hear only about what was given. More than 500 changes inside one folder
+  arrive as one change of the folder.
+- You hear your own writes too. Do not answer a change with another one.
+- An event can arrive twice and a little later, up to a minute for a lost right.
+  A handler cannot write files.
 
 ## Test it
 
@@ -64,4 +109,7 @@ assert_eq!(app.run(|| index(&folder))?, 1);
 ```
 
 `add_folder` and `add_file` make files of the person, `give_file` is their choice
-in the picker, `share_file` shares with others.
+in the picker, `share_file` shares with others. `write_file`, `remove_file` and
+`take_back_file` are what they do later, `pass_time` and `file_versions` show
+what Files keeps, and `app.deliver_file_events()` hands
+your handlers what the server would have told them.
