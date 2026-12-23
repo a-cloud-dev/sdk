@@ -2,7 +2,7 @@ import { createElement, createContext, Fragment, type ReactNode } from 'react'
 import { createRoot, instanceOf } from './reconciler.ts'
 import { handlerOf, resend, type Container } from './tree.ts'
 import { createStore, type Store } from './store.ts'
-import { missing, notOffered, UNTOLD_LEVEL, type Commit } from './level.ts'
+import { missing, notOffered, UNTOLD_LEVEL, FOCUS_LEVEL, type Commit } from './level.ts'
 import type { Errors, GuestMessage, HostMessage, Json, Method } from './protocol.ts'
 
 type View = { run(props: object): ReactNode }['run']
@@ -24,6 +24,7 @@ export type Session = {
   remembered: (key: string) => Json | undefined
   remember: (key: string, value: Json) => void
   toSurface: (node: number, type: string, data: Json) => void
+  focusSurface: (node: number) => void
 }
 
 export const SessionContext = createContext<Session | null>(null)
@@ -97,12 +98,15 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
     }
 
     const toSurface: Session['toSurface'] = (node, type, data) => send({ t: 'surface', i: instance, node, type, data })
+    const focusSurface: Session['focusSurface'] = (node) => {
+      if (kit >= FOCUS_LEVEL) send({ t: 'surfaceFocus', i: instance, node })
+    }
 
     const render = () => {
       if (!current) return
       const view = plugin.views[current.view]
       if (!view) return report(`unknown view ${current.view}`)
-      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, ...asking(), remember, toSurface, remembered: (key) => remembered[key] }
+      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, ...asking(), remember, toSurface, focusSurface, remembered: (key) => remembered[key] }
       const data = typeof current.data === 'object' && current.data !== null ? current.data : {}
       const lasting: Session = { ...session, ...asking(true), remember: () => undefined, remembered: () => undefined }
       const windows = plugin.windows && createElement(SessionContext, { key: 'windows', value: lasting }, createElement('Windows', null, createElement(plugin.windows)))

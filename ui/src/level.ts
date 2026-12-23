@@ -1,6 +1,7 @@
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 59
+export const UI_LEVEL = 65
+export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
 const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14, 'Button.stretch': 14, 'icon:file': 14, 'Tree.actions': 15, 'List.id': 16, 'List.group': 16, 'List.selectable': 16, 'List.selected': 16, 'List.add': 16, 'ListItem.id': 16, 'FilePicker.kind': 16, 'FilePicker.write': 16, 'FilePicker.accept': 16, 'Hotkey.mod': 18, 'Table.current': 18, 'Table.below': 18 }
@@ -26,6 +27,7 @@ Object.assign(SINCE, { Calendar: 55 })
 SINCE.FileActions = 58
 SINCE['Menu.value'] = 56
 Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59 })
+Object.assign(SINCE, { 'Surface.autoFocus': 65, 'Surface.fill': 65 })
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
@@ -54,6 +56,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, , events]) => type === 'Banner' && events.length > 0)) names.push('Banner.choose')
   if (nodes.some(([, type, props]) => (type === 'Avatar' && ('file' in props || 'size' in props)) || /"kind":"avatar"[^}]*"(file|size)":/.test(JSON.stringify(props)))) names.push('mark:avatar.picture')
   if (nodes.some(([, type, props]) => type === 'Menu' && /"copy":"(?!\/)/.test(JSON.stringify(props)))) names.push('Menu.value')
+  if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'fill')) names.push('Surface.fill')
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
 }
 

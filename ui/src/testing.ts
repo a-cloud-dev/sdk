@@ -36,6 +36,7 @@ export async function openPage(options: Options) {
   let remembered = options.remembered ?? {}
   let sequence = 0
   const surfaced: { node: number; type: string; data: Json }[] = []
+  const focused: number[] = []
   let ponged = (): void => undefined
 
   const post = (message: HostMessage) => port1.postMessage(message)
@@ -68,6 +69,7 @@ export async function openPage(options: Options) {
       else if (message.t === 'remember') remembered = { ...remembered, [message.key]: message.value }
       else if (message.t === 'error') failure = message.message
       else if (message.t === 'surface') surfaced.push({ node: message.node, type: message.type, data: message.data })
+      else if (message.t === 'surfaceFocus') focused.push(message.node)
       else if (message.t === 'commit') {
         if (message.i === instance) tree = applyCommit(tree, message, local, 'strict')
       }
@@ -153,6 +155,7 @@ export async function openPage(options: Options) {
       show(reply.view ?? view, reply.errors ?? {})
       await settle()
     },
+    focused,
     all,
     find,
     fire,

@@ -25,7 +25,12 @@ export function useCall(): Session['call'] {
   return useSession().call
 }
 
-export type SurfaceHandle = { attach: (instance: { id: number } | null) => void; send: (type: string, data?: Json) => void }
+export type SurfaceHandle = {
+  attach: (instance: { id: number } | null) => void
+  send: (type: string, data?: Json) => void
+  /** Puts the keyboard into the surface, if its page is in front. */
+  focus: () => void
+}
 
 export function useSurface(): SurfaceHandle {
   const session = useSession()
@@ -38,6 +43,9 @@ export function useSurface(): SurfaceHandle {
     },
     send: (type, data = null) => {
       if (target.current !== null) latest.current.toSurface(target.current, type, data)
+    },
+    focus: () => {
+      if (target.current !== null) latest.current.focusSurface(target.current)
     },
   }))
   return handle
