@@ -218,6 +218,7 @@ definePlugin({ views: { Tasks } })
 | `NavItem` | a link in a `NavSection` |
 | `NavAction` | the main button above the side bar |
 | `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words |
+| `DockWindow` | a window for writing at the lower edge, inside `Page`; several stand side by side, on a phone one fills the screen. The person makes it small, large and normal again (`size`, told with `onSize`; keep it and send it back), and what is in it stays. Escape makes it small. `onClose` puts a close button on it: the window stays until you stop sending it, so ask first when something would be lost. Buttons at the end stand below the content. A change to another view ends the windows of this one, so keep drafts in your plugin |
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
 | `List` | a list, with a text for when it is empty; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none |

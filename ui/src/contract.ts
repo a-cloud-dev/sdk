@@ -19,6 +19,7 @@ const flag = v.optional(v.boolean())
 const key = v.pipe(v.string(), v.maxLength(200))
 const address = v.pipe(v.string(), v.maxLength(2000))
 const icon = v.picklist(ICONS)
+const windowSize = v.picklist(['small', 'normal', 'large'])
 const gap = v.optional(v.picklist([0, 1, 2, 3, 4, 6]))
 const upload = v.strictObject({ id: key, name: short, size: v.pipe(v.number(), v.integer(), v.minValue(0)) })
 
@@ -89,6 +90,7 @@ export const contract = {
   NavItem: component('none', { label: short, to: address, icon: v.optional(icon), colour: v.optional(colour), active: flag }, {}),
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
   SidePanel: component('nodes', { label: short, linked: flag }, { close: v.null() }),
+  DockWindow: component('nodes', { title: short, size: v.optional(windowSize) }, { close: v.null(), size: windowSize }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
