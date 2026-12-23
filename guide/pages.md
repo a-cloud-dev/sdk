@@ -609,6 +609,11 @@ and saves with a button; `/` offers blocks, and `@` and `#` ask with
 `onSearch`, which you answer in `found`. With `onChange` it is edited live and
 `onUpload` says which pictures were added. With neither it is only read.
 
+For several people typing at once, add `session={{ kind, id }}`, a live room of
+your plugin. `value` then only fills a room that is still empty, and `onChange`
+fires from the page of exactly one person, whom the host picks, so the text is
+saved once.
+
 In your code a text with pictures is a `FormattedText`. It keeps the new
 pictures, lets go of the ones that left the text and shows them again:
 
