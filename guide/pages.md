@@ -254,7 +254,7 @@ definePlugin({ views: { Tasks } })
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
 | `ToggleChip` | a filter that is on or off; `mark` shows a face, an icon or a tag in place of the words, which then name it, as for people to filter by |
 | `Spacer` | pushes what follows to the end of a `Row` |
-| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
+| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words |

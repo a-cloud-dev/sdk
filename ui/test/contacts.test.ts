@@ -10,6 +10,8 @@ test('a value may be linked and copied, a face may be a picture in three sizes',
 })
 
 test('a cloud without them says so', () => {
+  expect(missing([[2, 'Menu', { label: 'More', items: [{ id: 'a', label: 'Copy', copy: '+49 30' }] }, [], []]], 55)).toBe('Menu.value')
+  expect(missing([[2, 'Menu', { label: 'More', items: [{ id: 'a', label: 'Copy', copy: '/a' }] }, [], []]], 55)).toBeNull()
   expect(missing([[2, 'Property', { label: 'Mail', copy: 'x' }, [], []]], 52)).toBe('Property.copy')
   expect(missing([[2, 'ListItem', { title: 'Pia', leading: [{ kind: 'avatar', name: 'Pia', file: 'photo' }] }, [], []]], 52)).toBe('mark:avatar.picture')
 })
