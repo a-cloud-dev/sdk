@@ -1,4 +1,4 @@
-#![cfg(all(feature = "testing", feature = "drafts"))]
+#![cfg(feature = "testing")]
 //! A local test refuses what the server would not know from `plugin.toml` and
 //! from the declarations in the code.
 

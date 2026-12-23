@@ -3,7 +3,7 @@
 use super::native::{Answer, not_offered, with};
 use crate::blobs::Blob;
 use crate::directory::Party;
-use crate::fetch::{Request, Response};
+use crate::fetch::{Reply, Request};
 use crate::files::{Entry, Grants, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
@@ -89,7 +89,7 @@ pub trait Services {
     fn changed(&mut self, _about: &Subject) -> Answer<()> {
         not_offered()
     }
-    fn send(&mut self, _request: Request) -> Answer<Response> {
+    fn send(&mut self, _request: Request) -> Answer<Reply> {
         not_offered()
     }
     fn secret_set(&mut self, _name: &str, _value: &str, _server: &str) -> Answer<()> {
@@ -152,7 +152,7 @@ forward! {
     search_put(entries: &[SearchEntry]) -> ();
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
-    send(request: Request) -> Response;
+    send(request: Request) -> Reply;
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();

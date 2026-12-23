@@ -1,7 +1,8 @@
+use super::outside::secret_name;
 use super::{QueuedJob, Shared, StandIns};
 use crate::blobs::Blob;
 use crate::directory::Party;
-use crate::fetch::{Request, Response};
+use crate::fetch::{Reply, Request};
 use crate::files::{Entry, Grants, Listing};
 use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::notifications::Notification;
@@ -177,41 +178,29 @@ impl Services for Local {
         self.later(|held| held.changes.push(about))
     }
 
-    fn send(&mut self, request: Request) -> Answer<Response> {
+    fn send(&mut self, request: Request) -> Answer<Reply> {
         self.declared(|declared| declared.request(&request))?;
-        let mut held = self.0.borrow_mut();
-        let found = held.answers.iter().rev();
-        let found = found
-            .filter(|(url, _)| request.url.starts_with(url.as_str()))
-            .map(|(_, response)| response.clone())
-            .next();
-        held.requests.push(request);
-        found.map_or_else(
-            || {
-                let message = "say what this address answers with stand_ins().answer";
-                Err(Fault::new(FaultKind::Unavailable, message))
-            },
-            Ok,
-        )
+        self.0.borrow_mut().send(request)
     }
 
-    fn secret_set(&mut self, name: &str, value: &str, _server: &str) -> Answer<()> {
+    fn secret_set(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
-        let (name, value) = (name.to_owned(), value.to_owned());
-        self.with(|held| {
-            held.secrets.insert(name, value);
-        })
+        self.declared(|declared| declared.server(server))?;
+        self.0.borrow_mut().set_secret(name, value, server)
     }
 
     fn secret_is_set(&mut self, name: &str) -> Answer<bool> {
         self.declared(|declared| declared.secret(name))?;
+        secret_name(name)?;
         self.with(|held| held.secrets.contains_key(name))
     }
 
     fn secret_remove(&mut self, name: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
+        secret_name(name)?;
         self.with(|held| {
             held.secrets.remove(name);
+            held.secret_servers.remove(name);
         })
     }
 

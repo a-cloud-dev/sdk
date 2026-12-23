@@ -1,7 +1,7 @@
 use super::bindings::acloud::platform::http_client as wit;
 use super::services::blob;
 use super::{Answer, Fault, FaultKind};
-use crate::fetch::{Body, Content, HeaderValue, Request, Response};
+use crate::fetch::{Body, Content, HeaderValue, Reply, Request};
 use crate::http::Method;
 
 fn method(found: Method) -> Answer<wit::Method> {
@@ -28,7 +28,7 @@ fn header((name, value): (String, HeaderValue)) -> (String, wit::HeaderValue) {
     (name, value)
 }
 
-pub(crate) fn send(request: Request) -> Answer<Response> {
+pub(crate) fn send(request: Request) -> Answer<Reply> {
     let timeout = u32::try_from(request.timeout.as_millis()).unwrap_or(u32::MAX);
     let found = wit::send(&wit::Request {
         method: method(request.method)?,
@@ -41,7 +41,7 @@ pub(crate) fn send(request: Request) -> Answer<Response> {
         },
         timeout_ms: timeout,
     })?;
-    Ok(Response {
+    Ok(Reply {
         status: found.status,
         headers: found.headers,
         content: match found.body {

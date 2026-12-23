@@ -50,7 +50,7 @@ pub enum Content {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Response {
+pub struct Reply {
     pub status: u16,
     pub headers: Vec<(String, String)>,
     pub content: Content,
@@ -117,12 +117,12 @@ impl Request {
 
     /// A status such as 404 is an answer, not an error.
     #[track_caller]
-    pub fn send(self) -> Result<Response> {
+    pub fn send(self) -> Result<Reply> {
         at(host::send(self), Location::caller())
     }
 }
 
-impl Response {
+impl Reply {
     pub fn is_success(&self) -> bool {
         (200..300).contains(&self.status)
     }

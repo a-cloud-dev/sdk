@@ -1,4 +1,4 @@
-#![cfg(all(feature = "testing", feature = "drafts"))]
+#![cfg(feature = "testing")]
 //! The services as a plugin uses them, against the stand-ins of the test support.
 
 use std::path::Path;
@@ -327,7 +327,7 @@ fn files_blobs_secrets_people_and_other_servers() -> Result<()> {
     app.stand_ins().add_file(Some(&folder), "a.txt", b"hello");
     app.stand_ins().give_file("1", &folder, true);
     app.stand_ins()
-        .answer("https://example.org/", 200, r#"{"n":1}"#);
+        .answer("https://api.example.org/", 200, r#"{"n":1}"#);
 
     app.run(|| {
         let file = files::all(Some(&folder))?.remove(0);
@@ -345,7 +345,9 @@ fn files_blobs_secrets_people_and_other_servers() -> Result<()> {
 
         secrets::set("key", "s3cret", "api.example.org")?;
         assert!(secrets::is_set("key")?);
-        let reply = fetch::get("https://example.org/n").bearer("key").send()?;
+        let reply = fetch::get("https://api.example.org/n")
+            .bearer("key")
+            .send()?;
         assert_eq!(reply.json::<acloud::serde_json::Value>()?["n"], 1);
         secrets::remove("key")?;
 
@@ -355,9 +357,9 @@ fn files_blobs_secrets_people_and_other_servers() -> Result<()> {
         Ok(())
     })?;
 
-    assert_eq!(app.stand_ins().requests[0].url, "https://example.org/n");
+    assert_eq!(app.stand_ins().requests[0].url, "https://api.example.org/n");
     assert_eq!(
-        app.stand_ins().blob("blob-2").map(|found| found.1),
+        app.stand_ins().blob("blob-3").map(|found| found.1),
         Some(true)
     );
     Ok(())

@@ -15,11 +15,7 @@ pub mod directory;
 mod error;
 pub mod events;
 mod facts;
-#[cfg(feature = "drafts")]
 pub mod fetch;
-#[cfg(not(feature = "drafts"))]
-#[allow(dead_code, unused_imports)]
-mod fetch;
 pub mod files;
 mod handler;
 pub mod host;
@@ -38,11 +34,7 @@ pub mod render;
 #[allow(dead_code, unused_imports)]
 mod render;
 pub mod search;
-#[cfg(feature = "drafts")]
 pub mod secrets;
-#[cfg(not(feature = "drafts"))]
-#[allow(dead_code, unused_imports)]
-mod secrets;
 pub mod settings;
 pub mod sharing;
 pub mod shell;
@@ -106,3 +98,7 @@ struct GuideCalendars;
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/files.md")]
 struct GuideFiles;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../guide/outside.md")]
+struct GuideOutside;

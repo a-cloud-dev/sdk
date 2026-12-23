@@ -153,7 +153,7 @@ fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
     }
     let imports = imports(&component)?;
     manifest::require_known_calls(project, &imports)?;
-    available::require(project, &imports)?;
+    available::require(&imports)?;
     events::require_known(project, &facts)?;
     let api = api::offered(&component, &project.name)?;
     let events = events::describe(project, &facts)?;

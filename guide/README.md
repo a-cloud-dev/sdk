@@ -401,8 +401,9 @@ page (`#[agenda]`).
 
 The files a person has in Files are reached through [`acloud::files`](files.md).
 
-Not offered yet: asking
-other servers, keys for them, and making PDF or DOCX.
+Other servers and their keys are [`acloud::fetch`](outside.md).
+
+Not offered yet: making PDF or DOCX.
 
 When the queries of a table are not enough, write SQL. Values go in with `bind`,
 rows come out as tuples or as a table:

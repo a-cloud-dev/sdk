@@ -105,6 +105,7 @@ impl StandIns {
 
     pub(crate) fn begin_call(&mut self) {
         self.opened = 0;
+        self.asked = 0;
         self.background = false;
     }
 
