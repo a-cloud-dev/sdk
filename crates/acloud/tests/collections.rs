@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use acloud::collections::scheduling::{self, Rsvp};
-use acloud::collections::{self, Alarm, Batch, Details, Filter, Key, Kind, Role};
+use acloud::collections::{self, Alarm, Batch, Details, Filter, Key, Kind, Role, Version};
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::testing::TestApp;
@@ -111,6 +111,33 @@ fn a_change_of_an_older_version_is_refused_and_nothing_of_it_is_saved() -> Resul
         let wrong = Batch::new().add(&calendar, "c", meeting("d")).apply();
         assert_eq!(wrong.unwrap_err().kind(), ErrorKind::Invalid);
         assert_eq!(collections::objects(&calendar, None, 500)?.items.len(), 1);
+        Ok(())
+    })
+}
+
+#[test]
+fn a_version_the_plugin_kept_is_changed_without_reading_it_again() -> Result<()> {
+    let mut app = app()?;
+    app.run(|| {
+        let calendar = own()?;
+        let key = Key::new(&calendar, "a");
+        Batch::new().add(&calendar, "a", meeting("a")).apply()?;
+        let first = collections::get(std::slice::from_ref(&key))?
+            .items
+            .remove(0);
+        let kept = Version::new(key.clone(), first.etag);
+
+        Batch::new()
+            .replace(
+                kept.clone(),
+                event("a", "Moved", "20260301T100000Z", "20260301T110000Z"),
+            )
+            .apply()?;
+        let now = collections::get(&[key])?.items.remove(0);
+        assert!(now.data.contains("Moved"));
+
+        let late = Batch::new().remove(kept).apply();
+        assert_eq!(late.unwrap_err().kind(), ErrorKind::Conflict);
         Ok(())
     })
 }

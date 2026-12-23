@@ -77,6 +77,30 @@ impl Key {
     }
 }
 
+/// One version of an object, as a change states it. A plugin that keeps `key` and
+/// `etag` in its own tables changes the object without reading it again.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
+pub struct Version {
+    pub key: Key,
+    pub etag: String,
+}
+
+impl Version {
+    pub fn new(key: Key, etag: impl Into<String>) -> Self {
+        Self {
+            key,
+            etag: etag.into(),
+        }
+    }
+}
+
+impl From<&Object> for Version {
+    fn from(object: &Object) -> Self {
+        Self::new(object.key.clone(), &object.etag)
+    }
+}
+
 /// An event, task or contact with its text.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]

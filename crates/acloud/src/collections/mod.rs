@@ -10,7 +10,7 @@ use std::panic::Location;
 
 pub use types::{
     Alarm, Applied, Category, Collection, Delta, Details, Entries, Entry, Fetched, Filter, Key,
-    Kind, Object, ObjectPage, Occurrence, Operation, Role, Share, Span, Written,
+    Kind, Object, ObjectPage, Occurrence, Operation, Role, Share, Span, Version, Written,
 };
 
 use crate::error::at;
@@ -139,27 +139,28 @@ impl Batch {
         })
     }
 
-    /// Replaces the version of `object` that was read.
-    pub fn replace(self, object: &Object, data: impl Into<String>) -> Self {
+    /// Replaces the version that was read: an `&Object`, or a [`Version`] the
+    /// plugin kept.
+    pub fn replace(self, version: impl Into<Version>, data: impl Into<String>) -> Self {
+        let Version { key, etag } = version.into();
         self.with(Operation::Put {
-            key: object.key.clone(),
+            key,
             data: data.into(),
-            etag: Some(object.etag.clone()),
+            etag: Some(etag),
         })
     }
 
-    pub fn remove(self, object: &Object) -> Self {
-        self.with(Operation::Remove {
-            key: object.key.clone(),
-            etag: object.etag.clone(),
-        })
+    pub fn remove(self, version: impl Into<Version>) -> Self {
+        let Version { key, etag } = version.into();
+        self.with(Operation::Remove { key, etag })
     }
 
     /// Into another collection of the same kind and owner.
-    pub fn move_to(self, object: &Object, collection: &str) -> Self {
+    pub fn move_to(self, version: impl Into<Version>, collection: &str) -> Self {
+        let Version { key, etag } = version.into();
         self.with(Operation::Move {
-            key: object.key.clone(),
-            etag: object.etag.clone(),
+            key,
+            etag,
             target: collection.to_owned(),
         })
     }
