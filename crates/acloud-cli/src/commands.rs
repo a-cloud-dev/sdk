@@ -3,9 +3,9 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::key_names;
 use crate::build::{self, Built, Profile};
 use crate::compat::{self, Report, Snapshot};
+use crate::key_names;
 use crate::manifest::{self, ENTRY};
 use crate::messages::compat as compat_messages;
 use crate::project::Project;

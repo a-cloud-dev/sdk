@@ -73,7 +73,8 @@ fn keys_have_a_form_and_a_number() -> Result<()> {
     let spaced = app.run(|| secrets::set_for("My Key", "value", SERVER));
     let long = app.run(|| secrets::set_for("token", &"x".repeat(4097), SERVER));
     let lines = app.run(|| secrets::set_for("token", "a\nb", SERVER));
-    let full = app.run(|| (0..200).try_for_each(|n| secrets::set_for(&format!("k{n}"), "v", SERVER)));
+    let full =
+        app.run(|| (0..200).try_for_each(|n| secrets::set_for(&format!("k{n}"), "v", SERVER)));
     let over = app.run(|| secrets::set_for("one-more", "v", SERVER));
     let replaced = app.run(|| secrets::set_for("k1", "w", SERVER));
 

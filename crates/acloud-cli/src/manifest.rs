@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::build::{self, Built};
-use crate::declared::{Declared, Server, Webhook, Signing};
+use crate::declared::{Declared, Server, Signing, Webhook};
 use crate::events;
 use crate::facts::{Job, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};

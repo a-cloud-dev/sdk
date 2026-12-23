@@ -1,0 +1,11 @@
+[fetch]
+hosts = ["api.example.org"]
+
+[servers.requests]
+why = { en = "Reads issues on your server" }
+
+[secrets]
+token = "Token of the other service"
+
+[signing.ticket]
+why = { en = "Signs a pass for your server" }

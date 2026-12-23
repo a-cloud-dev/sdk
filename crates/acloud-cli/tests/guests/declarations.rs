@@ -15,7 +15,7 @@ fn tell(name: String) -> Result<Json<String>> {
     log::info!("told {id} at {now:?}");
     contacts::notify([1_i64], "7")?;
     fetch::get("https://api.example.org/today").send()?;
-    secrets::set("token", &name, "api.example.org")?;
+    secrets::set_for("token", &name, "api.example.org")?;
     Notification::new("done", Subject::new("folder", 1), "/")
         .argument("title", name)
         .send(&["1".to_owned()])?;

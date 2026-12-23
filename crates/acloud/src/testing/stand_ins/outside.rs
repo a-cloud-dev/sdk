@@ -2,11 +2,11 @@
 
 use std::net::IpAddr;
 
-use crate::testing::declared::undeclared;
 use super::StandIns;
 use crate::fetch::{Body, Content, HeaderValue, Reply, Request};
 use crate::host::{Fault, FaultKind};
 use crate::testing::declared::host;
+use crate::testing::declared::undeclared;
 
 type Answer<T> = Result<T, Fault>;
 
@@ -89,7 +89,11 @@ impl StandIns {
 
     fn token(&self, name: &str, claims: &str) -> Answer<String> {
         secret_name(name)?;
-        if self.secrets.get(name).is_none_or(|key| key.len() < MIN_SIGNING_KEY) {
+        if self
+            .secrets
+            .get(name)
+            .is_none_or(|key| key.len() < MIN_SIGNING_KEY)
+        {
             return fault(FaultKind::Invalid, "a signing key has at least 32 bytes");
         }
         let exp = serde_json::from_str::<serde_json::Value>(claims)
@@ -105,9 +109,12 @@ impl StandIns {
     }
 
     pub(super) fn open_hook(&mut self, name: &str, about: &str) -> (String, String) {
-        self.opened += 1;
-        let url = format!("https://cloud.example.test/hooks/plugin/{}", self.opened);
-        let hook = (url, format!("test-only-{}", self.opened));
+        self.hooks_opened += 1;
+        let url = format!(
+            "https://cloud.example.test/hooks/plugin/{}",
+            self.hooks_opened
+        );
+        let hook = (url, format!("test-only-{}", self.hooks_opened));
         let key = (name.to_owned(), about.to_owned());
         self.webhooks.insert(key, hook.clone());
         hook

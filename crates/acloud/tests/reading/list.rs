@@ -65,7 +65,8 @@ pub const READING: &[(&str, &[&str])] = &[
         &["invitations", "addresses", "my-addresses", "free-busy"],
     ),
     ("search", &["find"]),
-    ("secrets", &["is-set"]),
+    ("secrets", &["is-set", "sign-jwt"]),
+    ("servers", &["list"]),
     ("sql", &["query"]),
     (
         "transactions",
@@ -159,6 +160,7 @@ pub const CHANGING: &[(&str, &[&str])] = &[
     ("search", &["put", "remove"]),
     ("secrets", &["remove", "set"]),
     ("sql", &["execute"]),
+    ("webhooks", &["close", "open", "set-secret"]),
 ];
 
 pub const DECIDED_BY_ARGUMENTS: &[(&str, &[&str])] = &[("http-client", &["send"])];
@@ -169,6 +171,7 @@ pub const PROVIDED_BY_PLUGINS: &[(&str, &[&str])] = &[
     ("event-handler", &["handle"]),
     ("job-handler", &["handle"]),
     ("search-source", &["entries"]),
+    ("webhook-handler", &["handle"]),
 ];
 
 /// The cloud changes with these, and the kit cannot call them yet.

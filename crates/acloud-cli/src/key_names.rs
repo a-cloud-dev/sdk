@@ -40,10 +40,16 @@ fn check_code(declared: &Declared, code: &str) -> Result<()> {
             match kind {
                 Kind::Signing if !signs => return Err(messages::not_signing(name)),
                 Kind::Secret if !keeps => {
-                    return Err(messages::not_named("names a key", &format!("[secrets] {name}")));
+                    return Err(messages::not_named(
+                        "names a key",
+                        &format!("[secrets] {name}"),
+                    ));
                 }
                 Kind::Either if !signs && !keeps => {
-                    return Err(messages::not_named("names a key", &format!("[secrets] {name}")));
+                    return Err(messages::not_named(
+                        "names a key",
+                        &format!("[secrets] {name}"),
+                    ));
                 }
                 _ => {}
             }
@@ -101,7 +107,10 @@ mod tests {
             assert_eq!(problem(code)?, "", "{code}");
         }
         let token = problem(r#"secrets::sign_jwt("api_key", &claims)?"#)?;
-        assert!(token.contains("Declare [signing.api_key] in plugin.toml"), "{token}");
+        assert!(
+            token.contains("Declare [signing.api_key] in plugin.toml"),
+            "{token}"
+        );
         for code in [
             r#"secrets::set_for("ticket_key", value, &server)?"#,
             r#".bearer("other")"#,
