@@ -263,6 +263,7 @@ definePlugin({ views: { Tasks } })
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words |
 | `Toast` | a short confirmation, said each time it appears or its `message` changes; `action` puts a button beside it, such as Undo, told with `onAction` |
+| `Notice` | something from outside that asks for an answer (a call, a reminder): a card at the top right above everything, read out, moving nothing. `title`, `text`, `avatar` (as the mark), `actions` (up to four: `id`, `label`, `icon`, `tone` `primary` or `danger`); `onAction` gets the `id`. With `onClose` it has a cross. It stays while you draw it, so stop drawing it once answered |
 | `CommandPicker` | a window to type a command and pick it |
 | `Surface` | an area the plugin draws itself, see [Surfaces](#surfaces) |
 | `Checkbox` | yes or no |

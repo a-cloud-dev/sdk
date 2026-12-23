@@ -224,6 +224,7 @@ export const contract = {
     { open: key, move, add: key, load: key, action: v.strictObject({ key, action: key }) },
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'success', 'warning', 'danger'])), title: v.optional(short) }, {}),
+  Notice: component('none', { title: short, text: v.optional(short), avatar: v.optional(v.strictObject(avatarProps)), actions: v.optional(v.pipe(v.array(v.strictObject({ id: key, label: short, icon: v.optional(icon), tone: v.optional(v.picklist(['primary', 'danger'])) })), v.maxLength(4))) }, { action: key, close: v.null() }),
   MailBody: component('none', { message: key }, {}),
   FileActions: component('none', { node: key, actions: v.pipe(v.array(v.picklist(['share', 'versions', 'rename', 'download'])), v.minLength(1), v.maxLength(4)) }, {}),
   CallRoom: component('none', { room: key, title: short, to: v.optional(address) }, { joined: v.null(), left: v.null(), people: v.pipe(v.array(short), v.maxLength(200)), ended: v.null() }),

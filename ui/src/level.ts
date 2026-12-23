@@ -1,6 +1,6 @@
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 65
+export const UI_LEVEL = 66
 export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
@@ -26,6 +26,7 @@ Object.assign(SINCE, { 'Property.to': 54, 'Property.copy': 54, 'ListItem.copy': 
 Object.assign(SINCE, { Calendar: 55 })
 SINCE.FileActions = 58
 Object.assign(SINCE, { 'Surface.autoFocus': 65, 'Surface.fill': 65 })
+SINCE.Notice = 66
 SINCE['Menu.value'] = 56
 Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59, 'Page.nav': 59, 'NavItem.count': 59, 'NavItem.strong': 59, 'icon:phone': 59 })
 
