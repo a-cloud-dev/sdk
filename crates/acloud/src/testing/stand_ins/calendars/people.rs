@@ -4,11 +4,34 @@ use super::{fault, text};
 use crate::Timestamp;
 use crate::collections::scheduling::{Busy, FreeBusy, Invitation};
 use crate::collections::{Applied, Key, Role, Share, Written};
+use crate::directory::PartyKind;
 use crate::host::{Fault, FaultKind};
 use crate::sharing::Grantee;
 use crate::testing::stand_ins::StandIns;
 
+const MOST_PEOPLE: usize = 200;
+
+/// Here the id of a person is also their user name.
+pub(super) fn address(person: &str) -> String {
+    format!("principal:principals/users/{person}")
+}
+
 impl StandIns {
+    pub(super) fn addresses_of(&self, people: &[&str]) -> Result<Vec<String>, Fault> {
+        if people.len() > MOST_PEOPLE {
+            return fault(FaultKind::Limit, "at most 200 people at once");
+        }
+        let is_known = |id: &&&str| {
+            let mut all = self.people.iter();
+            **id == self.acting
+                || all.any(|party| party.kind == PartyKind::User && party.id == **id)
+        };
+        if people.iter().filter(is_known).count() < people.len() {
+            return fault(FaultKind::NotFound, "");
+        }
+        Ok(people.iter().map(|id| address(id)).collect())
+    }
+
     fn share_of(&self, id: u64, grantee: &Grantee, role: Role) -> Share {
         let wanted = match grantee {
             Grantee::User(id) | Grantee::Group(id) => id,

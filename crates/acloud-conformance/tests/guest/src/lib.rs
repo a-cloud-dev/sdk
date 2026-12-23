@@ -91,6 +91,10 @@ fn calendars() -> Result<Json<String>> {
         .move_to(found, "c2")
         .apply()?;
     scheduling::respond(&found.key, Rsvp::Tentative)?;
+    let named = scheduling::addresses(&["3"])?;
+    if named != ["3"] || scheduling::my_addresses()?.is_empty() {
+        return Err(Error::not_found());
+    }
     let times = scheduling::free_busy(&["3"], at(60), at(120))?;
     let end = span.occurrences[0].end.unix_seconds();
     Ok(Json(format!(

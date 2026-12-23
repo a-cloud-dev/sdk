@@ -80,6 +80,12 @@ pub trait Calendars {
     fn invitations(&mut self, _limit: u32) -> Answer<Vec<Invitation>> {
         not_offered()
     }
+    fn addresses(&mut self, _people: &[&str]) -> Answer<Vec<String>> {
+        not_offered()
+    }
+    fn my_addresses(&mut self) -> Answer<Vec<String>> {
+        not_offered()
+    }
     fn free_busy(
         &mut self,
         _people: &[&str],
@@ -223,6 +229,20 @@ pub(crate) fn respond(key: &Key, answer: Rsvp) -> Answer<Applied> {
 pub(crate) fn invitations(limit: u32) -> Answer<Vec<Invitation>> {
     with(|host| match host.calendars() {
         Some(calendars) => calendars.invitations(limit),
+        None => not_offered(),
+    })
+}
+
+pub(crate) fn addresses(people: &[&str]) -> Answer<Vec<String>> {
+    with(|host| match host.calendars() {
+        Some(calendars) => calendars.addresses(people),
+        None => not_offered(),
+    })
+}
+
+pub(crate) fn my_addresses() -> Answer<Vec<String>> {
+    with(|host| match host.calendars() {
+        Some(calendars) => calendars.my_addresses(),
         None => not_offered(),
     })
 }

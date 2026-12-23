@@ -296,6 +296,14 @@ pub(crate) fn invitations(limit: u32) -> Answer<Vec<Invitation>> {
     Ok(found.into_iter().map(invitation).collect())
 }
 
+pub(crate) fn addresses(people: &[&str]) -> Answer<Vec<String>> {
+    Ok(wit_scheduling::addresses(&texts(people))?)
+}
+
+pub(crate) fn my_addresses() -> Answer<Vec<String>> {
+    Ok(wit_scheduling::my_addresses()?)
+}
+
 pub(crate) fn free_busy(
     people: &[&str],
     start: Timestamp,
