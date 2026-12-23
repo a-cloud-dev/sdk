@@ -32,7 +32,7 @@ const OPENED: Record<string, Options> = {
   'writing.tsx': { view: 'Writing' },
   'burndown.tsx': { view: 'Report' },
   'roadmap.tsx': { view: 'Roadmap' },
-  'surface.tsx': { view: 'Editor' },
+  'surface.tsx': { view: 'Sketch' },
   'passages.tsx': { view: 'Passages' },
 }
 
@@ -44,7 +44,8 @@ const pages = named('tsx')
 rmSync(folder, { recursive: true, force: true })
 mkdirSync(folder, { recursive: true })
 writeFileSync(`${folder}generated.ts`, GENERATED)
-pages.forEach((page) => writeFileSync(`${folder}${page.file}`, page.text))
+mkdirSync(`${folder}surface`)
+;[...pages, ...named('ts')].forEach((page) => writeFileSync(`${folder}${page.file}`, page.text))
 writeFileSync(
   `${folder}tsconfig.json`,
   JSON.stringify({ extends: '../../tsconfig.json', compilerOptions: { types: [] }, include: ['.'] }),
@@ -54,7 +55,7 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
 describe('the guide for pages', () => {
   test('has no block that nobody checks', () => {
-    const unknown = fences.map((fence) => fence.kind).filter((kind) => kind !== 'sh' && kind !== 'rust,ignore' && !/^(tsx|json) file=/.test(kind))
+    const unknown = fences.map((fence) => fence.kind).filter((kind) => kind !== 'sh' && kind !== 'rust,ignore' && !/^(tsx|ts|json) file=/.test(kind))
 
     expect(unknown).toEqual([])
     expect(pages.map((page) => page.file).sort()).toEqual(Object.keys(OPENED).sort())

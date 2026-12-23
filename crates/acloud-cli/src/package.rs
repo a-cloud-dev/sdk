@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::listing::Listing;
 use crate::manifest::ENTRY;
 use crate::project::Project;
-use crate::{Result, keys, messages, schema};
+use crate::{Result, keys, messages, schema, surfaces};
 
 const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
 
@@ -98,6 +98,10 @@ fn contents(
         let path = project.root.join(file);
         let bytes = std::fs::read(&path).map_err(|e| messages::file(&path, e))?;
         files.push((file.to_owned(), bytes));
+    }
+    for asset in surfaces::assets(project, &listing.files())? {
+        let bytes = std::fs::read(&asset.source).map_err(|e| messages::file(&asset.source, e))?;
+        files.push((asset.path, bytes));
     }
     Ok(files)
 }

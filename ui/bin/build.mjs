@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { pageManifest } from '@a-cloud/ui/manifest'
 import { build } from 'esbuild'
 import * as v from 'valibot'
+import { bundleSurfaces } from './surfaces.mjs'
 
 const require = createRequire(import.meta.url)
 const [project = '.', output = 'target/acloud'] = process.argv.slice(2)
@@ -13,7 +14,9 @@ const root = resolve(project)
 
 function manifest() {
   const file = join(root, 'page', 'page.json')
-  const parsed = v.safeParse(pageManifest, JSON.parse(readFileSync(file, 'utf8')))
+  const written = JSON.parse(readFileSync(file, 'utf8'))
+  if (written.surfaces) throw new Error('page/page.json: surfaces: leave it out, every script in surface/ gets its entry by itself')
+  const parsed = v.safeParse(pageManifest, written)
   if (parsed.success) return parsed.output
   const [issue] = parsed.issues
   throw new Error(`page/page.json: ${v.getDotPath(issue) ?? 'file'}: ${issue.message}`)
@@ -21,6 +24,8 @@ function manifest() {
 
 async function bundle() {
   const described = manifest()
+  const target = resolve(root, output)
+  const surfaces = await bundleSurfaces(root, target)
   const result = await build({
     absWorkingDir: root,
     entryPoints: ['page/index.tsx'],
@@ -38,10 +43,9 @@ async function bundle() {
     logLevel: 'silent',
   })
   const [file] = result.outputFiles
-  const target = resolve(root, output)
   mkdirSync(target, { recursive: true })
   writeFileSync(join(target, 'page.js'), file.contents)
-  writeFileSync(join(target, 'page.json'), JSON.stringify(described))
+  writeFileSync(join(target, 'page.json'), JSON.stringify(Object.keys(surfaces).length > 0 ? { ...described, surfaces } : described))
   return { bytes: file.contents.byteLength, compressed: gzipSync(file.contents).byteLength }
 }
 

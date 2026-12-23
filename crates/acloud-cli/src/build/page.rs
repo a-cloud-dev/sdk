@@ -10,7 +10,7 @@ use serde::Deserialize;
 use crate::facts::{Facts, Route};
 use crate::project::Project;
 use crate::schema::{Column, Table};
-use crate::{Failure, Result, messages};
+use crate::{Failure, Result, messages, surfaces};
 
 mod views;
 
@@ -160,7 +160,7 @@ fn require_ready(root: &Path) -> Result<()> {
     }
 }
 
-fn node_missing() -> Failure {
+pub(crate) fn node_missing() -> Failure {
     Failure::with_fix(
         "a plugin with a page needs Node 22.18 or newer",
         "Install it from https://nodejs.org and run: acloud-plugin build",
@@ -201,7 +201,7 @@ fn require_small(compressed: usize) -> Result<()> {
 
 pub(super) fn build(project: &Project, facts: &Facts) -> Result<()> {
     if !project.root.join("page").join("index.tsx").is_file() {
-        return Ok(());
+        return surfaces::require_page(project);
     }
     let path = project.root.join("page").join("generated.ts");
     write_changed(project, &path, &generated(facts))?;
