@@ -219,7 +219,7 @@ definePlugin({ views: { Tasks } })
 | `NavAction` | the main button above the side bar |
 | `SidePanel` | a panel beside the page, as wide as the person drags it |
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments |
-| `Section` | a titled part of a page, with buttons in its head line as `actions` |
+| `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |

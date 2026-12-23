@@ -74,7 +74,7 @@ export const contract = {
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
   SidePanel: component('nodes', { label: short }, { close: v.null() }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))) }, { press: v.null() }),
-  Section: component('nodes', { title: short, hint: v.optional(short), actions: sectionActions }, { action: key }),
+  Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
     'nodes',
     { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short) },

@@ -8,6 +8,7 @@ SINCE.Chart = 17
 Object.assign(SINCE, { Timeline: 19, ColourField: 19, 'Section.actions': 19, Surface: 22 })
 SINCE.Graph = 23
 SINCE['Page.tabTitle'] = 25
+SINCE['Section.facts'] = 31
 Object.assign(SINCE, { 'SearchField.wide': 27, 'mark:dots': 27 })
 Object.assign(SINCE, { 'RichText.autoFocus': 28, 'Board.cardSignal': 28 })
 Object.assign(SINCE, { Banner: 29, Crumbs: 29, Diff: 29, 'Callout.success': 29, 'TitleField.mark': 29, 'IconButton.count': 29, 'icon:comment': 29 })
