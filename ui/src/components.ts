@@ -75,6 +75,7 @@ export const Tree = tag('Tree')
 export const NameField = tag('NameField')
 export const Chart = tag('Chart')
 export const Timeline = tag('Timeline')
+export const Graph = tag('Graph')
 export const ColourField = tag('ColourField')
 
 export const Surface = ({ surface, ...props }: ComponentProps<'Surface'> & { surface?: SurfaceHandle }): ReactNode => createElement('Surface', { ...props, ref: surface?.attach })

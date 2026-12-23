@@ -36,6 +36,9 @@ export const timelineEvents = {
   move: v.strictObject({ id, start: day, end: day }),
   open: id,
   link: v.strictObject({ from: id, to: id }),
+  unlink: v.strictObject({ from: id, to: id }),
+  reorder: v.strictObject({ id, parent: v.nullable(id), before: v.nullable(id) }),
+  scale: v.picklist(['week', 'month', 'quarter']),
 }
 
 export const colourFieldProps = {
