@@ -186,9 +186,14 @@ impl Services for Local {
 
     fn notify(&mut self, to: &[String], notification: &Notification) -> Answer<u32> {
         self.declared(|declared| declared.notification(notification))?;
-        let sent = (to.to_vec(), notification.clone());
+        let told = self.0.borrow().who_may_be_told(&notification.about, to)?;
+        let count = u32::try_from(told.len()).unwrap_or(u32::MAX);
+        if told.is_empty() {
+            return Ok(0);
+        }
+        let sent = (told, notification.clone());
         self.later(|held| held.notifications.push(sent))?;
-        Ok(u32::try_from(to.len()).unwrap_or(u32::MAX))
+        Ok(count)
     }
 
     fn withdraw(&mut self, about: &Subject) -> Answer<()> {

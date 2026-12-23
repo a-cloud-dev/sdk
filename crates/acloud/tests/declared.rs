@@ -13,6 +13,9 @@ use acloud::{blobs, fetch, secrets};
 #[acloud::resource("view", "share")]
 struct Folder;
 
+#[acloud::resource("view")]
+struct Item;
+
 #[post("/upload")]
 fn upload(file: blobs::Blob) -> Result<Response> {
     Ok(Response::blob(file.id, "text/plain"))
@@ -53,6 +56,7 @@ fn only_named_things_are_accepted() -> Result<()> {
     app.run(|| {
         secrets::set("token", "value", "api.example.org")?;
         fetch::get("https://api.example.org/today").send()?;
+        Item::item(1).register()?;
         Notification::new("done", Subject::new("item", 1), "/")
             .argument("title", "Milk")
             .send(&["1".to_owned()])?;
@@ -68,6 +72,11 @@ fn only_named_things_are_accepted() -> Result<()> {
         note.send(&["1".to_owned()])
     });
     assert!(problem(unfilled).contains("argument title"));
+    let unseen = app.run(|| {
+        let note = Notification::new("done", Subject::new("wish", 1), "/");
+        note.argument("title", "Milk").send(&["1".to_owned()])
+    });
+    assert!(problem(unseen).contains("nobody can see `wish`: declare the resource"));
     Ok(())
 }
 

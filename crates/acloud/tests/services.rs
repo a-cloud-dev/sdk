@@ -12,6 +12,7 @@ use acloud::serde_json::json;
 use acloud::testing::TestApp;
 use acloud::{blobs, directory, fetch, files, live, notifications, search, secrets};
 
+#[acloud::resource("view", "share")]
 #[derive(Table)]
 pub struct Note {
     id: Id,
@@ -59,9 +60,11 @@ fn create(title: String) -> Result<()> {
         changed_at: Timestamp::now(),
     };
     search::put(&[entry])?;
+    Note::item(note.id).register()?;
+    Note::item(note.id).share(&Grantee::User("7".to_owned()), &["view"])?;
     notifications::Notification::new("added", &note, "/")
         .argument("title", title.clone())
-        .send(&["7".to_owned()])?;
+        .send(&["7".to_owned(), "8".to_owned()])?;
     background::IMPORT
         .key("latest")
         .enqueue(&Import { url: title.clone() })?;
@@ -210,6 +213,7 @@ fn what_a_request_tells_others_happens_only_if_it_is_saved() -> Result<()> {
     assert_eq!(held.events[0].1.kind, "note");
     assert_eq!(held.changes.len(), 1);
     assert_eq!(held.search.len(), 1);
+    assert_eq!(held.notifications[0].0, ["7"]);
     assert_eq!(held.notifications[0].1.arguments[0].1, "milk");
     assert_eq!(held.jobs[0].key.as_deref(), Some("latest"));
     drop(held);

@@ -56,6 +56,10 @@ impl Sharing {
         self.actions(person, &thing(kind, id)).contains(action)
     }
 
+    pub(super) fn sees(&self, person: &str, kind: &str, id: &str) -> bool {
+        !self.actions(person, &thing(kind, id)).is_empty()
+    }
+
     fn need(&self, person: &str, thing: &Thing, action: &str) -> Answer<()> {
         if self.actions(person, thing).contains(action) {
             Ok(())

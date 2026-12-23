@@ -361,6 +361,8 @@ pub mod api {
 }
 ```
 
+A notification reaches only people who can see what it is about: a kind with
+`#[acloud::resource]`, a calendar or an address book. Another kind is an error.
 The notifications of a plugin are read by the administrator before anyone gets
 one, so their words stand in `plugin.toml`, next to `Cargo.toml`:
 

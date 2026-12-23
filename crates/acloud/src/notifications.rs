@@ -9,7 +9,8 @@ use crate::{Result, Subject, db, error::at, host};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notification {
     pub kind: String,
-    /// Who may not see every one of these is left out.
+    /// Who may not see every one of these is left out. Each is a kind with
+    /// `#[acloud::resource]`, or a calendar or address book.
     pub about: Vec<Subject>,
     /// The page of the plugin it opens.
     pub path: String,
@@ -45,7 +46,8 @@ impl Notification {
         self
     }
 
-    /// Sends it to these users. The answer says how many remain.
+    /// Sends it to these users. The answer says how many remain,
+    /// because only people who can see what it is about hear of it.
     #[track_caller]
     pub fn send(&self, recipients: &[String]) -> Result<u32> {
         let location = Location::caller();
