@@ -4,13 +4,14 @@
 use std::path::Path;
 use std::time::Duration;
 
+use acloud::collections::{self, Kind, Role};
 use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::{Answer, invalid, redirect};
 use acloud::prelude::*;
 use acloud::serde_json::json;
 use acloud::testing::TestApp;
-use acloud::{blobs, directory, fetch, files, live, notifications, search, secrets};
+use acloud::{Subject, blobs, directory, fetch, files, live, notifications, search, secrets};
 
 #[acloud::resource("view", "share")]
 #[derive(Table)]
@@ -218,6 +219,48 @@ fn what_a_request_tells_others_happens_only_if_it_is_saved() -> Result<()> {
     assert_eq!(held.jobs[0].key.as_deref(), Some("latest"));
     drop(held);
     assert_eq!(app.post("/peek", &()).status, 500);
+    Ok(())
+}
+
+fn indexed(about: Subject) -> Result<()> {
+    search::put(&[search::Entry {
+        id: "entry".to_owned(),
+        about: vec![about],
+        title: "Planning".to_owned(),
+        text: String::new(),
+        path: "/".to_owned(),
+        changed_at: Timestamp::now(),
+    }])
+}
+
+#[test]
+fn an_entry_is_found_by_whoever_can_read_what_it_is_about() -> Result<()> {
+    let mut app = app()?;
+    let friend = Grantee::User("7".to_owned());
+    let own = |app: &mut TestApp| app.stand_ins().finds("1", "entry");
+    let theirs = |app: &mut TestApp| app.stand_ins().finds("7", "entry");
+
+    let calendar = app.run(|| {
+        let calendar = collections::all(Kind::Calendar)?.remove(0).id;
+        indexed(Subject::new("calendar", &calendar))?;
+        Ok(calendar)
+    })?;
+    assert!(own(&mut app) && !theirs(&mut app));
+
+    app.run(|| collections::grant(&calendar, &friend, Role::Busy))?;
+    assert!(!theirs(&mut app));
+    let share = app.run(|| collections::grant(&calendar, &friend, Role::View))?;
+    assert!(theirs(&mut app));
+    app.run(|| collections::revoke(&calendar, &share.id))?;
+    assert!(!theirs(&mut app));
+
+    app.run(|| {
+        Note::item(1).register()?;
+        indexed(Subject::new("note", 1))
+    })?;
+    assert!(own(&mut app) && !theirs(&mut app));
+    app.run(|| indexed(Subject::new("wish", 1)))?;
+    assert!(!own(&mut app));
     Ok(())
 }
 
