@@ -11,7 +11,7 @@ const notes = v.pipe(v.array(short), v.maxLength(CHART_LIMITS.points))
 
 const axis = v.variant('kind', [
   v.strictObject({ kind: v.literal('days'), label: short, values: v.pipe(v.array(day), v.maxLength(CHART_LIMITS.points)), notes: v.optional(notes) }),
-  v.strictObject({ kind: v.literal('words'), label: short, values: v.pipe(v.array(short), v.maxLength(CHART_LIMITS.points)), notes: v.optional(notes) }),
+  v.strictObject({ kind: v.literal('words'), label: short, values: v.pipe(v.array(short), v.maxLength(CHART_LIMITS.points)), notes: v.optional(notes), signals: v.optional(v.pipe(v.array(v.picklist(SIGNALS)), v.maxLength(CHART_LIMITS.points))) }),
 ])
 
 const series = v.strictObject({ id: short, label: short, signal: v.optional(v.picklist(SIGNALS)), values })
