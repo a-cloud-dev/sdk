@@ -31,7 +31,7 @@ const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: flag, sortable: flag, hideOnNarrow: flag })
 const row = v.strictObject({ id: key, cells: v.pipe(v.array(cell), v.maxLength(LIMITS.columns)), to: v.optional(address), struck: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) })
-const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(v.pipe(v.string(), v.maxLength(8))), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address) })
+const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(v.pipe(v.string(), v.maxLength(8))), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) })
 const move = v.strictObject({ key, parent: v.nullable(key), before: v.nullable(key) })
 const rowKeys = v.pipe(v.array(key), v.maxLength(LIMITS.rows))
 
@@ -169,7 +169,7 @@ export const contract = {
   Tree: component(
     'none',
     { label: short, nodes: v.pipe(v.array(branch), v.maxLength(LIMITS.branches)), current: v.optional(key), empty: v.optional(short) },
-    { open: key, move, add: key, load: key },
+    { open: key, move, add: key, load: key, action: v.strictObject({ key, action: key }) },
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'warning', 'danger'])), title: v.optional(short) }, {}),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),

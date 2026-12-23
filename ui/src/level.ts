@@ -1,9 +1,9 @@
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 14
+export const UI_LEVEL = 15
 export const UNTOLD_LEVEL = 13
 
-const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14, 'Button.stretch': 14, 'icon:file': 14 }
+const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14, 'Button.stretch': 14, 'icon:file': 14, 'Tree.actions': 15 }
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
@@ -18,6 +18,7 @@ const WORDS = {
 export function missing(nodes: readonly WireNode[], level: number): string | null {
   const names = nodes.flatMap(([, type, props]) => [type, ...Object.keys(props).map((prop) => `${type}.${prop}`)])
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"file"'))) names.push('icon:file')
+  if (nodes.some(([, type, props]) => type === 'Tree' && JSON.stringify(props).includes('"actions"'))) names.push('Tree.actions')
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
 }
 

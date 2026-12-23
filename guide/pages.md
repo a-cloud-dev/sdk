@@ -190,7 +190,7 @@ definePlugin({ views: { Tasks } })
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title |
-| `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events |
+| `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, a warning or a danger |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
