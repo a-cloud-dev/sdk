@@ -22,9 +22,22 @@ pub struct Fetch {
 
 #[derive(Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Server {
+    /// Why the plugin needs it, one text per language.
+    pub why: Translated,
+    /// Whether the administrator may enter several.
+    #[serde(default)]
+    pub many: bool,
+}
+
+#[derive(Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Declared {
     #[serde(default)]
     pub fetch: Fetch,
+    /// Servers the administrator enters an address for.
+    #[serde(default)]
+    pub servers: BTreeMap<String, Server>,
     /// Name and the label an administrator sees.
     #[serde(default)]
     pub secrets: BTreeMap<String, String>,
@@ -82,6 +95,12 @@ impl Declared {
                 return Err(messages::bad_entry("secret", name));
             }
         }
+        for (name, server) in &self.servers {
+            if !is_name(name) || server.why.values().any(|text| text.trim().is_empty()) {
+                return Err(messages::bad_entry("server", name));
+            }
+            check_texts(name, &server.why)?;
+        }
         for (kind, texts) in &self.notifications {
             if !is_name(kind) || texts.values().any(|text| text.trim().is_empty()) {
                 return Err(messages::bad_entry("notification", kind));
@@ -100,9 +119,16 @@ impl Declared {
         let hosts = !self.fetch.hosts.is_empty();
         let secrets = !self.secrets.is_empty();
         let notifications = !self.notifications.is_empty();
+        let servers = !self.servers.is_empty();
         let fetches = uses("http-client");
-        if fetches && !hosts {
+        if fetches && !hosts && !servers {
             return Err(messages::not_named("calls fetch", "[fetch] hosts"));
+        }
+        if uses("servers") && !servers {
+            return Err(messages::not_named("asks for servers", "[servers.<name>]"));
+        }
+        if servers && !uses("servers") {
+            return Err(messages::not_used("[servers]", "lists them"));
         }
         if hosts && !fetches {
             return Err(messages::not_used("[fetch] hosts", "calls fetch"));
@@ -166,6 +192,7 @@ mod tests {
         for (call, section) in [
             ("http-client", "[fetch] hosts"),
             ("secrets", "[secrets]"),
+            ("servers", "[servers.<name>]"),
             ("notifications", "[notifications.<kind>]"),
         ] {
             assert!(problem(nothing.compare(&imports(&[call]))).contains(section));
@@ -178,8 +205,10 @@ mod tests {
         let hosts = declared("[fetch]\nhosts = [\"api.example.org\"]")?;
         let secret = declared("[secrets]\ntoken = \"Token\"")?;
         let told = declared("[notifications.done]\nen = \"Done\"")?;
+        let server = declared("[servers.requests]\nwhy = { en = \"Sends requests\" }")?;
 
-        for found in [&hosts, &secret, &told] {
+        server.compare(&imports(&["servers", "http-client"]))?;
+        for found in [&hosts, &secret, &told, &server] {
             assert!(problem(found.compare(&[])).contains("never"));
         }
         hosts.compare(&imports(&["http-client"]))

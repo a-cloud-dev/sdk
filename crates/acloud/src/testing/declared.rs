@@ -21,6 +21,12 @@ struct Fetch {
 }
 
 #[derive(Default, Deserialize)]
+struct ServerNeed {
+    #[serde(default)]
+    many: bool,
+}
+
+#[derive(Default, Deserialize)]
 pub(super) struct Declared {
     #[serde(default)]
     fetch: Fetch,
@@ -28,6 +34,8 @@ pub(super) struct Declared {
     secrets: BTreeMap<String, String>,
     #[serde(default)]
     notifications: BTreeMap<String, BTreeMap<String, String>>,
+    #[serde(default)]
+    servers: BTreeMap<String, ServerNeed>,
 }
 
 fn refused<T>(message: String) -> Answer<T> {
@@ -80,8 +88,16 @@ impl Declared {
         }
     }
 
-    pub(super) fn server(&self, name: &str) -> Answer<()> {
-        if self.fetch.hosts.contains(name) {
+    /// Whether `name` under `[servers]` takes several entries.
+    pub(super) fn takes_many(&self, name: &str) -> Answer<bool> {
+        match self.servers.get(name) {
+            Some(need) => Ok(need.many),
+            None => refused(format!("add [servers.{name}] to plugin.toml")),
+        }
+    }
+
+    pub(super) fn server(&self, name: &str, entered: &[&str]) -> Answer<()> {
+        if self.fetch.hosts.contains(name) || entered.contains(&name) {
             Ok(())
         } else {
             refused(format!("name {name} under [fetch] hosts in plugin.toml"))
@@ -114,8 +130,8 @@ impl Declared {
         filled.chars().take(MAX_TITLE).collect()
     }
 
-    pub(super) fn request(&self, request: &Request) -> Answer<()> {
-        self.server(host(&request.url))?;
+    pub(super) fn request(&self, request: &Request, entered: &[&str]) -> Answer<()> {
+        self.server(host(&request.url), entered)?;
         let mut headers = request.headers.iter();
         headers.try_for_each(|(_, value)| match value {
             HeaderValue::Secret(name) | HeaderValue::Bearer(name) => self.secret(name),

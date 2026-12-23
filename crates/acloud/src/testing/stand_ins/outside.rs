@@ -10,6 +10,7 @@ use crate::testing::declared::host;
 type Answer<T> = Result<T, Fault>;
 
 const MAX_NAME: usize = 64;
+const MAX_TOKEN_SECONDS: i64 = 6 * 60 * 60;
 const MAX_VALUE: usize = 4096;
 const MAX_SECRETS: usize = 200;
 const MAX_REQUESTS_PER_CALL: u32 = 32;
@@ -33,8 +34,9 @@ pub(super) fn secret_name(name: &str) -> Answer<()> {
     }
 }
 
-/// The server calls names over https on its own port, nothing else.
-fn address(url: &str) -> Answer<()> {
+/// The server calls names over https, on its own port or on one an
+/// administrator entered.
+fn address(url: &str, entered: &[(String, u16)]) -> Answer<()> {
     let Some(rest) = url.strip_prefix("https://") else {
         return fault(FaultKind::Invalid, "only https");
     };
@@ -46,13 +48,48 @@ fn address(url: &str) -> Answer<()> {
         );
     }
     let (name, port) = authority.rsplit_once(':').unwrap_or((authority, "443"));
-    if port != "443" || name.starts_with('[') || name.parse::<IpAddr>().is_ok() {
-        return fault(FaultKind::Denied, "only a name of a server, on port 443");
+    let is_entered = entered
+        .iter()
+        .any(|(host, at)| host == name && at.to_string() == port);
+    let is_usual = port == "443" && !name.starts_with('[') && name.parse::<IpAddr>().is_err();
+    if !is_usual && !is_entered {
+        return fault(
+            FaultKind::Denied,
+            "only a name of a server, on port 443 or on an entered one",
+        );
     }
     Ok(())
 }
 
 impl StandIns {
+    /// Enters a server under `[servers.<name>]`, as the administrator does.
+    pub fn server(&mut self, name: &str, host: &str, port: u16) {
+        let entries = self.servers.entry(name.to_owned()).or_default();
+        entries.push((host.to_owned(), port));
+    }
+
+    pub(super) fn entered(&self) -> Vec<(String, u16)> {
+        self.servers.values().flatten().cloned().collect()
+    }
+
+    /// A token a test can read: the key's name and the claims, not signed.
+    pub(super) fn signed(&self, name: &str, claims: &str) -> Answer<String> {
+        secret_name(name)?;
+        if !self.secrets.contains_key(name) {
+            return fault(FaultKind::Denied, "this key is not set");
+        }
+        let exp = serde_json::from_str::<serde_json::Value>(claims)
+            .ok()
+            .and_then(|found| found.get("exp")?.as_i64());
+        let now = crate::Timestamp::now().unix_seconds();
+        match exp {
+            Some(exp) if exp > now && exp <= now + MAX_TOKEN_SECONDS => {
+                Ok(format!("stand-in.{name}.{claims}"))
+            }
+            _ => fault(FaultKind::Invalid, "exp is at most six hours ahead"),
+        }
+    }
+
     pub(super) fn set_secret(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         secret_name(name)?;
         if value.is_empty() || value.len() > MAX_VALUE || value.chars().any(char::is_control) {
@@ -74,7 +111,7 @@ impl StandIns {
         if self.open {
             return fault(FaultKind::Invalid, "not inside a transaction");
         }
-        address(&request.url)?;
+        address(&request.url, &self.entered())?;
         self.sendable(request)?;
         self.asked += 1;
         if self.asked > MAX_REQUESTS_PER_CALL {

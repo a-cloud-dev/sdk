@@ -5,7 +5,7 @@ use wasmtime::component::Resource;
 use crate::host::Journal;
 use crate::host::bindings::acloud::platform::{
     blobs, directory, events, files, http_client, jobs, live, notifications, render, search,
-    secrets, types,
+    secrets, servers, types,
 };
 
 type Answer<T> = Result<T, types::Error>;
@@ -262,6 +262,20 @@ impl secrets::Host for Journal {
     fn remove(&mut self, name: String) -> Answer<()> {
         self.note(format!("forget {name}"));
         Ok(())
+    }
+
+    fn sign_jwt(&mut self, name: String, _: String) -> Answer<String> {
+        self.note(format!("sign {name}"));
+        Ok("a.b.c".to_owned())
+    }
+}
+
+impl servers::Host for Journal {
+    fn list(&mut self, _: String) -> Answer<Vec<servers::Server>> {
+        Ok(vec![servers::Server {
+            host: "server.example.org".to_owned(),
+            port: 443,
+        }])
     }
 }
 

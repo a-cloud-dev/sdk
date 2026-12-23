@@ -258,13 +258,17 @@ impl Services for Local {
     }
 
     fn send(&mut self, request: Request) -> Answer<Reply> {
-        self.declared(|declared| declared.request(&request))?;
+        let entered = self.0.borrow().entered();
+        let hosts: Vec<&str> = entered.iter().map(|(host, _)| host.as_str()).collect();
+        self.declared(|declared| declared.request(&request, &hosts))?;
         self.0.borrow_mut().send(request)
     }
 
     fn secret_set(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
-        self.declared(|declared| declared.server(server))?;
+        let entered = self.0.borrow().entered();
+        let hosts: Vec<&str> = entered.iter().map(|(host, _)| host.as_str()).collect();
+        self.declared(|declared| declared.server(server, &hosts))?;
         let bytes = sizes::secret(name, value, server);
         self.later(bytes, |_| {})?;
         self.0.borrow_mut().set_secret(name, value, server)
@@ -284,6 +288,16 @@ impl Services for Local {
             held.secrets.remove(name);
             held.secret_servers.remove(name);
         })
+    }
+
+    fn secret_sign(&mut self, name: &str, claims: &str) -> Answer<String> {
+        self.declared(|declared| declared.secret(name))?;
+        self.0.borrow().signed(name, claims)
+    }
+
+    fn servers(&mut self, name: &str) -> Answer<Vec<(String, u16)>> {
+        self.declared(|declared| declared.takes_many(name).map(drop))?;
+        self.with(|held| held.servers.get(name).cloned().unwrap_or_default())
     }
 
     fn find(&mut self, text: &str, limit: u32) -> Answer<Vec<Party>> {

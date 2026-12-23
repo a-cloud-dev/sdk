@@ -89,6 +89,7 @@ pub struct StandIns {
     pub requests: Vec<Request>,
     pub secrets: BTreeMap<String, String>,
     secret_servers: BTreeMap<String, String>,
+    servers: BTreeMap<String, Vec<(String, u16)>>,
     kept_secrets: Option<Secrets>,
     pub(super) asked: u32,
     /// Calendars and address books.

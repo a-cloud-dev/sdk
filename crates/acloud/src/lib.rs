@@ -38,6 +38,7 @@ pub mod render;
 mod render;
 pub mod search;
 pub mod secrets;
+pub mod servers;
 pub mod settings;
 pub mod sharing;
 pub mod shell;

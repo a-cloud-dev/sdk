@@ -1,7 +1,7 @@
 use super::bindings::acloud::platform::{
     blobs as wit_blobs, directory as wit_directory, events as wit_events, files as wit_files,
     jobs as wit_jobs, live as wit_live, notifications as wit_notifications, render as wit_render,
-    search as wit_search, secrets as wit_secrets, types,
+    search as wit_search, secrets as wit_secrets, servers as wit_servers, types,
 };
 use super::{Answer, Fault, FaultKind};
 use crate::blobs::Blob;
@@ -268,6 +268,18 @@ pub(crate) fn secret_is_set(name: &str) -> Answer<bool> {
 
 pub(crate) fn secret_remove(name: &str) -> Answer<()> {
     Ok(wit_secrets::remove(name)?)
+}
+
+pub(crate) fn secret_sign(name: &str, claims: &str) -> Answer<String> {
+    Ok(wit_secrets::sign_jwt(name, claims)?)
+}
+
+pub(crate) fn servers(name: &str) -> Answer<Vec<(String, u16)>> {
+    let found = wit_servers::list(name)?;
+    Ok(found
+        .into_iter()
+        .map(|server| (server.host, server.port))
+        .collect())
 }
 
 fn party(found: wit_directory::Party) -> Party {

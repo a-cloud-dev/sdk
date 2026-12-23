@@ -67,3 +67,33 @@ app.run(|| connect("s3cret"))?;
 assert_eq!(app.run(weather)?, "sunny");
 assert_eq!(app.stand_ins().requests.len(), 1);
 ```
+
+## A server of your own
+
+A server that runs beside a.cloud has no address you could write down. Say what
+you need it for, the administrator enters where it is.
+
+```toml
+[servers.requests]
+why = { en = "Sends your web requests" }
+# many = true, if several may be entered
+```
+
+```rust,ignore
+use acloud::{fetch, secrets, servers};
+
+let Some(server) = servers::list("requests")?.into_iter().next() else {
+    return Ok("Ask your administrator to enter the server".to_owned());
+};
+let claims = json!({ "exp": Timestamp::now().unix_seconds() + 60 });
+let token = secrets::sign_jwt("token", &claims)?;
+fetch::get(&server.url("/status"))
+    .header("authorization", format!("Bearer {token}"))
+    .send()?;
+```
+
+- Keys can be set for an entered server as for a named one, and are removed with
+  it.
+- A server in the administrator's own network is reached only when they say so.
+- A test enters it with `app.stand_ins().server("requests", "files.example.org",
+  8443)`. Its tokens are not signed, so they can be read.

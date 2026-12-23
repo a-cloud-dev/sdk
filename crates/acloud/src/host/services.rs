@@ -136,6 +136,12 @@ pub trait Services {
     fn secret_remove(&mut self, _name: &str) -> Answer<()> {
         not_offered()
     }
+    fn secret_sign(&mut self, _name: &str, _claims: &str) -> Answer<String> {
+        not_offered()
+    }
+    fn servers(&mut self, _name: &str) -> Answer<Vec<(String, u16)>> {
+        not_offered()
+    }
     fn find(&mut self, _text: &str, _limit: u32) -> Answer<Vec<Party>> {
         not_offered()
     }
@@ -192,6 +198,8 @@ forward! {
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();
+    secret_sign(name: &str, claims: &str) -> String;
+    servers(name: &str) -> Vec<(String, u16)>;
     find(text: &str, limit: u32) -> Vec<Party>;
     party_lookup(parties: &[Grantee]) -> Vec<Party>;
 }
