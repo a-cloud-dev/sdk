@@ -10,6 +10,7 @@ use crate::{Result, Timestamp, host};
 
 /// Which part of a new message a rule looks at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum RuleField {
     Sender,
     Recipient,
@@ -17,6 +18,7 @@ pub enum RuleField {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Action {
     MoveTo(String),
     MarkRead,

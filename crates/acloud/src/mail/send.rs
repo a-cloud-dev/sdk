@@ -11,6 +11,7 @@ use crate::{Result, Timestamp, host};
 
 /// An address the person can send from.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Identity {
     pub address: String,
     pub name: String,
@@ -19,6 +20,7 @@ pub struct Identity {
 
 #[doc(hidden)]
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Content {
     Blob(String),
     /// An attachment of a message the person has.
@@ -159,6 +161,7 @@ impl Sending {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum State {
     Waiting,
     Sending,
@@ -167,6 +170,7 @@ pub enum State {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Delivery {
     pub address: String,
     pub status: String,
@@ -175,6 +179,7 @@ pub struct Delivery {
 
 /// A message handed over for delivery.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Submission {
     pub id: String,
     pub state: State,

@@ -38,6 +38,7 @@ pub(crate) use sharing::Sharing;
 
 /// A job waiting to run.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct QueuedJob {
     pub name: String,
     pub input: String,

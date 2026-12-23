@@ -5,6 +5,7 @@ use crate::{Subject, Timestamp};
 
 /// What a collection holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Kind {
     /// Events and tasks as iCalendar text.
     Calendar,
@@ -14,6 +15,7 @@ pub enum Kind {
 
 /// What the person may do with a collection, from least to most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Role {
     /// Sees only when an event takes place.
     Busy,
@@ -32,6 +34,7 @@ impl Role {
 
 /// A calendar or an address book the person can see.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Collection {
     pub id: String,
     pub kind: Kind,
@@ -59,6 +62,7 @@ pub struct Details {
 
 /// One object: its collection and the `UID` written in its text.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Key {
     pub collection: String,
     pub uid: String,
@@ -75,6 +79,7 @@ impl Key {
 
 /// An event, task or contact with its text.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Object {
     pub key: Key,
     /// Names this version. A change states it, and fails if another one came first.
@@ -88,6 +93,7 @@ pub struct Object {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct ObjectPage {
     pub items: Vec<Object>,
     /// Pass it as `after` for the following page.
@@ -95,6 +101,7 @@ pub struct ObjectPage {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Fetched {
     pub items: Vec<Object>,
     /// Did not fit. Ask for them again.
@@ -110,6 +117,7 @@ pub struct Filter {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Entry {
     pub key: Key,
     pub etag: String,
@@ -117,6 +125,7 @@ pub struct Entry {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Entries {
     /// Ordered by title.
     pub items: Vec<Entry>,
@@ -126,6 +135,7 @@ pub struct Entries {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Category {
     pub name: String,
     pub count: u32,
@@ -133,6 +143,7 @@ pub struct Category {
 
 /// One time an object takes place.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Occurrence {
     pub key: Key,
     pub start: Timestamp,
@@ -141,6 +152,7 @@ pub struct Occurrence {
 
 /// What takes place in a span of time.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Span {
     pub objects: Vec<Object>,
     /// Repeating events appear once for each time.
@@ -152,6 +164,7 @@ pub struct Span {
 
 /// What changed in a collection since a token.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Delta {
     pub changed: Vec<Object>,
     /// The `UID`s that are gone.
@@ -163,6 +176,7 @@ pub struct Delta {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Operation {
     Put {
         key: Key,
@@ -181,6 +195,7 @@ pub enum Operation {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Written {
     pub key: Key,
     /// The new version, or nothing for a removed object.
@@ -188,6 +203,7 @@ pub struct Written {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Applied {
     pub items: Vec<Written>,
     /// Guests who could not be told.
@@ -195,6 +211,7 @@ pub struct Applied {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Share {
     pub id: String,
     pub grantee: Grantee,
@@ -204,6 +221,7 @@ pub struct Share {
 
 /// A reminder of an event is due for a person.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Alarm {
     pub id: String,
     pub person: String,
@@ -212,4 +230,25 @@ pub struct Alarm {
     pub start: Timestamp,
     /// For a notification about the event.
     pub about: Subject,
+}
+
+impl Alarm {
+    #[doc(hidden)]
+    pub fn handed(
+        id: String,
+        person: String,
+        key: Key,
+        title: String,
+        start: Timestamp,
+        about: Subject,
+    ) -> Self {
+        Self {
+            id,
+            person,
+            key,
+            title,
+            start,
+            about,
+        }
+    }
 }

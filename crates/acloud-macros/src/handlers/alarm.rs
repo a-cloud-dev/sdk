@@ -41,20 +41,17 @@ fn export() -> TokenStream {
     quote! {
         impl wit::Guest for Handler {
             fn handle(found: wit::Alarm) -> ::std::result::Result<(), ::std::string::String> {
-                let alarm = ::acloud::collections::Alarm {
-                    id: found.id,
-                    person: found.person,
-                    key: ::acloud::collections::Key {
-                        collection: found.key.collection,
-                        uid: found.key.uid,
-                    },
-                    title: found.title,
-                    start: ::acloud::Timestamp::from_unix_seconds(found.start),
-                    about: ::acloud::Subject {
+                let alarm = ::acloud::collections::Alarm::handed(
+                    found.id,
+                    found.person,
+                    ::acloud::collections::Key::new(found.key.collection, found.key.uid),
+                    found.title,
+                    ::acloud::Timestamp::from_unix_seconds(found.start),
+                    ::acloud::Subject {
                         kind: found.about.kind,
                         id: found.about.id,
                     },
-                };
+                );
                 super::acloud_alarm(alarm)
             }
         }

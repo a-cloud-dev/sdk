@@ -25,6 +25,7 @@ pub struct Resource {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Grantee {
     User(String),
     Group(String),
@@ -34,6 +35,7 @@ pub enum Grantee {
 
 /// One permission given to a user or a group.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Share {
     pub id: i64,
     pub grantee: Grantee,

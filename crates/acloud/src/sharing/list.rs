@@ -9,6 +9,7 @@ const PAGE: u32 = 1000;
 
 /// A thing the caller may see, with what the caller may do with it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Held {
     pub id: String,
     pub actions: Vec<String>,

@@ -76,16 +76,16 @@ fn export() -> TokenStream {
     quote! {
         impl wit::Guest for Handler {
             fn handle(found: wit::Event) -> ::std::result::Result<(), ::std::string::String> {
-                let delivery = ::acloud::events::Delivery {
-                    id: found.id,
-                    source: found.source,
-                    name: found.name,
-                    subject: ::acloud::Subject {
+                let delivery = ::acloud::events::Delivery::handed(
+                    found.id,
+                    found.source,
+                    found.name,
+                    ::acloud::Subject {
                         kind: found.subject.kind,
                         id: found.subject.id,
                     },
-                    at: ::acloud::Timestamp::from_unix_micros(found.at),
-                };
+                    ::acloud::Timestamp::from_unix_micros(found.at),
+                );
                 super::acloud_dispatch(&delivery)
                     .unwrap_or_else(|| Err("this event is not expected".to_owned()))
             }
