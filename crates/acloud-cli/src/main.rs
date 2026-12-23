@@ -3,7 +3,7 @@ use std::process::ExitCode;
 
 use acloud_cli::build::Profile;
 use acloud_cli::project::Project;
-use acloud_cli::{Result, add, commands, compat, dev, keys, new, publish};
+use acloud_cli::{Result, add, commands, compat, dev, keys, new, publish, surfaces};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -219,6 +219,7 @@ fn main() -> ExitCode {
 /// Builds, compares with the release and, with `fix`, writes the versions.
 fn check(project: &Project, fix: bool, against: Option<&Path>) -> Result<()> {
     let output = commands::build(project)?;
+    surfaces::check_types(project)?;
     let mut report = commands::compare(project, &output.built, against)?;
     if fix && !report.problems.is_empty() {
         for line in compat::fix::apply(project, &report.problems)? {

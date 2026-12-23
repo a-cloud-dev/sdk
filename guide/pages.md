@@ -148,7 +148,7 @@ document. These are the parts.
 
 A large file, such as a table of some megabytes to import, is read in pieces.
 `file.reader()` is a `std::io::BufRead` that never holds more than 256 KiB of it,
-and `insert_all` writes many rows with a few statements:
+and `insert_all` saves many rows with a few statements:
 
 ```rust,ignore
 #[post("/import")]
@@ -640,42 +640,77 @@ definePlugin({ views: { Writing } })
 
 ## Surfaces
 
-An editor, a canvas, a viewer or a map draws itself. Declare it in `page/page.json` as `"surfaces": { "editor": { "script": "editor.js" } }`, put its script and everything it loads into `assets/`, and list `acloud:surface` in `capabilities.scopes`.
+An editor, a canvas, a viewer or a map draws itself. Write a script in
+`surface/` and show it with `Surface` under the name of its file:
 
 ```tsx file=surface.tsx
-import { definePlugin, Page, Surface, useSurface } from '@a-cloud/ui'
+import { definePlugin, Page, Surface, Text, useState, useSurface } from '@a-cloud/ui'
 
-function Editor() {
-  const editor = useSurface()
+function Sketch() {
+  const canvas = useSurface()
+  const [dots, setDots] = useState(0)
   return (
-    <Page title="Letter">
-      <Surface name="editor" label="Letter" surface={editor} files={{ document: 'document' }} onMessage={({ type }) => editor.send('seen', type)} />
+    <Page title="Sketch">
+      <Text>{dots} dots</Text>
+      <Surface name="canvas" label="Canvas" surface={canvas} data={{ size: 12 }} onMessage={({ type, data }) => type === 'dots' && setDots(Number(data))} />
     </Page>
   )
 }
 
-definePlugin({ views: { Editor } })
+definePlugin({ views: { Sketch } })
 ```
 
-`assets/editor.js` is a module whose default export gets the surface: `export default async function (surface) { const { bytes } = await surface.read('document') }`.
+```ts file=surface/canvas.ts
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+
+const dot = (x: number, y: number, size: number): HTMLElement => {
+  const made = document.createElement('i')
+  made.style.cssText = `position:fixed;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;border-radius:50%;background:var(--primary)`
+  return made
+}
+
+export default function draw(surface: SurfaceArea<{ size: number }>): void {
+  let dots = 0
+  addEventListener('pointerdown', (event) => {
+    document.body.append(dot(event.clientX, event.clientY, surface.data.size))
+    dots += 1
+    surface.send('dots', dots)
+  })
+}
+```
+
+That is all. `acloud-plugin build` bundles every script directly inside
+`surface/`, puts it into the package and asks for the right to draw;
+`acloud-plugin dev` rebuilds it when it changes and `acloud-plugin check` checks
+its types.
+
+- A script has a default export that gets the surface. It may import styles
+  (`import './canvas.css'`), packages of `package.json`, and code from folders
+  inside `surface/`. With React, install `react-dom` and write `canvas.tsx`.
+- Files that are loaded later, such as fonts, wasm and pictures, belong into
+  `surface/assets/`. Styles name them with `url('assets/hand.woff2')`, scripts
+  with `new URL('engine.wasm', surface.assets)`.
+- Fetch the script of a worker and start it from a `blob:` address, and load a
+  wasm engine with `WebAssembly.instantiateStreaming(fetch(address))`.
+- Your own `surface/tsconfig.json` is used if there is one.
 
 The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage, no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`.
 
 | On `surface` | What it does |
 | --- | --- |
 | `data`, `onData(fn)` | the `data` property of the element |
-| `send(type, data)`, `onMessage(fn)` | talks with the page code, `editor.send` on the other side |
-| `files`, `read(name)` | the files named by the element, as bytes |
+| `send(type, data)`, `onMessage(fn)` | talks with the page code, `canvas.send` on the other side |
+| `files`, `onFiles(fn)`, `read(name)` | the files named by the element; `read` gives an `ArrayBuffer` |
 | `upload(name, blob)` | keeps a file for the next visit of the page, gives its id |
 | `theme`, `onTheme(fn)` | dark or light and the language |
+| `assets` | the address of what lies in `surface/assets/` |
 | `print()` | prints what the surface shows |
-| `assets` | the address of your `assets/` folder |
 
-Load wasm engines and fonts from `surface.assets`, for example
-`WebAssembly.instantiateStreaming(fetch(new URL('engine.wasm', surface.assets)))`.
-Fetch the script of a worker and start it from a `blob:` address. They are
-loaded only when the page needs them. One asset may be 32 MiB, all assets
-together 128 MiB.
+| Limit | |
+| --- | --- |
+| surfaces of one plugin | 8 |
+| one asset | 32 MiB |
+| all assets together | 128 MiB |
 
 ## Navigation
 
