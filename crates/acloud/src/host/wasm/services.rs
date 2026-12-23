@@ -231,7 +231,7 @@ pub(crate) fn live_revert(about: &Resource) -> Answer<bool> {
     Ok(wit_live::revert(&room(about))?)
 }
 
-fn lists(found: &[Vec<Right>]) -> Vec<Vec<wit_live::Right>> {
+fn groups(found: &[Vec<Right>]) -> Vec<Vec<wit_live::Right>> {
     let right = |one: &Right| wit_live::Right {
         about: subject(&Subject::new(&one.kind, &one.id)),
         action: one.action.clone(),
