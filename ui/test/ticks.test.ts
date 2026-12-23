@@ -10,7 +10,7 @@ test('a board takes a title inside a column and colours its cards', () => {
   const props = { label: 'Sprint', columns: [{ id: 'todo', title: 'To do', add: 'Add an issue' }], cards: [{ id: '1', column: 'todo', title: 'Login', signal: 'red' }] }
 
   expect(safeParse(contract.Board.props, props).success).toBe(true)
-  expect(safeParse(contract.Board.events.quickAdd, { column: 'todo', title: 'Login' }).success).toBe(true)
+  expect(safeParse(contract.Board.events.quickadd, { column: 'todo', title: 'Login' }).success).toBe(true)
 })
 
 test('a read text is ticked and a text can ask for the focus', () => {
