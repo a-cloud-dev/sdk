@@ -11,14 +11,15 @@ const notes = v.pipe(v.array(short), v.maxLength(CHART_LIMITS.points))
 
 const axis = v.variant('kind', [
   v.strictObject({ kind: v.literal('days'), label: short, values: v.pipe(v.array(day), v.maxLength(CHART_LIMITS.points)), notes: v.optional(notes) }),
-  v.strictObject({ kind: v.literal('words'), label: short, values: v.pipe(v.array(short), v.maxLength(CHART_LIMITS.points)), notes: v.optional(notes) }),
+  v.strictObject({ kind: v.literal('words'), label: short, values: v.pipe(v.array(short), v.maxLength(CHART_LIMITS.points)), notes: v.optional(notes), signals: v.optional(v.pipe(v.array(v.picklist(SIGNALS)), v.maxLength(CHART_LIMITS.points))) }),
 ])
 
 const series = v.strictObject({ id: short, label: short, signal: v.optional(v.picklist(SIGNALS)), values })
 
 export const chartProps = {
   label: short,
-  kind: v.picklist(['line', 'bar', 'area', 'points']),
+  kind: v.picklist(['line', 'bar', 'area', 'points', 'ring']),
+  curve: v.optional(v.picklist(['step'])),
   stacked: v.optional(v.boolean()),
   x: axis,
   series: v.pipe(v.array(series), v.maxLength(CHART_LIMITS.series)),

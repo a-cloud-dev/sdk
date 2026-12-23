@@ -29,7 +29,7 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
   throw new Refused(`${type}: ${v.safeParse(schema, raw).issues?.[0].message ?? 'not valid'}`)
 }
 
-const OUTSIDE = /^(mailto:|tel:|https:\/\/)/i
+const OUTSIDE = /^(mailto:|tel:|sms:|https:\/\/)/i
 const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property'])
 
 function addresses(value: unknown, outside: boolean): string[] {

@@ -1,5 +1,7 @@
 import type { Json } from './protocol.ts'
 
+export { avatarLook, type AvatarLook } from './avatar.ts'
+
 export type SurfaceTheme = { dark: boolean; locale: string; tokens: Record<string, string> }
 export type SurfaceMessage = { type: string; data: Json }
 
@@ -51,7 +53,7 @@ export type SurfaceArea<Data extends Json = Json> = {
   readonly print: () => void
   /** Hears that the page put the keyboard here; focus your own field then. */
   readonly onFocus: Listen<null>
-  /** Opens a `https:`, `mailto:` or `tel:` address. Only right after a click or key press here. */
+  /** Opens a `https:`, `mailto:`, `tel:` or `sms:` address. Only right after a click or key press here. */
   readonly open: (address: string) => Promise<void>
   /** Saves one of `files` to the person's device. Only right after a click or key press here. */
   readonly download: (name: string) => Promise<void>
