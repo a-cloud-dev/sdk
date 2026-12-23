@@ -2,6 +2,7 @@ import { calendarEvents, calendarProps } from './calendar.ts'
 import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
+import { peopleEvents, peopleProps } from './people.ts'
 import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import type { Json } from './protocol.ts'
@@ -226,6 +227,7 @@ export const contract = {
   Timeline: component('none', timelineProps, timelineEvents),
   Graph: component('none', graphProps, graphEvents),
   Calendar: component('none', calendarProps, calendarEvents),
+  PeopleField: component('none', peopleProps, peopleEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
 }
