@@ -39,6 +39,7 @@ export const ICONS = [
   'edit',
   'link',
   'file',
+  'comment',
 ] as const
 
 export const MARK_LIMITS = { marks: 12, text: 200, label: 100, dots: 999 }
