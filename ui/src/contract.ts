@@ -96,7 +96,7 @@ export const contract = {
   ),
   ListItem: component(
     'none',
-    { id: v.optional(key), title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { id: v.optional(key), title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
     { press: v.null(), action: key },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
@@ -128,7 +128,7 @@ export const contract = {
   MultiSelectField: component('none', { label: short, values: chosen, options, disabled: flag }, { change: chosen }),
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
-  Property: component('nodes', { label: short }, {}),
+  Property: component('nodes', { label: short, to: v.optional(address), copy: v.optional(address) }, {}),
   TimeField: component('none', { label: short, value: time, error: v.optional(short), disabled: flag }, { change: time }),
   SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag, wide: flag }, { change: long, submit: long }),
   ToggleChip: component('none', { label: short, pressed: v.boolean(), mark: v.optional(mark) }, { change: v.boolean() }),

@@ -61,7 +61,7 @@ export const moment = v.union([v.pipe(v.number(), v.integer()), v.pipe(v.string(
 export const momentProps = { value: moment, show: v.optional(v.picklist(['date', 'time', 'datetime', 'relative'])), tone: v.optional(v.picklist(tones)) }
 
 export const iconProps = { icon, label, signal, framed: flag }
-export const avatarProps = { name: v.optional(label), label: v.optional(label), colour: v.optional(colour), square: flag, showName: flag }
+export const avatarProps = { name: v.optional(label), label: v.optional(label), colour: v.optional(colour), square: flag, showName: flag, file: v.optional(v.pipe(v.string(), v.maxLength(200))), size: v.optional(v.picklist(['small', 'medium', 'large'])) }
 export const chipProps = { label, signal, outlined: flag, to: v.optional(address) }
 export const tagProps = { label, signal, icon: v.optional(icon), strong: flag, filled: flag, to: v.optional(address) }
 export const progressProps = { value: v.pipe(v.number(), v.minValue(0), v.maxValue(1)), label }

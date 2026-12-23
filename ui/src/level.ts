@@ -1,6 +1,6 @@
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 52
+export const UI_LEVEL = 54
 export const UNTOLD_LEVEL = 13
 
 const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14, 'Button.stretch': 14, 'icon:file': 14, 'Tree.actions': 15, 'List.id': 16, 'List.group': 16, 'List.selectable': 16, 'List.selected': 16, 'List.add': 16, 'ListItem.id': 16, 'FilePicker.kind': 16, 'FilePicker.write': 16, 'FilePicker.accept': 16, 'Hotkey.mod': 18, 'Table.current': 18, 'Table.below': 18 }
@@ -21,6 +21,7 @@ Object.assign(SINCE, { 'RichText.autoFocus': 28, 'Board.cardSignal': 28 })
 Object.assign(SINCE, { Banner: 29, Crumbs: 29, Diff: 29, 'Callout.success': 29, 'TitleField.mark': 29, 'IconButton.count': 29, 'icon:comment': 29 })
 Object.assign(SINCE, { DateText: 49, 'mark:date': 49, 'Page.fill': 49, 'List.aligned': 49 })
 Object.assign(SINCE, { 'ToggleChip.mark': 52, 'Table.edit': 52 })
+Object.assign(SINCE, { 'Property.to': 54, 'Property.copy': 54, 'ListItem.copy': 54, 'mark:avatar.picture': 54 })
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
@@ -46,6 +47,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"filled":true'))) names.push('mark:filled')
   if (nodes.some(([, type, props]) => type === 'Callout' && props.tone === 'success')) names.push('Callout.success')
   if (nodes.some(([, type, , events]) => type === 'Banner' && events.length > 0)) names.push('Banner.choose')
+  if (nodes.some(([, type, props]) => (type === 'Avatar' && ('file' in props || 'size' in props)) || /"kind":"avatar"[^}]*"(file|size)":/.test(JSON.stringify(props)))) names.push('mark:avatar.picture')
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
 }
 
