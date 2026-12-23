@@ -1,0 +1,38 @@
+import { safeParse } from 'valibot'
+import { describe, expect, test } from 'vitest'
+import { contract } from '../src/contract.ts'
+
+const entry = { id: 'survey', title: 'Survey', start: '2026-06-17T08:00:00Z', end: '2026-06-17T11:00:00+02:00' }
+const day = { id: 'week', title: 'Dock', start: '2026-06-16', end: '2026-06-20', allDay: true }
+const calendar = (props: object) => safeParse(contract.Calendar.props, { label: 'Tides', view: 'week', date: '2026-06-17', entries: [entry, day], ...props })
+const said = (props: object) => calendar(props).issues?.map((issue) => issue.message).join('; ') ?? ''
+
+describe('what a calendar is given', () => {
+  test('is a real instant or day and a known zone', () => {
+    expect(calendar({ timeZone: 'Europe/Berlin', secondTimeZone: 'Asia/Tokyo' }).success).toBe(true)
+  })
+
+  test.each(['timeZone', 'secondTimeZone'])('names an unknown %s', (field) => {
+    expect(said({ [field]: 'Mars/Olympus' })).toContain('Mars/Olympus')
+  })
+
+  test.each([
+    ['text for a time', { start: 'tomorrow' }],
+    ['a time without a zone', { start: '2026-06-17T08:00:00' }],
+    ['a day for a timed entry', { start: '2026-06-17' }],
+    ['a month that does not exist', { start: '2026-13-17T08:00:00Z' }],
+    ['an end before the start', { end: '2026-06-16T09:00:00Z' }],
+    ['a year far away', { end: '+200000-01-01T00:00:00Z' }],
+    ['a year before 1900', { start: '1800-01-01T00:00:00Z' }],
+  ])('refuses %s and names the entry', (_, wrong) => {
+    expect(said({ entries: [{ ...entry, ...wrong }] })).toContain('survey')
+  })
+
+  test('holds days, drafts, suggestions and busy times to the same', () => {
+    expect(calendar({ entries: [{ ...day, start: '2026-06-16T00:00:00Z' }] }).success).toBe(false)
+    expect(calendar({ draft: { title: 'x', start: 'soon', end: 'later' } }).success).toBe(false)
+    expect(calendar({ suggestion: { start: entry.end, end: '2026-06-01T00:00:00Z' } }).success).toBe(false)
+    expect(calendar({ lanes: [{ id: 'a', name: 'A', busy: [{ start: 'x', end: 'y' }] }] }).success).toBe(false)
+    expect(calendar({ date: '2300-01-01' }).success).toBe(false)
+  })
+})

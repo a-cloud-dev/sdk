@@ -223,6 +223,7 @@ definePlugin({ views: { Tasks } })
 | `List` | a list, with a text for when it is empty; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page; `copy` puts a button on the row that copies this text |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
+| `Calendar` | a day, a week, a month or a list of entries: dragged, stretched and drawn by pointer and keys. `entries` have `id`, `title`, `start`, `end` (all day: dates, the end is the day after the last), `signal`, `editable`. A time is an instant with a zone (`2026-06-17T08:00:00Z`, `+02:00`), between 1900 and 2200; `end` is not before `start`, and `timeZone` is a zone the person's device knows. Anything else stops the page with a message that names the entry. `onCreate` gets the span drawn or the day pressed, `onChange` `{ id, start, end, allDay, kind, copy }`; the entry stays where it was dropped until you send the entries again. `onDate` moves to another day, `onDay` asks to show one day; `timeZone` and `weekStart` (1 is Monday) default to the person's device and Monday. Its children are a card the shell shows beside the entry opened or the span drawn; `onClose` says it was put away, then draw no children. On a phone a week shows three days with arrows of its own |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed; a cell `{ text, edit: true }` is a field in place, and `onEdit` gets `{ row, column, text }` when Enter is pressed or the field is left; it shows what you send, so send the new value back |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title; `mark` shows an emoji beside it, and `onMark` asks for another |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
@@ -233,6 +234,7 @@ definePlugin({ views: { Tasks } })
 | `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
 | `MailBody` | the formatted body of the mail with the id `message`, drawn by the cloud; needs the `mail` capability |
+| `FileActions` | what a person does with a file of theirs, drawn by the cloud: `node` is the id of the file as text, `actions` a list of at least one of `share`, `versions`, `rename`, `download`; it sends no events |
 | `CallRoom` | opens the call of the chat room `room` in the frame of the cloud: preview, devices, screen sharing, small window while the person walks on. The page only hears `onJoined`, `onLeft`, `onPeople` (names) and `onEnded`; leaving the page does not end the call. `to` is the path of the app that a ring leads to. Needs the `calls` capability |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
 | `Row` | children beside each other |
@@ -253,7 +255,7 @@ definePlugin({ views: { Tasks } })
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
 | `ToggleChip` | a filter that is on or off; `mark` shows a face, an icon or a tag in place of the words, which then name it, as for people to filter by |
 | `Spacer` | pushes what follows to the end of a `Row` |
-| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
+| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words |

@@ -1,3 +1,4 @@
+import { calendarEvents, calendarProps } from './calendar.ts'
 import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
@@ -220,10 +221,12 @@ export const contract = {
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'success', 'warning', 'danger'])), title: v.optional(short) }, {}),
   MailBody: component('none', { message: key }, {}),
+  FileActions: component('none', { node: key, actions: v.pipe(v.array(v.picklist(['share', 'versions', 'rename', 'download'])), v.minLength(1), v.maxLength(4)) }, {}),
   CallRoom: component('none', { room: key, title: short, to: v.optional(address) }, { joined: v.null(), left: v.null(), people: v.pipe(v.array(short), v.maxLength(200)), ended: v.null() }),
   Chart: component('none', chartProps, chartEvents),
   Timeline: component('none', timelineProps, timelineEvents),
   Graph: component('none', graphProps, graphEvents),
+  Calendar: component('nodes', calendarProps, calendarEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
 }
