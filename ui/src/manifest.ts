@@ -25,6 +25,7 @@ export const pageManifest = v.strictObject({
   name: told,
   icon,
   nav: v.pipe(v.array(v.strictObject({ label: told, icon, path })), v.maxLength(20)),
+  side: v.optional(v.picklist(['strip', 'none'])),
   surfaces: v.optional(v.record(id, v.strictObject({ script: asset }))),
   apps: v.optional(v.pipe(v.array(app), v.maxLength(8))),
 })

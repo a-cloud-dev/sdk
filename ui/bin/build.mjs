@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { pageManifest } from '@a-cloud/ui/manifest'
 import { build } from 'esbuild'
 import * as v from 'valibot'
+import { declaredSide } from './side.mjs'
 import { bundleSurfaces } from './surfaces.mjs'
 
 const require = createRequire(import.meta.url)
@@ -31,6 +32,7 @@ async function bundle() {
     entryPoints: ['page/index.tsx'],
     bundle: true,
     write: false,
+    metafile: true,
     format: 'iife',
     target: 'es2023',
     jsx: 'automatic',
@@ -45,7 +47,9 @@ async function bundle() {
   const [file] = result.outputFiles
   mkdirSync(target, { recursive: true })
   writeFileSync(join(target, 'page.js'), file.contents)
-  writeFileSync(join(target, 'page.json'), JSON.stringify(Object.keys(surfaces).length > 0 ? { ...described, surfaces } : described))
+  const own = Object.keys(result.metafile.inputs).filter((path) => /\.[jt]sx$/.test(path) && !path.includes('node_modules'))
+  const side = described.side ?? declaredSide(own.map((path) => readFileSync(resolve(root, path), 'utf8')))
+  writeFileSync(join(target, 'page.json'), JSON.stringify({ ...described, ...(side ? { side } : {}), ...(Object.keys(surfaces).length > 0 ? { surfaces } : {}) }))
   return { bytes: file.contents.byteLength, compressed: gzipSync(file.contents).byteLength }
 }
 
