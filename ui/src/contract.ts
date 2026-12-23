@@ -10,7 +10,7 @@ import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, ti
 import type { Json } from './protocol.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
-import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
+import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, rowMarks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
 
 export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
 
@@ -107,7 +107,7 @@ export const contract = {
   ),
   ListItem: component(
     'none',
-    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(rowMarks), trailing: v.optional(rowMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
     { press: v.null(), action: key, check: v.boolean() },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
@@ -161,7 +161,7 @@ export const contract = {
   Checkbox: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Button: component(
     'text',
-    { variant: v.optional(v.picklist(['filled', 'outlined', 'text', 'danger'])), type: v.optional(v.picklist(['button', 'submit'])), disabled: flag, stretch: flag },
+    { variant: v.optional(v.picklist(['filled', 'outlined', 'text', 'danger'])), type: v.optional(v.picklist(['button', 'submit'])), disabled: flag, stretch: flag, to: v.optional(address) },
     { press: v.null() },
   ),
   Form: component('nodes', { label: v.optional(short), error: v.optional(short) }, { submit: v.null() }),

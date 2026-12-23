@@ -135,7 +135,8 @@ only `failed` and the status.
 document. These are the parts.
 
 - **Pick.** `<FileField label="File" {...form.files} />`. The person's files are
-  sent ahead, and `form.post(..)` names them. `form.files.error` is what you
+  sent ahead, and `form.post(..)` names them. With `multiple`, `onChange` comes
+  once, when all picked files are there, so a page can send them right away. `form.files.error` is what you
   answer under the field `files`. Once the form was taken, or `form.reset()`
   was called, the field is empty again.
 - **Take.** In the handler, `acloud::pages::files()` gives them, each with
@@ -288,7 +289,40 @@ definePlugin({ views: { Tasks } })
 | `ColourField` | a choice from the named colours |
 | `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; `curve: 'step'` keeps a line or area level until the next value; `kind: 'ring'` draws the first series as the parts of a whole, one for each word of `x` (in the colour `x.signals` names for it), with the number and share beside it, and `onPress` gets the part as `at`; a legend that switches series, exact values on hover and with the keyboard |
 
-A `to` is a path of your plugin, or `mailto:`, `tel:` or `https://`, which the shell opens itself (on `ListItem`, `Property` and marks, so in table cells too). Anything else is drawn as text.
+A `to` is a path of your plugin, or `mailto:`, `tel:` or `https://`, which the shell opens itself (on `ListItem`, `Property`, `Button`, `IconButton` and marks, so in table cells too). A `Tag` or `StatusChip` element with such an address is drawn as text. Every other address stops the page.
+
+A row that gets too narrow puts its marks on a second line under the title, and all
+rows of the list keep the same height. With `oneLine` a row stays on one line and
+the title is cut off instead. A mark with `hideOnNarrow` goes away while the list is
+narrow, however wide the window is.
+
+```tsx file=narrow.tsx
+import { Button, definePlugin, IconButton, List, ListItem, Page, Row } from '@a-cloud/ui'
+
+function Backlog() {
+  return (
+    <Page title="Backlog">
+      <List label="Issues">
+        <ListItem
+          title="Order the ropes for the north quay"
+          oneLine
+          leading={[{ kind: 'icon', icon: 'bug', label: 'Bug' }]}
+          trailing={[
+            { kind: 'tag', label: 'ports', signal: 'blue', hideOnNarrow: true },
+            { kind: 'text', text: 'HAR-4', tone: 'muted' },
+          ]}
+        />
+      </List>
+      <Row gap={2}>
+        <IconButton icon="phone" label="Call the harbour master" to="tel:+43660000000" />
+        <Button to="mailto:harbour@example.org">Write a mail</Button>
+      </Row>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Backlog } })
+```
 
 Lists, cards and tables take marks: small typed values such as
 `{ kind: 'tag', label: 'ports', signal: 'blue' }`. The kinds are `text`,
