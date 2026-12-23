@@ -42,6 +42,12 @@ function addresses(value: unknown, outside: boolean): string[] {
   })
 }
 
+function forgiven(wire: WireNode): WireNode {
+  const [id, type, raw, events, children] = wire
+  if ((type !== 'NavItem' && type !== 'IconButton') || !isRecord(raw) || v.is(contract[type].props.entries.count, raw.count)) return wire
+  return [id, type, Object.fromEntries(Object.entries(raw).filter(([key]) => key !== 'count')), events, children]
+}
+
 function parse([id, type, raw, events, children]: WireNode, allow: (path: string) => boolean): TreeNode {
   if (!isComponentName(type)) throw new Refused(`unknown element ${type}`)
   if (!isRecord(raw)) throw new Refused(`${type} without properties`)
@@ -74,7 +80,7 @@ function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
 export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; roots: readonly number[] }, allow: (path: string) => boolean, placement: Placement = 'lenient'): Tree {
   if (commit.nodes.length > TREE_NODES) throw new Refused('too many nodes')
   const known = new Map<number, TreeNode>(tree.nodes)
-  commit.nodes.forEach((wire) => known.set(wire[0], parse(wire, allow)))
+  commit.nodes.forEach((wire) => known.set(wire[0], parse(placement === 'strict' ? wire : forgiven(wire), allow)))
   if (commit.roots.length > 1 && (commit.roots.length > 2 || commit.roots.filter((id) => known.get(id)?.type === 'Windows').length !== 1)) throw new Refused('more than one root')
   const reached = new Map<number, TreeNode>()
   const pending: [number, TreeNode | null][] = commit.roots.map((id) => [id, null])

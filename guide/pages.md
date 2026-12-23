@@ -215,7 +215,7 @@ definePlugin({ views: { Tasks } })
 | `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons; what stands in `actions` goes to the right edge |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
-| `NavItem` | a link in a `NavSection`; `count` puts a number on it, `strong` says there is something new (without a number a dot) |
+| `NavItem` | a link in a `NavSection`; `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot) |
 | `NavAction` | the main button above the side bar |
 | `ListColumn` | a list between the side bar and the content, directly in the page, as wide as the person drags it: `label`, `actions` (as of a `Section`, told with `onAction`), any elements as children, mostly `List`s of rows. On a phone only one of the two is shown: the column, or with `open` the content with a way back (`onBack`) |
 | `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words; `actions` (as of a `Section`) are buttons in its head, told with `onAction` |
