@@ -2,6 +2,7 @@
 
 use std::cell::RefMut;
 use std::fmt::Display;
+use std::panic::Location;
 
 use serde::Serialize;
 
@@ -9,6 +10,7 @@ use super::TestApp;
 use crate::__private::ShellHandler;
 use crate::__private::{AlarmHandler, SearchHandler};
 use crate::collections::{Alarm, Key};
+use crate::error::at;
 use crate::events::{Delivery, Event};
 use crate::http::Method;
 use crate::pages::{Answer, Visit};
@@ -65,10 +67,14 @@ impl TestApp {
         self.over_limit().map_or_else(|| told(outcome), Err)
     }
 
-    /// Lets the reminder of this event come due for the signed-in person.
+    /// Lets the reminder of this event come due for the signed-in person, who
+    /// needs the right to change the calendar, as on the server.
+    #[track_caller]
     pub fn ring(&mut self, key: &Key) -> Result<()> {
         let person = self.state.borrow().actor.id.clone();
         let _installed = self.installed();
+        let reminded = self.stand_ins.borrow().is_reminded(&person, key);
+        at(reminded, Location::caller())?;
         self.stand_ins.borrow_mut().background = true;
         let found = crate::collections::get(std::slice::from_ref(key))?;
         let object = found.items.first().ok_or_else(Error::not_found)?;

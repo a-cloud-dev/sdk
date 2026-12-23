@@ -65,7 +65,9 @@ with the person.
 ## Reminders
 
 One function hears when a reminder of an event is due. The server calls it once
-for each person it concerns.
+for each person who may change the calendar, and `alarm.person` is that person.
+A notification about `alarm.about` reaches them as long as they can read the
+calendar and the plugin has the permission for calendars.
 
 ```rust,no_run
 use acloud::collections::Alarm;

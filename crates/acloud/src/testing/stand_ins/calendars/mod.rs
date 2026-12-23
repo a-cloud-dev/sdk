@@ -25,8 +25,8 @@ struct Stored {
 }
 
 #[derive(Clone)]
-struct Book {
-    info: Collection,
+pub(super) struct Book {
+    pub(super) info: Collection,
     owner: String,
     shares: Vec<(u64, Grantee, Role)>,
     left: BTreeSet<String>,
@@ -65,7 +65,7 @@ impl TestCalendars {
         self.revision
     }
 
-    fn book(&self, id: &str) -> Option<&Book> {
+    pub(super) fn book(&self, id: &str) -> Option<&Book> {
         self.books.iter().find(|book| book.info.id == id)
     }
 }
@@ -75,7 +75,7 @@ fn fault<T>(kind: FaultKind, message: &str) -> Result<T, Fault> {
 }
 
 impl StandIns {
-    fn role(&self, person: &str, book: &Book) -> Option<Role> {
+    pub(super) fn role(&self, person: &str, book: &Book) -> Option<Role> {
         if book.owner == person {
             return Some(Role::Owner);
         }
@@ -106,6 +106,16 @@ impl StandIns {
             Ok(book)
         } else {
             fault(FaultKind::Denied, "")
+        }
+    }
+
+    /// The server reminds only people who may change the calendar.
+    pub(in crate::testing) fn is_reminded(&self, person: &str, key: &Key) -> Result<(), Fault> {
+        let book = self.calendars.book(&key.collection);
+        match book.and_then(|book| self.role(person, book)) {
+            Some(role) if role >= Role::Edit => Ok(()),
+            Some(_) => fault(FaultKind::Denied, "only who may change it is reminded"),
+            None => fault(FaultKind::NotFound, ""),
         }
     }
 

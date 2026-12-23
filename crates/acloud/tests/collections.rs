@@ -6,9 +6,10 @@ use std::path::Path;
 
 use acloud::collections::scheduling::{self, Rsvp};
 use acloud::collections::{self, Alarm, Batch, Details, Filter, Key, Kind, Role};
+use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::testing::TestApp;
-use acloud::{ErrorKind, Timestamp};
+use acloud::{ErrorKind, Subject, Timestamp};
 
 #[derive(Table)]
 pub struct Note {
@@ -23,6 +24,7 @@ fn ring(alarm: Alarm) -> Result<()> {
         title: format!("{} for {}", alarm.title, alarm.person),
         done: false,
     })?;
+    Notification::new("reminder", &alarm.about, "/").send(&[alarm.person])?;
     Ok(())
 }
 
@@ -265,5 +267,44 @@ fn a_due_alarm_reaches_the_handler() -> Result<()> {
     app.ring(&Key::new(&calendar, "a"))?;
     let notes = app.run(|| Note::query().all())?;
     assert_eq!(notes[0].title, "Planning for 1");
+    assert_eq!(app.stand_ins().notifications[0].0, [ADA]);
+    Ok(())
+}
+
+fn tell(about: Subject) -> Result<u32> {
+    let everybody = [ADA.to_owned(), BEN.to_owned()];
+    Notification::new("reminder", about, "/").send(&everybody)
+}
+
+#[test]
+fn only_people_who_can_read_a_calendar_hear_about_it() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person(BEN, "Ben");
+    let calendar = app.run(own)?;
+    let ben = Grantee::User(BEN.to_owned());
+    app.run(|| Batch::new().add(&calendar, "a", meeting("a")).apply())?;
+
+    let told = app.run(|| {
+        let about = || Subject::new("calendar", &calendar);
+        let alone = tell(about())?;
+        collections::grant(&calendar, &ben, Role::Busy)?;
+        let busy = tell(about())?;
+        let share = collections::grant(&calendar, &ben, Role::View)?;
+        let viewing = tell(about())?;
+        let mistaken = tell(Subject::new("address-book", &calendar))?;
+        collections::revoke(&calendar, &share.id)?;
+        let withdrawn = tell(about())?;
+        collections::grant(&calendar, &ben, Role::View)?;
+        Ok([alone, busy, viewing, mistaken, withdrawn])
+    })?;
+    assert_eq!(told, [1, 1, 2, 0, 1]);
+
+    let undeclared = app.run(|| tell(Subject::new("wish", 1))).unwrap_err();
+    assert_eq!(undeclared.kind(), ErrorKind::Invalid);
+    assert!(format!("{undeclared:?}").contains("nobody can see `wish`"));
+
+    app.sign_in(BEN, "Ben");
+    let rung = app.ring(&Key::new(&calendar, "a")).unwrap_err();
+    assert_eq!(rung.kind(), ErrorKind::Denied);
     Ok(())
 }

@@ -156,6 +156,9 @@ impl Services for Local {
         let bytes = limits::notification(to, notification)?;
         let to = self.0.borrow().recipients(to, &notification.about)?;
         let count = u32::try_from(to.len()).unwrap_or(u32::MAX);
+        if to.is_empty() {
+            return Ok(0);
+        }
         let sent = (to, notification.clone());
         self.later(bytes, |held| held.notifications.push(sent))?;
         Ok(count)

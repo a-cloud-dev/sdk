@@ -42,26 +42,31 @@ fn hit(entry: &Entry, wanted: &[String]) -> Hit {
 }
 
 impl StandIns {
-    fn sees(&self, person: &str, about: &[Subject]) -> bool {
-        about
-            .iter()
-            .all(|one| self.sharing.has_any(person, &one.kind, &one.id))
-    }
-
     pub(super) fn recipients(&self, to: &[String], about: &[Subject]) -> Answer<Vec<String>> {
         if !to.iter().any(|id| id == EVERYONE) {
-            return Ok(to.to_vec());
+            return self.who_sees(to, about);
         }
         let people = self.people.iter();
         let people = people.filter(|party| party.kind == crate::directory::PartyKind::User);
-        let mut all: BTreeSet<&str> = people.map(|party| party.id.as_str()).collect();
-        all.insert(&self.acting);
-        all.retain(|person| self.sees(person, about));
-        if all.len() > MAX_EVERYONE {
+        let mut all: BTreeSet<String> = people.map(|party| party.id.clone()).collect();
+        all.insert(self.acting.clone());
+        let all: Vec<String> = all.into_iter().collect();
+        let told = self.who_sees(&all, about)?;
+        if told.len() > MAX_EVERYONE {
             let message = "everyone is more than 5000 people here";
             return Err(Fault::new(FaultKind::Limit, message));
         }
-        Ok(all.into_iter().map(str::to_owned).collect())
+        Ok(told)
+    }
+
+    fn who_sees(&self, people: &[String], about: &[Subject]) -> Answer<Vec<String>> {
+        let mut told = Vec::new();
+        for person in people {
+            if self.sees(person, about)? {
+                told.push(person.clone());
+            }
+        }
+        Ok(told)
     }
 
     pub(super) fn find_entries(
@@ -81,7 +86,7 @@ impl StandIns {
             .search
             .values()
             .filter(|entry| about.is_none_or(|one| entry.about.contains(one)))
-            .filter(|entry| self.sees(&self.acting, &entry.about))
+            .filter(|entry| self.sees(&self.acting, &entry.about).unwrap_or(false))
             .filter_map(|entry| {
                 let title = words(&entry.title);
                 let starts = |w: &String| title.iter().any(|t| t.starts_with(w.as_str()));
