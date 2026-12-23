@@ -1,10 +1,11 @@
 //! What the services need from the server, outside of it.
 
-use super::native::{Answer, not_offered, with};
+use super::native::{Answer, not_offered, refuse_reading, with};
 use crate::blobs::Blob;
 use crate::directory::Party;
 use crate::fetch::{Reply, Request};
 use crate::files::{Entry, Grants, Keep, Listing};
+use crate::http::Method;
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Hit};
@@ -180,29 +181,54 @@ forward! {
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
     live_read(about: &Resource) -> LiveDocument;
-    live_seed(about: &Resource, state: &str) -> bool;
-    live_revert(about: &Resource) -> bool;
-    live_clear(about: &Resource) -> ();
-    send(request: Request) -> Reply;
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();
     find(text: &str, limit: u32) -> Vec<Party>;
     party_lookup(parties: &[Grantee]) -> Vec<Party>;
-    render(name: &str, content: &str, images: &[String], format: Format) -> Blob;
 }
 
 pub(crate) type UploadHandle = u64;
 
 pub(crate) fn upload_start(name: &str, media_type: &str) -> Answer<UploadHandle> {
+    refuse_reading()?;
     service(|services| services.upload_start(name, media_type))
 }
 
 pub(crate) fn upload_write(upload: &mut UploadHandle, chunk: &[u8]) -> Answer<()> {
+    refuse_reading()?;
     let upload = *upload;
     service(|services| services.upload_write(upload, chunk))
 }
 
 pub(crate) fn upload_finish(upload: UploadHandle) -> Answer<Blob> {
+    refuse_reading()?;
     service(|services| services.upload_finish(upload))
+}
+
+pub(crate) fn live_seed(about: &Resource, state: &str) -> Answer<bool> {
+    refuse_reading()?;
+    service(|services| services.live_seed(about, state))
+}
+
+pub(crate) fn live_revert(about: &Resource) -> Answer<bool> {
+    refuse_reading()?;
+    service(|services| services.live_revert(about))
+}
+
+pub(crate) fn live_clear(about: &Resource) -> Answer<()> {
+    refuse_reading()?;
+    service(|services| services.live_clear(about))
+}
+
+pub(crate) fn send(request: Request) -> Answer<Reply> {
+    if !matches!(request.method, Method::Get) {
+        refuse_reading()?;
+    }
+    service(|services| services.send(request))
+}
+
+pub(crate) fn render(name: &str, content: &str, images: &[String], format: Format) -> Answer<Blob> {
+    refuse_reading()?;
+    service(|services| services.render(name, content, images, format))
 }

@@ -116,6 +116,8 @@ impl Input {
 /// Runs a tool like a request, one that only reads if `read_only`.
 #[doc(hidden)]
 pub fn run<T: Into<Outcome>>(read_only: bool, work: impl FnOnce() -> Result<T>) -> Result<Outcome> {
+    #[cfg(not(target_family = "wasm"))]
+    let _reading = crate::host::reading_tool(read_only);
     let outcome = db::run(read_only, work).map(Into::into);
     if let Err(error) = &outcome
         && let Some(detail) = error.detail()
