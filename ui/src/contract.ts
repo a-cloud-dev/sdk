@@ -22,6 +22,7 @@ const upload = v.strictObject({ id: key, name: short, size: v.pipe(v.number(), v
 
 const isDate = (value: string): boolean => value === '' || isDay(value)
 const date = v.pipe(v.string(), v.maxLength(10), v.check(isDate, 'not a date'))
+const time = v.pipe(v.string(), v.regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/, 'not a time of day'))
 const option = v.strictObject({ value: short, label: short, signal: v.optional(v.picklist(SIGNALS)), mark: v.optional(mark) })
 const options = v.pipe(v.array(option), v.maxLength(LIMITS.options))
 const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
@@ -75,7 +76,7 @@ export const contract = {
   NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
   NavItem: component('none', { label: short, to: address, icon: v.optional(icon), colour: v.optional(colour), active: flag }, {}),
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
-  SidePanel: component('nodes', { label: short }, { close: v.null() }),
+  SidePanel: component('nodes', { label: short, linked: flag }, { close: v.null() }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
@@ -117,13 +118,14 @@ export const contract = {
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short }, {}),
+  TimeField: component('none', { label: short, value: time, error: v.optional(short), disabled: flag }, { change: time }),
   SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag, wide: flag }, { change: long, submit: long }),
   ToggleChip: component('none', { label: short, pressed: v.boolean() }, { change: v.boolean() }),
   Spacer: component('none', {}, {}),
   Menu: component('none', { label: short, icon: v.optional(icon), items: v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries)) }, { choose: key }),
   Switch: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Empty: component('nodes', { title: short, body: v.optional(short), icon: v.optional(icon) }, {}),
-  Toast: component('none', { message: short }, {}),
+  Toast: component('none', { message: short, action: v.optional(short) }, { action: v.null() }),
   RichText: component(
     'none',
     { label: short, value: v.nullable(doc), placeholder: v.optional(short), readOnly: flag, autoFocus: flag, session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(v.pipe(v.array(passage), v.maxLength(LIMITS.entries))), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
@@ -191,8 +193,9 @@ export const contract = {
       selected: v.optional(rowKeys),
       current: v.optional(key),
       page: v.optional(v.strictObject({ from: count, to: count, total: count })),
+      adding: v.optional(short),
     },
-    { sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
+    { add: short, sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
   ),
   TitleField: component('none', { label: short, value: short, placeholder: v.optional(short), readOnly: flag, autoFocus: flag, mark: v.optional(v.pipe(v.string(), v.maxLength(8))) }, { change: short, commit: short, mark: v.null() }),
   Banner: component('none', { colour: v.optional(colour), file: v.optional(key), alt: v.optional(short), position: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(100))) }, { choose: upload, move: v.pipe(v.number(), v.minValue(0), v.maxValue(100)), remove: v.null() }),

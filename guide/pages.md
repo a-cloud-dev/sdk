@@ -217,13 +217,13 @@ definePlugin({ views: { Tasks } })
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | a link in a `NavSection` |
 | `NavAction` | the main button above the side bar |
-| `SidePanel` | a panel beside the page, as wide as the person drags it |
+| `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it |
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
-| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
+| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title; `mark` shows an emoji beside it, and `onMark` asks for another |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, success, a warning or a danger |
@@ -238,12 +238,13 @@ definePlugin({ views: { Tasks } })
 | `Icon` | a named icon with a label, in one of the signal colours |
 | `Avatar` | a person or, with `square`, a thing; `colour` takes `#rrggbb` |
 | `StatusChip` | a status with its dot |
-| `Tag` | a short label, with a dot or an icon |
+| `Tag` | a short label, with a dot or an icon; `filled` colours the whole chip in its `signal` |
 | `ProgressBar` | how far something is, from 0 to 1 |
 | `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back |
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
 | `MultiSelectField` | several choices out of options |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
+| `TimeField` | a time of day, as `HH:MM` or empty |
 | `Properties` | rows of a thing, each with its label beside the value |
 | `Property` | one row of `Properties`; a field inside it is edited in place |
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
@@ -253,7 +254,7 @@ definePlugin({ views: { Tasks } })
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words |
-| `Toast` | a short confirmation, said each time it appears or its `message` changes |
+| `Toast` | a short confirmation, said each time it appears or its `message` changes; `action` puts a button beside it, such as Undo, told with `onAction` |
 | `CommandPicker` | a window to type a command and pick it |
 | `Surface` | an area the plugin draws itself, see [Surfaces](#surfaces) |
 | `Checkbox` | yes or no |
@@ -802,7 +803,7 @@ definePlugin({
 })
 ```
 
-`useT` gives the text in the language of the person.
+`useT` gives the text in the language of the person, and `useLocale` the language itself, for dates and names of languages.
 
 ## Dark mode, phones, keyboard
 
