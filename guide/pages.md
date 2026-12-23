@@ -218,15 +218,18 @@ definePlugin({ views: { Tasks } })
 | `NavItem` | a link in a `NavSection` |
 | `NavAction` | the main button above the side bar |
 | `SidePanel` | a panel beside the page, as wide as the person drags it |
-| `IconButton` | a button that is only an icon, with a label |
+| `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` |
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
-| `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title |
+| `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title; `mark` shows an emoji beside it, and `onMark` asks for another |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
-| `Callout` | a note that stands out: information, a warning or a danger |
+| `Callout` | a note that stands out: information, success, a warning or a danger |
+| `Banner` | the cover of a page: a `colour`, or a picture of the page by its `file` key with `alt` |
+| `Crumbs` | where a page is, for the `AppHeader`: links that fold into a menu when there is no room |
+| `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
 | `Row` | children beside each other |
