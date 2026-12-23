@@ -189,7 +189,7 @@ definePlugin({ views: { Tasks } })
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
-| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
+| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, a warning or a danger |
@@ -226,7 +226,7 @@ definePlugin({ views: { Tasks } })
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files |
 | `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; `accept` lists media types; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
-| `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape` or `enter` |
+| `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
 

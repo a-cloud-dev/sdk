@@ -27,7 +27,7 @@ const hit = v.strictObject({ id: nodeId, label: short, text: short })
 const found = v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short, hits: v.pipe(v.array(hit), v.maxLength(LIMITS.hits)) })
 const picture = v.strictObject({ src: address, file: key })
 
-const cell = v.union([short, mark, marks])
+const cell = v.union([short, mark, marks, v.strictObject({ text: short, below: short })])
 const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: flag, sortable: flag, hideOnNarrow: flag })
@@ -133,7 +133,7 @@ export const contract = {
     { choose: v.strictObject({ id: nodeId }), close: v.null() },
   ),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
-  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|enter|[a-z0-9/?.,]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
+  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|[a-z0-9/?.,]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
   Board: component(
     'none',
@@ -170,6 +170,7 @@ export const contract = {
       sort: v.optional(sorting),
       selectable: flag,
       selected: v.optional(rowKeys),
+      current: v.optional(key),
       page: v.optional(v.strictObject({ from: count, to: count, total: count })),
     },
     { sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
