@@ -47,7 +47,11 @@ pub struct Draft {
     pub blind_copies: Vec<Address>,
     pub subject: String,
     pub text: String,
-    pub html: Option<String>,
+    /// Formatted text as the JSON of a rich text document. The cloud makes the
+    /// mail and its plain version from it.
+    pub document: Option<String>,
+    /// The id of the message quoted below the text.
+    pub quotes: Option<String>,
     /// The id of the message this answers.
     pub in_reply_to: Option<String>,
     #[doc(hidden)]
@@ -82,8 +86,15 @@ impl Draft {
         self
     }
 
-    pub fn html(mut self, html: impl Into<String>) -> Self {
-        self.html = Some(html.into());
+    /// What a rich text editor on the page holds.
+    pub fn document(mut self, json: impl Into<String>) -> Self {
+        self.document = Some(json.into());
+        self
+    }
+
+    /// Quotes another message below the text.
+    pub fn quoting(mut self, message: impl Into<String>) -> Self {
+        self.quotes = Some(message.into());
         self
     }
 

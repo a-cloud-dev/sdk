@@ -22,8 +22,8 @@ pub use send::{
     Delivery, Draft, Identity, Sending, State, Submission, cancel, identities, submissions,
 };
 pub use types::{
-    Address, Change, Changes, Header, Mailbox, Marks, Message, Part, Purpose, Query, Selection,
-    Thread, ThreadPage,
+    Address, Change, Changes, Drawing, Header, Mailbox, Marks, Message, Part, Purpose, Query,
+    Selection, Thread, ThreadPage,
 };
 
 fn writing(location: &Location<'_>) -> Result<()> {
@@ -91,6 +91,12 @@ pub fn messages(ids: &[String]) -> Result<Vec<Message>> {
 #[track_caller]
 pub fn attachment(message: &str, index: u32) -> Result<Blob> {
     at(host::mail_open_part(message, index), Location::caller())
+}
+
+/// The message as the cloud draws it.
+#[track_caller]
+pub fn display(message: &str) -> Result<Drawing> {
+    at(host::mail_display(message), Location::caller())
 }
 
 /// The whole message as it arrived.

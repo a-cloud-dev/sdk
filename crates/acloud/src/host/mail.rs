@@ -3,8 +3,8 @@
 use super::native::{Answer, not_offered, with};
 use crate::blobs::Blob;
 use crate::mail::{
-    Address, Changes, Draft, Header, Identity, Mailbox, Marks, Message, Query, Rule, Selection,
-    Sending, Submission, ThreadPage, Vacation,
+    Address, Changes, Draft, Drawing, Header, Identity, Mailbox, Marks, Message, Query, Rule,
+    Selection, Sending, Submission, ThreadPage, Vacation,
 };
 
 macro_rules! mail {
@@ -41,6 +41,7 @@ mail! {
     mail_messages(ids: &[String]) -> Vec<Message>;
     mail_open_part(message: &str, index: u32) -> Blob;
     mail_source(message: &str) -> Blob;
+    mail_display(message: &str) -> Drawing;
     mail_recent_people(text: &str, limit: u32) -> Vec<Address>;
     mail_changes_since(token: Option<&str>, limit: u32) -> Changes;
     mail_mark(wanted: &Selection, marks: &Marks) -> ();

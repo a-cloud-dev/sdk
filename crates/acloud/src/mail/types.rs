@@ -131,8 +131,8 @@ pub struct Part {
     pub inline: bool,
 }
 
-/// A message with its text. `html` comes from a stranger: clean it before a
-/// page shows it.
+/// A message with its text. A page shows it as it was written with
+/// `<MailBody message={id}>`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Message {
@@ -144,10 +144,22 @@ pub struct Message {
     pub copies: Vec<Address>,
     pub blind_copies: Vec<Address>,
     pub text: String,
-    pub html: Option<String>,
     pub parts: Vec<Part>,
     /// Part of the text was left out, see [`source`](super::source).
     pub truncated: bool,
+}
+
+/// A message ready to be drawn, without anything a stranger could run.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
+pub struct Drawing {
+    pub message: String,
+    /// The blocks to draw, as JSON.
+    pub blocks: String,
+    /// Pictures on other servers, which are not loaded before the person agrees.
+    pub remote_pictures: u32,
+    /// Part of the text was left out, see [`source`](super::source).
+    pub cut: bool,
 }
 
 /// Whole conversations or single messages.

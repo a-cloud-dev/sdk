@@ -142,6 +142,28 @@ fn the_limits_and_refusals_are_those_of_the_server() -> Result<()> {
 }
 
 #[test]
+fn a_mail_is_drawn_and_a_formatted_answer_names_what_it_quotes() -> Result<()> {
+    let mut app = app()?;
+    let from = "robin@example.org";
+    let found = app.stand_ins().mail.receive(ME, from, "Lunch", "Friday?");
+
+    let drawn = app.run(|| mail::display(&found))?;
+    assert_eq!(
+        (drawn.message.as_str(), drawn.remote_pictures),
+        (&*found, 0)
+    );
+    assert_eq!(status(app.run(|| mail::display("999"))), Some(404));
+
+    let answer = Draft::from("ada@example.org")
+        .to(from)
+        .document(r#"{"blocks":[]}"#)
+        .quoting(&found);
+    assert_eq!(answer.quotes.as_deref(), Some(&*found));
+    assert!(answer.document.is_some());
+    Ok(())
+}
+
+#[test]
 fn rules_sort_new_mail_and_drafts_replace_each_other() -> Result<()> {
     let mut app = app()?;
     app.run(|| {

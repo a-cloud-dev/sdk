@@ -44,7 +44,8 @@ fn draft(wanted: &Draft) -> wit::Draft {
         blind_copies: addresses(&wanted.blind_copies),
         subject: wanted.subject.clone(),
         text: wanted.text.clone(),
-        html: wanted.html.clone(),
+        document: wanted.document.clone(),
+        quotes: wanted.quotes.clone(),
         in_reply_to: wanted.in_reply_to.clone(),
         attachments: attachments.collect(),
     }

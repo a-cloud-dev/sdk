@@ -98,7 +98,11 @@ fn one(id: &str) -> Result<mail::Message> {
   person starts to write, not when you send.
 - With `undo_seconds`, `mail::cancel` calls the message back until it leaves.
   `mail::submissions` says what became of it.
-- `message.html` comes from a stranger. Show `text`, or clean the HTML first.
+- To show a message as it was written, a page uses
+  `<MailBody message={id} />`. It draws nothing a stranger could run, and asks
+  the person before it loads pictures from elsewhere.
+- For formatted text, give a draft the JSON of a rich text editor with
+  `.document(..)`, and `.quoting(id)` to quote the message below it.
 - `mail::changes` with the token of last time says which conversations changed.
   `platform::MAIL_CHANGED` tells the plugin that there is something to ask for.
 - Rules, the absence reply and the signature are `mail::set_rules`,

@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Account, Answer, FaultKind, Letter, at_most, fault, missing};
 use crate::blobs::Blob;
-use crate::mail::{Address, Change, Changes, Header, Message, Query, Thread, ThreadPage};
+use crate::mail::{Address, Change, Changes, Drawing, Header, Message, Query, Thread, ThreadPage};
 use crate::testing::stand_ins::StandIns;
 
 const MAX_PAGE: u32 = 100;
@@ -205,4 +205,15 @@ impl StandIns {
         );
         Ok(self.new_blob("message.eml", "message/rfc822", raw.into_bytes()))
     }
+}
+
+/// A local test has nothing that draws, so there are no blocks.
+pub(super) fn drawing(account: &Account, message: &str) -> Answer<Drawing> {
+    letter(account, message)?;
+    Ok(Drawing {
+        message: message.to_owned(),
+        blocks: "[]".to_owned(),
+        remote_pictures: 0,
+        cut: false,
+    })
 }

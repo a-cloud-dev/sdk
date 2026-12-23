@@ -4,8 +4,8 @@ use super::services::blob;
 use crate::Timestamp;
 use crate::blobs::Blob;
 use crate::mail::{
-    Address, Change, Changes, Header, Mailbox, Marks, Message, Part, Purpose, Query, Selection,
-    Thread, ThreadPage,
+    Address, Change, Changes, Drawing, Header, Mailbox, Marks, Message, Part, Purpose, Query,
+    Selection, Thread, ThreadPage,
 };
 
 fn time(seconds: u64) -> Timestamp {
@@ -108,7 +108,6 @@ fn message(found: wit::Message) -> Message {
         copies: addresses(found.copies),
         blind_copies: addresses(found.blind_copies),
         text: found.text,
-        html: found.html,
         parts: found.parts.into_iter().map(part).collect(),
         truncated: found.is_truncated,
     }
@@ -170,6 +169,16 @@ pub(crate) fn mail_messages(ids: &[String]) -> Answer<Vec<Message>> {
 
 pub(crate) fn mail_open_part(message: &str, index: u32) -> Answer<Blob> {
     Ok(blob(wit::open_part(message, index)?))
+}
+
+pub(crate) fn mail_display(message: &str) -> Answer<Drawing> {
+    let found = wit::display(message)?;
+    Ok(Drawing {
+        message: found.message,
+        blocks: found.blocks,
+        remote_pictures: found.remote_pictures,
+        cut: found.is_cut,
+    })
 }
 
 pub(crate) fn mail_source(message: &str) -> Answer<Blob> {

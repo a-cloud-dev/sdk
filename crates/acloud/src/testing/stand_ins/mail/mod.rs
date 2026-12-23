@@ -155,7 +155,6 @@ impl TestMail {
             copies: Vec::new(),
             blind_copies: Vec::new(),
             text: String::new(),
-            html: None,
             parts: Vec::new(),
             truncated: false,
         }

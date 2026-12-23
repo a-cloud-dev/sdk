@@ -4,8 +4,8 @@ use super::{Answer, FaultKind, at_most, fault, missing, post, reading};
 use crate::blobs::Blob;
 use crate::host::Mailing;
 use crate::mail::{
-    Address, Changes, Content, Draft, Header, Identity, Mailbox, Marks, Message, Query, Rule,
-    Selection, Sending, Submission, ThreadPage, Vacation,
+    Address, Changes, Content, Draft, Drawing, Header, Identity, Mailbox, Marks, Message, Query,
+    Rule, Selection, Sending, Submission, ThreadPage, Vacation,
 };
 use crate::testing::stand_ins::{Local, StandIns};
 
@@ -81,6 +81,8 @@ impl Mailing for Local {
         mail_open_part(message: &str, index: u32) -> Blob
             = |held, _person| held.open_mail_part(message, index);
         mail_source(message: &str) -> Blob = |held, _person| held.mail_source_of(message);
+        mail_display(message: &str) -> Drawing
+            = |held, person| reading::drawing(held.mail.account(&person), message);
         mail_recent_people(text: &str, limit: u32) -> Vec<Address> = |held, person| {
             Ok(reading::recent_people(held.mail.account(&person), text, limit))
         };

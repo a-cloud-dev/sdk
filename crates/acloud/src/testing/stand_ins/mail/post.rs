@@ -73,7 +73,6 @@ impl TestMail {
         message.copies.clone_from(&draft.copies);
         message.blind_copies.clone_from(&draft.blind_copies);
         message.text.clone_from(&draft.text);
-        message.html.clone_from(&draft.html);
         Ok(message)
     }
 

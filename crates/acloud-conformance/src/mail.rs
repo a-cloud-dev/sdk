@@ -43,6 +43,10 @@ impl mail::Host for Journal {
         Err(types::Error::Unavailable)
     }
 
+    fn display(&mut self, _: String) -> Answer<mail::Drawing> {
+        Err(types::Error::Unavailable)
+    }
+
     fn source(&mut self, _: String) -> Answer<types::Blob> {
         Err(types::Error::Unavailable)
     }

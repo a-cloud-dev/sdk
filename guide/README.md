@@ -63,6 +63,7 @@ The server is stricter in a few places a local test does not know about:
 - how long and how much all requests together may use the database
 - how often a person or a plugin may do something in a given time
 - what an administrator has forbidden for a plugin or a person
+- how a mail is drawn: `mail::display` gives no blocks in a local test
 
 ## A table
 
