@@ -666,7 +666,13 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `upload(name, blob)` | stores a file for the next visit of the page, gives its id |
 | `theme`, `onTheme(fn)` | dark or light and the language |
 | `print()` | prints what the surface shows |
-| `live.join(kind, id, handlers)` | a live channel of one subject |
+| `assets` | the address of your `assets/` folder |
+
+Load wasm engines and fonts from `surface.assets`, for example
+`WebAssembly.instantiateStreaming(fetch(new URL('engine.wasm', surface.assets)))`.
+Fetch the script of a worker and start it from a `blob:` address. They are
+loaded only when the page needs them. One asset may be 32 MiB, all assets
+together 128 MiB.
 
 ## Navigation
 

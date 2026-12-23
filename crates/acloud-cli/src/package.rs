@@ -7,7 +7,7 @@ use crate::manifest::ENTRY;
 use crate::project::Project;
 use crate::{Result, keys, messages, schema};
 
-const MAX_PACKAGE_BYTES: usize = 16 * 1024 * 1024;
+const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
 
 fn migrations(project: &Project) -> Result<Vec<PathBuf>> {
     let directory = schema::directory(&project.root);

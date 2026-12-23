@@ -591,7 +591,7 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 | data your plugin keeps | 1 GiB |
 | the page, compressed | 250 KB when built here; it is loaded once per version and kept by the browser |
 | the built plugin | 8 MiB |
-| the package you publish | 16 MiB |
+| the package you publish | 64 MiB, and 48 MiB unpacked without its assets |
 
 Local tests stop at the first two. Files a person uploads have their own limits,
 see [Pages](pages.md#files).

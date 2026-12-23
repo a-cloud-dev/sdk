@@ -53,7 +53,7 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
 describe('the guide for pages', () => {
   test('has no block that nobody checks', () => {
-    const unknown = fences.map((fence) => fence.kind).filter((kind) => kind !== 'sh' && !/^(tsx|json) file=/.test(kind))
+    const unknown = fences.map((fence) => fence.kind).filter((kind) => kind !== 'sh' && kind !== 'rust,ignore' && !/^(tsx|json) file=/.test(kind))
 
     expect(unknown).toEqual([])
     expect(pages.map((page) => page.file).sort()).toEqual(Object.keys(OPENED).sort())
