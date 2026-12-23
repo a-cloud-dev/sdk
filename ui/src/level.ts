@@ -1,6 +1,7 @@
+import { ICONS } from './marks.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 68
+export const UI_LEVEL = 69
 export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
@@ -32,6 +33,9 @@ SINCE['ListItem.marked'] = 67
 Object.assign(SINCE, { 'Chart.ring': 67, 'Chart.curve': 67 })
 SINCE['Menu.value'] = 56
 Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59, 'Page.nav': 59, 'NavItem.count': 59, 'NavItem.strong': 59, 'icon:phone': 59 })
+Object.assign(SINCE, { Ribbon: 69, 'icon:ribbon': 69 })
+
+const RIBBON_ICON = new RegExp(`"icon":"(${ICONS.slice(ICONS.indexOf('bold')).join('|')})"`)
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
@@ -56,6 +60,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"kind":"date"'))) names.push('mark:date')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"comment"'))) names.push('icon:comment')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"phone"'))) names.push('icon:phone')
+  if (nodes.some(([, type, props]) => type !== 'Ribbon' && RIBBON_ICON.test(JSON.stringify(props)))) names.push('icon:ribbon')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"filled":true'))) names.push('mark:filled')
   if (nodes.some(([, type, props]) => type === 'Callout' && props.tone === 'success')) names.push('Callout.success')
   if (nodes.some(([, type, , events]) => type === 'Banner' && events.length > 0)) names.push('Banner.choose')

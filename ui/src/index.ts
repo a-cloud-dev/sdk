@@ -4,6 +4,7 @@ export type { DrawSurface, SurfaceArea, SurfaceMessage, SurfaceTheme } from './s
 export { useCall, useForm, useLocale, useRemember, useShared, useSurface, useT, useVisit, type SurfaceHandle } from './hooks.ts'
 export { definePlugin, type Answer, type Attach, type Plugin, type VisitOptions } from './runtime.ts'
 export type { Person } from './people.ts'
+export type { RibbonControl, RibbonGroup, RibbonItem, RibbonSmall, RibbonTab, RibbonTile, RibbonValue } from './ribbon.ts'
 export type { Doc } from './doc.ts'
 export type { Json } from './protocol.ts'
 export { useEffect, useMemo, useReducer, useRef, useState } from 'react'

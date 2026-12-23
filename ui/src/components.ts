@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from 'react'
+import { createElement, useMemo, type ReactNode } from 'react'
 import type { ComponentName, Contract, Detail, PropsOf } from './contract.ts'
 import type { SurfaceHandle } from './hooks.ts'
 
@@ -55,6 +55,19 @@ export const NavItem = tag('NavItem')
 export const NavAction = tag('NavAction')
 export const SidePanel = tag('SidePanel')
 export const DockWindow = tag('DockWindow')
+
+const useSame = <T>(value: T): T => {
+  const written = JSON.stringify(value)
+  return useMemo(() => JSON.parse(written ?? 'null') ?? undefined, [written])
+}
+
+type RibbonAll = Omit<ComponentProps<'Ribbon'>, 'children'> & Omit<PropsOf<'RibbonState'>, 'children'>
+
+export const Ribbon = ({ tabs, values, shown, tab, ...props }: RibbonAll): ReactNode => {
+  const structure: object = { ...props, tabs: useSame(tabs) }
+  const state: object = { values: useSame(values), shown: useSame(shown), tab }
+  return createElement('Ribbon', structure, createElement('RibbonState', state))
+}
 export const IconButton = tag('IconButton')
 export const MultiSelectField = tag('MultiSelectField')
 export const DateField = tag('DateField')
