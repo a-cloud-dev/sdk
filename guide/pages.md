@@ -123,6 +123,12 @@ function Note({ id = 0 }: { id?: number }) {
 definePlugin({ views: { Note } })
 ```
 
+`useCall` asks a route and hands the answer to your code without loading the page again.
+It resolves to `{ value, errors }`. A refusal has the reason your handler gave in
+`errors`: under the field it names, or under `call` when it names none, as
+`Error::conflict` does. Where the server keeps the reason to itself, `errors.call` says
+only `failed` and the status.
+
 ## Files
 
 `acloud-plugin new papers --files` begins with a plugin that attaches a file to each
