@@ -32,6 +32,16 @@ pub fn register(session: &mut Session, plugin: &str, url: &str, key: &str) -> Re
     Ok(Source { id })
 }
 
+const OFFER_CHANGED: &str = "the offer has changed";
+
+/// A conflict that brings no offer: the server's reason, or else what it usually means.
+fn without_offer(plugin: &str, answer: &Answer) -> crate::Failure {
+    match answer.body["message"].as_str() {
+        Some(OFFER_CHANGED) | None => messages::installed_from_elsewhere(plugin),
+        Some(_) => refused("install the plugin", answer),
+    }
+}
+
 fn connections(offer: &Value) -> Vec<Value> {
     offer["connections"]
         .as_array()
@@ -128,7 +138,7 @@ impl Source {
                 return Err(refused("install the plugin", &answer));
             }
             if offer["revision"].is_null() {
-                return Err(messages::installed_from_elsewhere(plugin));
+                return Err(without_offer(plugin, &answer));
             }
             announce(offer);
             body["expectedRevision"] = offer["revision"].clone();
@@ -150,7 +160,24 @@ impl Source {
 mod tests {
     use serde_json::json;
 
-    use super::subscriptions;
+    use super::{Answer, subscriptions, without_offer};
+
+    fn conflict(message: &str) -> Answer {
+        Answer {
+            status: 409,
+            location: String::new(),
+            body: json!({ "message": message }),
+        }
+    }
+
+    #[test]
+    fn a_refusal_without_an_offer_keeps_the_reason_of_the_server() {
+        let said = without_offer("notes", &conflict("the data is newer")).to_string();
+        let changed = without_offer("notes", &conflict("the offer has changed")).to_string();
+
+        assert!(said.contains("the data is newer"), "{said}");
+        assert!(changed.contains("from another source"), "{changed}");
+    }
 
     #[test]
     fn only_events_the_server_has_are_confirmed() {

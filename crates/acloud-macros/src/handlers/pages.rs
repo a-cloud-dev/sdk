@@ -95,7 +95,7 @@ fn route_function(module: &mut ItemMod) -> Result<(TokenStream, TokenStream)> {
     let arms = arms.into_iter().map(|(_, arm)| arm);
     let function = quote! {
         #[allow(unused_variables, unused_mut)]
-        pub(super) fn acloud_route(
+        pub(crate) fn acloud_route(
             request: &::acloud::http::Request,
             placeholders: usize,
         ) -> Option<::acloud::pages::Answer> {
