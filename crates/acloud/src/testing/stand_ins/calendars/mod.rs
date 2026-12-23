@@ -41,9 +41,15 @@ pub struct TestCalendars {
     revision: u64,
     invitations: Vec<(String, Key, String)>,
     busy: BTreeMap<String, Vec<Busy>>,
+    quiet: BTreeSet<Key>,
 }
 
 impl TestCalendars {
+    /// Whether the object was last saved with `Batch::quietly`.
+    pub fn was_quiet(&self, key: &Key) -> bool {
+        self.quiet.contains(key)
+    }
+
     /// Somebody invited `person` to the event with this key.
     pub fn invite(&mut self, person: &str, key: &Key, organizer: &str) {
         let entry = (person.to_owned(), key.clone(), organizer.to_owned());

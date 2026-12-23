@@ -251,9 +251,14 @@ pub(crate) fn collection_changes(id: &str, token: Option<&str>, limit: u32) -> A
     })
 }
 
-pub(crate) fn collection_apply(operations: &[Operation]) -> Answer<Applied> {
+pub(crate) fn collection_apply(operations: &[Operation], quietly: bool) -> Answer<Applied> {
     let operations: Vec<_> = operations.iter().map(operation).collect();
-    Ok(applied(wit::apply(&operations)?))
+    let done = if quietly {
+        wit::apply_quietly(&operations)
+    } else {
+        wit::apply(&operations)
+    };
+    Ok(applied(done?))
 }
 
 pub(crate) fn collection_shares(id: &str) -> Answer<Vec<Share>> {

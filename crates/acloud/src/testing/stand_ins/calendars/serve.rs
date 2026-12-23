@@ -95,8 +95,8 @@ impl Calendars for Local {
         self.0.borrow().delta(id, token, limit)
     }
 
-    fn apply(&mut self, operations: &[Operation]) -> Answer<Applied> {
-        self.0.borrow_mut().apply(operations)
+    fn apply(&mut self, operations: &[Operation], quietly: bool) -> Answer<Applied> {
+        self.0.borrow_mut().apply(operations, quietly)
     }
 
     fn shares(&mut self, id: &str) -> Answer<Vec<Share>> {

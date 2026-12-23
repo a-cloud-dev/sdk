@@ -122,6 +122,7 @@ pub fn changes(collection: &str, token: Option<&str>, limit: u32) -> Result<Delt
 #[must_use = "nothing changes until apply"]
 pub struct Batch {
     operations: Vec<Operation>,
+    quietly: bool,
 }
 
 impl Batch {
@@ -169,11 +170,22 @@ impl Batch {
         self
     }
 
+    /// Nobody is invited, for example when a file is imported.
+    pub fn quietly(self) -> Self {
+        Self {
+            quietly: true,
+            ..self
+        }
+    }
+
     #[track_caller]
     pub fn apply(self) -> Result<Applied> {
         let location = Location::caller();
         db::changing(location)?;
-        at(host::collection_apply(&self.operations), location)
+        at(
+            host::collection_apply(&self.operations, self.quietly),
+            location,
+        )
     }
 }
 

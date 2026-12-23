@@ -53,8 +53,15 @@ fn seconds(written: &str) -> Option<i64> {
     Some(days * 86_400 + of_day)
 }
 
+/// The text behind the time zones, which have a `DTSTART` of their own.
+fn without_zones(data: &str) -> &str {
+    let after = data.rsplit_once("END:VTIMEZONE");
+    after.map_or(data, |(_, rest)| rest)
+}
+
 /// When it starts and ends, if it takes place at a time.
 pub(super) fn span(data: &str) -> Option<(i64, i64)> {
+    let data = without_zones(data);
     let start = seconds(&property(data, "DTSTART")?)?;
     let end = property(data, "DTEND").and_then(|end| seconds(&end));
     Some((start, end.unwrap_or(start)))
