@@ -7,8 +7,8 @@ use std::panic::Location;
 use serde::Serialize;
 
 use super::TestApp;
-use crate::__private::ShellHandler;
 use crate::__private::{AlarmHandler, SearchHandler};
+use crate::__private::{ShellHandler, ToolHandler};
 use crate::collections::{Alarm, Key};
 use crate::error::at;
 use crate::events::{Delivery, Event};
@@ -16,6 +16,7 @@ use crate::http::Method;
 use crate::pages::{Answer, Visit};
 use crate::search::Batch;
 use crate::shell::AgendaEntry;
+use crate::tools::{self, Outcome};
 use crate::{__private::EventHandler, __private::JobHandler, __private::PageHandler};
 use crate::{Error, Result, Subject, Timestamp};
 
@@ -65,6 +66,16 @@ impl TestApp {
         let outcome = handlers.find_map(|handler| (handler.0)(name, input, 1));
         let outcome = outcome.ok_or_else(|| Error::internal("there is no job of this name"))?;
         self.over_limit().map_or_else(|| told(outcome), Err)
+    }
+
+    /// Calls a tool as the signed-in person, the way an assistant does.
+    pub fn tool(&mut self, name: &str, input: &impl Serialize) -> Result<Outcome> {
+        let input = serde_json::to_string(input).map_err(Error::internal)?;
+        let _installed = self.installed();
+        let mut handlers = inventory::iter::<ToolHandler>.into_iter();
+        let outcome = handlers.find_map(|handler| (handler.0)(name, &input));
+        let outcome = outcome.unwrap_or_else(|| Err(tools::unknown()));
+        self.over_limit().map_or(outcome, Err)
     }
 
     /// Lets the reminder of this event come due for the signed-in person, who

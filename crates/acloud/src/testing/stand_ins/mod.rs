@@ -6,6 +6,7 @@ mod calendars;
 mod chat;
 mod files;
 mod limits;
+mod live;
 mod mail;
 mod outside;
 mod seen;
@@ -97,6 +98,7 @@ pub struct StandIns {
     pub visitor: Option<String>,
     pub(super) attached: Vec<Blob>,
     pub(crate) sharing: Sharing,
+    rooms: BTreeMap<(String, String), live::Room>,
     pub(super) declared: Option<Declared>,
     pub(super) peers: BTreeMap<String, Rc<dyn Any>>,
     answers: Vec<(String, Reply)>,

@@ -705,12 +705,52 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `theme`, `onTheme(fn)` | dark or light and the language |
 | `assets` | the address of what lies in `surface/assets/` |
 | `print()` | prints what the surface shows |
+| `live.join(kind, id, handlers)` | a channel several people work in at once, see [Live rooms](#live-rooms) |
 
 | Limit | |
 | --- | --- |
 | surfaces of one plugin | 8 |
 | one asset | 32 MiB |
 | all assets together | 128 MiB |
+
+### Live rooms
+
+`surface.live.join(kind, id, handlers)` lets several people work on one subject at once. The kind `file` with the id
+of a file the person gave your plugin needs nothing else. A kind of your own
+says who reads and who writes:
+
+```rust,ignore
+#[acloud::resource("view", "edit", live(read = "view", write = "edit"))]
+struct Board;
+```
+
+Its code keeps the room in step with what you keep there:
+
+```rust,ignore
+/// The board was changed outside of the room: open pages start again.
+#[post("/boards/{id}/reset")]
+fn reset(id: u64) -> Result<()> {
+    Board::item(id).live().clear()
+}
+```
+
+`live()` has `read()` for the stored state, `seed(state)` to fill an empty room, `revert()` to take back the last state
+a page stored, and `clear()`. In tests `app.stand_ins().page_stored(..)` stands in for an open page.
+
+The handlers are `onSnapshot`, `onOps`, `onPresence`,
+`onSignal`, `onRights` and `onClosed`; the room that comes back has `send(ops, { after, batch })`,
+`presence(state)`, `signal(data)`, `snapshot(version, data)` and `leave()`. Operations and snapshots are strings.
+
+`after` is the last version you have applied. `send` answers `behind` when others wrote first: apply what `onOps`
+brings and send again. It answers `full` when the room needs a `snapshot` before it takes more.
+
+Name each batch yourself and keep the name until it is answered. Without a name, equal unanswered operations share
+one, so two different but equal ones would count once: whoever does not name a batch has to repeat the unanswered one
+until it is answered before sending the next. `onOps` names the batch of each operation, so you know your own.
+
+After a long time away `onSnapshot` brings the whole state instead of the operations you missed. You cannot know then
+whether an unanswered batch of yours is in it, so do not send it again blindly: merge it in a way where merging twice
+has no effect, or ask the person.
 
 ## Navigation
 

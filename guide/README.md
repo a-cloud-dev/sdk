@@ -57,6 +57,13 @@ requests at the same time: another person signs in there and sees what was
 shared before. Local tests stop a request at the same limits as the
 server, and refuse the same SQL.
 
+The server is stricter in a few places a local test does not know about:
+
+- how much a plugin may keep in blobs and uploads
+- how long and how much all requests together may use the database
+- how often a person or a plugin may do something in a given time
+- what an administrator has forbidden for a plugin or a person
+
 ## A table
 
 Give each note a due date. Add the field `due`. Put this in `src/lib.rs`.
@@ -214,7 +221,7 @@ also shows the other things a plugin can do. Put it in `src/lib.rs` of `contacts
 ```rust file=contacts/src/lib.rs
 use acloud::prelude::*;
 
-#[acloud::resource("view", "edit", "share")]
+#[acloud::resource("view", "edit", "share", live(read = "view", write = "edit"))]
 #[derive(Table)]
 pub struct Note {
     pub id: Id,
@@ -248,6 +255,12 @@ fn create(input: Json<NewNote>) -> Result<Json<Note>> {
     NOTE_ADDED.publish(&note)?;
     acloud::live::changed(&note)?;
     Ok(Json(note))
+}
+
+/// The note was changed outside of its room: open pages start again.
+#[post("/notes/{id}/reset")]
+fn reset(id: Id) -> Result<()> {
+    Note::item(id).live().clear()
 }
 
 #[get("/mine", read_only)]
@@ -381,6 +394,9 @@ What happens here:
   `error!`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what.
+- `live(read = "view", write = "edit")` gives each note a room several people
+  write in at once, see [Live rooms](pages.md#live-rooms).
+  `Note::item(id).live()` has `read()`, `seed(..)`, `revert()` and `clear()`.
 - `allowed_to("view")` lists only the rows that were shared with the person.
   It asks the server once, however many rows there are.
 - Events, jobs, notifications and live changes leave when the changes of the
@@ -394,7 +410,8 @@ What happens here:
 The calendars and address books of a person are in
 `acloud::collections`, see [Calendars and contacts](calendars.md). Their mail is in `acloud::mail`,
 see [Mail](mail.md), their conversations and calls in `acloud::chat` and
-`acloud::calls`, see [Chat and calls](chat.md).
+`acloud::calls`, see [Chat and calls](chat.md). What assistants may do for a person is in
+[Tools for assistants](tools.md).
 
 There are more: `acloud::blobs` for content, `acloud::directory` to find
 people and `acloud::search` to be findable. `search::find` searches your own

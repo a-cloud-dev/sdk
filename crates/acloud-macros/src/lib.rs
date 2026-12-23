@@ -65,11 +65,14 @@ pub fn table(item: TokenStream) -> TokenStream {
 /// Declares a kind of thing that can be shared, and what can be done with it:
 /// `#[acloud::resource("view", "edit", "share")] struct Note;`. The kind is the
 /// name of the struct, or of its table. `Note::item(id)` is one of them.
+///
+/// With `live(read = "view", write = "edit")` several people work on one of them
+/// at once: who may view follows, who may edit writes.
 #[proc_macro_attribute]
 pub fn resource(arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let actions = parse_macro_input!(arguments with resource::Actions::parse_terminated);
+    let arguments = parse_macro_input!(arguments as resource::Arguments);
     let input = parse_macro_input!(item as syn::DeriveInput);
-    output(resource::expand(&actions, &input))
+    output(resource::expand(&arguments, &input))
 }
 
 /// Declares settings an administrator can change.
@@ -133,6 +136,18 @@ pub fn on_alarm(_arguments: TokenStream, item: TokenStream) -> TokenStream {
 pub fn jobs(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let module = parse_macro_input!(item as syn::ItemMod);
     output(handlers::jobs(module))
+}
+
+/// What assistants may do for a person. Mark each function with
+/// `#[tool(read, about = "...")]` or `#[tool(write, about = "...")]`; it returns
+/// `Result<String>` or `Result<acloud::tools::Outcome>`.
+///
+/// The name of the function is the name of the tool and its arguments are the
+/// input. A tool that only reads cannot change anything.
+#[proc_macro_attribute]
+pub fn tools(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(item as syn::ItemMod);
+    output(handlers::tools(module))
 }
 
 /// Page handlers. Mark each with `#[get("/")]`, `#[post("/notes")]` and so on;

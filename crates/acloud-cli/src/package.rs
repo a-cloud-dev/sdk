@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::listing::Listing;
 use crate::manifest::ENTRY;
 use crate::project::Project;
-use crate::{Result, keys, messages, schema, surfaces};
+use crate::{Result, keys, messages, schema, surfaces, tools};
 
 const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
 
@@ -78,6 +78,11 @@ fn built(project: &Project, manifest: &str, component: &[u8]) -> Result<Vec<(Str
             let bytes = std::fs::read(&path).map_err(|e| messages::file(&path, e))?;
             files.push((format!("page/{name}"), bytes));
         }
+    }
+    for input in tools::files(manifest)? {
+        let path = project.output().join(&input);
+        let bytes = std::fs::read(&path).map_err(|e| messages::file(&path, e))?;
+        files.push((input, bytes));
     }
     Ok(files)
 }

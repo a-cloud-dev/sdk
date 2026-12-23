@@ -24,6 +24,7 @@ pub mod schema;
 pub mod stack;
 pub mod stop;
 pub mod surfaces;
+pub mod tools;
 pub mod user;
 
 pub use failure::{Failure, Result};

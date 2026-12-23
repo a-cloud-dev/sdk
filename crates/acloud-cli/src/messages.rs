@@ -138,6 +138,16 @@ pub fn twice_the_same(what: &str, name: &str) -> Failure {
     Failure::new(format!("two {what} are called {name}: rename one of them"))
 }
 
+pub fn too_many_tools(most: usize) -> Failure {
+    Failure::new(format!("a plugin has {most} tools at most"))
+}
+
+pub fn tool_takes_too_much(tool: &str) -> Failure {
+    Failure::new(format!(
+        "the input of the tool {tool} is too large: take fewer values"
+    ))
+}
+
 pub fn twice_the_same_table(name: &str) -> Failure {
     Failure::with_fix(
         format!("two structs are stored as the table {name}"),

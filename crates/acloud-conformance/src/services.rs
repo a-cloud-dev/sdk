@@ -200,6 +200,31 @@ impl live::Host for Journal {
         self.note(format!("changed {}", about(&subject)));
         Ok(())
     }
+
+    fn read(&mut self, subject: types::Subject) -> Answer<live::Document> {
+        self.note(format!("read room {}", about(&subject)));
+        Ok(live::Document {
+            version: 1,
+            snapshot: Some("state".to_owned()),
+            snapshot_version: 1,
+            snapshot_by: None,
+        })
+    }
+
+    fn seed(&mut self, subject: types::Subject, _: String) -> Answer<bool> {
+        self.note(format!("seed room {}", about(&subject)));
+        Ok(true)
+    }
+
+    fn revert(&mut self, subject: types::Subject) -> Answer<bool> {
+        self.note(format!("revert room {}", about(&subject)));
+        Ok(true)
+    }
+
+    fn clear(&mut self, subject: types::Subject) -> Answer<()> {
+        self.note(format!("clear room {}", about(&subject)));
+        Ok(())
+    }
 }
 
 impl http_client::Host for Journal {
