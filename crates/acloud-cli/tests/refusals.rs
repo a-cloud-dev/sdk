@@ -11,19 +11,17 @@ use serde_json::{Value, json};
 mod table;
 
 const PLUGIN: &str = include_str!("../../acloud/tests/refusals/plugin.rs");
-const MIGRATION: &str = include_str!("../../acloud/tests/refusals/migrations/0001_initial.sql");
 
 #[test]
 #[ignore = "needs ACLOUD_TEST_SERVER_BINARY, _HOME and an empty _DATABASE"]
 fn a_running_server_refuses_what_the_local_one_refuses() -> TestResult {
     let workshop = Workshop::new("refusals")?;
     let folder = workshop.plugin("notes", PLUGIN)?;
-    std::fs::create_dir_all(folder.join("migrations"))?;
-    std::fs::write(folder.join("migrations/0001_initial.sql"), MIGRATION)?;
     std::fs::write(
         folder.join("plugin.toml"),
         "[fetch]\nhosts = [\"example.org\"]\n\n[notifications.note]\nen = \"A note\"\nde = \"Eine Notiz\"\n",
     )?;
+    workshop.succeed("notes", &["migrate"]);
     let program = std::env::var("ACLOUD_TEST_SERVER_BINARY")?;
     let developing = Developing::start(&workshop, "notes", &["dev", "--binary", &program])?;
     developing.until("Running after")?;
