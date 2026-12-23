@@ -234,6 +234,7 @@ definePlugin({ views: { Tasks } })
 | `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
 | `MailBody` | the formatted body of the mail with the id `message`, drawn by the cloud; needs the `mail` capability |
+| `FileActions` | what a person does with a file of theirs, drawn by the cloud: `node` is the id of the file as text, `actions` a list of at least one of `share`, `versions`, `rename`, `download`; it sends no events |
 | `CallRoom` | opens the call of the chat room `room` in the frame of the cloud: preview, devices, screen sharing, small window while the person walks on. The page only hears `onJoined`, `onLeft`, `onPeople` (names) and `onEnded`; leaving the page does not end the call. `to` is the path of the app that a ring leads to. Needs the `calls` capability |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
 | `Row` | children beside each other |
