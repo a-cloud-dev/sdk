@@ -101,7 +101,7 @@ export const contract = {
   ),
   ListItem: component(
     'none',
-    { id: v.optional(key), title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
     { press: v.null(), action: key },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
