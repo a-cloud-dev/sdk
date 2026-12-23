@@ -18,7 +18,8 @@ const series = v.strictObject({ id: short, label: short, signal: v.optional(v.pi
 
 export const chartProps = {
   label: short,
-  kind: v.picklist(['line', 'bar', 'area', 'points']),
+  kind: v.picklist(['line', 'bar', 'area', 'points', 'ring']),
+  curve: v.optional(v.picklist(['step'])),
   stacked: v.optional(v.boolean()),
   x: axis,
   series: v.pipe(v.array(series), v.maxLength(CHART_LIMITS.series)),

@@ -281,7 +281,7 @@ definePlugin({ views: { Tasks } })
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
 | `Graph` | a workflow: states as boxes and transitions as arrows, with pan and zoom; states are moved, linked and unlinked by dragging or with the keys |
 | `ColourField` | a choice from the named colours |
-| `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; a legend that switches series, exact values on hover and with the keyboard |
+| `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; `curve: 'step'` keeps a line or area level until the next value; `kind: 'ring'` draws the first series as the parts of a whole, one for each word of `x`, and `onPress` gets the part as `at`; a legend that switches series, exact values on hover and with the keyboard |
 
 A `to` is a path of your plugin, or `mailto:`, `tel:` or `https://`, which the shell opens itself (on `ListItem`, `Property` and marks, so in table cells too). Anything else is drawn as text.
 

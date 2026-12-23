@@ -28,6 +28,7 @@ SINCE.FileActions = 58
 Object.assign(SINCE, { 'Surface.autoFocus': 65, 'Surface.fill': 65 })
 SINCE.Notice = 66
 SINCE['ListItem.marked'] = 67
+Object.assign(SINCE, { 'Chart.ring': 67, 'Chart.curve': 67 })
 SINCE['Menu.value'] = 56
 Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59, 'Page.nav': 59, 'NavItem.count': 59, 'NavItem.strong': 59, 'icon:phone': 59 })
 
@@ -60,6 +61,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => (type === 'Avatar' && ('file' in props || 'size' in props)) || /"kind":"avatar"[^}]*"(file|size)":/.test(JSON.stringify(props)))) names.push('mark:avatar.picture')
   if (nodes.some(([, type, props]) => type === 'Menu' && /"copy":"(?!\/)/.test(JSON.stringify(props)))) names.push('Menu.value')
   if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'fill')) names.push('Surface.fill')
+  if (nodes.some(([, type, props]) => type === 'Chart' && props.kind === 'ring')) names.push('Chart.ring')
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
 }
 
