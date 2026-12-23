@@ -240,6 +240,24 @@ fn invitations_are_answered_and_busy_times_are_seen() -> Result<()> {
 }
 
 #[test]
+fn people_are_invited_by_the_address_of_their_id() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person(BEN, "Ben");
+    app.run(|| {
+        let mine = scheduling::my_addresses()?;
+        let named = scheduling::addresses(&[BEN, ADA])?;
+        assert_eq!(named[1], mine[0]);
+        assert_eq!(named[0], format!("principal:principals/users/{BEN}"));
+        let unknown = scheduling::addresses(&[BEN, "999"]);
+        assert_eq!(
+            unknown.map_err(|error| error.kind()),
+            Err(ErrorKind::NotFound)
+        );
+        Ok(())
+    })
+}
+
+#[test]
 fn a_due_alarm_reaches_the_handler() -> Result<()> {
     let mut app = app()?;
     let calendar = app.run(own)?;

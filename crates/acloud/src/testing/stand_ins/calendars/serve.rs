@@ -1,4 +1,5 @@
 use super::fault;
+use super::people::address;
 use crate::Timestamp;
 use crate::collections::scheduling::{FreeBusy, Invitation, Rsvp};
 use crate::collections::{
@@ -120,6 +121,15 @@ impl Calendars for Local {
 
     fn invitations(&mut self, limit: u32) -> Answer<Vec<Invitation>> {
         Ok(self.0.borrow().invited(limit))
+    }
+
+    fn addresses(&mut self, people: &[&str]) -> Answer<Vec<String>> {
+        self.0.borrow().addresses_of(people)
+    }
+
+    fn my_addresses(&mut self) -> Answer<Vec<String>> {
+        let own = self.0.borrow();
+        Ok(vec![address(&own.acting)])
     }
 
     fn free_busy(

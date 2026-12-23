@@ -49,6 +49,13 @@ fn main() {}
 
 `acloud::collections::scheduling` has `invitations`, `respond` and `free_busy`.
 
+To invite somebody, write `ORGANIZER` and one `ATTENDEE` for each guest into the
+event. `scheduling::addresses(&["3", "7"])` gives how people of the directory are
+named there, and `scheduling::my_addresses()` starts with the address for
+`ORGANIZER`. Put the name of the person into `CN`. The server brings the
+invitation to the calendar of each guest and their answer back. Guests it cannot
+reach are in `not_notified`.
+
 ## Sharing
 
 `collections::grant(id, &grantee, Role::Edit)` shares a whole calendar, `shares`

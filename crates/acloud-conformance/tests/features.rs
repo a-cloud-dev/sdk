@@ -164,6 +164,7 @@ fn calendars_are_asked_through_their_interface() -> TestResult {
             "remove a",
             "move a to c2",
             "respond a",
+            "addresses 1",
             "busy 1 60 120",
         ]
     );

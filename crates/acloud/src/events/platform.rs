@@ -29,3 +29,8 @@ pub const MAIL_CHANGED: Event<Elsewhere> = Event::of_peer("platform", "mail.chan
 /// Something changed in the rooms of a person. The id is theirs. No handler can
 /// read their rooms: ask on their next request with `chat::changes`.
 pub const CHAT_CHANGED: Event<Elsewhere> = Event::of_peer("platform", "chat.changed", "person");
+
+/// Something in a calendar or an address book changed, also from a phone. The
+/// id is that of the collection.
+pub const COLLECTION_CHANGED: Event<Elsewhere> =
+    Event::of_peer("platform", "collection.changed", "calendar");
