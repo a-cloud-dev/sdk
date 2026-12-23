@@ -211,19 +211,19 @@ definePlugin({ views: { Tasks } })
 
 | Element | What it draws |
 | --- | --- |
-| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough |
+| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left |
 | `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | a link in a `NavSection` |
 | `NavAction` | the main button above the side bar |
-| `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it |
+| `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words |
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
-| `List` | a list, with a text for when it is empty |
-| `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
+| `List` | a list, with a text for when it is empty; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none |
+| `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page; `copy` puts a button on the row that copies this text |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
-| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed |
+| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed; a cell `{ text, edit: true }` is a field in place, and `onEdit` gets `{ row, column, text }` when Enter is pressed or the field is left; it shows what you send, so send the new value back |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title; `mark` shows an emoji beside it, and `onMark` asks for another |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, success, a warning or a danger |
@@ -237,8 +237,9 @@ definePlugin({ views: { Tasks } })
 | `Stack` | children below each other, in up to three columns or with the last one aside |
 | `Row` | children beside each other |
 | `Text` | a line of text: muted, subtle, danger, small, large, struck |
+| `DateText` | a day, a time or a timestamp in the person's language: `value` is `YYYY-MM-DD`, `HH:MM`, an RFC 3339 timestamp or seconds since 1970; `show` is `date`, `time`, `datetime` or `relative`. In a `Table` cell, a list row or `facts` the same is the mark `{ kind: 'date', value, show }`. Never format a date by hand |
 | `Icon` | a named icon with a label, in one of the signal colours |
-| `Avatar` | a person or, with `square`, a thing; `colour` takes `#rrggbb` |
+| `Avatar` | a person or, with `square`, a thing; `colour` takes `#rrggbb`; `file` draws a picture of yours in place of the initials, `size` is `small` (20 px), `medium` (32) or `large` (64) |
 | `StatusChip` | a status with its dot |
 | `Tag` | a short label, with a dot or an icon; `filled` colours the whole chip in its `signal` |
 | `ProgressBar` | how far something is, from 0 to 1 |
@@ -248,9 +249,9 @@ definePlugin({ views: { Tasks } })
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
 | `TimeField` | a time of day, as `HH:MM` or empty |
 | `Properties` | rows of a thing, each with its label beside the value |
-| `Property` | one row of `Properties`; a field inside it is edited in place |
+| `Property` | one row of `Properties`; a field inside it is edited in place; `to` makes the value a link, `copy` puts a button beside it that copies this text |
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
-| `ToggleChip` | a filter that is on or off |
+| `ToggleChip` | a filter that is on or off; `mark` shows a face, an icon or a tag in place of the words, which then name it, as for people to filter by |
 | `Spacer` | pushes what follows to the end of a `Row` |
 | `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
 | `Switch` | on or off, taking effect at once |
@@ -275,6 +276,8 @@ definePlugin({ views: { Tasks } })
 | `Graph` | a workflow: states as boxes and transitions as arrows, with pan and zoom; states are moved, linked and unlinked by dragging or with the keys |
 | `ColourField` | a choice from the named colours |
 | `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; a legend that switches series, exact values on hover and with the keyboard |
+
+A `to` is a path of your plugin, or `mailto:`, `tel:` or `https://`, which the shell opens itself (on `ListItem`, `Property` and marks, so in table cells too). Anything else is drawn as text.
 
 Lists, cards and tables take marks: small typed values such as
 `{ kind: 'tag', label: 'ports', signal: 'blue' }`. The kinds are `text`,
@@ -628,6 +631,33 @@ A reader can comment on selected words. `onComment` says the `quote` and the
 `passages`, and the words stay marked. A press on them calls `onPassage` with
 the `id`; set `active` on the one whose thread is open.
 
+Blocks of your own stand in the slash menu of a text that is edited live, under
+their `label`. The text keeps only the `key`; what a block shows comes from
+`blocks` each time: a `title`, `links` into your plugin, or a `doc` that is
+included for reading. Put what a block is about into its key
+(`include:42`), and set `offered={false}` to draw one that a text already has
+without offering it again. A key without an entry shows as the key itself.
+
+```tsx file=blocks.tsx
+import { definePlugin, Page, RichText, useState, type Doc } from '@a-cloud/ui'
+
+function Blocks() {
+  const [value, setValue] = useState<Doc | null>(null)
+  return (
+    <Page title="Handbook">
+      <RichText
+        label="Text"
+        value={value}
+        onChange={setValue}
+        blocks={[{ key: 'children', label: 'List of child pages', links: [{ title: 'Winter', to: '/pages/2' }], empty: 'No pages below this one' }]}
+      />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Blocks } })
+```
+
 ```tsx file=passages.tsx
 import { definePlugin, Page, RichText, SidePanel, Text, useState, type Doc } from '@a-cloud/ui'
 
@@ -821,6 +851,8 @@ code runs. Icons are `app`, `note`, `board`, `list`, `check`, `inbox`,
   ]
 }
 ```
+
+A `name` or `label` is one text, or `{ "en": "All notes", "de": "Alle Notizen" }` in two languages, English required; the person sees theirs, the one `useLocale` names.
 
 Every address starts with `/` and means a place inside your plugin. A list
 entry with `to` is a link.

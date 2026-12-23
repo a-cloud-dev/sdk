@@ -34,6 +34,7 @@ const OPENED: Record<string, Options> = {
   'roadmap.tsx': { view: 'Roadmap' },
   'surface.tsx': { view: 'Sketch' },
   'passages.tsx': { view: 'Passages' },
+  'blocks.tsx': { view: 'Blocks' },
 }
 
 const guide = readFileSync(here('../../guide/pages.md'), 'utf8')

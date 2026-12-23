@@ -54,8 +54,14 @@ export const colour = v.pipe(v.string(), v.regex(/^#[0-9a-fA-F]{6}$/))
 
 export const tones = ['muted', 'subtle', 'danger'] as const
 
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])([T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,9})?)?(Z|[+-]\d{2}(:?\d{2})?)?)?$/
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
+
+export const moment = v.union([v.pipe(v.number(), v.integer()), v.pipe(v.string(), v.maxLength(40), v.check((value) => DAY.test(value) || CLOCK.test(value), 'not a moment'))])
+export const momentProps = { value: moment, show: v.optional(v.picklist(['date', 'time', 'datetime', 'relative'])), tone: v.optional(v.picklist(tones)) }
+
 export const iconProps = { icon, label, signal, framed: flag }
-export const avatarProps = { name: v.optional(label), label: v.optional(label), colour: v.optional(colour), square: flag, showName: flag }
+export const avatarProps = { name: v.optional(label), label: v.optional(label), colour: v.optional(colour), square: flag, showName: flag, file: v.optional(v.pipe(v.string(), v.maxLength(200))), size: v.optional(v.picklist(['small', 'medium', 'large'])) }
 export const chipProps = { label, signal, outlined: flag, to: v.optional(address) }
 export const tagProps = { label, signal, icon: v.optional(icon), strong: flag, filled: flag, to: v.optional(address) }
 export const progressProps = { value: v.pipe(v.number(), v.minValue(0), v.maxValue(1)), label }
@@ -67,6 +73,7 @@ export const mark = v.variant('kind', [
   v.strictObject({ kind: v.literal('chip'), ...chipProps }),
   v.strictObject({ kind: v.literal('tag'), ...tagProps }),
   v.strictObject({ kind: v.literal('progress'), ...progressProps }),
+  v.strictObject({ kind: v.literal('date'), ...momentProps, struck: flag }),
   v.strictObject({ kind: v.literal('dots'), count: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MARK_LIMITS.dots)), label }),
 ])
 
