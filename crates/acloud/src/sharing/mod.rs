@@ -13,7 +13,7 @@ use crate::host;
 use crate::{Error, Result};
 
 pub use list::{Held, accessible};
-pub use live::{Live, LiveDocument};
+pub use live::{Guard, Live, LiveDocument, Right};
 
 /// How many people the server answers about at once.
 const PEOPLE_AT_ONCE: usize = 100;

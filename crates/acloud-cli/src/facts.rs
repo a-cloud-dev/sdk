@@ -72,9 +72,16 @@ pub struct Resource {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LiveActions {
-    pub read: String,
-    pub write: String,
+#[serde(untagged)]
+pub enum LiveActions {
+    Shares { read: String, write: String },
+    Word(GuardWord),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GuardWord {
+    Guarded,
 }
 
 #[derive(Deserialize)]

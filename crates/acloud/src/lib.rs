@@ -71,7 +71,7 @@ pub mod __private {
         ToolHandler,
     };
     #[cfg(not(target_family = "wasm"))]
-    pub use crate::meta::{DeclaredEvent, DeclaredJob, DeclaredResource};
+    pub use crate::meta::{DeclaredEvent, DeclaredJob, DeclaredResource, LiveRoom};
     pub use crate::meta::{Found, Route};
     pub use inventory;
     pub use serde;

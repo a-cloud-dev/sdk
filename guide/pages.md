@@ -828,6 +828,10 @@ fn reset(id: u64) -> Result<()> {
 `live()` has `read()` for the stored state, `seed(state)` to fill an empty room, `revert()` to take back the last state
 a page stored, and `clear()`. In tests `app.stand_ins().page_stored(..)` stands in for an open page.
 
+A room whose rights come from other things, such as a wiki page that its space
+and its restrictions govern, is declared `live(guarded)`, see
+[Rights that come from other things](README.md#rights-that-come-from-other-things).
+
 The handlers are `onSnapshot`, `onOps`, `onPresence`,
 `onSignal`, `onRights` and `onClosed`; the room that comes back has `send(ops, { after, batch })`,
 `presence(state)`, `signal(data)`, `snapshot(version, data)` and `leave()`. Operations and snapshots are strings.

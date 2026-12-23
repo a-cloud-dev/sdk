@@ -76,7 +76,7 @@ const appBlock = v.strictObject({
 export const contract = {
   Surface: component(
     'none',
-    { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))) },
+    { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.literal('fill'), v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))])), autoFocus: flag },
     { message: v.strictObject({ type: key, data: json }) },
   ),
   Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])) }, {}),

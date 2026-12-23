@@ -65,7 +65,9 @@ impl PostgresHost {
 
     pub(super) fn do_unregister(&mut self, kind: &str, id: &str) -> Answer<()> {
         reference(kind, id)?;
-        self.shares(|me, held| held.unregister(me, kind, id))
+        self.shares(|me, held| held.unregister(me, kind, id))?;
+        self.services.0.borrow_mut().forget_room(kind, id);
+        Ok(())
     }
 
     pub(super) fn do_transfer(&mut self, kind: &str, id: &str, to: &str) -> Answer<()> {

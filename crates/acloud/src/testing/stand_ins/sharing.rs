@@ -41,6 +41,10 @@ impl Sharing {
         self.owners.contains_key(thing) || self.shares.iter().any(|(held, _)| held == thing)
     }
 
+    pub(super) fn is_registered(&self, kind: &str, id: &str) -> bool {
+        self.known(&thing(kind, id))
+    }
+
     pub(super) fn holds(&self, person: &str, grantee: &Grantee) -> bool {
         match grantee {
             Grantee::Everyone => true,

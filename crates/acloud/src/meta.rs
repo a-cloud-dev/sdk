@@ -42,8 +42,14 @@ mod local {
     pub struct DeclaredResource {
         pub name: &'static str,
         pub actions: &'static [&'static str],
+        pub live: Option<LiveRoom>,
+    }
+    #[derive(Clone, Copy)]
+    pub enum LiveRoom {
         /// The actions that let someone read and write in the live room.
-        pub live: Option<(&'static str, &'static str)>,
+        Shares(&'static str, &'static str),
+        /// The rights come from a guard.
+        Guarded,
     }
     /// `None` if the plugin has no tool of this name in this module.
     pub struct ToolHandler(pub fn(&str, &str) -> Option<crate::Result<Outcome>>);
@@ -67,6 +73,6 @@ mod local {
 
 #[cfg(not(target_family = "wasm"))]
 pub use local::{
-    AlarmHandler, DeclaredEvent, DeclaredJob, DeclaredResource, EventHandler, JobHandler,
+    AlarmHandler, DeclaredEvent, DeclaredJob, DeclaredResource, EventHandler, JobHandler, LiveRoom,
     PageHandler, SearchHandler, ShellHandler, ToolHandler,
 };

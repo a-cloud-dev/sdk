@@ -1,9 +1,11 @@
 //! Live rooms: what each holds, and who may use it.
 
 use super::StandIns;
-use crate::__private::DeclaredResource;
+use crate::__private::{DeclaredResource, LiveRoom};
 use crate::host::{Answer, Fault, FaultKind};
-use crate::sharing::{LiveDocument, Resource};
+use crate::sharing::{LiveDocument, Resource, Right};
+
+pub(super) type Guard = (Vec<Vec<Right>>, Vec<Vec<Right>>);
 
 const MAX_SNAPSHOT: usize = 8 * 1024 * 1024;
 
@@ -15,6 +17,35 @@ pub(super) struct Room {
 
 fn key(about: &Resource) -> (String, String) {
     (about.kind().to_owned(), about.id().to_owned())
+}
+
+fn check_shape(read: &[Vec<Right>], write: &[Vec<Right>]) -> Answer<()> {
+    let sound = |lists: &[Vec<Right>], at_least: usize| {
+        (at_least..=10).contains(&lists.len())
+            && lists.iter().all(|one_of| (1..=5).contains(&one_of.len()))
+    };
+    let declared = |right: &Right| {
+        let mut kinds = inventory::iter::<DeclaredResource>.into_iter();
+        kinds.any(|kind| kind.name == right.kind && kind.actions.contains(&right.action.as_str()))
+    };
+    if !sound(read, 1) || !sound(write, 0) {
+        let message =
+            "a guard requires 1 to 10 lists, at most 10 more to write, each of 1 to 5 rights";
+        return Err(Fault::new(FaultKind::Invalid, message));
+    }
+    if !read.iter().chain(write).flatten().all(declared) {
+        let message = "an action that the plugin declares for this kind";
+        return Err(Fault::new(FaultKind::Invalid, message));
+    }
+    Ok(())
+}
+
+fn live_of(kind: &str) -> Answer<LiveRoom> {
+    let mut declared = inventory::iter::<DeclaredResource>.into_iter();
+    let found = declared.find(|resource| resource.name == kind);
+    found
+        .and_then(|resource| resource.live)
+        .ok_or_else(|| not_live(kind))
 }
 
 fn not_live(kind: &str) -> Fault {
@@ -34,6 +65,12 @@ impl StandIns {
         room.held.snapshot_by = Some(person.to_owned());
     }
 
+    pub(in crate::testing) fn forget_room(&mut self, kind: &str, id: &str) {
+        let gone = (kind.to_owned(), id.to_owned());
+        self.rooms.remove(&gone);
+        self.guards.remove(&gone);
+    }
+
     /// Whether who asks may read, and write.
     fn standing(&self, about: &Resource) -> Answer<(bool, bool)> {
         if self.background {
@@ -42,17 +79,57 @@ impl StandIns {
         if about.kind() == "file" {
             return Ok((true, self.file(about.id())?.writable));
         }
-        let mut declared = inventory::iter::<DeclaredResource>.into_iter();
-        let found = declared.find(|resource| resource.name == about.kind());
-        let (read, write) = found
-            .and_then(|resource| resource.live)
-            .ok_or_else(|| not_live(about.kind()))?;
-        let may = |action| {
+        match live_of(about.kind())? {
+            LiveRoom::Guarded => {
+                let Some((reading, writing)) = self.guards.get(&key(about)) else {
+                    return Ok((false, false));
+                };
+                let reads = self.holds_all(reading);
+                Ok((reads, reads && self.holds_all(writing)))
+            }
+            LiveRoom::Shares(read, write) => {
+                let may = |action| {
+                    self.sharing
+                        .may(&self.acting, about.kind(), about.id(), action)
+                };
+                let writes = may(write);
+                Ok((writes || may(read), writes))
+            }
+        }
+    }
+
+    fn holds_all(&self, lists: &[Vec<Right>]) -> bool {
+        let holds = |right: &Right| {
             self.sharing
-                .may(&self.acting, about.kind(), about.id(), action)
+                .may(&self.acting, &right.kind, &right.id, &right.action)
         };
-        let writes = may(write);
-        Ok((writes || may(read), writes))
+        lists.iter().all(|one_of| one_of.iter().any(holds))
+    }
+
+    pub(super) fn live_guard(
+        &mut self,
+        about: &Resource,
+        read: &[Vec<Right>],
+        write: &[Vec<Right>],
+    ) -> Answer<()> {
+        if !matches!(live_of(about.kind())?, LiveRoom::Guarded) {
+            let message = "only a kind that declares live(guarded) takes a guard";
+            return Err(Fault::new(FaultKind::Invalid, message));
+        }
+        check_shape(read, write)?;
+        let shares = self
+            .sharing
+            .may(&self.acting, about.kind(), about.id(), "share");
+        if self.background || !shares {
+            return Err(Fault::new(FaultKind::Denied, ""));
+        }
+        let mut rights = read.iter().chain(write).flatten();
+        if !rights.all(|right| self.sharing.is_registered(&right.kind, &right.id)) {
+            return Err(Fault::new(FaultKind::NotFound, ""));
+        }
+        self.guards
+            .insert(key(about), (read.to_vec(), write.to_vec()));
+        Ok(())
     }
 
     fn room(&mut self, about: &Resource, writes: bool) -> Answer<&mut Room> {

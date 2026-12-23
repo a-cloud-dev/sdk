@@ -49,6 +49,12 @@ export type SurfaceArea<Data extends Json = Json> = {
   /** Stores a file for the next visit of the page and gives its id. */
   readonly upload: (name: string, blob: Blob) => Promise<string>
   readonly print: () => void
+  /** Hears that the page put the keyboard here; focus your own field then. */
+  readonly onFocus: Listen<null>
+  /** Opens a `https:`, `mailto:` or `tel:` address. Only right after a click or key press here. */
+  readonly open: (address: string) => Promise<void>
+  /** Saves one of `files` to the person's device. Only right after a click or key press here. */
+  readonly download: (name: string) => Promise<void>
   /** Channels in which several people work on one subject at once. */
   readonly live: { readonly join: (kind: string, id: string, handlers: LiveHandlers) => Promise<LiveRoom> }
 }
