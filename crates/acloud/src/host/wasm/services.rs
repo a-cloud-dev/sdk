@@ -10,7 +10,7 @@ use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Hit};
-use crate::sharing::{Grantee, LiveDocument, Resource};
+use crate::sharing::{Grantee, LiveDocument, Resource, Right};
 use crate::{Subject, Timestamp};
 
 pub(crate) type UploadHandle = wit_blobs::Upload;
@@ -229,6 +229,29 @@ pub(crate) fn live_seed(about: &Resource, state: &str) -> Answer<bool> {
 
 pub(crate) fn live_revert(about: &Resource) -> Answer<bool> {
     Ok(wit_live::revert(&room(about))?)
+}
+
+fn lists(found: &[Vec<Right>]) -> Vec<Vec<wit_live::Right>> {
+    let right = |one: &Right| wit_live::Right {
+        about: subject(&Subject::new(&one.kind, &one.id)),
+        action: one.action.clone(),
+    };
+    found
+        .iter()
+        .map(|one_of| one_of.iter().map(right).collect())
+        .collect()
+}
+
+pub(crate) fn live_guard(
+    about: &Resource,
+    read: &[Vec<Right>],
+    write: &[Vec<Right>],
+) -> Answer<()> {
+    Ok(wit_live::guard(
+        &room(about),
+        &groups(read),
+        &groups(write),
+    )?)
 }
 
 pub(crate) fn live_clear(about: &Resource) -> Answer<()> {

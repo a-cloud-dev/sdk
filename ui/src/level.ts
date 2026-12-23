@@ -1,6 +1,7 @@
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 54
+export const UI_LEVEL = 65
+export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
 const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14, 'Button.stretch': 14, 'icon:file': 14, 'Tree.actions': 15, 'List.id': 16, 'List.group': 16, 'List.selectable': 16, 'List.selected': 16, 'List.add': 16, 'ListItem.id': 16, 'FilePicker.kind': 16, 'FilePicker.write': 16, 'FilePicker.accept': 16, 'Hotkey.mod': 18, 'Table.current': 18, 'Table.below': 18 }
@@ -22,6 +23,11 @@ Object.assign(SINCE, { Banner: 29, Crumbs: 29, Diff: 29, 'Callout.success': 29, 
 Object.assign(SINCE, { DateText: 49, 'mark:date': 49, 'Page.fill': 49, 'List.aligned': 49 })
 Object.assign(SINCE, { 'ToggleChip.mark': 52, 'Table.edit': 52 })
 Object.assign(SINCE, { 'Property.to': 54, 'Property.copy': 54, 'ListItem.copy': 54, 'mark:avatar.picture': 54 })
+Object.assign(SINCE, { Calendar: 55 })
+SINCE.FileActions = 58
+Object.assign(SINCE, { 'Surface.autoFocus': 65, 'Surface.fill': 65 })
+SINCE['Menu.value'] = 56
+Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59, 'Page.nav': 59, 'NavItem.count': 59, 'NavItem.strong': 59, 'icon:phone': 59 })
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
@@ -38,16 +44,20 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"file"'))) names.push('icon:file')
   if (nodes.some(([, type, props]) => type === 'Tree' && JSON.stringify(props).includes('"actions"'))) names.push('Tree.actions')
   if (nodes.some(([, type, props]) => type === 'Hotkey' && String(props.keys).startsWith('mod+'))) names.push('Hotkey.mod')
+  if (nodes.some(([, type, props]) => type === 'Hotkey' && /^[A-Z#!*[\]_]( |$)/.test(String(props.keys)))) names.push('Hotkey.signs')
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"below":'))) names.push('Table.below')
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"edit":true'))) names.push('Table.edit')
   if (nodes.some(([, type, props]) => type === 'Board' && JSON.stringify(props.cards).includes('"signal":'))) names.push('Board.cardSignal')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"kind":"dots"'))) names.push('mark:dots')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"kind":"date"'))) names.push('mark:date')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"comment"'))) names.push('icon:comment')
+  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"phone"'))) names.push('icon:phone')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"filled":true'))) names.push('mark:filled')
   if (nodes.some(([, type, props]) => type === 'Callout' && props.tone === 'success')) names.push('Callout.success')
   if (nodes.some(([, type, , events]) => type === 'Banner' && events.length > 0)) names.push('Banner.choose')
   if (nodes.some(([, type, props]) => (type === 'Avatar' && ('file' in props || 'size' in props)) || /"kind":"avatar"[^}]*"(file|size)":/.test(JSON.stringify(props)))) names.push('mark:avatar.picture')
+  if (nodes.some(([, type, props]) => type === 'Menu' && /"copy":"(?!\/)/.test(JSON.stringify(props)))) names.push('Menu.value')
+  if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'fill')) names.push('Surface.fill')
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
 }
 

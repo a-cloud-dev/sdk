@@ -9,7 +9,7 @@ use crate::http::Method;
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Hit};
-use crate::sharing::{Grantee, LiveDocument, Resource};
+use crate::sharing::{Grantee, LiveDocument, Resource, Right};
 use crate::{Subject, Timestamp};
 
 /// Stands in for the services of the server. See `acloud::testing`.
@@ -111,6 +111,14 @@ pub trait Services {
         not_offered()
     }
     fn live_revert(&mut self, _about: &Resource) -> Answer<bool> {
+        not_offered()
+    }
+    fn live_guard(
+        &mut self,
+        _about: &Resource,
+        _read: &[Vec<Right>],
+        _write: &[Vec<Right>],
+    ) -> Answer<()> {
         not_offered()
     }
     fn live_clear(&mut self, _about: &Resource) -> Answer<()> {
@@ -231,4 +239,13 @@ pub(crate) fn send(request: Request) -> Answer<Reply> {
 pub(crate) fn render(name: &str, content: &str, images: &[String], format: Format) -> Answer<Blob> {
     refuse_reading()?;
     service(|services| services.render(name, content, images, format))
+}
+
+pub(crate) fn live_guard(
+    about: &Resource,
+    read: &[Vec<Right>],
+    write: &[Vec<Right>],
+) -> Answer<()> {
+    refuse_reading()?;
+    service(|services| services.live_guard(about, read, write))
 }

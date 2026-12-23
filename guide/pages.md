@@ -211,18 +211,21 @@ definePlugin({ views: { Tasks } })
 
 | Element | What it draws |
 | --- | --- |
-| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left |
+| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left. `nav="strip"` draws the side bar narrow on a wide screen (icon with a word below) and puts the `NavItem`s in the bottom bar of a phone, five of them and the rest under "More"; `nav="none"` has no side column. A `fill` page without navigation has none either |
 | `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
-| `NavItem` | a link in a `NavSection` |
+| `NavItem` | a link in a `NavSection`; `count` puts a number on it, `strong` says there is something new (without a number a dot) |
 | `NavAction` | the main button above the side bar |
 | `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words |
+| `DockWindow` | a window for writing at the lower edge (a mail, a message): `title`, `size` (`small`, `normal`, `large`), `unsaved`; `onClose` asks to close it, `onSize` tells the size. Several stand side by side; on a phone one fills the screen. Trailing buttons stand at its foot. It lives in the windows of the app, not in a view. `unsaved` makes the shell ask before the person leaves the app |
+| `Windows` | written by the SDK around the `windows` of `definePlugin`: they stay while views change, with what was typed. `useShared(key, initial)` is state that views and windows both see, to open a window from a view. `useVisit` and `useCall` work in them; `useRemember` does not keep anything |
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
 | `List` | a list, with a text for when it is empty; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page; `copy` puts a button on the row that copies this text |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
+| `Calendar` | a day, a week, a month or a list of entries: dragged, stretched and drawn by pointer and keys. `entries` have `id`, `title`, `start`, `end` (all day: dates, the end is the day after the last), `signal`, `editable`. A time is an instant with a zone (`2026-06-17T08:00:00Z`, `+02:00`), between 1900 and 2200; `end` is not before `start`, and `timeZone` is a zone the person's device knows. Anything else stops the page with a message that names the entry. `onCreate` gets the span drawn or the day pressed, `onChange` `{ id, start, end, allDay, kind, copy }`; the entry stays where it was dropped until you send the entries again. `onDate` moves to another day, `onDay` asks to show one day; `timeZone` and `weekStart` (1 is Monday) default to the person's device and Monday. Its children are a card the shell shows beside the entry opened or the span drawn; `onClose` says it was put away, then draw no children. On a phone a week shows three days with arrows of its own |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed; a cell `{ text, edit: true }` is a field in place, and `onEdit` gets `{ row, column, text }` when Enter is pressed or the field is left; it shows what you send, so send the new value back |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title; `mark` shows an emoji beside it, and `onMark` asks for another |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
@@ -231,8 +234,10 @@ definePlugin({ views: { Tasks } })
 | `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Keep a `FileField` or a button beside it for people who do not drag |
 | `Crumbs` | where a page is, for the `AppHeader`: links that fold into a menu when there is no room |
 | `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
+| `PeopleField` | people, addresses or members, one chip each. `value` are the chosen `{ id, title, description, file }` (`file` is a picture of the page), `onChange` gets the new list. While the person types, `onSearch` gets the words; answer with `found={{ query, people }}`. Arrows walk the suggestions, Enter and Tab take one, a comma takes what was typed, several can be pasted at once. A typed entry comes with `typed: true`; send it back with `invalid: true` and it stays marked, or with a title and description and it shows them. With `suggestedOnly` typed entries are marked invalid by the field |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
 | `MailBody` | the formatted body of the mail with the id `message`, drawn by the cloud; needs the `mail` capability |
+| `FileActions` | what a person does with a file of theirs, drawn by the cloud: `node` is the id of the file as text, `actions` a list of at least one of `share`, `versions`, `rename`, `download`; it sends no events |
 | `CallRoom` | opens the call of the chat room `room` in the frame of the cloud: preview, devices, screen sharing, small window while the person walks on. The page only hears `onJoined`, `onLeft`, `onPeople` (names) and `onEnded`; leaving the page does not end the call. `to` is the path of the app that a ring leads to. Needs the `calls` capability |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
 | `Row` | children beside each other |
@@ -253,7 +258,7 @@ definePlugin({ views: { Tasks } })
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
 | `ToggleChip` | a filter that is on or off; `mark` shows a face, an icon or a tag in place of the words, which then name it, as for people to filter by |
 | `Spacer` | pushes what follows to the end of a `Row` |
-| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
+| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words |
@@ -269,7 +274,7 @@ definePlugin({ views: { Tasks } })
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files |
 | `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; `accept` lists media types; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
-| `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing |
+| `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`) |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, a `signal` colour, work limits, a `+` or with `onQuickAdd` an entry line per column, opening and moving |
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
@@ -822,6 +827,10 @@ fn reset(id: u64) -> Result<()> {
 
 `live()` has `read()` for the stored state, `seed(state)` to fill an empty room, `revert()` to take back the last state
 a page stored, and `clear()`. In tests `app.stand_ins().page_stored(..)` stands in for an open page.
+
+A room whose rights come from other things, such as a wiki page that its space
+and its restrictions govern, is declared `live(guarded)`, see
+[Rights that come from other things](README.md#rights-that-come-from-other-things).
 
 The handlers are `onSnapshot`, `onOps`, `onPresence`,
 `onSignal`, `onRights` and `onClosed`; the room that comes back has `send(ops, { after, batch })`,

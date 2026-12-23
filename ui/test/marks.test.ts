@@ -26,7 +26,7 @@ test('a mark of every kind is taken', () => {
 })
 
 test.each([
-  ['a link out of the plugin', [{ kind: 'tag', label: 'x', to: 'https://evil.example' }]],
+  ['a link out of the plugin', [{ kind: 'tag', label: 'x', to: 'http://evil.example' }]],
   ['a protocol-relative link', [{ kind: 'text', text: 'x', to: '//evil.example' }]],
   ['a colour that is not #rrggbb', [{ kind: 'avatar', name: 'x', colour: 'url(https://evil.example)' }]],
   ['an unknown property', [{ kind: 'text', text: 'x', className: 'fixed' }]],
@@ -56,5 +56,5 @@ test('a card takes marks above and below its title', () => {
 })
 
 test('a link out of the plugin in a card mark is refused', () => {
-  expect(() => elements(board({ marks: [{ kind: 'tag', label: 'x', to: 'https://evil.example' }] }))).toThrow(Refused)
+  expect(() => elements(board({ marks: [{ kind: 'tag', label: 'x', to: 'http://evil.example' }] }))).toThrow(Refused)
 })

@@ -137,7 +137,7 @@ pub const CHANGING: &[(&str, &[&str])] = &[
     ("events", &["publish"]),
     ("files", &["create", "replace"]),
     ("jobs", &["cancel", "enqueue"]),
-    ("live", &["changed", "clear", "revert", "seed"]),
+    ("live", &["changed", "clear", "guard", "revert", "seed"]),
     (
         "mail",
         &[
@@ -170,6 +170,9 @@ pub const PROVIDED_BY_PLUGINS: &[(&str, &[&str])] = &[
     ("job-handler", &["handle"]),
     ("search-source", &["entries"]),
 ];
+
+/// The cloud changes with these, and the kit cannot call them yet.
+pub const NOT_IN_THE_KIT: &[&str] = &["set-preview"];
 
 /// The cloud does not offer these yet, so it would refuse them while reading.
 pub const NOT_ON_THE_CLOUD_YET: &[(&str, &[&str])] = &[("render", &["document"])];

@@ -110,6 +110,7 @@ fn content(function: &str) -> Result<()> {
         "replace" => files::replace("1", &blob, "v").map(drop),
         "changed" => live::changed(&thing()),
         "clear" => thing().live().clear(),
+        "guard" => thing().live().guard().set(),
         "revert" => thing().live().revert().map(drop),
         "seed" => thing().live().seed("state").map(drop),
         _ => unnamed(),
