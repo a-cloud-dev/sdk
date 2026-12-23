@@ -24,6 +24,7 @@ mod identity;
 pub mod jobs;
 pub mod live;
 pub mod log;
+pub mod mail;
 mod meta;
 pub mod notifications;
 pub mod pages;
@@ -102,3 +103,7 @@ struct GuideFiles;
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/outside.md")]
 struct GuideOutside;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../guide/mail.md")]
+struct GuideMail;

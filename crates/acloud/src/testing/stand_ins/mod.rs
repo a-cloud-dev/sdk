@@ -4,6 +4,7 @@
 
 mod calendars;
 mod files;
+mod mail;
 mod outside;
 mod seen;
 mod services;
@@ -26,6 +27,7 @@ use crate::{Result, Subject, Timestamp, search};
 
 use super::declared::Declared;
 pub use calendars::TestCalendars;
+pub use mail::TestMail;
 pub(super) use services::Local;
 pub(crate) use sharing::Sharing;
 
@@ -79,6 +81,7 @@ pub struct StandIns {
     pub(super) asked: u32,
     /// Calendars and address books.
     pub calendars: TestCalendars,
+    pub mail: TestMail,
     /// Whom `directory::find` can find.
     pub people: Vec<Party>,
     /// The id of the browser session of the next visit of someone without an

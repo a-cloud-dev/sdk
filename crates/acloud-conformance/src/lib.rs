@@ -4,6 +4,7 @@
 
 mod calendars;
 mod host;
+mod mail;
 mod plugin;
 mod services;
 pub mod wit;

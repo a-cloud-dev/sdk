@@ -21,3 +21,7 @@ pub const FILE_REMOVED: Event<Elsewhere> = Event::of_peer("platform", "file.remo
 /// it.
 pub const FOLDER_WITHDRAWN: Event<Elsewhere> =
     Event::of_peer("platform", "folder.withdrawn", "folder");
+
+/// Something changed in the mail of a person. The id is theirs. No handler can
+/// read their mail: ask on their next request with `mail::changes`.
+pub const MAIL_CHANGED: Event<Elsewhere> = Event::of_peer("platform", "mail.changed", "person");
