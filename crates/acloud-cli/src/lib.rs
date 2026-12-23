@@ -17,6 +17,7 @@ pub mod listing;
 pub mod manifest;
 pub mod messages;
 pub mod new;
+pub mod openers;
 pub mod package;
 pub mod project;
 pub mod publish;

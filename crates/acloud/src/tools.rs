@@ -14,6 +14,7 @@ const MAX_INPUT: usize = 64 * 1024;
 
 /// What a tool answers: words for the assistant to read, and data if it helps.
 #[derive(Clone, Debug, Default, PartialEq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Outcome {
     pub text: String,
     pub data: Option<Value>,

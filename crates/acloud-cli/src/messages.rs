@@ -138,6 +138,26 @@ pub fn twice_the_same(what: &str, name: &str) -> Failure {
     Failure::new(format!("two {what} are called {name}: rename one of them"))
 }
 
+pub fn opening_needs_a_page_and_files() -> Failure {
+    Failure::new("[[opens]] needs a page and code that reads files with acloud::files")
+}
+
+pub fn bad_opens() -> Failure {
+    Failure::with_fix(
+        "an [[opens]] in plugin.toml is not right",
+        "It names up to 32 extensions like \"docx\", types like \"text/plain\" \
+         and a path inside your page with {file}, like \"/open/{file}\". 8 at most.",
+    )
+}
+
+pub fn bad_creates() -> Failure {
+    Failure::with_fix(
+        "a [[creates]] in plugin.toml is not right",
+        "It names an extension your app opens, names with `en` and a template: \
+         a file in assets/ of at most 1 MiB, such as blank.docx. 8 at most.",
+    )
+}
+
 pub fn too_many_tools(most: usize) -> Failure {
     Failure::new(format!("a plugin has {most} tools at most"))
 }

@@ -8,6 +8,7 @@ use crate::{Result, host};
 
 /// What the room of a thing holds.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct LiveDocument {
     /// Counts up with every change.
     pub version: u64,

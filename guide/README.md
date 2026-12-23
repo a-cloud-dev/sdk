@@ -412,7 +412,8 @@ The calendars and address books of a person are in
 `acloud::collections`, see [Calendars and contacts](calendars.md). Their mail is in `acloud::mail`,
 see [Mail](mail.md), their conversations and calls in `acloud::chat` and
 `acloud::calls`, see [Chat and calls](chat.md). What assistants may do for a person is in
-[Tools for assistants](tools.md).
+[Tools for assistants](tools.md). Your
+app can [open files](opening.md) from Files.
 
 There are more: `acloud::blobs` for content, `acloud::directory` to find
 people and `acloud::search` to be findable. `search::find` searches your own

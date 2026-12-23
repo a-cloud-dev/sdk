@@ -10,6 +10,7 @@ use crate::declared::Declared;
 use crate::events;
 use crate::facts::{Job, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
+use crate::openers::{Creates, Opens};
 use crate::project::Project;
 use crate::{Result, messages, surfaces, tools};
 
@@ -96,6 +97,10 @@ pub struct Manifest {
     pub notifications: BTreeMap<String, Translated>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tools: Vec<tools::Listed>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub opens: Vec<Opens>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub creates: Vec<Creates>,
 }
 
 /// The capabilities that belong to the interfaces a plugin needs.
@@ -222,6 +227,8 @@ pub fn derive(
         secrets: declared.secrets,
         notifications: declared.notifications,
         tools: tools::listed(&built.facts),
+        opens: declared.opens,
+        creates: declared.creates,
     }
 }
 

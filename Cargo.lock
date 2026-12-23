@@ -23,6 +23,7 @@ dependencies = [
 name = "acloud-cli"
 version = "0.1.0"
 dependencies = [
+ "acloud",
  "acloud-conformance",
  "acloud-gate",
  "clap",

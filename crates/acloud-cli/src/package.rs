@@ -1,11 +1,11 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use crate::listing::Listing;
-use crate::manifest::ENTRY;
+use crate::manifest::{ENTRY, Manifest};
 use crate::project::Project;
-use crate::{Result, keys, messages, schema, surfaces, tools};
+use crate::{Result, keys, messages, openers, schema, surfaces, tools};
 
 const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
 
@@ -87,6 +87,15 @@ fn built(project: &Project, manifest: &str, component: &[u8]) -> Result<Vec<(Str
     Ok(files)
 }
 
+/// The files in `assets/` that new files start from.
+fn templates(manifest: &str) -> Result<BTreeSet<String>> {
+    let read: Manifest = toml::from_str(manifest).map_err(messages::unreadable_build)?;
+    let files = read.creates.iter();
+    Ok(files
+        .map(|one| openers::template_file(&one.template))
+        .collect())
+}
+
 fn contents(
     project: &Project,
     manifest: &str,
@@ -104,7 +113,17 @@ fn contents(
         let bytes = std::fs::read(&path).map_err(|e| messages::file(&path, e))?;
         files.push((file.to_owned(), bytes));
     }
-    for asset in surfaces::assets(project, &listing.files())? {
+    let templates = templates(manifest)?;
+    let mut listed = listing.files();
+    for template in &templates {
+        if !listed.contains(&template.as_str()) {
+            let path = project.root.join(template);
+            let bytes = std::fs::read(&path).map_err(|e| messages::file(&path, e))?;
+            files.push((template.clone(), bytes));
+            listed.push(template);
+        }
+    }
+    for asset in surfaces::assets(project, &listed)? {
         let bytes = std::fs::read(&asset.source).map_err(|e| messages::file(&asset.source, e))?;
         files.push((asset.path, bytes));
     }

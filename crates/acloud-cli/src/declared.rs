@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 use crate::listing::Translated;
 use crate::messages::declared as messages;
+use crate::openers::{Creates, Opens};
 use crate::project::Project;
 use crate::{Result, messages as general};
 
@@ -30,6 +31,12 @@ pub struct Declared {
     /// Kind and one text per language.
     #[serde(default)]
     pub notifications: BTreeMap<String, Translated>,
+    /// The kinds of files the plugin opens.
+    #[serde(default)]
+    pub opens: Vec<Opens>,
+    /// The kinds of files a person can make with it.
+    #[serde(default)]
+    pub creates: Vec<Creates>,
 }
 
 fn is_host(host: &str) -> bool {

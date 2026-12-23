@@ -9,7 +9,9 @@ use crate::manifest::{self, ENTRY};
 use crate::messages::compat as compat_messages;
 use crate::project::Project;
 use crate::stack::{Database, secrets};
-use crate::{Failure, Result, declared, events, listing, messages, package, schema, surfaces};
+use crate::{
+    Failure, Result, declared, events, listing, messages, openers, package, schema, surfaces,
+};
 
 pub struct Output {
     pub built: Built,
@@ -26,6 +28,7 @@ pub fn build_with(project: &Project, profile: Profile) -> Result<Output> {
     let declared = declared::load(project)?;
     let built = build::compiled(project, profile)?;
     declared.compare(&built.imports)?;
+    openers::check(project, &declared.opens, &declared.creates, &built.imports)?;
     let recorded = schema::require_recorded(project, &built.facts.tables)?;
     schema::require_runnable(project)?;
     let floor = (recorded.migration > 0).then_some(recorded.floor);

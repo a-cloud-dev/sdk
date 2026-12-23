@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use acloud::events::platform;
 use serde::{Deserialize, Serialize};
 
 use crate::facts::{Facts, Published, Subscription};
@@ -12,17 +13,6 @@ use crate::{Result, messages as general};
 
 pub const FILE: &str = "events.toml";
 pub const PLATFORM: &str = "platform";
-const PLATFORM_EVENTS: [&str; 9] = [
-    "person.removed",
-    "group.removed",
-    "file.changed",
-    "file.removed",
-    "folder.withdrawn",
-    "mail.changed",
-    "chat.changed",
-    "collection.changed",
-    "collection.alarm",
-];
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Description {
@@ -97,7 +87,12 @@ pub fn lost(before: &[Published], now: &[Published]) -> Vec<String> {
 /// The events of `source`, if this plugin can know them.
 fn known(project: &Project, facts: &Facts, source: &str) -> Result<Option<Vec<String>>> {
     if source == PLATFORM {
-        return Ok(Some(PLATFORM_EVENTS.map(str::to_owned).to_vec()));
+        return Ok(Some(
+            platform::NAMES
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect(),
+        ));
     }
     if source == project.name {
         return Ok(Some(facts.events.keys().cloned().collect()));
