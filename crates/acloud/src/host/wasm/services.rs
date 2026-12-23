@@ -6,7 +6,7 @@ use super::bindings::acloud::platform::{
 use super::{Answer, Fault, FaultKind};
 use crate::blobs::Blob;
 use crate::directory::{Party, PartyKind};
-use crate::files::{Entry, EntryKind, Listing};
+use crate::files::{Entry, EntryKind, FolderGrant, Grants, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::Entry as SearchEntry;
@@ -99,11 +99,24 @@ pub(crate) fn file_children(
     })
 }
 
+pub(crate) fn file_granted(after: Option<&str>, limit: u32) -> Answer<Grants> {
+    let found = wit_files::granted(after, limit)?;
+    let grant = |found: wit_files::FolderGrant| FolderGrant {
+        folder: entry(found.folder),
+        person: found.person,
+        since: Timestamp::from_unix_micros(found.since),
+    };
+    Ok(Grants {
+        grants: found.grants.into_iter().map(grant).collect(),
+        next: found.next,
+    })
+}
+
 pub(crate) fn file_open(id: &str) -> Answer<Blob> {
     Ok(blob(wit_files::open(id)?))
 }
 
-pub(crate) fn file_create(folder: Option<&str>, name: &str, content: &str) -> Answer<Entry> {
+pub(crate) fn file_create(folder: &str, name: &str, content: &str) -> Answer<Entry> {
     Ok(entry(wit_files::create(folder, name, content)?))
 }
 

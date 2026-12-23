@@ -4,6 +4,7 @@
 
 mod calendars;
 mod files;
+mod outside;
 mod services;
 mod sharing;
 
@@ -14,7 +15,7 @@ use std::rc::Rc;
 
 use crate::blobs::Blob;
 use crate::directory::{Party, PartyKind};
-use crate::fetch::{Content, Request, Response};
+use crate::fetch::{Content, Reply, Request};
 use crate::files::Entry;
 use crate::notifications::Notification;
 use crate::sharing::Grantee;
@@ -48,6 +49,8 @@ struct StoredFile {
     shares: Vec<(Grantee, bool)>,
 }
 
+type Secrets = (BTreeMap<String, String>, BTreeMap<String, String>);
+
 type Effect = Box<dyn FnOnce(&mut StandIns)>;
 
 /// Everything the services hold in a local test. Events, jobs, notifications,
@@ -66,6 +69,9 @@ pub struct StandIns {
     /// What was sent to other servers.
     pub requests: Vec<Request>,
     pub secrets: BTreeMap<String, String>,
+    secret_servers: BTreeMap<String, String>,
+    kept_secrets: Option<Secrets>,
+    pub(super) asked: u32,
     /// Calendars and address books.
     pub calendars: TestCalendars,
     /// Whom `directory::find` can find.
@@ -77,10 +83,13 @@ pub struct StandIns {
     pub(crate) sharing: Sharing,
     pub(super) declared: Option<Declared>,
     pub(super) peers: BTreeMap<String, Rc<dyn Any>>,
-    answers: Vec<(String, Response)>,
+    answers: Vec<(String, Reply)>,
     blobs: Vec<StoredBlob>,
     uploads: Vec<(String, String, Vec<u8>)>,
     files: Vec<StoredFile>,
+    given: Vec<files::Given>,
+    pub(super) opened: u32,
+    pub(super) background: bool,
     /// Who the plugin is asking for.
     pub(super) acting: String,
     pending: Vec<Effect>,
@@ -90,7 +99,7 @@ pub struct StandIns {
 impl StandIns {
     /// What a request to an address starting with `url` gets back.
     pub fn answer(&mut self, url: &str, status: u16, body: impl Into<Vec<u8>>) {
-        let response = Response {
+        let response = Reply {
             status,
             headers: Vec::new(),
             content: Content::Bytes(body.into()),
@@ -166,10 +175,14 @@ impl StandIns {
 
     pub(super) fn begin(&mut self) {
         self.open = true;
+        self.kept_secrets = Some((self.secrets.clone(), self.secret_servers.clone()));
     }
 
     pub(super) fn end(&mut self, saved: bool) {
         self.open = false;
+        if let Some(kept) = self.kept_secrets.take().filter(|_| !saved) {
+            (self.secrets, self.secret_servers) = kept;
+        }
         for effect in std::mem::take(&mut self.pending) {
             if saved {
                 effect(self);

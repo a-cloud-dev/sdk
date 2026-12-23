@@ -1,4 +1,9 @@
-//! The files of the person who asks, with that person's rights.
+//! Files and folders of Files that a person gave to the plugin, with that
+//! person's rights. A page asks for them with `FilePicker`; a given folder
+//! holds for what is inside it.
+//!
+//! Writing needs a folder or file given for changes, happens outside
+//! transactions, and never from a job or an event handler.
 
 use std::panic::Location;
 
@@ -33,26 +38,95 @@ pub struct Listing {
     pub next: Option<String>,
 }
 
+/// A folder a person gave to the plugin.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct FolderGrant {
+    pub folder: Entry,
+    /// The id of who gave it.
+    pub person: String,
+    pub since: Timestamp,
+}
+
+#[doc(hidden)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Grants {
+    pub grants: Vec<FolderGrant>,
+    pub next: Option<String>,
+}
+
+const PAGE: u32 = 200;
+
+impl Entry {
+    pub fn is_folder(&self) -> bool {
+        self.kind == EntryKind::Folder
+    }
+
+    #[track_caller]
+    pub fn open(&self) -> Result<Blob> {
+        open(&self.id)
+    }
+
+    /// New content, if nobody changed the file since this entry was read.
+    #[track_caller]
+    pub fn replace(&self, content: &Blob) -> Result<Entry> {
+        replace(&self.id, content, &self.version)
+    }
+}
+
+/// Everything in a folder, or everything given with `None`.
+#[track_caller]
+pub fn all(folder: Option<&str>) -> Result<Vec<Entry>> {
+    let mut entries = Vec::new();
+    let mut after = None;
+    loop {
+        let page = children(folder, after.as_deref(), PAGE)?;
+        entries.extend(page.entries);
+        after = page.next;
+        if after.is_none() {
+            return Ok(entries);
+        }
+    }
+}
+
+/// The folders given to the plugin, with who gave each.
+#[track_caller]
+pub fn granted() -> Result<Vec<FolderGrant>> {
+    let location = Location::caller();
+    let mut grants = Vec::new();
+    let mut after = None;
+    loop {
+        let page = at(host::file_granted(after.as_deref(), PAGE), location)?;
+        grants.extend(page.grants);
+        after = page.next;
+        if after.is_none() {
+            return Ok(grants);
+        }
+    }
+}
+
 #[track_caller]
 pub fn get(id: &str) -> Result<Entry> {
     at(host::file_get(id), Location::caller())
 }
 
-/// What is in a folder, or in the home folder with `None`.
+/// One part of what is in a folder, sorted by name, or of everything given with
+/// `None`. A part holds 200 at most.
 #[track_caller]
 pub fn children(folder: Option<&str>, after: Option<&str>, limit: u32) -> Result<Listing> {
     let found = host::file_children(folder, after, limit);
     at(found, Location::caller())
 }
 
-/// The content of a file.
+/// The content of a file, up to 256 MiB. One request opens 64 files at most.
 #[track_caller]
 pub fn open(id: &str) -> Result<Blob> {
     at(host::file_open(id), Location::caller())
 }
 
+/// A new file in a folder given for changes. Fails with status 409 if the
+/// name is taken.
 #[track_caller]
-pub fn create(folder: Option<&str>, name: &str, content: &Blob) -> Result<Entry> {
+pub fn create(folder: &str, name: &str, content: &Blob) -> Result<Entry> {
     let location = Location::caller();
     db::changing(location)?;
     at(host::file_create(folder, name, &content.id), location)

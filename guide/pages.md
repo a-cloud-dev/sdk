@@ -148,7 +148,7 @@ document. These are the parts.
 
 A large file, such as a table of some megabytes to import, is read in pieces.
 `file.reader()` is a `std::io::BufRead` that never holds more than 256 KiB of it,
-and `insert_all` stores many rows with a few statements:
+and `insert_all` writes many rows with a few statements:
 
 ```rust,ignore
 #[post("/import")]
@@ -666,7 +666,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `data`, `onData(fn)` | the `data` property of the element |
 | `send(type, data)`, `onMessage(fn)` | talks with the page code, `editor.send` on the other side |
 | `files`, `read(name)` | the files named by the element, as bytes |
-| `upload(name, blob)` | stores a file for the next visit of the page, gives its id |
+| `upload(name, blob)` | keeps a file for the next visit of the page, gives its id |
 | `theme`, `onTheme(fn)` | dark or light and the language |
 | `print()` | prints what the surface shows |
 | `assets` | the address of your `assets/` folder |

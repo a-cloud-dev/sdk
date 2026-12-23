@@ -37,7 +37,7 @@ fn gaps(text: &str) -> impl Iterator<Item = &str> {
     after.filter_map(|part| part.split_once('}').map(|(gap, _)| gap))
 }
 
-fn host(url: &str) -> &str {
+pub(super) fn host(url: &str) -> &str {
     let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
     rest.split(['/', ':', '?', '#']).next().unwrap_or_default()
 }
@@ -63,6 +63,14 @@ impl Declared {
         }
     }
 
+    pub(super) fn server(&self, name: &str) -> Answer<()> {
+        if self.fetch.hosts.contains(name) {
+            Ok(())
+        } else {
+            refused(format!("name {name} under [fetch] hosts in plugin.toml"))
+        }
+    }
+
     pub(super) fn notification(&self, sent: &Notification) -> Answer<()> {
         let kind = &sent.kind;
         let Some(texts) = self.notifications.get(kind) else {
@@ -79,10 +87,7 @@ impl Declared {
     }
 
     pub(super) fn request(&self, request: &Request) -> Answer<()> {
-        let asked = host(&request.url);
-        if !self.fetch.hosts.contains(asked) {
-            return refused(format!("name {asked} under [fetch] hosts in plugin.toml"));
-        }
+        self.server(host(&request.url))?;
         let mut headers = request.headers.iter();
         headers.try_for_each(|(_, value)| match value {
             HeaderValue::Secret(name) | HeaderValue::Bearer(name) => self.secret(name),

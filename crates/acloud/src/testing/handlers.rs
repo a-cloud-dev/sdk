@@ -58,6 +58,7 @@ impl TestApp {
     /// Runs one job, such as a scheduled one with the input `""`.
     pub fn run_job(&mut self, name: &str, input: &str) -> Result<()> {
         let _installed = self.installed();
+        self.stand_ins.borrow_mut().background = true;
         let mut handlers = inventory::iter::<JobHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(name, input, 1));
         let outcome = outcome.ok_or_else(|| Error::internal("there is no job of this name"))?;
@@ -68,6 +69,7 @@ impl TestApp {
     pub fn ring(&mut self, key: &Key) -> Result<()> {
         let person = self.state.borrow().actor.id.clone();
         let _installed = self.installed();
+        self.stand_ins.borrow_mut().background = true;
         let found = crate::collections::get(std::slice::from_ref(key))?;
         let object = found.items.first().ok_or_else(Error::not_found)?;
         let alarm = Alarm::of(person, object);
@@ -88,6 +90,7 @@ impl TestApp {
             at: Timestamp::now(),
         };
         let _installed = self.installed();
+        self.stand_ins.borrow_mut().background = true;
         let mut handlers = inventory::iter::<EventHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(&delivery));
         let outcome = outcome.ok_or_else(|| Error::internal("no handler hears this event"))?;
