@@ -44,7 +44,8 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   const allowed = { none: () => false, text: (child: number | string) => typeof child === 'string', nodes: () => true }[definition.children]
   if (!children.every(allowed)) throw new Refused(`${type} cannot hold that content`)
   const parsed = body(type, raw)
-  if (!addresses(parsed.props).every(allow)) throw new Refused('link leaves the plugin')
+  const linking = parsed.type === 'Surface' ? {} : parsed.props
+  if (!addresses(linking).every(allow)) throw new Refused('link leaves the plugin')
   return { ...parsed, id, events, children }
 }
 

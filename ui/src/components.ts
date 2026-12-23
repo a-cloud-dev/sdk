@@ -1,5 +1,6 @@
 import { createElement, type ReactNode } from 'react'
 import type { ComponentName, Contract, Detail, PropsOf } from './contract.ts'
+import type { SurfaceHandle } from './hooks.ts'
 
 type Handlers<K extends ComponentName> = {
   [E in keyof Contract[K]['events'] as `on${Capitalize<E & string>}`]?: (detail: Detail<K, E>) => void
@@ -72,3 +73,8 @@ export const Callout = tag('Callout')
 export const TitleField = tag('TitleField')
 export const Tree = tag('Tree')
 export const NameField = tag('NameField')
+export const Chart = tag('Chart')
+export const Timeline = tag('Timeline')
+export const ColourField = tag('ColourField')
+
+export const Surface = ({ surface, ...props }: ComponentProps<'Surface'> & { surface?: SurfaceHandle }): ReactNode => createElement('Surface', { ...props, ref: surface?.attach })

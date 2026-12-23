@@ -185,7 +185,7 @@ definePlugin({ views: { Tasks } })
 | `NavAction` | the main button above the side bar |
 | `SidePanel` | a panel beside the page, as wide as the person drags it |
 | `IconButton` | a button that is only an icon, with a label |
-| `Section` | a titled part of a page |
+| `Section` | a titled part of a page, with buttons in its head line as `actions` |
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
@@ -217,6 +217,7 @@ definePlugin({ views: { Tasks } })
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text |
 | `Toast` | a short confirmation, said each time it appears or its `message` changes |
 | `CommandPicker` | a window to type a command and pick it |
+| `Surface` | an area the plugin draws itself, see [Surfaces](#surfaces) |
 | `Checkbox` | yes or no |
 | `Button` | a button; as wide as its words unless `stretch` |
 | `Form` | fields that are sent together |
@@ -229,6 +230,9 @@ definePlugin({ views: { Tasks } })
 | `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, a `signal` colour, work limits, a `+` or with `onQuickAdd` an entry line per column, opening and moving |
+| `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn by dragging or with the keys |
+| `ColourField` | a choice from the named colours |
+| `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; a legend that switches series, exact values on hover and with the keyboard |
 
 Lists, cards and tables take marks: small typed values such as
 `{ kind: 'tag', label: 'ports', signal: 'blue' }`. The kinds are `text`,
@@ -332,6 +336,73 @@ function Sprint() {
 }
 
 definePlugin({ views: { Sprint } })
+```
+
+A `Chart` is numbers. `x` holds the days or words, each series has one number
+per entry, and `null` leaves a gap. `target` is a second line to reach, such as
+the ideal of a burndown; `average` is a level line; `notes` in `x` name single
+points. `kind: 'points'` draws a control chart, `stacked` puts bars or areas on
+top of each other. A series without a `signal` gets one that stays apart for
+people who see colours differently. `onPress` says which bar or point was
+chosen, as `series` and `at`, the place in `x`.
+
+```tsx file=burndown.tsx
+import { Chart, definePlugin, Page, Section } from '@a-cloud/ui'
+
+function Report() {
+  return (
+    <Page title="Sprint report">
+      <Section title="Burndown">
+        <Chart
+          label="Burndown of sprint 4"
+          kind="line"
+          x={{ kind: 'days', label: 'Day', values: ['2026-03-02', '2026-03-03', '2026-03-04'] }}
+          series={[{ id: 'left', label: 'Story points left', signal: 'blue', values: [21, 13, null] }]}
+          target={{ label: 'Ideal', values: [21, 10.5, 0] }}
+          empty="The sprint has not started"
+        />
+      </Section>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Report } })
+```
+
+A `Timeline` is rows. A row with `parent` stands under it and folds with it.
+Days are `YYYY-MM-DD`; a row without them can be given a bar by drawing one.
+`onMove` says the new days, `onOpen` the row, `onLink` that one row has to come
+before another. Without `onMove` or `onLink` the person cannot do that.
+
+```tsx file=roadmap.tsx
+import { ColourField, definePlugin, Page, Section, Timeline, useState, type Signal } from '@a-cloud/ui'
+
+function Roadmap() {
+  const [colour, setColour] = useState<Signal>('violet')
+  const [rows, setRows] = useState([
+    { id: 'HAR-1', title: 'Harbour app', start: '2026-03-02', end: '2026-04-10', signal: colour, progress: 0.4 },
+    { id: 'HAR-4', parent: 'HAR-1', title: 'Print the list of arrivals', start: '2026-03-09', end: '2026-03-20' },
+    { id: 'HAR-7', parent: 'HAR-1', title: 'Berth plan' },
+  ])
+  return (
+    <Page title="Roadmap">
+      <Section title="Plan" actions={[{ id: 'add', label: 'Add epic' }]} onAction={() => setRows(rows)}>
+        <Timeline
+          label="Roadmap"
+          column="Issue"
+          scale="month"
+          rows={rows}
+          links={[{ source: 'HAR-4', target: 'HAR-7' }]}
+          markers={[{ date: '2026-04-01', label: '1.0' }]}
+          onMove={({ id, start, end }) => setRows(rows.map((row) => (row.id === id ? { ...row, start, end } : row)))}
+        />
+      </Section>
+      <ColourField label="Colour" value={colour} options={[{ value: 'violet', label: 'Violet' }, { value: 'teal', label: 'Teal' }]} onChange={setColour} />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Roadmap } })
 ```
 
 A field inside a `Property` shows as plain text until it is clicked. A toolbar
@@ -465,6 +536,8 @@ and saves with a button; `/` offers blocks, and `@` and `#` ask with
 In your code a text with pictures is a `FormattedText`. It keeps the new
 pictures, lets go of the ones that left the text and shows them again:
 
+  `page.drive_file(key, entry_id, presentation)` does the same with a Drive file the person
+  chose for your plugin, in its newest version.
 - Send the text and, as `files`, the ids `onUpload` gave you.
 - In the handler, `note.text = Json(note.text.edited(input.text)?)`.
 - In the view, a field `text: note.text.shown()` of the type
@@ -488,6 +561,39 @@ function Writing() {
 
 definePlugin({ views: { Writing } })
 ```
+
+## Surfaces
+
+An editor, a canvas, a viewer or a map draws itself. Declare it in `page/page.json` as `"surfaces": { "editor": { "script": "editor.js" } }`, put its script and everything it loads into `assets/`, and list `acloud:surface` in `capabilities.scopes`.
+
+```tsx file=surface.tsx
+import { definePlugin, Page, Surface, useSurface } from '@a-cloud/ui'
+
+function Editor() {
+  const editor = useSurface()
+  return (
+    <Page title="Letter">
+      <Surface name="editor" label="Letter" surface={editor} files={{ document: 'document' }} onMessage={({ type }) => editor.send('seen', type)} />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Editor } })
+```
+
+`assets/editor.js` is a module whose default export gets the surface: `export default async function (surface) { const { bytes } = await surface.read('document') }`.
+
+The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage, no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`.
+
+| On `surface` | What it does |
+| --- | --- |
+| `data`, `onData(fn)` | the `data` property of the element |
+| `send(type, data)`, `onMessage(fn)` | talks with the page code, `editor.send` on the other side |
+| `files`, `read(name)` | the files named by the element, as bytes |
+| `upload(name, blob)` | stores a file for the next visit of the page, gives its id |
+| `theme`, `onTheme(fn)` | dark or light and the language |
+| `print()` | prints what the surface shows |
+| `live.join(kind, id, handlers)` | a live channel of one subject |
 
 ## Navigation
 

@@ -216,7 +216,10 @@ fn page() -> TokenStream {
             use ::acloud::pages::Presentation;
             let files = screen.files.into_iter().map(|file| wit::ShownFile {
                 key: file.key,
-                blob: file.blob,
+                source: match file.source {
+                    ::acloud::pages::FileSource::Blob(id) => wit::FileSource::Blob(id),
+                    ::acloud::pages::FileSource::File(id) => wit::FileSource::File(id),
+                },
                 presentation: match file.presentation {
                     Presentation::Inline => wit::Presentation::Inline,
                     Presentation::Thumbnail => wit::Presentation::Thumbnail,

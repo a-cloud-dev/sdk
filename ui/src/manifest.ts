@@ -5,12 +5,30 @@ export const PLUGIN_ICONS = ['app', 'note', 'board', 'list', 'check', 'inbox', '
 const short = v.pipe(v.string(), v.minLength(1), v.maxLength(60))
 const icon = v.picklist(PLUGIN_ICONS)
 
+const id = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,31}$/))
+const path = v.pipe(v.string(), v.startsWith('/'), v.maxLength(2000))
+const asset = v.pipe(v.string(), v.maxLength(200))
+const extension = v.pipe(v.string(), v.regex(/^[a-z0-9]{1,16}$/))
+
+const app = v.strictObject({
+  id,
+  name: short,
+  icon,
+  path,
+  logo: v.optional(asset),
+  opens: v.optional(v.pipe(v.array(extension), v.maxLength(40))),
+  creates: v.optional(v.pipe(v.array(v.strictObject({ label: short, extension, template: v.optional(asset) })), v.maxLength(8))),
+})
+
 export const pageManifest = v.strictObject({
   name: short,
   icon,
-  nav: v.pipe(v.array(v.strictObject({ label: short, icon, path: v.pipe(v.string(), v.startsWith('/'), v.maxLength(2000)) })), v.maxLength(20)),
+  nav: v.pipe(v.array(v.strictObject({ label: short, icon, path })), v.maxLength(20)),
+  surfaces: v.optional(v.record(id, v.strictObject({ script: asset }))),
+  apps: v.optional(v.pipe(v.array(app), v.maxLength(8))),
 })
 
 export type PageManifest = v.InferOutput<typeof pageManifest>
 export type PluginIcon = (typeof PLUGIN_ICONS)[number]
 export type PluginNavEntry = PageManifest['nav'][number]
+export type PluginApp = NonNullable<PageManifest['apps']>[number]
