@@ -1,5 +1,5 @@
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -142,6 +142,36 @@ impl Drop for Installed {
     }
 }
 
+thread_local! {
+    static READING_TOOL: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Until dropped, the platform answers as it does for a tool that only reads.
+pub(crate) fn reading_tool(read_only: bool) -> ReadingTool {
+    ReadingTool(READING_TOOL.replace(read_only || READING_TOOL.get()))
+}
+
+pub(crate) struct ReadingTool(bool);
+
+impl Drop for ReadingTool {
+    fn drop(&mut self) {
+        READING_TOOL.set(self.0);
+    }
+}
+
+pub(super) fn refuse_reading() -> Answer<()> {
+    if READING_TOOL.get() {
+        return Err(Fault::new(FaultKind::Denied, ""));
+    }
+    Ok(())
+}
+
+/// One call to the platform that changes something.
+pub(super) fn change<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
+    refuse_reading()?;
+    with(run)
+}
+
 /// Reaches the host without counting a call.
 fn reach<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
     HOST.with(|slot| match slot.try_borrow_mut() {
@@ -224,15 +254,15 @@ pub(crate) fn log(level: Level, message: &str, fields: &[(&str, &str)]) {
 }
 
 pub(crate) fn register(kind: &str, id: &str) -> Answer<()> {
-    with(|host| host.register(kind, id))
+    change(|host| host.register(kind, id))
 }
 
 pub(crate) fn unregister(kind: &str, id: &str) -> Answer<()> {
-    with(|host| host.unregister(kind, id))
+    change(|host| host.unregister(kind, id))
 }
 
 pub(crate) fn transfer(kind: &str, id: &str, owner: &str) -> Answer<()> {
-    with(|host| host.transfer(kind, id, owner))
+    change(|host| host.transfer(kind, id, owner))
 }
 
 pub(crate) fn check(resource: &Resource, action: &str) -> Answer<bool> {
@@ -244,7 +274,7 @@ pub(crate) fn my_actions(resource: &Resource) -> Answer<Vec<String>> {
 }
 
 pub(crate) fn grant(resource: &Resource, to: &Grantee, actions: &[&str]) -> Answer<Share> {
-    with(|host| host.grant(resource, to, actions))
+    change(|host| host.grant(resource, to, actions))
 }
 
 pub(crate) fn grants(resource: &Resource) -> Answer<Vec<Share>> {
@@ -252,11 +282,11 @@ pub(crate) fn grants(resource: &Resource) -> Answer<Vec<Share>> {
 }
 
 pub(crate) fn revoke(share: i64) -> Answer<()> {
-    with(|host| host.revoke(share))
+    change(|host| host.revoke(share))
 }
 
 pub(crate) fn register_shared(kind: &str, id: &str, members: &[(Grantee, &[&str])]) -> Answer<()> {
-    with(|host| host.register_shared(kind, id, members))
+    change(|host| host.register_shared(kind, id, members))
 }
 
 pub(crate) fn accessible(

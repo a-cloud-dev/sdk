@@ -28,6 +28,7 @@ toml = { version = "0.9", optional = true }
 [dev-dependencies]
 acloud = { path = ".", features = ["host-side", "testing"] }
 trybuild = "1"
+wit-parser.workspace = true
 
 [lints]
 workspace = true
