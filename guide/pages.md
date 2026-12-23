@@ -228,6 +228,7 @@ definePlugin({ views: { Tasks } })
 | `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape` or `enter` |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
+| `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; a legend that switches series, exact values on hover and with the keyboard |
 
 Lists, cards and tables take marks: small typed values such as
 `{ kind: 'tag', label: 'ports', signal: 'blue' }`. The kinds are `text`,
@@ -331,6 +332,36 @@ function Sprint() {
 }
 
 definePlugin({ views: { Sprint } })
+```
+
+A `Chart` is numbers. `x` holds the days or words, each series has one number
+per entry, and `null` leaves a gap. `target` is a second line to reach, such as
+the ideal of a burndown; `average` is a level line; `notes` in `x` name single
+points. `kind: 'points'` draws a control chart, `stacked` puts bars or areas on
+top of each other. A series without a `signal` gets one that stays apart for
+people who see colours differently.
+
+```tsx file=burndown.tsx
+import { Chart, definePlugin, Page, Section } from '@a-cloud/ui'
+
+function Report() {
+  return (
+    <Page title="Sprint report">
+      <Section title="Burndown">
+        <Chart
+          label="Burndown of sprint 4"
+          kind="line"
+          x={{ kind: 'days', label: 'Day', values: ['2026-03-02', '2026-03-03', '2026-03-04'] }}
+          series={[{ id: 'left', label: 'Story points left', signal: 'blue', values: [21, 13, null] }]}
+          target={{ label: 'Ideal', values: [21, 10.5, 0] }}
+          empty="The sprint has not started"
+        />
+      </Section>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Report } })
 ```
 
 A field inside a `Property` shows as plain text until it is clicked. A toolbar

@@ -1,4 +1,6 @@
 import * as v from 'valibot'
+import { chartProps } from './chart.ts'
+import { isDay } from './day.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
 import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
@@ -14,7 +16,7 @@ const icon = v.picklist(ICONS)
 const gap = v.optional(v.picklist([0, 1, 2, 3, 4, 6]))
 const upload = v.strictObject({ id: key, name: short, size: v.pipe(v.number(), v.integer(), v.minValue(0)) })
 
-const isDate = (value: string): boolean => value === '' || (/^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value))
+const isDate = (value: string): boolean => value === '' || isDay(value)
 const date = v.pipe(v.string(), v.maxLength(10), v.check(isDate, 'not a date'))
 const option = v.strictObject({ value: short, label: short, signal: v.optional(v.picklist(SIGNALS)), mark: v.optional(mark) })
 const options = v.pipe(v.array(option), v.maxLength(LIMITS.options))
@@ -172,6 +174,7 @@ export const contract = {
     { open: key, move, add: key, load: key },
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'warning', 'danger'])), title: v.optional(short) }, {}),
+  Chart: component('none', chartProps, {}),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
 }
 
