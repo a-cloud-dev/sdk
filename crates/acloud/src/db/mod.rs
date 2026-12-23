@@ -9,8 +9,8 @@ use std::panic::Location;
 
 pub use query::{Column, ColumnName, Condition, Select};
 pub use statement::{FromRow, Statement, statement};
+pub use tx::{attempt, run, save};
 pub(crate) use tx::{before_call, changing, join};
-pub use tx::{run, save};
 
 use crate::host::{self, Rows};
 use crate::sharing::Resource;

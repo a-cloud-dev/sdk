@@ -27,6 +27,15 @@ pub trait Host {
     fn begin(&mut self) -> Answer<()>;
     fn commit(&mut self) -> Answer<()>;
     fn rollback(&mut self) -> Answer<()>;
+    fn savepoint(&mut self) -> Answer<()> {
+        not_offered()
+    }
+    fn release_savepoint(&mut self) -> Answer<()> {
+        not_offered()
+    }
+    fn rollback_to_savepoint(&mut self) -> Answer<()> {
+        not_offered()
+    }
     fn actor(&mut self) -> Answer<Actor>;
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>>;
     fn setting(&mut self, name: &str) -> Answer<Option<SettingValue>>;
@@ -170,6 +179,18 @@ pub(crate) fn commit() -> Answer<()> {
 
 pub(crate) fn rollback() -> Answer<()> {
     reach(|host| host.rollback())
+}
+
+pub(crate) fn savepoint() -> Answer<()> {
+    with(|host| host.savepoint())
+}
+
+pub(crate) fn release_savepoint() -> Answer<()> {
+    reach(|host| host.release_savepoint())
+}
+
+pub(crate) fn rollback_to_savepoint() -> Answer<()> {
+    reach(|host| host.rollback_to_savepoint())
 }
 
 pub(crate) fn actor() -> Answer<Actor> {

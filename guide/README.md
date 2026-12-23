@@ -392,7 +392,10 @@ The calendars and address books of a person are in
 `acloud::collections`, see [Calendars and contacts](calendars.md).
 
 There are more: `acloud::blobs` for content, `acloud::directory` to find
-people and `acloud::search` to be findable. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,
+people and `acloud::search` to be findable. `search::find` searches your own
+entries, as far as the person who asks may see them. To open something to all,
+share it with `Grantee::Everyone`; `send_to_everyone()` tells everybody who may
+see what a notification is about. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,
 the most the server takes in one request;
 and `Response::blob(..)` sends one back. A page gets the files a person sends with `acloud::pages::files()`, shows
 one with `.file(..)`. A module marked
@@ -515,6 +518,11 @@ list is much cheaper than one call for each note.
 Call other plugins before your first change. If you have to change something
 first, call `acloud::db::save()` in between. Saved changes stay, even if the call
 fails.
+
+When one part of a request may fail on its own, such as one line of an import,
+run it with `acloud::db::attempt(|| ..)`. An error undoes what that part changed
+and announced, and the request goes on. It saves nothing by itself, and at most
+16 attempts fit inside each other.
 
 In a test, stand in for the other plugin. The function gets the arguments as a
 tuple:

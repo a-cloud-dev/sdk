@@ -22,6 +22,27 @@ pub struct Entry {
     pub changed_at: Timestamp,
 }
 
+/// An entry that was found.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Hit {
+    pub id: String,
+    pub about: Vec<Subject>,
+    pub title: String,
+    /// A piece of the text around what was searched.
+    pub snippet: String,
+    pub path: String,
+    pub changed_at: Timestamp,
+}
+
+/// The plugin's own entries the person who asks may see, the best first, by
+/// words and by the start of words in titles. At most 50, none for an empty
+/// query. With `about`, only entries about that thing. Entries put by the same
+/// request are found once it is saved.
+#[track_caller]
+pub fn find(query: &str, about: Option<&Subject>, limit: u32) -> Result<Vec<Hit>> {
+    at(host::search_find(query, about, limit), Location::caller())
+}
+
 /// Some entries, with where to continue.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Batch {

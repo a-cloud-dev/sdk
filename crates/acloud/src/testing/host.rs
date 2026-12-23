@@ -28,6 +28,7 @@ enum Transaction {
 pub(super) struct State {
     client: Client,
     transaction: Transaction,
+    savepoints: u32,
     pub(super) actor: Actor,
     pub(super) settings: BTreeMap<String, SettingValue>,
     pub(super) log: Vec<String>,
@@ -39,6 +40,7 @@ impl State {
         Self {
             client,
             transaction: Transaction::None,
+            savepoints: 0,
             actor,
             settings: BTreeMap::new(),
             log: Vec::new(),
@@ -225,6 +227,8 @@ impl PostgresHost {
     }
 }
 
+const MAX_SAVEPOINTS: u32 = 16;
+
 impl Host for PostgresHost {
     fn platform_call(&mut self) -> Answer<()> {
         self.state.borrow_mut().calls.platform()
@@ -252,6 +256,7 @@ impl Host for PostgresHost {
     fn begin(&mut self) -> Answer<()> {
         let mut state = self.state.borrow_mut();
         state.command("BEGIN")?;
+        state.savepoints = 0;
         state.transaction = Transaction::Open;
         self.services.0.borrow_mut().begin();
         Ok(())
@@ -279,6 +284,44 @@ impl Host for PostgresHost {
         state.transaction = Transaction::None;
         self.services.0.borrow_mut().end(false);
         state.command("ROLLBACK")
+    }
+
+    fn savepoint(&mut self) -> Answer<()> {
+        let mut state = self.state.borrow_mut();
+        if state.savepoints == MAX_SAVEPOINTS {
+            let message = "at most 16 savepoints are open at once";
+            return Err(Fault::new(FaultKind::Limit, message));
+        }
+        let next = state.savepoints + 1;
+        state.command(&format!("SAVEPOINT attempt_{next}"))?;
+        state.savepoints = next;
+        self.services.0.borrow_mut().mark();
+        Ok(())
+    }
+
+    fn release_savepoint(&mut self) -> Answer<()> {
+        if self.state.borrow().transaction == Transaction::Failed {
+            self.rollback_to_savepoint()?;
+            let message = "a statement failed, the attempt was undone";
+            return Err(Fault::new(FaultKind::Conflict, message));
+        }
+        let mut state = self.state.borrow_mut();
+        let last = state.savepoints;
+        state.command(&format!("RELEASE SAVEPOINT attempt_{last}"))?;
+        state.savepoints = last.saturating_sub(1);
+        self.services.0.borrow_mut().unmark(true);
+        Ok(())
+    }
+
+    fn rollback_to_savepoint(&mut self) -> Answer<()> {
+        let mut state = self.state.borrow_mut();
+        let last = state.savepoints;
+        state.command(&format!("ROLLBACK TO SAVEPOINT attempt_{last}"))?;
+        state.command(&format!("RELEASE SAVEPOINT attempt_{last}"))?;
+        state.savepoints = last.saturating_sub(1);
+        state.transaction = Transaction::Open;
+        self.services.0.borrow_mut().unmark(false);
+        Ok(())
     }
 
     fn services(&mut self) -> Option<&mut dyn Services> {

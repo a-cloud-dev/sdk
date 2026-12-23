@@ -11,13 +11,17 @@ use crate::testing::stand_ins::StandIns;
 impl StandIns {
     fn share_of(&self, id: u64, grantee: &Grantee, role: Role) -> Share {
         let wanted = match grantee {
-            Grantee::User(id) | Grantee::Group(id) => id,
+            Grantee::User(id) | Grantee::Group(id) => Some(id),
+            Grantee::Everyone => None,
         };
-        let party = self.people.iter().find(|party| &party.id == wanted);
+        let party = self.people.iter().find(|party| Some(&party.id) == wanted);
         Share {
             id: id.to_string(),
             grantee: grantee.clone(),
-            name: party.map_or_else(|| wanted.clone(), |party| party.name.clone()),
+            name: party.map_or_else(
+                || wanted.cloned().unwrap_or_default(),
+                |party| party.name.clone(),
+            ),
             role,
         }
     }
@@ -37,6 +41,10 @@ impl StandIns {
         role: Role,
     ) -> Result<Share, Fault> {
         self.held_as(id, Role::Manage)?;
+        if grantee == &Grantee::Everyone {
+            let message = "share a calendar with people or groups";
+            return Err(Fault::new(FaultKind::Invalid, message));
+        }
         if role == Role::Owner {
             return fault(FaultKind::Invalid, "a collection has one owner");
         }

@@ -6,6 +6,7 @@ fn grantee_out(to: &Grantee) -> wit::Grantee {
     match to {
         Grantee::User(id) => wit::Grantee::User(id.clone()),
         Grantee::Group(id) => wit::Grantee::Group(id.clone()),
+        Grantee::Everyone => wit::Grantee::Everyone,
     }
 }
 
@@ -15,6 +16,7 @@ fn share_in(found: wit::ShareEntry) -> Share {
         grantee: match found.grantee {
             wit::Grantee::User(id) => Grantee::User(id),
             wit::Grantee::Group(id) => Grantee::Group(id),
+            wit::Grantee::Everyone => Grantee::Everyone,
         },
         actions: found.actions,
     }

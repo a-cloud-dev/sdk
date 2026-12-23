@@ -7,6 +7,7 @@ use crate::files::{Entry, Grants, Keep, Listing};
 use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::notifications::Notification;
 use crate::render::Format;
+use crate::search::Hit;
 use crate::sharing::Grantee;
 use crate::testing::declared::Declared;
 use crate::{Subject, Timestamp, search};
@@ -147,9 +148,11 @@ impl Services for Local {
 
     fn notify(&mut self, to: &[String], notification: &Notification) -> Answer<u32> {
         self.declared(|declared| declared.notification(notification))?;
-        let sent = (to.to_vec(), notification.clone());
+        let to = self.0.borrow().recipients(to, &notification.about)?;
+        let count = u32::try_from(to.len()).unwrap_or(u32::MAX);
+        let sent = (to, notification.clone());
         self.later(|held| held.notifications.push(sent))?;
-        Ok(u32::try_from(to.len()).unwrap_or(u32::MAX))
+        Ok(count)
     }
 
     fn withdraw(&mut self, about: &Subject) -> Answer<()> {
@@ -166,6 +169,15 @@ impl Services for Local {
             let entries = entries.into_iter().map(|entry| (entry.id.clone(), entry));
             held.search.extend(entries);
         })
+    }
+
+    fn search_find(
+        &mut self,
+        query: &str,
+        about: Option<&Subject>,
+        limit: u32,
+    ) -> Answer<Vec<Hit>> {
+        self.0.borrow().find_entries(query, about, limit)
     }
 
     fn search_remove(&mut self, ids: &[String]) -> Answer<()> {
