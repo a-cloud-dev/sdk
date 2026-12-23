@@ -96,8 +96,7 @@ fn a_call_shows_who_is_in_it() -> Result<()> {
     app.stand_ins().chat.start_call(&room, "2");
 
     let people = app.run(|| {
-        let ticket = calls::join(&room)?;
-        assert!(!ticket.id.is_empty() && calls::available()?);
+        assert!(calls::available()?);
         let going = calls::active(std::slice::from_ref(&room))?;
         calls::leave(&room)?;
         Ok(going[0].participants.len())

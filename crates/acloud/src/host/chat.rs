@@ -2,7 +2,7 @@
 
 use super::native::{Answer, not_offered, with};
 use crate::blobs::Blob;
-use crate::calls::{Call, Ticket};
+use crate::calls::Call;
 use crate::chat::{
     Changes, Details, Entry, Mark, MembershipChange, Message, NewRoom, Notify, Position, Role,
     Room, RoomPage, Settings, Timeline,
@@ -56,6 +56,5 @@ chat! {
     chat_open_media(uri: &str) -> Blob;
     calls_available() -> bool;
     calls_active(rooms: &[String]) -> Vec<Call>;
-    calls_join(room: &str) -> Ticket;
     calls_leave(room: &str) -> ();
 }

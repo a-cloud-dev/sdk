@@ -80,8 +80,10 @@ pub fn read(room: String, event: String) -> Result<()> {
   status 409.
 - `chat::changes` with the token of last time says which rooms changed.
   `platform::CHAT_CHANGED` tells the plugin that there is something to ask for.
-- `acloud::calls` says who is in a call. `calls::join` gives the page a ticket to
-  join with camera and microphone.
+- `acloud::calls` says who is in a call. A page opens one with
+  `<CallRoom room={id} title="Harbour" to="/rooms/{id}" />`: the cloud asks for
+  camera and microphone and shows the call, and your page only hears who is in
+  it.
 
 ## Test
 

@@ -4,7 +4,7 @@ use super::bindings::acloud::platform::chat as wit;
 use super::services::blob;
 use crate::Timestamp;
 use crate::blobs::Blob;
-use crate::calls::{Call, Participant, Ticket};
+use crate::calls::{Call, Participant};
 use crate::chat::{
     Changes, Content, Details, Entry, Mark, Member, MembershipChange, Message, NewRoom, Notify,
     Position, Reaction, Receipt, Role, Room, RoomPage, Settings, Timeline,
@@ -289,14 +289,6 @@ pub(crate) fn calls_active(rooms: &[String]) -> Answer<Vec<Call>> {
         participants: one.participants.into_iter().map(participant).collect(),
     };
     Ok(wit_calls::active(rooms)?.into_iter().map(call).collect())
-}
-
-pub(crate) fn calls_join(room: &str) -> Answer<Ticket> {
-    let found = wit_calls::join(room)?;
-    Ok(Ticket {
-        id: found.id,
-        expires_at: time(found.expires_at),
-    })
 }
 
 pub(crate) fn calls_leave(room: &str) -> Answer<()> {

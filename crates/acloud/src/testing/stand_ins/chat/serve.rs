@@ -2,7 +2,7 @@
 
 use super::{Answer, FaultKind, fault, missing};
 use crate::blobs::Blob;
-use crate::calls::{Call, Ticket};
+use crate::calls::Call;
 use crate::chat::{
     Changes, Content, Details, Entry, Mark, MembershipChange, Message, NewRoom, Notify, Position,
     Role, Room, RoomPage, Settings, Timeline,
@@ -92,7 +92,6 @@ impl Chatting for Local {
         calls_available() -> bool = |held, _person| Ok(!held.chat.no_calls);
         calls_active(rooms: &[String]) -> Vec<Call>
             = |held, person| held.chat.active(&person, rooms);
-        calls_join(room: &str) -> Ticket = |held, person| held.chat.join_call(&person, room);
         calls_leave(room: &str) -> () = |held, person| held.chat.leave_call(&person, room);
     }
 }

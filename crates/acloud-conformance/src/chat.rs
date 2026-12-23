@@ -117,10 +117,6 @@ impl calls::Host for Journal {
         Err(types::Error::Unavailable)
     }
 
-    fn join(&mut self, _: String) -> Answer<calls::Ticket> {
-        Err(types::Error::Unavailable)
-    }
-
     fn leave(&mut self, _: String) -> Answer<()> {
         Err(types::Error::Unavailable)
     }

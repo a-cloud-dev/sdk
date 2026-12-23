@@ -1,12 +1,11 @@
 use super::{ADMIN, Answer, FaultKind, MODERATOR, Space, TestChat, at_most, fault, missing};
 use crate::Timestamp;
-use crate::calls::{Call, Participant, Ticket};
+use crate::calls::{Call, Participant};
 use crate::chat::{Mark, MembershipChange, NewRoom, Notify, Role, Settings};
 
 const MAX_PEOPLE: usize = 50;
 const MAX_NAME: usize = 255;
 const MAX_CALL_ROOMS: usize = 200;
-const TICKET_SECONDS: i64 = 60;
 
 impl TestChat {
     pub(super) fn create(&mut self, person: &str, wanted: &NewRoom) -> Answer<String> {
@@ -182,19 +181,6 @@ impl TestChat {
             })
         });
         Ok(calls.collect())
-    }
-
-    pub(super) fn join_call(&mut self, person: &str, room: &str) -> Answer<Ticket> {
-        if self.no_calls {
-            return fault(FaultKind::Unavailable, "calls are not set up");
-        }
-        self.inside(person, room)?;
-        self.start_call(room, person);
-        let now = Timestamp::now().unix_micros() / 1_000_000;
-        Ok(Ticket {
-            id: format!("ticket-{}", self.number()),
-            expires_at: Timestamp::from_unix_seconds(now + TICKET_SECONDS),
-        })
     }
 
     pub(super) fn leave_call(&mut self, person: &str, room: &str) -> Answer<()> {
