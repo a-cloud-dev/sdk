@@ -42,6 +42,7 @@ pub use wasm::{Kind, Value};
 
 /// Why the server refused a call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum FaultKind {
     Denied,
     NotFound,
@@ -52,6 +53,7 @@ pub enum FaultKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Fault {
     pub kind: FaultKind,
     pub message: String,
@@ -67,11 +69,13 @@ impl Fault {
 }
 
 #[derive(Clone, Debug, Default)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Rows {
     pub rows: Vec<Vec<crate::Value>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum SettingValue {
     Text(String),
     Integer(i64),

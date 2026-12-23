@@ -4,6 +4,7 @@ use crate::Timestamp;
 use crate::blobs::Blob;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Reaction {
     pub key: String,
     pub count: u32,
@@ -14,6 +15,7 @@ pub struct Reaction {
 
 /// Something that happened in a room, a message among other things.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Entry {
     pub id: String,
     pub room: String,
@@ -52,6 +54,7 @@ impl Entry {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Room {
     pub id: String,
     pub name: String,
@@ -66,12 +69,14 @@ pub struct Room {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct RoomPage {
     pub items: Vec<Room>,
     pub next: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Member {
     pub person: Option<String>,
     pub address: String,
@@ -81,6 +86,7 @@ pub struct Member {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Receipt {
     pub person: String,
     pub event: String,
@@ -89,6 +95,7 @@ pub struct Receipt {
 
 /// A room as it looks when it is open.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Details {
     pub room: Room,
     pub members: Vec<Member>,
@@ -102,6 +109,7 @@ pub struct Details {
 
 /// Where in a room to read.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Position {
     #[default]
     Newest,
@@ -111,6 +119,7 @@ pub enum Position {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Timeline {
     pub events: Vec<Entry>,
     /// Pass to [`Position::Before`] for what is older.
@@ -120,6 +129,7 @@ pub struct Timeline {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Changes {
     pub rooms: Vec<String>,
     pub token: String,
@@ -128,6 +138,7 @@ pub struct Changes {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Content {
     Text(String),
     Emote(String),
@@ -217,6 +228,7 @@ pub struct Mark {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum MembershipChange {
     Invite,
     Remove,
@@ -225,6 +237,7 @@ pub enum MembershipChange {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Role {
     Member,
     Moderator,
@@ -233,6 +246,7 @@ pub enum Role {
 
 /// When the person is told about a room.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Notify {
     #[default]
     Everything,

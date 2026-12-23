@@ -17,6 +17,7 @@ pub enum Rsvp {
 
 /// An invitation the person has not answered.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Invitation {
     pub key: Key,
     pub title: String,
@@ -25,6 +26,7 @@ pub struct Invitation {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Busy {
     pub start: Timestamp,
     pub end: Timestamp,
@@ -32,6 +34,7 @@ pub struct Busy {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct FreeBusy {
     pub person: String,
     pub name: String,

@@ -28,6 +28,7 @@ pub enum Method {
 
 /// A request as the plugin sees it. The path starts after the plugin's address.
 #[derive(Clone, Debug)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Request {
     pub method: Method,
     pub path: String,

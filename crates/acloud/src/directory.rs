@@ -10,12 +10,14 @@ use crate::{Result, error::at, host};
 const AT_ONCE: usize = 200;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum PartyKind {
     User,
     Group,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Party {
     pub kind: PartyKind,
     pub id: String,

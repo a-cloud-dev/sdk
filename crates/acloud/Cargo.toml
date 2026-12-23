@@ -9,6 +9,8 @@ publish.workspace = true
 [features]
 testing = ["dep:acloud-gate", "dep:postgres", "dep:toml"]
 drafts = []
+# For what stands in for the cloud: it builds the values that plugins only receive.
+host-side = []
 
 [dependencies]
 acloud-macros.workspace = true
@@ -24,6 +26,7 @@ postgres = { version = "0.19", optional = true }
 toml = { version = "0.9", optional = true }
 
 [dev-dependencies]
+acloud = { path = ".", features = ["host-side"] }
 trybuild = "1"
 
 [lints]

@@ -18,6 +18,7 @@ pub use declared::{About, Elsewhere, Event, Names};
 
 /// What a handler receives. It can arrive twice, so a handler must cope.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Delivery {
     pub id: String,
     /// The plugin that published it.
@@ -25,6 +26,25 @@ pub struct Delivery {
     pub name: String,
     pub subject: Subject,
     pub at: Timestamp,
+}
+
+impl Delivery {
+    #[doc(hidden)]
+    pub fn handed(
+        id: String,
+        source: String,
+        name: String,
+        subject: Subject,
+        at: Timestamp,
+    ) -> Self {
+        Self {
+            id,
+            source,
+            name,
+            subject,
+            at,
+        }
+    }
 }
 
 /// What a handler may take: the [`Id`] of the thing the event is about, its id

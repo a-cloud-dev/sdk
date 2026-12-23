@@ -615,6 +615,11 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 Local tests stop at the first two. Files a person uploads have their own limits,
 see [Pages](pages.md#files).
 
+## When the cloud learns something new
+
+New kinds of things appear over time. A `match` on what the cloud hands you, such
+as who something is shared with, needs a `_` arm for the ones you do not know.
+
 ## Finish
 
 Your plugins are signed with a key that is yours alone. It is kept in your settings folder, never in a plugin. Show the public half with `acloud-plugin keys`, and keep a copy of the private file: without it you cannot publish new versions.

@@ -14,12 +14,14 @@ use crate::events::{Delivery, Heard};
 use crate::{Error, Result, Subject, Timestamp, db, error::at, host};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum EntryKind {
     File,
     Folder,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Entry {
     pub id: String,
     pub kind: EntryKind,
@@ -34,6 +36,7 @@ pub struct Entry {
 
 /// One part of a folder, with where to continue.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Listing {
     pub entries: Vec<Entry>,
     pub next: Option<String>,
@@ -70,6 +73,7 @@ impl Heard for Node {
 
 /// A folder a person gave to the plugin.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct FolderGrant {
     pub folder: Entry,
     /// The id of who gave it.

@@ -33,6 +33,7 @@ pub struct FormattedText {
 
 /// A picture of a text and the file of the page that shows it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Picture {
     pub src: String,
     pub file: String,
@@ -40,6 +41,7 @@ pub struct Picture {
 
 /// The properties of a `RichText` element: `<RichText {...view.text} />`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Shown {
     pub value: Value,
     pub images: Vec<Picture>,

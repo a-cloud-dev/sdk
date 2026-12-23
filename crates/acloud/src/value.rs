@@ -13,6 +13,7 @@ pub use crate::host::{Kind, Value};
 /// The type of a column.
 #[cfg(not(target_family = "wasm"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Kind {
     Boolean,
     Int32,
@@ -28,6 +29,7 @@ pub enum Kind {
 /// A value on its way to or from the database.
 #[cfg(not(target_family = "wasm"))]
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Value {
     Null(Kind),
     Boolean(bool),
