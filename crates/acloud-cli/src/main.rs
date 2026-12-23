@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use acloud_cli::build::Profile;
 use acloud_cli::project::Project;
 use acloud_cli::{Result, add, commands, compat, dev, keys, new, publish};
 use clap::{Parser, Subcommand};
@@ -28,7 +29,10 @@ enum Command {
         files: bool,
     },
     /// Compile and describe the plugin
-    Build,
+    Build {
+        #[arg(long, hide = true)]
+        quick: bool,
+    },
     /// Build and verify that nothing is missing or breaks other plugins
     Check {
         /// Write the version that the changes need
@@ -110,9 +114,14 @@ fn run(arguments: Arguments) -> Result<()> {
         }
         Command::Publish { to, url } => send(&project()?, &to, url.as_deref())?,
         Command::Keys => show_keys()?,
-        Command::Build => {
+        Command::Build { quick } => {
             let project = project()?;
-            let output = commands::build(&project)?;
+            let profile = if quick {
+                Profile::Quick
+            } else {
+                Profile::Release
+            };
+            let output = commands::build_with(&project, profile)?;
             let size = output.built.component.len();
             println!("Built {} ({size} bytes)", project.name);
         }

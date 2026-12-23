@@ -22,6 +22,7 @@ fn build(project: &Project) -> Result<()> {
         .arg("--dir")
         .arg(&project.root)
         .arg("build")
+        .arg("--quick")
         .output()
         .map_err(|e| messages::cannot_run("acloud-plugin", e))?;
     if output.status.success() {

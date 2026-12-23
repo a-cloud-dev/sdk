@@ -9,7 +9,7 @@ use acloud::pages::{Answer, redirect};
 use acloud::serde_json::json;
 use acloud::testing::TestApp;
 
-#[acloud::pages(with = [notes, crate::settings])]
+#[acloud::pages(with = [notes, crate::settings, crate::archive::screens])]
 mod screens {
     use acloud::pages::{Answer, redirect};
     use acloud::prelude::*;
@@ -40,6 +40,29 @@ mod settings {
     fn save() -> Result<Answer> {
         Ok(redirect("/part/settings"))
     }
+}
+
+mod archive {
+    #[acloud::pages(part)]
+    pub mod screens {
+        use acloud::pages::{Answer, redirect};
+        use acloud::prelude::*;
+
+        #[get("/archive", read_only)]
+        fn list() -> Result<Answer> {
+            Ok(redirect("/part/archive"))
+        }
+    }
+}
+
+#[test]
+fn a_part_inside_another_module_answers_too() -> Result<()> {
+    let mut app = TestApp::start(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app"))?;
+
+    let answer = app.visit(Method::Get, "/archive", &json!({}));
+
+    assert_eq!(answer, redirect("/part/archive"));
+    Ok(())
 }
 
 #[test]

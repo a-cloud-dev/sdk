@@ -7,7 +7,7 @@ use ureq::http::{Response, header};
 use crate::Result;
 use crate::messages::dev as messages;
 
-const PATIENCE: Duration = Duration::from_secs(120);
+const PATIENCE: Duration = Duration::from_secs(600);
 const TOKEN_COOKIE: &str = "XSRF-TOKEN";
 
 pub type Cookies = BTreeMap<String, String>;
@@ -25,7 +25,11 @@ impl Answer {
             .and_then(|errors| errors.values().next())
             .and_then(|found| found.as_str().or_else(|| found[0].as_str()));
         let message = first.or_else(|| self.body["message"].as_str());
-        message.map_or_else(|| format!("answer {}", self.status), str::to_owned)
+        match message {
+            Some(message) if self.status < 500 => message.to_owned(),
+            Some(message) => format!("{message} (answer {}, see its log)", self.status),
+            None => format!("answer {}", self.status),
+        }
     }
 
     pub fn is_done(&self) -> bool {
