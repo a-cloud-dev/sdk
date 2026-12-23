@@ -9,6 +9,7 @@ use crate::error::at;
 use crate::{Result, Timestamp, db, host};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Participant {
     pub person: String,
     pub device: String,
@@ -16,6 +17,7 @@ pub struct Participant {
 
 /// A call that is going on.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Call {
     pub room: String,
     pub participants: Vec<Participant>,
@@ -23,6 +25,7 @@ pub struct Call {
 
 /// Lets the page of the person join a call for a short time.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Ticket {
     pub id: String,
     pub expires_at: Timestamp,

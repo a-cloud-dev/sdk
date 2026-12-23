@@ -6,6 +6,7 @@ use crate::host::{Fault, FaultKind};
 
 /// What went wrong. Decides the status a caller sees.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum ErrorKind {
     /// Status 404.
     NotFound,

@@ -8,6 +8,7 @@ const LOOKUP_LIMIT: usize = 100;
 
 /// Who is calling. It is checked by the server and cannot be chosen by a client.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Actor {
     pub id: String,
     pub name: String,
@@ -20,6 +21,7 @@ pub struct Actor {
 
 /// Someone the caller may see.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Person {
     pub id: String,
     pub name: String,

@@ -26,6 +26,7 @@ impl Address {
 
 /// What a mailbox is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Purpose {
     Inbox,
     Drafts,
@@ -37,6 +38,7 @@ pub enum Purpose {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Mailbox {
     pub id: String,
     pub name: String,
@@ -67,6 +69,7 @@ impl Query {
 
 /// A conversation as a list shows it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Thread {
     pub id: String,
     pub mailbox: String,
@@ -87,6 +90,7 @@ pub struct Thread {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct ThreadPage {
     pub items: Vec<Thread>,
     pub next: Option<String>,
@@ -94,6 +98,7 @@ pub struct ThreadPage {
 
 /// What is known of a message without reading it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Header {
     pub id: String,
     pub thread: String,
@@ -116,6 +121,7 @@ pub struct Header {
 
 /// An attachment. Open it with [`attachment`](super::attachment).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Part {
     pub index: u32,
     pub name: String,
@@ -128,6 +134,7 @@ pub struct Part {
 /// A message with its text. `html` comes from a stranger: clean it before a
 /// page shows it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Message {
     pub header: Header,
     pub message_id: Option<String>,
@@ -201,6 +208,7 @@ impl Marks {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Change {
     pub thread: String,
     pub mailbox: String,
@@ -209,6 +217,7 @@ pub struct Change {
 
 /// What changed since a token.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Changes {
     /// Ask from here next time.
     pub token: String,

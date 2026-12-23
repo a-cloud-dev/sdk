@@ -13,11 +13,24 @@ use crate::{Result, db, error::at, host};
 const CHUNK: usize = 256 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Blob {
     pub id: String,
     pub name: String,
     pub media_type: String,
     pub size: u64,
+}
+
+impl Blob {
+    #[doc(hidden)]
+    pub fn handed(id: String, name: String, media_type: String, size: u64) -> Self {
+        Self {
+            id,
+            name,
+            media_type,
+            size,
+        }
+    }
 }
 
 /// A blob being written.

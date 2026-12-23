@@ -25,6 +25,7 @@ pub struct Entry {
 
 /// An entry that was found.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Hit {
     pub id: String,
     pub about: Vec<Subject>,

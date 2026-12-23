@@ -183,21 +183,18 @@ fn export() -> TokenStream {
                     wit::Method::Patch => Method::Patch,
                     wit::Method::Delete => Method::Delete,
                 };
-                let files = visit.files.into_iter().map(|file| ::acloud::blobs::Blob {
-                    id: file.id,
-                    name: file.name,
-                    media_type: file.media_type,
-                    size: file.size,
+                let files = visit.files.into_iter().map(|file| {
+                    ::acloud::blobs::Blob::handed(file.id, file.name, file.media_type, file.size)
                 });
-                answer(super::acloud_dispatch(::acloud::pages::Visit {
+                answer(super::acloud_dispatch(::acloud::pages::Visit::handed(
                     method,
-                    path: visit.path,
-                    query: visit.query,
-                    input: visit.input,
-                    files: files.collect(),
-                    only: visit.only,
-                    visitor: visit.visitor,
-                }))
+                    visit.path,
+                    visit.query,
+                    visit.input,
+                    files.collect(),
+                    visit.only,
+                    visit.visitor,
+                )))
             }
         }
 

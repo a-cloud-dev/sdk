@@ -34,6 +34,7 @@ pub enum Body {
 /// A request being written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[must_use = "nothing is sent until send"]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Request {
     pub method: Method,
     pub url: String,
@@ -44,12 +45,14 @@ pub struct Request {
 
 /// Small answers arrive in memory, large ones as a blob.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Content {
     Bytes(Vec<u8>),
     Blob(Blob),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Reply {
     pub status: u16,
     pub headers: Vec<(String, String)>,

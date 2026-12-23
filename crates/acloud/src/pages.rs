@@ -133,6 +133,7 @@ pub fn visitor() -> Option<String> {
 
 /// What the server asks a page handler.
 #[doc(hidden)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Visit {
     pub method: Method,
     pub path: String,
@@ -141,6 +142,29 @@ pub struct Visit {
     pub files: Vec<Blob>,
     pub only: Vec<String>,
     pub visitor: Option<String>,
+}
+
+impl Visit {
+    #[doc(hidden)]
+    pub fn handed(
+        method: Method,
+        path: String,
+        query: String,
+        input: String,
+        files: Vec<Blob>,
+        only: Vec<String>,
+        visitor: Option<String>,
+    ) -> Self {
+        Self {
+            method,
+            path,
+            query,
+            input,
+            files,
+            only,
+            visitor,
+        }
+    }
 }
 
 /// Shows a view.
