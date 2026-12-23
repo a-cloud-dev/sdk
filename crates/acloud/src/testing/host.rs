@@ -366,6 +366,10 @@ impl Host for PostgresHost {
         self.do_check(resource, action)
     }
 
+    fn my_actions(&mut self, resource: &Resource) -> Answer<Vec<String>> {
+        self.do_my_actions(resource)
+    }
+
     fn grant(&mut self, resource: &Resource, to: &Grantee, actions: &[&str]) -> Answer<Share> {
         self.do_grant(resource, to, actions)
     }

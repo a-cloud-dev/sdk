@@ -84,6 +84,9 @@ pub trait Host {
     fn check(&mut self, _resource: &Resource, _action: &str) -> Answer<bool> {
         not_offered()
     }
+    fn my_actions(&mut self, _resource: &Resource) -> Answer<Vec<String>> {
+        not_offered()
+    }
     fn grant(&mut self, _resource: &Resource, _to: &Grantee, _actions: &[&str]) -> Answer<Share> {
         not_offered()
     }
@@ -234,6 +237,10 @@ pub(crate) fn transfer(kind: &str, id: &str, owner: &str) -> Answer<()> {
 
 pub(crate) fn check(resource: &Resource, action: &str) -> Answer<bool> {
     with(|host| host.check(resource, action))
+}
+
+pub(crate) fn my_actions(resource: &Resource) -> Answer<Vec<String>> {
+    with(|host| host.my_actions(resource))
 }
 
 pub(crate) fn grant(resource: &Resource, to: &Grantee, actions: &[&str]) -> Answer<Share> {
