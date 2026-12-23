@@ -173,7 +173,7 @@ export const contract = {
       move: v.strictObject({ card: short, column: short, lane: v.optional(short), index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
       open: short,
       add: short,
-      quickAdd: v.strictObject({ column: short, title: short }),
+      quickadd: v.strictObject({ column: short, title: short }),
     },
   ),
   Table: component(
