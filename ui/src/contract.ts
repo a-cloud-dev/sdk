@@ -36,7 +36,7 @@ const pages = v.strictObject({ query: short, hits: v.pipe(v.array(v.strictObject
 const passageId = v.pipe(v.number(), v.integer())
 const passage = v.strictObject({ id: passageId, quote: long, block: v.optional(short), active: flag })
 
-const cell = v.union([short, mark, marks, v.strictObject({ text: short, below: short })])
+const cell = v.union([short, mark, marks, v.strictObject({ text: short, below: short }), v.strictObject({ text: short, edit: v.literal(true) })])
 const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: flag, sortable: flag, hideOnNarrow: flag })
@@ -131,7 +131,7 @@ export const contract = {
   Property: component('nodes', { label: short }, {}),
   TimeField: component('none', { label: short, value: time, error: v.optional(short), disabled: flag }, { change: time }),
   SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag, wide: flag }, { change: long, submit: long }),
-  ToggleChip: component('none', { label: short, pressed: v.boolean() }, { change: v.boolean() }),
+  ToggleChip: component('none', { label: short, pressed: v.boolean(), mark: v.optional(mark) }, { change: v.boolean() }),
   Spacer: component('none', {}, {}),
   Menu: component('none', { label: short, icon: v.optional(icon), items: v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries)) }, { choose: key }),
   Switch: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
@@ -206,7 +206,7 @@ export const contract = {
       page: v.optional(v.strictObject({ from: count, to: count, total: count })),
       adding: v.optional(short),
     },
-    { add: short, sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
+    { add: short, edit: v.strictObject({ row: key, column: key, text: short }), sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
   ),
   TitleField: component('none', { label: short, value: short, placeholder: v.optional(short), readOnly: flag, autoFocus: flag, mark: v.optional(v.pipe(v.string(), v.maxLength(8))) }, { change: short, commit: short, mark: v.null() }),
   Banner: component('none', { colour: v.optional(colour), file: v.optional(key), alt: v.optional(short), position: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(100))) }, { choose: upload, move: v.pipe(v.number(), v.minValue(0), v.maxValue(100)), remove: v.null() }),
