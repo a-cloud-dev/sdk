@@ -10,8 +10,9 @@ use crate::chat::{
     Position, Reaction, Receipt, Role, Room, RoomPage, Settings, Timeline,
 };
 
-fn time(seconds: u64) -> Timestamp {
-    Timestamp::from_unix_seconds(i64::try_from(seconds).unwrap_or(i64::MAX))
+fn time(millis: u64) -> Timestamp {
+    let millis = i64::try_from(millis).unwrap_or(i64::MAX);
+    Timestamp::from_unix_micros(millis.saturating_mul(1_000))
 }
 
 fn entry(found: wit::Event) -> Entry {

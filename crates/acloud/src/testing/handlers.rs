@@ -13,7 +13,7 @@ use crate::collections::{Alarm, Key};
 use crate::error::at;
 use crate::events::{Delivery, Event};
 use crate::http::Method;
-use crate::pages::{Answer, Visit};
+use crate::pages::{Answer, FileSource, Visit};
 use crate::search::Batch;
 use crate::shell::AgendaEntry;
 use crate::tools::{self, Outcome};
@@ -167,9 +167,28 @@ impl TestApp {
         match (handler, visit()) {
             (Some(handler), Some(visit)) => {
                 let answer = (handler.0)(visit);
+                self.require_kept(&answer);
                 self.over_limit().map_or(answer, |_| Answer::Failed)
             }
             _ => Answer::NotFound,
+        }
+    }
+
+    /// The browser asks for a shown blob in a request of its own, which finds
+    /// kept ones only.
+    fn require_kept(&self, answer: &Answer) {
+        let Answer::Page(screen) = answer else {
+            return;
+        };
+        let held = self.stand_ins.borrow();
+        for file in &screen.files {
+            if let FileSource::Blob(id) = &file.source {
+                assert!(
+                    held.blob(id).is_some_and(|(_, is_kept)| is_kept),
+                    "the page shows the blob {id}, which is not kept, so the browser gets 404: \
+                     call blobs::keep on it before showing it, or show a Drive file with drive_file"
+                );
+            }
         }
     }
 

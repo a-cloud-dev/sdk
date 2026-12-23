@@ -243,6 +243,7 @@ mod tests {
                 "Notes".to_owned(),
                 Some(Shape {
                     name: "Notes".to_owned(),
+                    choices: Vec::new(),
                     view: true,
                     fields: vec![(
                         "notes".to_owned(),

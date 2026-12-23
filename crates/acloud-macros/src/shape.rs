@@ -3,7 +3,10 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 use serde_json::{Value, json};
-use syn::{Attribute, Data, DeriveInput, Fields, GenericArgument, PathArguments, Type};
+use syn::{
+    Attribute, Data, DataEnum, DataStruct, DeriveInput, Fields, GenericArgument, LitStr,
+    PathArguments, Type,
+};
 
 use crate::note;
 
@@ -63,38 +66,153 @@ fn described(kind: &Type) -> Value {
     }
 }
 
-fn renamed(attributes: &[Attribute]) -> bool {
-    attributes
+/// The `rename_all` of these attributes. Nothing if one changes the JSON in a
+/// way this does not follow.
+fn casing(attributes: &[Attribute]) -> Option<Option<String>> {
+    let mut casing = None;
+    let serde = attributes
         .iter()
-        .any(|found| found.path().is_ident("serde"))
+        .filter(|found| found.path().is_ident("serde"));
+    for attribute in serde {
+        let read = attribute.parse_nested_meta(|meta| {
+            let value = match meta.value() {
+                Ok(value) => Some(value.parse::<LitStr>()?.value()),
+                Err(_) => None,
+            };
+            if meta.path.is_ident("rename_all") {
+                casing = value;
+            } else if !meta.path.is_ident("default") && !meta.path.is_ident("deny_unknown_fields") {
+                return Err(meta.error("changes the JSON"));
+            }
+            Ok(())
+        });
+        read.ok()?;
+    }
+    Some(casing)
 }
 
-/// Nothing for a struct whose JSON this cannot know.
-pub(crate) fn record(input: &DeriveInput, view: bool) -> Option<TokenStream> {
-    let Data::Struct(data) = &input.data else {
-        return None;
-    };
+/// A variant as serde writes it.
+fn cased(name: &str, casing: Option<&str>) -> Option<String> {
+    let mut snake = String::new();
+    for (at, letter) in name.char_indices() {
+        if at > 0 && letter.is_uppercase() {
+            snake.push('_');
+        }
+        snake.extend(letter.to_lowercase());
+    }
+    let mut camel = name.to_owned();
+    if let Some(first) = camel.get_mut(..1) {
+        first.make_ascii_lowercase();
+    }
+    Some(match casing {
+        None | Some("PascalCase") => name.to_owned(),
+        Some("lowercase") => name.to_lowercase(),
+        Some("UPPERCASE") => name.to_uppercase(),
+        Some("camelCase") => camel,
+        Some("snake_case") => snake,
+        Some("SCREAMING_SNAKE_CASE") => snake.to_uppercase(),
+        Some("kebab-case") => snake.replace('_', "-"),
+        _ => return None,
+    })
+}
+
+/// The values of an enum whose variants carry nothing.
+fn choices(data: &DataEnum, casing: Option<&str>) -> Option<Vec<String>> {
+    data.variants
+        .iter()
+        .map(|variant| {
+            let is_plain = matches!(variant.fields, Fields::Unit)
+                && !variant.attrs.iter().any(|a| a.path().is_ident("serde"));
+            let name = variant.ident.to_string();
+            is_plain.then(|| cased(&name, casing)).flatten()
+        })
+        .collect()
+}
+
+fn fields(data: &DataStruct) -> Option<Vec<Value>> {
     let Fields::Named(named) = &data.fields else {
         return None;
     };
-    let adjusted = named.named.iter().any(|field| renamed(&field.attrs));
-    if adjusted || renamed(&input.attrs) || !input.generics.params.is_empty() {
-        return None;
-    }
-    let fields: Vec<Value> = named
+    named
         .named
         .iter()
-        .filter_map(|field| {
+        .map(|field| {
             let name = field.ident.as_ref()?.to_string();
             let name = name.trim_start_matches("r#");
-            Some(json!([name, described(&field.ty)]))
+            casing(&field.attrs)?
+                .is_none()
+                .then(|| json!([name, described(&field.ty)]))
         })
-        .collect();
-    let fact = note::more(&json!({
+        .collect()
+}
+
+fn fact(input: &DeriveInput, view: bool) -> Option<Value> {
+    if !input.generics.params.is_empty() {
+        return None;
+    }
+    let casing = casing(&input.attrs)?;
+    let (fields, choices) = match &input.data {
+        Data::Struct(data) if casing.is_none() => (fields(data)?, Vec::new()),
+        Data::Enum(data) => (Vec::new(), choices(data, casing.as_deref())?),
+        _ => return None,
+    };
+    Some(json!({
         "kind": "shape",
         "name": input.ident.to_string(),
         "view": view,
         "fields": fields,
-    }));
+        "choices": choices,
+    }))
+}
+
+/// Nothing for a type whose JSON this cannot know.
+pub(crate) fn record(input: &DeriveInput, view: bool) -> Option<TokenStream> {
+    let fact = note::more(&fact(input, view)?);
     Some(quote!(#fact))
+}
+
+#[cfg(test)]
+mod tests {
+    use syn::parse_quote;
+
+    use super::*;
+
+    fn told(input: DeriveInput) -> Value {
+        fact(&input, false).unwrap_or(Value::Null)
+    }
+
+    #[test]
+    fn a_default_does_not_hide_a_struct() {
+        let shape = told(parse_quote! {
+            #[serde(default, deny_unknown_fields)]
+            struct Input {
+                #[serde(default)]
+                title: String,
+                #[serde(default = "one")]
+                count: u32,
+            }
+        });
+        let fields = json!([["title", "string"], ["count", "number"]]);
+        assert_eq!(shape["fields"], fields);
+    }
+
+    #[test]
+    fn an_enum_without_fields_is_its_values() {
+        let shape = told(parse_quote! {
+            #[serde(rename_all = "snake_case")]
+            enum Kind { Inbox, SentItems }
+        });
+        assert_eq!(shape["choices"], json!(["inbox", "sent_items"]));
+    }
+
+    #[test]
+    fn what_changes_the_json_otherwise_stays_unknown() {
+        let renamed = told(parse_quote! {
+            struct Input { #[serde(rename = "name")] title: String }
+        });
+        let carrying = told(parse_quote! {
+            enum Act { Move(String) }
+        });
+        assert_eq!([renamed, carrying], [Value::Null, Value::Null]);
+    }
 }

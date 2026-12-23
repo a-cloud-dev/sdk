@@ -697,6 +697,9 @@ pictures, lets go of the ones that left the text and shows them again:
 
   `page.drive_file(key, entry_id, presentation)` does the same with a Drive file the person
   chose for your plugin, in its newest version.
+- A blob is shown with `page.file(key, &blob, presentation)`, or, when you only
+  noted its id, with `page.kept_file(key, &id, presentation)`. Keep it first with
+  `blobs::keep`: the browser asks for it later and gets 404 otherwise.
 - Send the text and, as `files`, the ids `onUpload` gave you.
 - In the handler, `note.text = Json(note.text.edited(input.text)?)`.
 - In the view, a field `text: note.text.shown()` of the type

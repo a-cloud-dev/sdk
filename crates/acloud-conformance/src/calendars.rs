@@ -145,6 +145,14 @@ impl collections::Host for Journal {
         })
     }
 
+    fn apply_quietly(
+        &mut self,
+        operations: Vec<collections::Operation>,
+    ) -> Answer<collections::Applied> {
+        self.note("quietly".to_owned());
+        self.apply(operations)
+    }
+
     fn apply(&mut self, operations: Vec<collections::Operation>) -> Answer<collections::Applied> {
         for operation in &operations {
             self.note(match operation {

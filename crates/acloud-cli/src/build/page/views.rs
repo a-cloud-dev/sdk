@@ -48,6 +48,10 @@ impl<'f> Writer<'f> {
     }
 
     fn declaration(&mut self, shape: &Shape) -> String {
+        if !shape.choices.is_empty() {
+            let quoted: Vec<String> = shape.choices.iter().map(|c| format!("\"{c}\"")).collect();
+            return format!("export type {} = {}\n", shape.name, quoted.join(" | "));
+        }
         let fields: Vec<String> = shape
             .fields
             .iter()
@@ -97,12 +101,28 @@ mod tests {
             name: name.to_owned(),
             view,
             fields,
+            choices: Vec::new(),
         };
         (name.to_owned(), Some(shape))
     }
 
     fn named(name: &str) -> Box<Type> {
         Box::new(Type::Named(name.to_owned()))
+    }
+
+    #[test]
+    fn an_enum_is_written_as_its_values() {
+        let (name, held) = shape("Kind", true, &[]);
+        let held = held.map(|shape| Shape {
+            choices: vec!["inbox".to_owned(), "sent".to_owned()],
+            ..shape
+        });
+        let facts = Facts {
+            shapes: [(name, held)].into(),
+            ..Facts::default()
+        };
+
+        assert_eq!(types(&facts), "export type Kind = \"inbox\" | \"sent\"\n");
     }
 
     #[test]

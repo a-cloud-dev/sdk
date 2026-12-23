@@ -79,10 +79,17 @@ pub enum Answer {
 }
 
 impl Answer {
-    /// Gives the page a file, shown to this person only. Does nothing for an
+    /// Gives the page a file, shown to this person only. The browser asks for it
+    /// later, so the blob has to be kept (`blobs::keep`). Does nothing for an
     /// answer that is not a page.
     pub fn file(self, key: &str, blob: &Blob, presentation: Presentation) -> Self {
         self.shown(key, FileSource::Blob(blob.id.clone()), presentation)
+    }
+
+    /// The same as [`Answer::file`] for a blob the plugin only knows by its id,
+    /// such as one it noted in a table. It has to be kept.
+    pub fn kept_file(self, key: &str, id: &str, presentation: Presentation) -> Self {
+        self.shown(key, FileSource::Blob(id.to_owned()), presentation)
     }
 
     /// Gives the page a Drive file or picture this person chose for the plugin,

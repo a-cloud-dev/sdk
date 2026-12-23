@@ -20,6 +20,10 @@ fn a_running_server_refuses_what_the_local_one_refuses() -> TestResult {
     let folder = workshop.plugin("notes", PLUGIN)?;
     std::fs::create_dir_all(folder.join("migrations"))?;
     std::fs::write(folder.join("migrations/0001_initial.sql"), MIGRATION)?;
+    std::fs::write(
+        folder.join("plugin.toml"),
+        "[fetch]\nhosts = [\"example.org\"]\n\n[notifications.note]\nen = \"A note\"\nde = \"Eine Notiz\"\n",
+    )?;
     let program = std::env::var("ACLOUD_TEST_SERVER_BINARY")?;
     let developing = Developing::start(&workshop, "notes", &["dev", "--binary", &program])?;
     developing.until("Running after")?;

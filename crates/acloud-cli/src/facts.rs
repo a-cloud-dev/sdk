@@ -108,6 +108,9 @@ pub struct Shape {
     pub name: String,
     pub view: bool,
     pub fields: Vec<(String, Type)>,
+    /// The values of an enum without fields.
+    #[serde(default)]
+    pub choices: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
