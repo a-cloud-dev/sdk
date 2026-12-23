@@ -225,7 +225,7 @@ export const contract = {
   Chart: component('none', chartProps, chartEvents),
   Timeline: component('none', timelineProps, timelineEvents),
   Graph: component('none', graphProps, graphEvents),
-  Calendar: component('none', calendarProps, calendarEvents),
+  Calendar: component('nodes', calendarProps, calendarEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
 }

@@ -58,4 +58,5 @@ export const calendarEvents = {
   delete: id,
   date: day,
   day: day,
+  close: v.null(),
 }
