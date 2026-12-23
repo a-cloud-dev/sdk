@@ -1,7 +1,7 @@
 import { ICONS } from './marks.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 69
+export const UI_LEVEL = 70
 export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
@@ -28,6 +28,7 @@ Object.assign(SINCE, { Calendar: 55 })
 SINCE.FileActions = 58
 Object.assign(SINCE, { 'Surface.autoFocus': 65, 'Surface.fill': 65 })
 SINCE.Notice = 66
+Object.assign(SINCE, { ListColumn: 70, 'ListItem.strong': 70 })
 Object.assign(SINCE, { 'ListItem.checked': 68, 'StatusChip.tinted': 68, 'IconButton.copy': 68, 'SidePanel.actions': 68 })
 SINCE['ListItem.marked'] = 67
 Object.assign(SINCE, { 'Chart.ring': 67, 'Chart.curve': 67 })

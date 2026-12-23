@@ -17,6 +17,13 @@ export function useLocale(): string {
   return useSession().locale
 }
 
+/** Whether the window is as narrow as a phone: show one thing at a time. */
+export function useNarrow(): boolean {
+  const { screen } = useSession()
+  const read = () => screen.get('narrow') === true
+  return useSyncExternalStore(screen.subscribe, read, read)
+}
+
 export function useVisit(): Session['visit'] {
   return useSession().visit
 }

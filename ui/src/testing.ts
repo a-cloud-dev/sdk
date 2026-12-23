@@ -9,7 +9,7 @@ const QUIET_ROUNDS = 3
 
 export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; call?: boolean }
 export type Reply = { view?: string; data?: Json; errors?: Errors; value?: Json }
-export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number }
+export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean }
 
 type Found<K extends ComponentName> = Extract<TreeNode, { type: K }>
 
@@ -32,6 +32,7 @@ export async function openPage(options: Options) {
   let view = options.view
   let instance = 1
   let failure: string | null = null
+  let narrow = options.narrow ?? false
   let received = 0
   let remembered = options.remembered ?? {}
   let sequence = 0
@@ -45,7 +46,7 @@ export async function openPage(options: Options) {
     view = next
     instance += 1
     tree = keptTree(tree)
-    post({ t: 'mount', i: instance, view, data, errors, locale: options.locale ?? 'en', remembered, kit: options.server ?? UI_LEVEL })
+    post({ t: 'mount', i: instance, view, data, errors, locale: options.locale ?? 'en', remembered, kit: options.server ?? UI_LEVEL, narrow })
   }
 
   const answer = (id: number, visit: Visit) => {
@@ -65,7 +66,7 @@ export async function openPage(options: Options) {
       const message = v.parse(guestMessage, JSON.parse(event.data))
       if (message.t === 'pong') return ponged()
       received += 1
-      if (message.t === 'ready') post({ t: 'mount', i: instance, view, data, errors: {}, locale: options.locale ?? 'en', remembered, kit: options.server ?? UI_LEVEL })
+      if (message.t === 'ready') post({ t: 'mount', i: instance, view, data, errors: {}, locale: options.locale ?? 'en', remembered, kit: options.server ?? UI_LEVEL, narrow })
       else if (message.t === 'remember') remembered = { ...remembered, [message.key]: message.value }
       else if (message.t === 'error') failure = message.message
       else if (message.t === 'surface') surfaced.push({ node: message.node, type: message.type, data: message.data })
@@ -156,6 +157,11 @@ export async function openPage(options: Options) {
       await settle()
     },
     focused,
+    resize: async (next: boolean) => {
+      narrow = next
+      post({ t: 'narrow', narrow })
+      await settle()
+    },
     all,
     find,
     fire,
