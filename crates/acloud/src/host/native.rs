@@ -4,7 +4,7 @@ use std::hash::{BuildHasher, Hasher, RandomState};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::{Calendars, Fault, FaultKind, Level, Rows, Services, SettingValue};
+use super::{Calendars, Chatting, Fault, FaultKind, Level, Mailing, Rows, Services, SettingValue};
 use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Person, Value};
 
@@ -46,6 +46,14 @@ pub trait Host {
     }
 
     fn calendars(&mut self) -> Option<&mut dyn Calendars> {
+        None
+    }
+
+    fn chat(&mut self) -> Option<&mut dyn Chatting> {
+        None
+    }
+
+    fn mail(&mut self) -> Option<&mut dyn Mailing> {
         None
     }
 

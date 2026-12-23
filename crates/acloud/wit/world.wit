@@ -27,4 +27,9 @@ world full {
     import acloud:platform/render@1.0.0;
     import acloud:platform/collections@1.0.0;
     import acloud:platform/scheduling@1.0.0;
+    import acloud:platform/chat@1.0.0;
+    import acloud:platform/calls@1.0.0;
+    import acloud:platform/mail@1.0.0;
+    import acloud:platform/mail-submission@1.0.0;
+    import acloud:platform/mail-delivery@1.0.0;
 }

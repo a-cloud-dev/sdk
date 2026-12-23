@@ -389,7 +389,9 @@ What happens here:
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
 The calendars and address books of a person are in
-`acloud::collections`, see [Calendars and contacts](calendars.md).
+`acloud::collections`, see [Calendars and contacts](calendars.md). Their mail is in `acloud::mail`,
+see [Mail](mail.md), their conversations and calls in `acloud::chat` and
+`acloud::calls`, see [Chat and calls](chat.md).
 
 There are more: `acloud::blobs` for content, `acloud::directory` to find
 people and `acloud::search` to be findable. `search::find` searches your own
