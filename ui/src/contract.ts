@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
 import { peopleEvents, peopleProps } from './people.ts'
+import { ribbonEvents, ribbonProps, ribbonStateProps } from './ribbon.ts'
 import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import type { Json } from './protocol.ts'
@@ -91,6 +92,8 @@ export const contract = {
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
   SidePanel: component('nodes', { label: short, linked: flag }, { close: v.null() }),
   Windows: component('nodes', {}, {}),
+  Ribbon: component('nodes', ribbonProps, ribbonEvents),
+  RibbonState: component('none', ribbonStateProps, {}),
   DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag }, { close: v.null(), size: windowSize }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.limit))) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
