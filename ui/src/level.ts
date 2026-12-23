@@ -25,7 +25,7 @@ Object.assign(SINCE, { 'Property.to': 54, 'Property.copy': 54, 'ListItem.copy': 
 Object.assign(SINCE, { Calendar: 55 })
 SINCE.FileActions = 58
 SINCE['Menu.value'] = 56
-Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59 })
+Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59, 'Page.nav': 59, 'NavItem.count': 59, 'NavItem.strong': 59, 'icon:phone': 59 })
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
@@ -49,6 +49,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"kind":"dots"'))) names.push('mark:dots')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"kind":"date"'))) names.push('mark:date')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"comment"'))) names.push('icon:comment')
+  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"phone"'))) names.push('icon:phone')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"filled":true'))) names.push('mark:filled')
   if (nodes.some(([, type, props]) => type === 'Callout' && props.tone === 'success')) names.push('Callout.success')
   if (nodes.some(([, type, , events]) => type === 'Banner' && events.length > 0)) names.push('Banner.choose')
