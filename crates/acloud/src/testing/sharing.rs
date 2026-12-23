@@ -1,7 +1,7 @@
 //! The part of the local server that answers about sharing.
 
 use super::host::PostgresHost;
-use super::stand_ins::Sharing;
+use super::stand_ins::{Sharing, asked_people};
 use crate::__private::DeclaredResource;
 use crate::host::{Fault, FaultKind};
 use crate::sharing::{Grantee, Held, Resource, Share};
@@ -25,10 +25,16 @@ fn declared(kind: &str, actions: &[&str]) -> Answer<()> {
 }
 
 impl PostgresHost {
-    /// The person asking, and the shares.
-    fn shares<T>(&mut self, run: impl FnOnce(&str, &mut Sharing) -> T) -> T {
+    /// The person asking, and the shares. A job and an event handler have no
+    /// person, and the server refuses them.
+    fn shares<T>(&mut self, run: impl FnOnce(&str, &mut Sharing) -> Answer<T>) -> Answer<T> {
         let person = self.state.borrow().actor.id.clone();
-        run(&person, &mut self.services.0.borrow_mut().sharing)
+        let mut stand_ins = self.services.0.borrow_mut();
+        if stand_ins.background {
+            let message = "only a person can ask or change who may do what";
+            return Err(Fault::new(FaultKind::Denied, message));
+        }
+        run(&person, &mut stand_ins.sharing)
     }
 
     pub(super) fn do_register(&mut self, kind: &str, id: &str) -> Answer<()> {
@@ -45,7 +51,7 @@ impl PostgresHost {
     }
 
     pub(super) fn do_check(&mut self, thing: &Resource, action: &str) -> Answer<bool> {
-        Ok(self.shares(|me, held| held.may(me, thing.kind(), thing.id(), action)))
+        self.shares(|me, held| Ok(held.may(me, thing.kind(), thing.id(), action)))
     }
 
     pub(super) fn do_grant(
@@ -86,7 +92,18 @@ impl PostgresHost {
         after: Option<&str>,
         limit: u32,
     ) -> Answer<(Vec<Held>, Option<String>)> {
-        Ok(self.shares(|me, held| held.accessible(me, kind, action, after, limit)))
+        self.shares(|me, held| Ok(held.accessible(me, kind, action, after, limit)))
+    }
+
+    pub(super) fn do_my_actions(&mut self, thing: &Resource) -> Answer<Vec<String>> {
+        let mut all = inventory::iter::<DeclaredResource>.into_iter();
+        let declared = all.find(|resource| resource.name == thing.kind());
+        let actions = declared.map_or(&[][..], |resource| resource.actions);
+        self.shares(|me, held| {
+            let may = actions.iter().copied();
+            let may = may.filter(|action| held.may(me, thing.kind(), thing.id(), action));
+            Ok(may.map(str::to_owned).collect())
+        })
     }
 
     pub(super) fn do_allowed(
@@ -96,10 +113,10 @@ impl PostgresHost {
         action: &str,
         people: &[String],
     ) -> Answer<Vec<String>> {
-        Ok(self.shares(|_, held| {
-            let people = people.iter();
-            let may = people.filter(|person| held.may(person, kind, id, action));
-            may.cloned().collect()
-        }))
+        asked_people(people.len())?;
+        let held = &self.services.0.borrow().sharing;
+        let may = people.iter();
+        let may = may.filter(|person| held.may(person, kind, id, action));
+        Ok(may.cloned().collect())
     }
 }

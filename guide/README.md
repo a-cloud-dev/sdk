@@ -53,7 +53,8 @@ see [Your page in the catalog](listing.md).
 
 Tests can also play more than one part. `app.sign_in` changes who asks, and
 `app.session()` gives a second connection to open on another thread, for two
-requests at the same time. Local tests stop a request at the same limits as the
+requests at the same time: another person signs in there and sees what was
+shared before. Local tests stop a request at the same limits as the
 server, and refuse the same SQL.
 
 ## A table
@@ -414,6 +415,9 @@ When the queries of a table are not enough, write SQL. Values go in with `bind`,
 rows come out as tuples or as a table:
 
 `acloud::db::statement(r#"SELECT count(*) FROM "note" WHERE "done" = $1"#).bind(false).one::<(i64,)>()?`
+
+`ON CONFLICT` names the columns of a `#[unique]` or `#[table(unique(..))]`:
+`ON CONFLICT ("name") DO NOTHING` for the unique `name` of a table.
 
 A test needs no server. `app.stand_ins()` shows what your plugin asked for and
 holds sharing and people. `app.run_jobs()`,

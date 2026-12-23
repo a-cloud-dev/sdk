@@ -14,6 +14,7 @@
 
 use std::panic::Location;
 
+use crate::db::conflict::targets;
 use crate::db::{Table, join, unexpected_row};
 use crate::error::at;
 use crate::{Field, Result, Value, host};
@@ -101,7 +102,7 @@ impl Statement {
         if changes(self.text) {
             join(location)?;
         }
-        let answer = at(host::query(self.text, &self.values), location)?;
+        let answer = at(host::query(&targets(self.text), &self.values), location)?;
         let rows = answer.rows.into_iter().map(R::read_row);
         rows.collect::<Option<Vec<R>>>().ok_or_else(unexpected_row)
     }
@@ -117,6 +118,6 @@ impl Statement {
     pub fn execute(self) -> Result<u64> {
         let location = Location::caller();
         join(location)?;
-        at(host::execute(self.text, &self.values), location)
+        at(host::execute(&targets(self.text), &self.values), location)
     }
 }

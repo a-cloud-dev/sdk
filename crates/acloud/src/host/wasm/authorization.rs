@@ -43,6 +43,15 @@ pub(crate) fn check(resource: &Resource, action: &str) -> Answer<bool> {
     Ok(wit::check(&target, action)?)
 }
 
+pub(crate) fn my_actions(resource: &Resource) -> Answer<Vec<String>> {
+    let target = wit::ResourceRef {
+        owner: resource.owner().to_owned(),
+        kind: resource.kind().to_owned(),
+        id: resource.id().to_owned(),
+    };
+    Ok(wit::my_actions(&target)?)
+}
+
 pub(crate) fn grant(resource: &Resource, to: &Grantee, actions: &[&str]) -> Answer<Share> {
     let actions: Vec<String> = actions.iter().map(|&action| action.to_owned()).collect();
     let found = wit::grant(resource.kind(), resource.id(), &grantee_out(to), &actions)?;

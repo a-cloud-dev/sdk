@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::io::ErrorKind;
 use std::time::Duration;
 
 use serde_json::Value;
@@ -30,6 +31,10 @@ impl Answer {
             Some(message) => format!("{message} (answer {}, see its log)", self.status),
             None => format!("answer {}", self.status),
         }
+    }
+
+    pub fn is_busy(&self) -> bool {
+        matches!(self.status, 429 | 502 | 503 | 504)
     }
 
     pub fn is_done(&self) -> bool {
@@ -64,6 +69,16 @@ fn percent_decoded(text: &str) -> String {
         }
     }
     String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// A server that is there and broke off is busy; one that refuses the
+/// connection is not running.
+fn may_pass(error: &ureq::Error) -> bool {
+    match error {
+        ureq::Error::Io(cause) => cause.kind() != ErrorKind::ConnectionRefused,
+        ureq::Error::Timeout(_) => true,
+        _ => false,
+    }
 }
 
 impl Session {
@@ -107,11 +122,16 @@ impl Session {
         }
     }
 
+    fn unanswered(&self, error: ureq::Error) -> crate::Failure {
+        let passing = may_pass(&error);
+        messages::unreachable(&self.server, error).passing(passing)
+    }
+
     fn read(
         &mut self,
         sent: std::result::Result<Response<ureq::Body>, ureq::Error>,
     ) -> Result<Answer> {
-        let mut response = sent.map_err(|e| messages::unreachable(&self.server, e))?;
+        let mut response = sent.map_err(|e| self.unanswered(e))?;
         self.keep(&response);
         let location = response
             .headers()
@@ -198,9 +218,36 @@ impl Session {
         &mut self,
         sent: std::result::Result<Response<ureq::Body>, ureq::Error>,
     ) -> Result<(u16, String)> {
-        let mut response = sent.map_err(|e| messages::unreachable(&self.server, e))?;
+        let mut response = sent.map_err(|e| self.unanswered(e))?;
         self.keep(&response);
         let text = response.body_mut().read_to_string().unwrap_or_default();
         Ok((response.status().as_u16(), text))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::ErrorKind;
+    use std::net::TcpListener;
+
+    use super::{Session, may_pass};
+
+    #[test]
+    fn a_server_that_breaks_off_is_tried_again() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}", listener.local_addr().unwrap());
+        let dropping = std::thread::spawn(move || drop(listener.accept()));
+
+        let broken_off = Session::new(&address, Default::default()).get("/up").err();
+        dropping.join().unwrap();
+
+        assert!(broken_off.is_some_and(|failure| failure.passing));
+    }
+
+    #[test]
+    fn a_server_that_is_not_running_is_not() {
+        let refused = ureq::Error::Io(ErrorKind::ConnectionRefused.into());
+
+        assert!(!may_pass(&refused));
     }
 }

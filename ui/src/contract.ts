@@ -218,6 +218,7 @@ export const contract = {
     { open: key, move, add: key, load: key, action: v.strictObject({ key, action: key }) },
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'success', 'warning', 'danger'])), title: v.optional(short) }, {}),
+  MailBody: component('none', { message: key }, {}),
   Chart: component('none', chartProps, chartEvents),
   Timeline: component('none', timelineProps, timelineEvents),
   Graph: component('none', graphProps, graphEvents),

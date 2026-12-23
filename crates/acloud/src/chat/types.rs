@@ -12,7 +12,7 @@ pub struct Reaction {
     pub mine: Option<String>,
 }
 
-/// Something that happened in a room. A message is one of kind `m.room.message`.
+/// Something that happened in a room, a message among other things.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Entry {
     pub id: String,
@@ -36,6 +36,11 @@ pub struct Entry {
 }
 
 impl Entry {
+    /// Whether somebody said something, rather than that something happened.
+    pub fn is_message(&self) -> bool {
+        self.kind == "m.room.message"
+    }
+
     /// The words of a message, empty for anything else.
     pub fn text(&self) -> &str {
         let body = self

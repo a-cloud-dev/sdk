@@ -50,7 +50,7 @@ pub fn messages(room: String) -> Result<Json<Vec<Said>>> {
     let said = timeline
         .events
         .into_iter()
-        .filter(|one| one.kind == "m.room.message")
+        .filter(chat::Entry::is_message)
         .map(|one| Said {
             text: one.text().to_owned(),
             id: one.id,

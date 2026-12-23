@@ -97,6 +97,13 @@ impl Resource {
         at(host::check(self, action), Location::caller())
     }
 
+    /// Everything the caller may do, in the order of the declaration. One
+    /// question instead of one for each action.
+    #[track_caller]
+    pub fn my_actions(&self) -> Result<Vec<String>> {
+        at(host::my_actions(self), Location::caller())
+    }
+
     /// Fails with status 403 unless the caller may do `action`.
     #[track_caller]
     pub fn require(&self, action: &str) -> Result<()> {

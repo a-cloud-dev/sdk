@@ -151,6 +151,10 @@ impl log::Host for Journal {
 }
 
 impl authorization::Host for Journal {
+    fn my_actions(&mut self, _: authorization::ResourceRef) -> Result<Vec<String>, types::Error> {
+        Ok(Vec::new())
+    }
+
     fn register(&mut self, kind: String, id: String) -> Result<(), types::Error> {
         self.events.push(format!("register {kind} {id}"));
         Ok(())

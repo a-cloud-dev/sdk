@@ -1,6 +1,7 @@
 mod backend;
 mod cycle;
 mod install;
+mod patience;
 mod report;
 pub mod session;
 mod shelf;
@@ -75,7 +76,16 @@ impl Running {
     }
 
     fn attempt(&mut self, since: Instant) {
-        if let Err(failure) = self.update(since) {
+        let outcome = patience::until_it_answers(
+            || self.update(since),
+            |pause| {
+                let seconds = pause.as_secs();
+                eprintln!("Your a.cloud is busy, trying again in {seconds} s ...");
+                std::thread::sleep(pause);
+                !stop::requested()
+            },
+        );
+        if let Err(failure) = outcome {
             let shown = failure.to_string();
             let lead = if shown.starts_with("error") {
                 ""

@@ -139,7 +139,9 @@ pub fn jobs(_arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// each returns `Result<acloud::pages::Answer>`.
 ///
 /// Handlers can be spread over modules next to each other: mark the others
-/// `#[pages(part)]` and name them once with `#[pages(with = [people])]`.
+/// `#[pages(part)]` and name them once with `#[pages(with = [people])]`. A part
+/// may live in a file of its own: `mod people;` with a part called `routes` in
+/// it is named as `people::routes`.
 #[proc_macro_attribute]
 pub fn pages(arguments: TokenStream, item: TokenStream) -> TokenStream {
     let modules = parse_macro_input!(arguments as handlers::Modules);

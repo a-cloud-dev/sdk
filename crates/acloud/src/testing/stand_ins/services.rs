@@ -1,3 +1,4 @@
+use super::limits;
 use super::outside::secret_name;
 use super::{QueuedJob, Shared, StandIns};
 use crate::blobs::Blob;
@@ -27,8 +28,8 @@ impl Local {
         Ok(run(&mut self.0.borrow_mut()))
     }
 
-    fn later(&mut self, effect: impl FnOnce(&mut StandIns) + 'static) -> Answer<()> {
-        self.with(|held| held.effect(effect))
+    fn later(&mut self, bytes: usize, effect: impl FnOnce(&mut StandIns) + 'static) -> Answer<()> {
+        self.0.borrow_mut().effect(bytes, effect)
     }
 }
 
@@ -112,8 +113,10 @@ impl Services for Local {
     }
 
     fn publish(&mut self, name: &str, about: &Subject) -> Answer<()> {
+        limits::subject(about)?;
         let event = (name.to_owned(), about.clone());
-        self.later(|held| held.events.push(event))
+        let bytes = name.len() + about.kind.len() + about.id.len();
+        self.later(bytes, |held| held.events.push(event))
     }
 
     fn enqueue(
@@ -123,13 +126,15 @@ impl Services for Local {
         run_at: Option<Timestamp>,
         key: Option<&str>,
     ) -> Answer<()> {
+        let waiting = self.0.borrow().jobs.len();
+        let bytes = limits::job(name, input, key, waiting)?;
         let job = QueuedJob {
             name: name.to_owned(),
             input: input.to_owned(),
             run_at,
             key: key.map(str::to_owned),
         };
-        self.later(|held| {
+        self.later(bytes, |held| {
             if job.key.is_some() {
                 held.jobs
                     .retain(|other| (&other.name, &other.key) != (&job.name, &job.key));
@@ -142,32 +147,35 @@ impl Services for Local {
         let (name, key) = (name.to_owned(), Some(key.to_owned()));
         let is_it = move |job: &QueuedJob| job.name == name && job.key == key;
         let found = self.0.borrow().jobs.iter().any(&is_it);
-        self.later(move |held| held.jobs.retain(|job| !is_it(job)))?;
+        self.later(0, move |held| held.jobs.retain(|job| !is_it(job)))?;
         Ok(found)
     }
 
     fn notify(&mut self, to: &[String], notification: &Notification) -> Answer<u32> {
         self.declared(|declared| declared.notification(notification))?;
+        let bytes = limits::notification(to, notification)?;
         let to = self.0.borrow().recipients(to, &notification.about)?;
         let count = u32::try_from(to.len()).unwrap_or(u32::MAX);
         let sent = (to, notification.clone());
-        self.later(|held| held.notifications.push(sent))?;
+        self.later(bytes, |held| held.notifications.push(sent))?;
         Ok(count)
     }
 
     fn withdraw(&mut self, about: &Subject) -> Answer<()> {
         let about = about.clone();
-        self.later(move |held| {
+        self.later(0, move |held| {
             held.notifications
                 .retain(|(_, sent)| !sent.about.contains(&about))
         })
     }
 
     fn search_put(&mut self, entries: &[search::Entry]) -> Answer<()> {
-        let entries = entries.to_vec();
-        self.later(|held| {
-            let entries = entries.into_iter().map(|entry| (entry.id.clone(), entry));
-            held.search.extend(entries);
+        entries.iter().try_for_each(|entry| {
+            let bytes = limits::entry(entry)?;
+            let entry = entry.clone();
+            self.later(bytes, |held| {
+                held.search.insert(entry.id.clone(), entry);
+            })
         })
     }
 
@@ -181,13 +189,20 @@ impl Services for Local {
     }
 
     fn search_remove(&mut self, ids: &[String]) -> Answer<()> {
-        let ids = ids.to_vec();
-        self.later(move |held| held.search.retain(|id, _| !ids.contains(id)))
+        ids.iter().try_for_each(|id| {
+            limits::id(id)?;
+            let id = id.clone();
+            self.later(id.len(), move |held| {
+                held.search.remove(&id);
+            })
+        })
     }
 
     fn changed(&mut self, about: &Subject) -> Answer<()> {
+        limits::subject(about)?;
         let about = about.clone();
-        self.later(|held| held.changes.push(about))
+        let bytes = about.kind.len() + about.id.len();
+        self.later(bytes, |held| held.changes.push(about))
     }
 
     fn send(&mut self, request: Request) -> Answer<Reply> {
@@ -217,6 +232,7 @@ impl Services for Local {
     }
 
     fn find(&mut self, text: &str, limit: u32) -> Answer<Vec<Party>> {
+        limits::directory_text(text)?;
         let wanted = text.to_lowercase();
         let mut found = self.named(|party| party.name.to_lowercase().contains(&wanted))?;
         found.truncate(limit as usize);
@@ -224,6 +240,7 @@ impl Services for Local {
     }
 
     fn party_lookup(&mut self, parties: &[Grantee]) -> Answer<Vec<Party>> {
+        limits::lookup(parties.len())?;
         self.named(|party| parties.contains(&party.grantee()))
     }
 

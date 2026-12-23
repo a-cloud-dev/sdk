@@ -2,7 +2,9 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::parse::{Parse, ParseStream};
 use syn::punctuated::Punctuated;
-use syn::{Attribute, DeriveInput, Ident, ItemFn, ItemMod, Path, Result, Token};
+use syn::{
+    Attribute, DeriveInput, Ident, ItemFn, ItemMod, Path, Result, Token, Visibility, parse_quote,
+};
 
 use super::wit::{self, Export};
 use crate::note;
@@ -106,11 +108,22 @@ fn route_function(module: &mut ItemMod) -> Result<(TokenStream, TokenStream)> {
     Ok((quote!(#(#addresses)*), function))
 }
 
+/// A part as the main module sees it: named from where the main module is.
+fn beside(part: &Path) -> TokenStream {
+    let first = part
+        .segments
+        .first()
+        .map(|segment| segment.ident.to_string());
+    let rooted = matches!(first.as_deref(), Some("crate" | "self" | "super"));
+    if rooted || part.leading_colon.is_some() {
+        quote!(#part)
+    } else {
+        quote!(super::#part)
+    }
+}
+
 fn main_module(parts: &[Path]) -> TokenStream {
-    let parts = parts.iter().map(|part| match part.get_ident() {
-        Some(name) => quote!(super::#name),
-        None => quote!(#part),
-    });
+    let parts = parts.iter().map(beside);
     let export = wit::module(&Export::Page, "pages", export());
     quote! {
         fn acloud_every_route(
@@ -146,6 +159,9 @@ pub(crate) fn expand(modules: &Modules, mut module: ItemMod) -> Result<TokenStre
         Modules::Main(_) => super::append(module, generated),
         Modules::Part => {
             let file: syn::File = syn::parse2(generated)?;
+            if matches!(module.vis, Visibility::Inherited) {
+                module.vis = parse_quote!(pub(crate));
+            }
             if let Some((_, items)) = &mut module.content {
                 items.extend(file.items);
             }
