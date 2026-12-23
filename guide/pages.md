@@ -796,6 +796,9 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `theme`, `onTheme(fn)` | dark or light and the language |
 | `assets` | the address of what lies in `surface/assets/` |
 | `print()` | prints what the surface shows |
+| `open(address)` | opens a `https:`, `mailto:` or `tel:` address; only right after a click or a key press in the surface |
+| `download(name)` | saves one of `files` to the device of the person; only right after a click or a key press in the surface |
+| `onFocus(fn)` | the page put the keyboard here: focus your own field then |
 | `live.join(kind, id, handlers)` | a channel several people work in at once, see [Live rooms](#live-rooms) |
 
 | Limit | |
@@ -803,6 +806,13 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | surfaces of one plugin | 8 |
 | one asset | 32 MiB |
 | all assets together | 128 MiB |
+
+The element decides how high the surface is and whether it starts with the keyboard:
+
+- `height="fill"` gives it the whole room under the bar of a.cloud, without an edge, when it is all a page shows.
+  A number is a height in pixels.
+- `autoFocus` puts the keyboard into it once it has drawn, and `canvas.focus()` does so later, such as after a dialog.
+  Both only move the keyboard while the page is in front.
 
 ### Live rooms
 
@@ -831,6 +841,7 @@ a page stored, and `clear()`. In tests `app.stand_ins().page_stored(..)` stands 
 A room whose rights come from other things, such as a wiki page that its space
 and its restrictions govern, is declared `live(guarded)`, see
 [Rights that come from other things](README.md#rights-that-come-from-other-things).
+A `RichText` enters such a room with `session={{ kind: 'draft', id: String(page) }}`.
 
 The handlers are `onSnapshot`, `onOps`, `onPresence`,
 `onSignal`, `onRights` and `onClosed`; the room that comes back has `send(ops, { after, batch })`,

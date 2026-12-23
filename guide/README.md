@@ -595,9 +595,8 @@ Read it aloud: to enter, a person may edit the space, and for every lock may edi
 with that lock or share the space. `require_to_write(..)` adds what only writing
 needs; who holds what `require` asks but not that reads along.
 
-```tsx
-<RichText label="Text" value={published} session={{ kind: 'draft', id: String(page) }} onChange={(value) => call('save', { page, value })} />
-```
+On the page `session` names the room, see
+[a text with a guard](pages.md#live-rooms).
 
 - A guard is saved on its own, not together with your data, so the order counts.
   A change that shuts people out, such as a new lock, is
