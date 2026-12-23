@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { chartProps } from './chart.ts'
 import { isDay } from './day.ts'
+import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
 import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
@@ -60,7 +61,7 @@ export const contract = {
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
   SidePanel: component('nodes', { label: short }, { close: v.null() }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address) }, { press: v.null() }),
-  Section: component('nodes', { title: short, hint: v.optional(short) }, {}),
+  Section: component('nodes', { title: short, hint: v.optional(short), actions: sectionActions }, { action: key }),
   List: component('nodes', { label: v.optional(short), empty: v.optional(short) }, {}),
   ListItem: component(
     'none',
@@ -175,6 +176,8 @@ export const contract = {
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'warning', 'danger'])), title: v.optional(short) }, {}),
   Chart: component('none', chartProps, {}),
+  Timeline: component('none', timelineProps, timelineEvents),
+  ColourField: component('none', colourFieldProps, colourFieldEvents),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
 }
 

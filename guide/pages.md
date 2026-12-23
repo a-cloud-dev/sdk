@@ -185,7 +185,7 @@ definePlugin({ views: { Tasks } })
 | `NavAction` | the main button above the side bar |
 | `SidePanel` | a panel beside the page, as wide as the person drags it |
 | `IconButton` | a button that is only an icon, with a label |
-| `Section` | a titled part of a page |
+| `Section` | a titled part of a page, with buttons in its head line as `actions` |
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
@@ -228,6 +228,8 @@ definePlugin({ views: { Tasks } })
 | `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape` or `enter` |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
+| `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn by dragging or with the keys |
+| `ColourField` | a choice from the named colours |
 | `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; a legend that switches series, exact values on hover and with the keyboard |
 
 Lists, cards and tables take marks: small typed values such as
@@ -362,6 +364,42 @@ function Report() {
 }
 
 definePlugin({ views: { Report } })
+```
+
+A `Timeline` is rows. A row with `parent` stands under it and folds with it.
+Days are `YYYY-MM-DD`; a row without them can be given a bar by drawing one.
+`onMove` says the new days, `onOpen` the row, `onLink` that one row has to come
+before another. Without `onMove` or `onLink` the person cannot do that.
+
+```tsx file=roadmap.tsx
+import { ColourField, definePlugin, Page, Section, Timeline, useState, type Signal } from '@a-cloud/ui'
+
+function Roadmap() {
+  const [colour, setColour] = useState<Signal>('violet')
+  const [rows, setRows] = useState([
+    { id: 'HAR-1', title: 'Harbour app', start: '2026-03-02', end: '2026-04-10', signal: colour, progress: 0.4 },
+    { id: 'HAR-4', parent: 'HAR-1', title: 'Print the list of arrivals', start: '2026-03-09', end: '2026-03-20' },
+    { id: 'HAR-7', parent: 'HAR-1', title: 'Berth plan' },
+  ])
+  return (
+    <Page title="Roadmap">
+      <Section title="Plan" actions={[{ id: 'add', label: 'Add epic' }]} onAction={() => setRows(rows)}>
+        <Timeline
+          label="Roadmap"
+          column="Issue"
+          scale="month"
+          rows={rows}
+          links={[{ source: 'HAR-4', target: 'HAR-7' }]}
+          markers={[{ date: '2026-04-01', label: '1.0' }]}
+          onMove={({ id, start, end }) => setRows(rows.map((row) => (row.id === id ? { ...row, start, end } : row)))}
+        />
+      </Section>
+      <ColourField label="Colour" value={colour} options={[{ value: 'violet', label: 'Violet' }, { value: 'teal', label: 'Teal' }]} onChange={setColour} />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Roadmap } })
 ```
 
 A field inside a `Property` shows as plain text until it is clicked. A toolbar
