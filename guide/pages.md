@@ -229,7 +229,7 @@ definePlugin({ views: { Tasks } })
 | `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape` or `enter` |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
-| `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn by dragging or with the keys |
+| `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
 | `ColourField` | a choice from the named colours |
 | `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; a legend that switches series, exact values on hover and with the keyboard |
 
@@ -371,7 +371,11 @@ definePlugin({ views: { Report } })
 A `Timeline` is rows. A row with `parent` stands under it and folds with it.
 Days are `YYYY-MM-DD`; a row without them can be given a bar by drawing one.
 `onMove` says the new days, `onOpen` the row, `onLink` that one row has to come
-before another. Without `onMove` or `onLink` the person cannot do that.
+before another, `onUnlink` that it no longer has to. `onReorder` says that the
+row `id` now stands under `parent` (`null` for the top) before the row `before`
+(`null` for the end). With `onScale` the timeline has a switch for weeks, months
+and quarters; give the chosen one back as `scale`. Without one of these the person
+cannot do that.
 
 ```tsx file=roadmap.tsx
 import { ColourField, definePlugin, Page, Section, Timeline, useState, type Signal } from '@a-cloud/ui'

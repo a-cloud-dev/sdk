@@ -22,7 +22,25 @@ function Roadmap() {
   )
 }
 
-definePlugin({ views: { Roadmap } })
+function Plan() {
+  const [said, setSaid] = useState('Issue')
+  const [scale, setScale] = useState<'week' | 'quarter'>('week')
+  return createElement(
+    Page,
+    { title: 'Plan' },
+    createElement(Timeline, {
+      label: 'Plan',
+      column: said,
+      scale,
+      rows,
+      onReorder: (move) => setSaid(`${move.id} ${move.parent} ${move.before}`),
+      onUnlink: (link) => setSaid(`${link.from}-${link.to}`),
+      onScale: (next) => setScale(next === 'quarter' ? 'quarter' : 'week'),
+    }),
+  )
+}
+
+definePlugin({ views: { Roadmap, Plan } })
 
 test('a moved bar, a section button and a colour reach the page', async () => {
   const page = await openPage({ view: 'Roadmap' })
@@ -71,5 +89,17 @@ test('an older server says that it lacks section buttons', async () => {
   const page = await openPage({ view: 'Roadmap', server: 18 })
 
   expect(page.all('Section')).toEqual([])
+  page.close()
+})
+
+test('a removed dependency, a moved row and a chosen scale reach the page', async () => {
+  const page = await openPage({ view: 'Plan' })
+
+  await page.fire(page.find('Timeline', 'Plan'), 'reorder', { id: 'H4', parent: null, before: 'E1' })
+  expect(page.find('Timeline').props.column).toBe('H4 null E1')
+  await page.fire(page.find('Timeline', 'Plan'), 'unlink', { from: 'E1', to: 'H4' })
+  expect(page.find('Timeline').props.column).toBe('E1-H4')
+  await page.fire(page.find('Timeline', 'Plan'), 'scale', 'quarter')
+  expect(page.find('Timeline').props.scale).toBe('quarter')
   page.close()
 })
