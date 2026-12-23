@@ -77,7 +77,11 @@ impl StandIns {
     }
 
     /// All of the operations or none.
-    pub(super) fn apply(&mut self, operations: &[Operation]) -> Result<Applied, Fault> {
+    pub(super) fn apply(
+        &mut self,
+        operations: &[Operation],
+        quietly: bool,
+    ) -> Result<Applied, Fault> {
         if operations.len() > MAX_OPERATIONS {
             return fault(FaultKind::Limit, "at most 200 operations");
         }
@@ -90,6 +94,13 @@ impl StandIns {
                     self.calendars.books = before;
                     return Err(refused);
                 }
+            }
+        }
+        for written in &applied.items {
+            if quietly {
+                self.calendars.quiet.insert(written.key.clone());
+            } else {
+                self.calendars.quiet.remove(&written.key);
             }
         }
         Ok(applied)

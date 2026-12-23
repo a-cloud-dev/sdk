@@ -59,7 +59,7 @@ pub trait Calendars {
     fn changes(&mut self, _collection: &str, _token: Option<&str>, _limit: u32) -> Answer<Delta> {
         not_offered()
     }
-    fn apply(&mut self, _operations: &[Operation]) -> Answer<Applied> {
+    fn apply(&mut self, _operations: &[Operation], _quietly: bool) -> Answer<Applied> {
         not_offered()
     }
     fn shares(&mut self, _collection: &str) -> Answer<Vec<Share>> {
@@ -184,9 +184,9 @@ pub(crate) fn collection_changes(
     })
 }
 
-pub(crate) fn collection_apply(operations: &[Operation]) -> Answer<Applied> {
+pub(crate) fn collection_apply(operations: &[Operation], quietly: bool) -> Answer<Applied> {
     with(|host| match host.calendars() {
-        Some(calendars) => calendars.apply(operations),
+        Some(calendars) => calendars.apply(operations, quietly),
         None => not_offered(),
     })
 }

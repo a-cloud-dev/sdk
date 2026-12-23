@@ -91,6 +91,45 @@ fn the_default_calendar_is_there_and_objects_are_saved() -> Result<()> {
 }
 
 #[test]
+fn an_event_takes_place_at_its_own_start_and_not_at_that_of_its_time_zone() -> Result<()> {
+    let mut app = app()?;
+    app.run(|| {
+        let calendar = own()?;
+        let zone = "BEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\nBEGIN:STANDARD\r\nDTSTART:19701025T030000\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT";
+        let data = meeting("a").replace("BEGIN:VEVENT", zone);
+        Batch::new().add(&calendar, "a", data).apply()?;
+        Batch::new().add(&calendar, "b", meeting("b")).apply()?;
+        let at = Timestamp::from_unix_seconds;
+
+        let long_ago = collections::between(&[&calendar], at(0), at(30_000_000), None)?;
+        let all = collections::between(&[&calendar], at(1_800_000_000), at(1_830_000_000), None)?;
+
+        assert!(long_ago.occurrences.is_empty());
+        assert_eq!(all.occurrences.len(), 2);
+        assert_eq!(all.occurrences[0].start, all.occurrences[1].start);
+        Ok(())
+    })
+}
+
+#[test]
+fn an_imported_event_is_saved_without_inviting_anybody() -> Result<()> {
+    let mut app = app()?;
+    let calendar = app.run(own)?;
+    app.run(|| {
+        Batch::new()
+            .add(&calendar, "a", meeting("a"))
+            .quietly()
+            .apply()?;
+        Batch::new().add(&calendar, "b", meeting("b")).apply()
+    })?;
+
+    let stand_ins = app.stand_ins();
+    assert!(stand_ins.calendars.was_quiet(&Key::new(&calendar, "a")));
+    assert!(!stand_ins.calendars.was_quiet(&Key::new(&calendar, "b")));
+    Ok(())
+}
+
+#[test]
 fn a_change_of_an_older_version_is_refused_and_nothing_of_it_is_saved() -> Result<()> {
     let mut app = app()?;
     app.run(|| {

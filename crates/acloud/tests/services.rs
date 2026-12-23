@@ -259,8 +259,8 @@ fn an_entry_is_found_by_whoever_can_read_what_it_is_about() -> Result<()> {
         indexed(Subject::new("note", 1))
     })?;
     assert!(own(&mut app) && !theirs(&mut app));
-    app.run(|| indexed(Subject::new("wish", 1)))?;
-    assert!(!own(&mut app));
+    let unseen = app.run(|| indexed(Subject::new("wish", 1))).unwrap_err();
+    assert!(format!("{unseen:?}").contains("nobody can see `wish`: declare the resource"));
     Ok(())
 }
 

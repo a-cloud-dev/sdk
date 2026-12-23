@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 
 use super::StandIns;
+use super::telling::require_seen;
 use crate::Subject;
 use crate::host::{Fault, FaultKind};
 use crate::search::{Entry, Hit};
@@ -44,6 +45,7 @@ fn hit(entry: &Entry, wanted: &[String]) -> Hit {
 
 impl StandIns {
     pub(super) fn recipients(&self, to: &[String], about: &[Subject]) -> Answer<Vec<String>> {
+        require_seen(about)?;
         if !to.iter().any(|id| id == EVERYONE) {
             return self.who_sees(to, about);
         }

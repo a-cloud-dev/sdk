@@ -1,8 +1,8 @@
 //! Makes things of the plugin findable.
 //!
 //! Who may see `about` may find the entry: a kind with `#[acloud::resource]`, a
-//! calendar or an address book. After a lost index the server reads
-//! everything again through the function marked
+//! calendar or an address book. Another kind is an error. After a lost
+//! index the server reads everything again through the function marked
 //! [`search_source`](macro@crate::search_source).
 
 use std::panic::Location;

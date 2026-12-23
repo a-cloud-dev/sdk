@@ -7,6 +7,7 @@ use acloud::prelude::*;
 use acloud::testing::TestApp;
 use acloud::{Timestamp, db, search};
 
+#[acloud::resource("view")]
 #[derive(Table)]
 pub struct Project {
     id: Id,

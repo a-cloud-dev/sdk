@@ -28,6 +28,11 @@ fn seen(kind: &str) -> Answer<Seen> {
     }
 }
 
+/// An entry or a notification about a kind nobody can see is a mistake.
+pub(super) fn require_seen(about: &[Subject]) -> Answer<()> {
+    about.iter().try_for_each(|one| seen(&one.kind).map(drop))
+}
+
 impl StandIns {
     fn reads(&self, person: &str, kind: Kind, id: &str) -> bool {
         let book = self.calendars.book(id);

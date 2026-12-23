@@ -1,6 +1,7 @@
 use super::limits;
 use super::outside::secret_name;
 use super::sizes;
+use super::telling::require_seen;
 use super::{QueuedJob, Shared, StandIns};
 use crate::__private::{DeclaredEvent, DeclaredJob};
 use crate::blobs::Blob;
@@ -192,6 +193,9 @@ impl Services for Local {
     }
 
     fn search_put(&mut self, entries: &[search::Entry]) -> Answer<()> {
+        for entry in entries {
+            require_seen(&entry.about)?;
+        }
         entries.iter().try_for_each(|entry| {
             limits::entry(entry)?;
             let bytes = sizes::entry(&self.0.borrow().plugin, entry);
