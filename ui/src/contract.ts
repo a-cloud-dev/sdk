@@ -123,8 +123,8 @@ export const contract = {
   Toast: component('none', { message: short }, {}),
   RichText: component(
     'none',
-    { label: short, value: v.nullable(doc), placeholder: v.optional(short), readOnly: flag, found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
-    { save: v.nullable(doc), change: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short }), upload },
+    { label: short, value: v.nullable(doc), placeholder: v.optional(short), readOnly: flag, autoFocus: flag, found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
+    { save: v.nullable(doc), change: v.nullable(doc), check: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short }), upload },
   ),
   CommandPicker: component(
     'none',
@@ -162,7 +162,7 @@ export const contract = {
       ),
       cards: v.pipe(
         v.array(
-          v.strictObject({ id: short, column: short, title: short, meta: v.optional(short), lane: v.optional(short), struck: flag, leading: v.optional(marks), trailing: v.optional(marks), marks: v.optional(marks) }),
+          v.strictObject({ id: short, column: short, title: short, meta: v.optional(short), lane: v.optional(short), struck: flag, signal: v.optional(v.picklist(SIGNALS)), leading: v.optional(marks), trailing: v.optional(marks), marks: v.optional(marks) }),
         ),
         v.maxLength(LIMITS.cards),
       ),
@@ -173,6 +173,7 @@ export const contract = {
       move: v.strictObject({ card: short, column: short, lane: v.optional(short), index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
       open: short,
       add: short,
+      quickAdd: v.strictObject({ column: short, title: short }),
     },
   ),
   Table: component(

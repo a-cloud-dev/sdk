@@ -248,7 +248,7 @@ definePlugin({ views: { Tasks } })
 | `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
-| `RichText` | formatted text to read, to edit and save, or to edit live |
+| `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text |
 | `Toast` | a short confirmation, said each time it appears or its `message` changes |
 | `CommandPicker` | a window to type a command and pick it |
 | `Surface` | an area the plugin draws itself, see [Surfaces](#surfaces) |
@@ -263,7 +263,7 @@ definePlugin({ views: { Tasks } })
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing |
 | `Popover` | a small panel at its button |
-| `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
+| `Board` | cards in columns and lanes: marks, a `signal` colour, work limits, a `+` or with `onQuickAdd` an entry line per column, opening and moving |
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
 | `Graph` | a workflow: states as boxes and transitions as arrows, with pan and zoom; states are moved, linked and unlinked by dragging or with the keys |
 | `ColourField` | a choice from the named colours |
