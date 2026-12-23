@@ -716,7 +716,28 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 ### Live rooms
 
 `surface.live.join(kind, id, handlers)` lets several people work on one subject at once. The kind `file` with the id
-of a file the person gave your plugin needs nothing else. The handlers are `onSnapshot`, `onOps`, `onPresence`,
+of a file the person gave your plugin needs nothing else. A kind of your own
+says who reads and who writes:
+
+```rust,ignore
+#[acloud::resource("view", "edit", live(read = "view", write = "edit"))]
+struct Board;
+```
+
+Its code keeps the room in step with what you store:
+
+```rust,ignore
+/// The board was changed outside of the room: open pages start again.
+#[post("/boards/{id}/reset")]
+fn reset(id: u64) -> Result<()> {
+    Board::item(id).live().clear()
+}
+```
+
+`live()` has `read()` for the stored state, `seed(state)` to fill an empty room, `revert()` to take back the last state
+a page stored, and `clear()`. In tests `app.stand_ins().page_stored(..)` stands in for an open page.
+
+The handlers are `onSnapshot`, `onOps`, `onPresence`,
 `onSignal`, `onRights` and `onClosed`; the room that comes back has `send(ops, { after, batch })`,
 `presence(state)`, `signal(data)`, `snapshot(version, data)` and `leave()`. Operations and snapshots are strings.
 

@@ -65,11 +65,14 @@ pub fn table(item: TokenStream) -> TokenStream {
 /// Declares a kind of thing that can be shared, and what can be done with it:
 /// `#[acloud::resource("view", "edit", "share")] struct Note;`. The kind is the
 /// name of the struct, or of its table. `Note::item(id)` is one of them.
+///
+/// With `live(read = "view", write = "edit")` several people work on one of them
+/// at once: who may view follows, who may edit writes.
 #[proc_macro_attribute]
 pub fn resource(arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let actions = parse_macro_input!(arguments with resource::Actions::parse_terminated);
+    let arguments = parse_macro_input!(arguments as resource::Arguments);
     let input = parse_macro_input!(item as syn::DeriveInput);
-    output(resource::expand(&actions, &input))
+    output(resource::expand(&arguments, &input))
 }
 
 /// Declares settings an administrator can change.

@@ -37,6 +37,8 @@ mod local {
     pub struct DeclaredResource {
         pub name: &'static str,
         pub actions: &'static [&'static str],
+        /// The actions that let someone read and write in the live room.
+        pub live: Option<(&'static str, &'static str)>,
     }
     pub struct SearchHandler(pub fn(Option<String>, u32) -> Result<Batch, String>);
     pub struct ShellHandler {

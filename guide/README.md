@@ -213,7 +213,7 @@ also shows the other things a plugin can do. Put it in `src/lib.rs` of `contacts
 ```rust file=contacts/src/lib.rs
 use acloud::prelude::*;
 
-#[acloud::resource("view", "edit", "share")]
+#[acloud::resource("view", "edit", "share", live(read = "view", write = "edit"))]
 #[derive(Table)]
 pub struct Note {
     pub id: Id,
@@ -247,6 +247,12 @@ fn create(input: Json<NewNote>) -> Result<Json<Note>> {
     NOTE_ADDED.publish(&note)?;
     acloud::live::changed(&note)?;
     Ok(Json(note))
+}
+
+/// The note was changed outside of its room: open pages start again.
+#[post("/notes/{id}/reset")]
+fn reset(id: Id) -> Result<()> {
+    Note::item(id).live().clear()
 }
 
 #[get("/mine", read_only)]
@@ -378,6 +384,9 @@ What happens here:
   `error!`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what.
+- `live(read = "view", write = "edit")` gives each note a room several people
+  write in at once, see [Live rooms](pages.md#live-rooms).
+  `Note::item(id).live()` has `read()`, `seed(..)`, `revert()` and `clear()`.
 - `allowed_to("view")` lists only the rows that were shared with the person.
   It asks the server once, however many rows there are.
 - Events, jobs, notifications and live changes leave when the changes of the
