@@ -27,3 +27,9 @@ mod heard {
         Ok(())
     }
 }
+
+#[acloud::on_alarm]
+fn ring(alarm: acloud::collections::Alarm) -> Result<()> {
+    acloud::log::info!("{}", alarm.title);
+    Ok(())
+}

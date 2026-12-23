@@ -56,6 +56,7 @@ fn listener_needs_no_function_and_no_install(workshop: &Workshop) -> TestResult 
             r#"listens = ["projects"]"#,
             r#"name = "item-changed""#,
             r#"name = "person.removed""#,
+            r#"name = "collection.alarm""#,
         ],
     );
     assert!(!manifest.contains("optional"), "{manifest}");
