@@ -626,6 +626,33 @@ A reader can comment on selected words. `onComment` says the `quote` and the
 `passages`, and the words stay marked. A press on them calls `onPassage` with
 the `id`; set `active` on the one whose thread is open.
 
+Blocks of your own stand in the slash menu of a text that is edited live, under
+their `label`. The text keeps only the `key`; what a block shows comes from
+`blocks` each time: a `title`, `links` into your plugin, or a `doc` that is
+included for reading. Put what a block is about into its key
+(`include:42`), and set `offered={false}` to draw one that a text already has
+without offering it again. A key without an entry shows as the key itself.
+
+```tsx file=blocks.tsx
+import { definePlugin, Page, RichText, useState, type Doc } from '@a-cloud/ui'
+
+function Blocks() {
+  const [value, setValue] = useState<Doc | null>(null)
+  return (
+    <Page title="Handbook">
+      <RichText
+        label="Text"
+        value={value}
+        onChange={setValue}
+        blocks={[{ key: 'children', label: 'List of child pages', links: [{ title: 'Winter', to: '/pages/2' }], empty: 'No pages below this one' }]}
+      />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Blocks } })
+```
+
 ```tsx file=passages.tsx
 import { definePlugin, Page, RichText, SidePanel, Text, useState, type Doc } from '@a-cloud/ui'
 

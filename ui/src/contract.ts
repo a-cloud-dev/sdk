@@ -60,6 +60,16 @@ export const DATA_CHARS = 256_000
 const json: v.GenericSchema<Json> = v.lazy(() => v.union([v.null(), v.boolean(), v.number(), v.string(), v.array(json), v.record(v.string(), json)]))
 const data = v.pipe(json, v.check((value) => JSON.stringify(value).length <= DATA_CHARS, 'too much data'))
 
+const appBlock = v.strictObject({
+  key: v.pipe(v.string(), v.regex(/^[\w:.-]{1,80}$/)),
+  label: short,
+  title: v.optional(short),
+  links: v.optional(v.pipe(v.array(v.strictObject({ title: short, to: address, note: v.optional(short) })), v.maxLength(LIMITS.entries))),
+  doc: v.optional(doc),
+  empty: v.optional(short),
+  offered: flag,
+})
+
 export const contract = {
   Surface: component(
     'none',
@@ -128,7 +138,7 @@ export const contract = {
   Toast: component('none', { message: short, action: v.optional(short) }, { action: v.null() }),
   RichText: component(
     'none',
-    { label: short, value: v.nullable(doc), placeholder: v.optional(short), readOnly: flag, autoFocus: flag, session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(v.pipe(v.array(passage), v.maxLength(LIMITS.entries))), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
+    { label: short, value: v.nullable(doc), placeholder: v.optional(short), readOnly: flag, autoFocus: flag, blocks: v.optional(v.pipe(v.array(appBlock), v.maxLength(LIMITS.entries))), session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(v.pipe(v.array(passage), v.maxLength(LIMITS.entries))), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
     { save: v.nullable(doc), change: v.nullable(doc), check: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short }), comment: v.strictObject({ quote: long, block: v.nullable(short) }), passage: passageId, pagesearch: short, upload },
   ),
   CommandPicker: component(

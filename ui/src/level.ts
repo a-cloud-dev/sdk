@@ -1,6 +1,6 @@
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 41
+export const UI_LEVEL = 45
 export const UNTOLD_LEVEL = 13
 
 const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14, 'Button.stretch': 14, 'icon:file': 14, 'Tree.actions': 15, 'List.id': 16, 'List.group': 16, 'List.selectable': 16, 'List.selected': 16, 'List.add': 16, 'ListItem.id': 16, 'FilePicker.kind': 16, 'FilePicker.write': 16, 'FilePicker.accept': 16, 'Hotkey.mod': 18, 'Table.current': 18, 'Table.below': 18 }
@@ -12,6 +12,7 @@ SINCE['Section.facts'] = 33
 SINCE['RichText.session'] = 35
 Object.assign(SINCE, { 'RichText.pages': 39, 'RichText.passages': 39 })
 Object.assign(SINCE, { TimeField: 41, 'Table.adding': 41, 'Toast.action': 41, 'SidePanel.linked': 41, 'mark:filled': 41 })
+SINCE['RichText.blocks'] = 45
 Object.assign(SINCE, { DropArea: 37, 'Banner.choose': 37, 'Banner.position': 37 })
 Object.assign(SINCE, { 'SearchField.wide': 27, 'mark:dots': 27 })
 Object.assign(SINCE, { 'RichText.autoFocus': 28, 'Board.cardSignal': 28 })
