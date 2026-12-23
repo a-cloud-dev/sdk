@@ -1,5 +1,6 @@
 use super::limits;
 use super::outside::secret_name;
+use super::telling::require_seen;
 use super::{QueuedJob, Shared, StandIns};
 use crate::blobs::Blob;
 use crate::directory::Party;
@@ -173,6 +174,9 @@ impl Services for Local {
     }
 
     fn search_put(&mut self, entries: &[search::Entry]) -> Answer<()> {
+        for entry in entries {
+            require_seen(&entry.about)?;
+        }
         entries.iter().try_for_each(|entry| {
             let bytes = limits::entry(entry)?;
             let entry = entry.clone();
