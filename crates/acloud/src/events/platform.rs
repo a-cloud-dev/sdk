@@ -25,3 +25,7 @@ pub const FOLDER_WITHDRAWN: Event<Elsewhere> =
 /// Something changed in the mail of a person. The id is theirs. No handler can
 /// read their mail: ask on their next request with `mail::changes`.
 pub const MAIL_CHANGED: Event<Elsewhere> = Event::of_peer("platform", "mail.changed", "person");
+
+/// Something changed in the rooms of a person. The id is theirs. No handler can
+/// read their rooms: ask on their next request with `chat::changes`.
+pub const CHAT_CHANGED: Event<Elsewhere> = Event::of_peer("platform", "chat.changed", "person");

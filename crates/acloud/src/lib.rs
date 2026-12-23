@@ -9,6 +9,8 @@
 extern crate self as acloud;
 
 pub mod blobs;
+pub mod calls;
+pub mod chat;
 pub mod collections;
 pub mod db;
 pub mod directory;
@@ -107,3 +109,7 @@ struct GuideOutside;
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/mail.md")]
 struct GuideMail;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../guide/chat.md")]
+struct GuideChat;

@@ -10,7 +10,7 @@ use super::calls::Calls;
 use super::raw::{self, Raw};
 use super::stand_ins::Local;
 use crate::host::{
-    Calendars, Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue,
+    Calendars, Chatting, Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue,
 };
 use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Kind, Person, Value};
@@ -327,6 +327,12 @@ impl Host for PostgresHost {
     }
 
     fn services(&mut self) -> Option<&mut dyn Services> {
+        let acting = self.state.borrow().actor.id.clone();
+        self.services.0.borrow_mut().acting = acting;
+        Some(&mut self.services)
+    }
+
+    fn chat(&mut self) -> Option<&mut dyn Chatting> {
         let acting = self.state.borrow().actor.id.clone();
         self.services.0.borrow_mut().acting = acting;
         Some(&mut self.services)

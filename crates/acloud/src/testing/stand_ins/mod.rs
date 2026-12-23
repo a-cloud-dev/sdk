@@ -3,6 +3,7 @@
 //! rights, limits or delivery.
 
 mod calendars;
+mod chat;
 mod files;
 mod mail;
 mod outside;
@@ -27,6 +28,7 @@ use crate::{Result, Subject, Timestamp, search};
 
 use super::declared::Declared;
 pub use calendars::TestCalendars;
+pub use chat::TestChat;
 pub use mail::TestMail;
 pub(super) use services::Local;
 pub(crate) use sharing::Sharing;
@@ -82,6 +84,7 @@ pub struct StandIns {
     /// Calendars and address books.
     pub calendars: TestCalendars,
     pub mail: TestMail,
+    pub chat: TestChat,
     /// Whom `directory::find` can find.
     pub people: Vec<Party>,
     /// The id of the browser session of the next visit of someone without an

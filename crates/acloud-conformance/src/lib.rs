@@ -3,6 +3,7 @@
 //! server does with it.
 
 mod calendars;
+mod chat;
 mod host;
 mod mail;
 mod plugin;
