@@ -22,6 +22,11 @@ mod heard {
         Ok(())
     }
 
+    #[on(platform::COLLECTION_CHANGED)]
+    fn collection_changed(_collection: String) -> Result<()> {
+        Ok(())
+    }
+
     #[on(platform::GROUP_REMOVED)]
     fn group_removed(_delivery: Delivery) -> Result<()> {
         Ok(())

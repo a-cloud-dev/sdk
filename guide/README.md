@@ -538,8 +538,8 @@ An event tells other plugins that something happened.
   The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
   name does not build. Listening does not need the other plugin to be installed.
 
-The platform has `platform::PERSON_REMOVED` and `platform::GROUP_REMOVED` in
-`acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
+The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and
+`platform::COLLECTION_CHANGED` in `acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
 event as if it was published. Write `pub mod contacts;` to name it there.
 
 Removing an event, or changing what it is about, needs a new major version.
