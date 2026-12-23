@@ -20,7 +20,7 @@ const SHARES: usize = 200;
 type Thing = (String, String);
 type Answer<T> = Result<T, Fault>;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Sharing {
     owners: BTreeMap<Thing, String>,
     shares: Vec<(Thing, Share)>,

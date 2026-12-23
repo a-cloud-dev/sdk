@@ -4,11 +4,13 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use crate::directory::Party;
 use crate::host::SettingValue;
 use crate::{Actor, Result};
 
 use super::TestApp;
 use super::database::Address;
+use super::stand_ins::Sharing;
 
 /// May be sent to another thread and opened there.
 pub struct Session {
@@ -16,15 +18,22 @@ pub struct Session {
     pub(super) plugin: PathBuf,
     pub(super) actor: Actor,
     pub(super) settings: BTreeMap<String, SettingValue>,
+    pub(super) sharing: Sharing,
+    pub(super) people: Vec<Party>,
 }
 
 impl Session {
-    /// A `TestApp` on the same database, signed in as the same user. Its
-    /// stand-ins are its own and start empty.
+    /// A `TestApp` on the same database, signed in as the same user. It knows
+    /// the people and who may do what as they were when the session was made.
+    /// Its other stand-ins are its own and start empty.
     pub fn open(&self) -> Result<TestApp> {
         let database = self.address.borrowed();
         let app = TestApp::on(database, &self.plugin, self.actor.clone())?;
         app.state.borrow_mut().settings = self.settings.clone();
+        let mut stand_ins = app.stand_ins.borrow_mut();
+        stand_ins.sharing = self.sharing.clone();
+        stand_ins.people.clone_from(&self.people);
+        drop(stand_ins);
         Ok(app)
     }
 }
@@ -33,11 +42,14 @@ impl TestApp {
     /// A second session, to use on another thread while this one is busy.
     pub fn session(&self) -> Session {
         let state = self.state.borrow();
+        let stand_ins = self.stand_ins.borrow();
         Session {
             address: self.database.address(),
             plugin: self.plugin.clone(),
             actor: state.actor.clone(),
             settings: state.settings.clone(),
+            sharing: stand_ins.sharing.clone(),
+            people: stand_ins.people.clone(),
         }
     }
 }

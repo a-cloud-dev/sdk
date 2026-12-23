@@ -53,7 +53,8 @@ see [Your page in the catalog](listing.md).
 
 Tests can also play more than one part. `app.sign_in` changes who asks, and
 `app.session()` gives a second connection to open on another thread, for two
-requests at the same time. Local tests stop a request at the same limits as the
+requests at the same time: another person signs in there and sees what was
+shared before. Local tests stop a request at the same limits as the
 server, and refuse the same SQL.
 
 ## A table
