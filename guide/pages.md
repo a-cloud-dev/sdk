@@ -230,6 +230,7 @@ definePlugin({ views: { Tasks } })
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
+| `Graph` | a workflow: states as boxes and transitions as arrows, with pan and zoom; states are moved, linked and unlinked by dragging or with the keys |
 | `ColourField` | a choice from the named colours |
 | `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; a legend that switches series, exact values on hover and with the keyboard |
 
@@ -406,6 +407,37 @@ function Roadmap() {
 }
 
 definePlugin({ views: { Roadmap } })
+```
+
+A `Graph` is `nodes` and `edges` from `source` to `target`. A node without `x`
+and `y` is placed by a.cloud. `onMove` says a new place, `onConnect` and
+`onDisconnect` a transition to make or remove, `onOpen` a node and `onAdd` where a
+new one was asked for. Without any of them the graph is only read.
+
+```tsx file=workflow.tsx
+import { definePlugin, Graph, Page, useState } from '@a-cloud/ui'
+
+function Workflow() {
+  const [nodes, setNodes] = useState([
+    { id: 'todo', label: 'To do', signal: 'gray' as const, x: 0, y: 0 },
+    { id: 'doing', label: 'In progress', signal: 'blue' as const, x: 240, y: 0 },
+  ])
+  const [edges, setEdges] = useState([{ source: 'todo', target: 'doing', label: 'Start' }])
+  return (
+    <Page title="Workflow">
+      <Graph
+        label="Workflow of the issues"
+        nodes={nodes}
+        edges={edges}
+        onMove={({ id, x, y }) => setNodes(nodes.map((node) => (node.id === id ? { ...node, x, y } : node)))}
+        onConnect={({ from, to }) => setEdges([...edges, { source: from, target: to, label: 'Move' }])}
+        onDisconnect={({ from, to }) => setEdges(edges.filter((edge) => edge.source !== from || edge.target !== to))}
+      />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Workflow } })
 ```
 
 A field inside a `Property` shows as plain text until it is clicked. A toolbar
