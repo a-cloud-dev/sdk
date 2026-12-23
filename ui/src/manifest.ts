@@ -4,6 +4,7 @@ export const PLUGIN_ICONS = ['app', 'note', 'board', 'list', 'check', 'inbox', '
 
 const short = v.pipe(v.string(), v.minLength(1), v.maxLength(60))
 const icon = v.picklist(PLUGIN_ICONS)
+const told = v.union([short, v.strictObject({ en: short, de: v.optional(short) })])
 
 const id = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,31}$/))
 const path = v.pipe(v.string(), v.startsWith('/'), v.maxLength(2000))
@@ -21,9 +22,9 @@ const app = v.strictObject({
 })
 
 export const pageManifest = v.strictObject({
-  name: short,
+  name: told,
   icon,
-  nav: v.pipe(v.array(v.strictObject({ label: short, icon, path })), v.maxLength(20)),
+  nav: v.pipe(v.array(v.strictObject({ label: told, icon, path })), v.maxLength(20)),
   surfaces: v.optional(v.record(id, v.strictObject({ script: asset }))),
   apps: v.optional(v.pipe(v.array(app), v.maxLength(8))),
 })

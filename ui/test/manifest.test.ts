@@ -9,6 +9,12 @@ describe('pageManifest', () => {
     expect(v.is(pageManifest, manifest)).toBe(true)
   })
 
+  test('takes names in two languages, English required', () => {
+    const named = (name: unknown) => v.is(pageManifest, { ...manifest, name, nav: [{ label: name, icon: 'list', path: '/' }] })
+
+    expect([{ en: 'Work', de: 'Arbeit' }, { en: 'Work' }, { de: 'Arbeit' }, { en: 'Work', fr: 'Travail' }, { en: '' }].map(named)).toEqual([true, true, false, false, false])
+  })
+
   test.each([
     ['an unknown icon', { ...manifest, icon: 'rocket' }],
     ['an unknown key', { ...manifest, className: 'x' }],

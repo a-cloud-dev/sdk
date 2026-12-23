@@ -780,6 +780,8 @@ code runs. Icons are `app`, `note`, `board`, `list`, `check`, `inbox`,
 }
 ```
 
+A `name` or `label` is one text, or `{ "en": "All notes", "de": "Alle Notizen" }` in two languages, English required; the person sees theirs, the one `useLocale` names.
+
 Every address starts with `/` and means a place inside your plugin. A list
 entry with `to` is a link.
 
