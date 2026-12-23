@@ -1,7 +1,7 @@
 import { ICONS } from './marks.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 73
+export const UI_LEVEL = 74
 export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
@@ -34,6 +34,7 @@ SINCE['ListItem.marked'] = 67
 Object.assign(SINCE, { 'Chart.ring': 67, 'Chart.curve': 67 })
 SINCE['DockWindow.keep'] = 72
 Object.assign(SINCE, { 'AppHeader.actions': 73, 'icon:actions': 73 })
+SINCE['FilePicker.needed'] = 74
 SINCE['Menu.value'] = 56
 Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59, 'Page.nav': 59, 'NavItem.count': 59, 'NavItem.strong': 59, 'icon:phone': 59 })
 Object.assign(SINCE, { Ribbon: 69, 'icon:ribbon': 69 })
@@ -73,6 +74,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Menu' && /"copy":"(?!\/)/.test(JSON.stringify(props)))) names.push('Menu.value')
   if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'fill')) names.push('Surface.fill')
   if (nodes.some(([, type, props]) => type === 'Chart' && props.kind === 'ring')) names.push('Chart.ring')
+  if (nodes.some(([, type, props]) => type === 'FilePicker' && props.write === 'needed')) names.push('FilePicker.needed')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"tinted":true'))) names.push('StatusChip.tinted')
   if (nodes.some(([, , props]) => ACTION_ICON.test(JSON.stringify(props)))) names.push('icon:actions')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))

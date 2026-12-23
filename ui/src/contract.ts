@@ -168,8 +168,8 @@ export const contract = {
   FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(short) }, {}),
   FilePicker: component(
     'none',
-    { label: short, open: v.boolean(), kind: v.optional(v.picklist(['file', 'folder', 'both'])), write: flag, accept: v.optional(v.pipe(v.array(mediaType), v.maxLength(20))) },
-    { choose: v.strictObject({ id: nodeId }), close: v.null() },
+    { label: short, open: v.boolean(), kind: v.optional(v.picklist(['file', 'folder', 'both'])), write: v.optional(v.union([v.boolean(), v.literal('needed')])), accept: v.optional(v.pipe(v.array(mediaType), v.maxLength(20))) },
+    { choose: v.strictObject({ id: nodeId, write: flag }), close: v.null() },
   ),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
   Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|[a-zA-Z0-9/?.,#!*[\]_]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),

@@ -276,7 +276,7 @@ definePlugin({ views: { Tasks } })
 | `FileField` | picking files, uploaded before they are sent |
 | `Image` | a file of the page shown as a picture |
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files |
-| `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; `accept` lists media types; `onChoose` says its `id` |
+| `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; with `write="needed"` the person answers "Open and allow changes" or "Only read", and `onChoose` says `write` too; `accept` lists media types; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`) |
 | `Popover` | a small panel at its button |
@@ -801,7 +801,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `assets` | the address of what lies in `surface/assets/` |
 | `print()` | prints what the surface shows |
 | `open(address)` | opens a `https:`, `mailto:` or `tel:` address; only right after a click or a key press in the surface |
-| `download(name)` | saves one of `files` to the device of the person; only right after a click or a key press in the surface |
+| `download(name, blob?)` | saves one of `files` to the device of the person, or with `blob` what the surface made itself, under `name`; only right after a click or a key press in the surface |
 | `onFocus(fn)` | the page put the keyboard here: focus your own field then |
 | `live.join(kind, id, handlers)` | a channel several people work in at once, see [Live rooms](#live-rooms) |
 
