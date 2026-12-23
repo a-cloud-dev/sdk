@@ -49,4 +49,11 @@ impl StandIns {
         }
         Ok(true)
     }
+
+    /// Whether the search shows this person the entry: only who can see
+    /// everything it is about finds it.
+    pub fn finds(&self, person: &str, entry: &str) -> bool {
+        let entry = self.search.get(entry);
+        entry.is_some_and(|entry| self.sees(person, &entry.about).unwrap_or(false))
+    }
 }

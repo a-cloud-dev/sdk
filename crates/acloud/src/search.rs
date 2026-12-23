@@ -1,6 +1,7 @@
 //! Makes things of the plugin findable.
 //!
-//! Who may see `about` may find the entry. After a lost index the server reads
+//! Who may see `about` may find the entry: a kind with `#[acloud::resource]`, a
+//! calendar or an address book. After a lost index the server reads
 //! everything again through the function marked
 //! [`search_source`](macro@crate::search_source).
 
