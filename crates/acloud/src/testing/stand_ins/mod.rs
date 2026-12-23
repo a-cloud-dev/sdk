@@ -5,6 +5,7 @@
 mod calendars;
 mod files;
 mod outside;
+mod seen;
 mod services;
 mod sharing;
 mod versions;
@@ -99,6 +100,7 @@ pub struct StandIns {
     /// Who the plugin is asking for.
     pub(super) acting: String,
     pending: Vec<Effect>,
+    marks: Vec<(usize, Secrets)>,
     open: bool,
 }
 
@@ -184,8 +186,24 @@ impl StandIns {
         self.kept_secrets = Some((self.secrets.clone(), self.secret_servers.clone()));
     }
 
+    pub(super) fn mark(&mut self) {
+        let secrets = (self.secrets.clone(), self.secret_servers.clone());
+        self.marks.push((self.pending.len(), secrets));
+    }
+
+    pub(super) fn unmark(&mut self, kept: bool) {
+        let Some((waiting, secrets)) = self.marks.pop() else {
+            return;
+        };
+        if !kept {
+            self.pending.truncate(waiting);
+            (self.secrets, self.secret_servers) = secrets;
+        }
+    }
+
     pub(super) fn end(&mut self, saved: bool) {
         self.open = false;
+        self.marks.clear();
         if let Some(kept) = self.kept_secrets.take().filter(|_| !saved) {
             (self.secrets, self.secret_servers) = kept;
         }

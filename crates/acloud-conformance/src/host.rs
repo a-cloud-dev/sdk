@@ -100,6 +100,18 @@ impl transactions::Host for Journal {
     fn rollback(&mut self) -> Result<(), types::Error> {
         self.command("rollback")
     }
+
+    fn savepoint(&mut self) -> Result<(), types::Error> {
+        self.command("savepoint")
+    }
+
+    fn release_savepoint(&mut self) -> Result<(), types::Error> {
+        self.command("release")
+    }
+
+    fn rollback_to_savepoint(&mut self) -> Result<(), types::Error> {
+        self.command("undo")
+    }
 }
 
 impl identity::Host for Journal {

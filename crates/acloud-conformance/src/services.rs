@@ -189,6 +189,10 @@ impl search::Host for Journal {
         self.note(format!("unindex {}", ids.join(",")));
         Ok(())
     }
+
+    fn find(&mut self, _: String, _: Option<types::Subject>, _: u32) -> Answer<Vec<search::Hit>> {
+        Ok(Vec::new())
+    }
 }
 
 impl live::Host for Journal {

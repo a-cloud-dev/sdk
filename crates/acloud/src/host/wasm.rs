@@ -47,6 +47,18 @@ pub(crate) fn rollback() -> Answer<()> {
     Ok(transactions::rollback()?)
 }
 
+pub(crate) fn savepoint() -> Answer<()> {
+    Ok(transactions::savepoint()?)
+}
+
+pub(crate) fn release_savepoint() -> Answer<()> {
+    Ok(transactions::release_savepoint()?)
+}
+
+pub(crate) fn rollback_to_savepoint() -> Answer<()> {
+    Ok(transactions::rollback_to_savepoint()?)
+}
+
 pub(crate) fn actor() -> Answer<Actor> {
     let found = identity::current()?;
     Ok(Actor {

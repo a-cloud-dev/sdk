@@ -52,7 +52,16 @@ impl Notification {
         db::join(location)?;
         at(host::notify(recipients, self), location)
     }
+
+    /// Sends it to every person who may see what it is about. Fails with status
+    /// 429 past 5,000 people.
+    #[track_caller]
+    pub fn send_to_everyone(&self) -> Result<u32> {
+        self.send(&[EVERYONE.to_owned()])
+    }
 }
+
+const EVERYONE: &str = "everyone";
 
 /// Takes back what was sent about this.
 #[track_caller]

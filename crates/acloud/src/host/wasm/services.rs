@@ -9,7 +9,7 @@ use crate::directory::{Party, PartyKind};
 use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
-use crate::search::Entry as SearchEntry;
+use crate::search::{Entry as SearchEntry, Hit};
 use crate::sharing::Grantee;
 use crate::{Subject, Timestamp};
 
@@ -128,6 +128,27 @@ pub(crate) fn file_replace(id: &str, content: &str, version: &str, keep: Keep) -
     Ok(entry(wit_files::replace(id, content, version, keep)?))
 }
 
+pub(crate) fn search_find(query: &str, about: Option<&Subject>, limit: u32) -> Answer<Vec<Hit>> {
+    let about = about.map(subject);
+    let found = wit_search::find(query, about.as_ref(), limit)?;
+    let hit = |found: wit_search::Hit| Hit {
+        id: found.id,
+        about: found
+            .about
+            .into_iter()
+            .map(|one| Subject {
+                kind: one.kind,
+                id: one.id,
+            })
+            .collect(),
+        title: found.title,
+        snippet: found.snippet,
+        path: found.path,
+        changed_at: Timestamp::from_unix_micros(found.changed_at),
+    };
+    Ok(found.into_iter().map(hit).collect())
+}
+
 pub(crate) fn publish(name: &str, about: &Subject) -> Answer<()> {
     Ok(wit_events::publish(name, &subject(about))?)
 }
@@ -219,15 +240,16 @@ pub(crate) fn find(text: &str, limit: u32) -> Answer<Vec<Party>> {
 pub(crate) fn party_lookup(parties: &[Grantee]) -> Answer<Vec<Party>> {
     let wanted: Vec<wit_directory::PartyRef> = parties
         .iter()
-        .map(|grantee| {
+        .filter_map(|grantee| {
             let (kind, id) = match grantee {
                 Grantee::User(id) => (wit_directory::PartyKind::User, id),
                 Grantee::Group(id) => (wit_directory::PartyKind::Group, id),
+                Grantee::Everyone => return None,
             };
-            wit_directory::PartyRef {
+            Some(wit_directory::PartyRef {
                 kind,
                 id: id.clone(),
-            }
+            })
         })
         .collect();
     let found = wit_directory::lookup(&wanted)?;

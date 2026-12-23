@@ -34,6 +34,7 @@ impl Sharing {
 
     pub(super) fn holds(&self, person: &str, grantee: &Grantee) -> bool {
         match grantee {
+            Grantee::Everyone => true,
             Grantee::User(id) => id == person,
             Grantee::Group(name) => self
                 .groups
@@ -50,6 +51,10 @@ impl Sharing {
         let mine =
             shares.filter(|(held, share)| held == thing && self.holds(person, &share.grantee));
         mine.flat_map(|(_, share)| share.actions.clone()).collect()
+    }
+
+    pub(super) fn has_any(&self, person: &str, kind: &str, id: &str) -> bool {
+        !self.actions(person, &thing(kind, id)).is_empty()
     }
 
     pub(crate) fn may(&self, person: &str, kind: &str, id: &str, action: &str) -> bool {

@@ -7,7 +7,7 @@ use crate::fetch::{Reply, Request};
 use crate::files::{Entry, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
-use crate::search::Entry as SearchEntry;
+use crate::search::{Entry as SearchEntry, Hit};
 use crate::sharing::Grantee;
 use crate::{Subject, Timestamp};
 
@@ -89,6 +89,14 @@ pub trait Services {
     fn search_put(&mut self, _entries: &[SearchEntry]) -> Answer<()> {
         not_offered()
     }
+    fn search_find(
+        &mut self,
+        _query: &str,
+        _about: Option<&Subject>,
+        _limit: u32,
+    ) -> Answer<Vec<Hit>> {
+        not_offered()
+    }
     fn search_remove(&mut self, _ids: &[String]) -> Answer<()> {
         not_offered()
     }
@@ -156,6 +164,7 @@ forward! {
     notify(to: &[String], notification: &Notification) -> u32;
     withdraw(about: &Subject) -> ();
     search_put(entries: &[SearchEntry]) -> ();
+    search_find(query: &str, about: Option<&Subject>, limit: u32) -> Vec<Hit>;
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
     send(request: Request) -> Reply;
