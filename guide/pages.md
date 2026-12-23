@@ -535,6 +535,8 @@ and saves with a button; `/` offers blocks, and `@` and `#` ask with
 In your code a text with pictures is a `FormattedText`. It keeps the new
 pictures, lets go of the ones that left the text and shows them again:
 
+  `page.drive_file(key, entry_id, presentation)` does the same with a Drive file the person
+  chose for your plugin, in its newest version.
 - Send the text and, as `files`, the ids `onUpload` gave you.
 - In the handler, `note.text = Json(note.text.edited(input.text)?)`.
 - In the view, a field `text: note.text.shown()` of the type

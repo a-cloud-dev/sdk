@@ -219,7 +219,10 @@ fn pages_take_files_show_them_and_watch() -> Result<()> {
     let Answer::Page(screen) = shown else {
         panic!("{shown:?}");
     };
-    assert_eq!(screen.files[0].blob, sent.id);
+    assert_eq!(
+        screen.files[0].source,
+        acloud::pages::FileSource::Blob(sent.id.clone())
+    );
     assert_eq!(screen.files[0].presentation, Presentation::Thumbnail);
     assert_eq!(app.stand_ins().blob(&sent.id).map(|b| b.1), Some(true));
     let counted = app.visit(Method::Post, "/count", &json!({}));

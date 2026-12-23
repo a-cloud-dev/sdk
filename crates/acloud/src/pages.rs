@@ -33,8 +33,17 @@ pub enum Presentation {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShownFile {
     pub key: String,
-    pub blob: String,
+    pub source: FileSource,
     pub presentation: Presentation,
+}
+
+/// Where the bytes of a shown file are.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FileSource {
+    /// A blob of the plugin, by its id.
+    Blob(String),
+    /// A Drive entry the person chose for the plugin, shown in its newest version.
+    File(String),
 }
 
 /// Which properties are loaded again when something changes.
@@ -72,11 +81,21 @@ pub enum Answer {
 impl Answer {
     /// Gives the page a file, shown to this person only. Does nothing for an
     /// answer that is not a page.
-    pub fn file(mut self, key: &str, blob: &Blob, presentation: Presentation) -> Self {
+    pub fn file(self, key: &str, blob: &Blob, presentation: Presentation) -> Self {
+        self.shown(key, FileSource::Blob(blob.id.clone()), presentation)
+    }
+
+    /// Gives the page a Drive file or picture this person chose for the plugin,
+    /// by the id of its entry. It is checked again when the browser asks for it.
+    pub fn drive_file(self, key: &str, id: &str, presentation: Presentation) -> Self {
+        self.shown(key, FileSource::File(id.to_owned()), presentation)
+    }
+
+    fn shown(mut self, key: &str, source: FileSource, presentation: Presentation) -> Self {
         if let Self::Page(screen) = &mut self {
             screen.files.push(ShownFile {
                 key: key.to_owned(),
-                blob: blob.id.clone(),
+                source,
                 presentation,
             });
         }
@@ -213,5 +232,21 @@ pub fn handle(visit: Visit, route: fn(&Request) -> Option<Answer>) -> Answer {
         }),
         Some(answer) => answer,
         None => Answer::NotFound,
+    }
+}
+
+#[cfg(test)]
+mod shown_tests {
+    use super::*;
+
+    #[test]
+    fn a_drive_file_is_named_by_its_entry() {
+        let answer =
+            Answer::Page(Screen::default()).drive_file("plan", "41", Presentation::Download);
+
+        let Answer::Page(screen) = answer else {
+            panic!("a page stays a page");
+        };
+        assert_eq!(screen.files[0].source, FileSource::File("41".to_owned()));
     }
 }

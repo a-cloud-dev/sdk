@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{Presentation, ShownFile, files};
+use super::{FileSource, Presentation, ShownFile, files};
 use crate::blobs::Blob;
 use crate::{Error, Result};
 
@@ -77,7 +77,7 @@ impl FormattedText {
                 if shown.iter().all(|file| file.key != picture.id) {
                     shown.push(ShownFile {
                         key: picture.id.clone(),
-                        blob: picture.id.clone(),
+                        source: FileSource::Blob(picture.id.clone()),
                         presentation: Presentation::Inline,
                     });
                 }

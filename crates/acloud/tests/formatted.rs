@@ -2,7 +2,7 @@
 //! Formatted text with pictures, from the element to the column and back.
 
 use acloud::http::Method;
-use acloud::pages::{Answer, FormattedText};
+use acloud::pages::{Answer, FileSource, FormattedText};
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 use acloud::testing::TestApp;
@@ -69,7 +69,14 @@ fn open(app: &mut TestApp) -> Result<(Value, Vec<String>)> {
     let Answer::Page(screen) = app.visit(Method::Get, "/text", &json!({})) else {
         panic!("not a page");
     };
-    let files = screen.files.into_iter().map(|file| file.blob).collect();
+    let files = screen
+        .files
+        .into_iter()
+        .filter_map(|file| match file.source {
+            FileSource::Blob(id) => Some(id),
+            FileSource::File(_) => None,
+        })
+        .collect();
     Ok((acloud::serde_json::from_str(&screen.props)?, files))
 }
 

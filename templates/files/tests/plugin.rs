@@ -1,5 +1,5 @@
 use acloud::http::Method;
-use acloud::pages::Answer;
+use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::json;
 use acloud::testing::TestApp;
 use plugin_crate as _;
@@ -13,12 +13,18 @@ fn an_attached_file_is_kept_until_its_document_is_removed() -> acloud::Result<()
     let shown = app.visit(Method::Get, "/1", &json!({}));
 
     assert_eq!(added, Answer::Redirect("/".to_owned()));
-    assert!(matches!(shown, Answer::Page(screen) if screen.files[0].blob == file.id));
+    assert!(
+        matches!(shown, Answer::Page(screen) if screen.files[0].source == FileSource::Blob(file.id.clone()))
+    );
     assert!(app.stand_ins().blob(&file.id).is_some_and(|(_, kept)| kept));
 
     app.visit(Method::Delete, "/1", &json!({}));
 
-    assert!(app.stand_ins().blob(&file.id).is_some_and(|(_, kept)| !kept));
+    assert!(
+        app.stand_ins()
+            .blob(&file.id)
+            .is_some_and(|(_, kept)| !kept)
+    );
     Ok(())
 }
 
