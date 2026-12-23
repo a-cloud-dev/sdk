@@ -33,7 +33,6 @@ describe('actions and feedback', () => {
   })
 
   test.each<[string, Record<string, unknown>]>([
-    ['a link that leaves the plugin', { label: 'x', items: [{ id: 'a', label: 'A', copy: 'https://evil.example' }] }],
     ['a protocol relative link', { label: 'x', items: [{ id: 'a', label: 'A', copy: '//evil.example' }] }],
     ['too many entries', { label: 'x', items: Array.from({ length: 51 }, () => ({ id: 'a', label: 'A' })) }],
     ['an entry with markup', { label: 'x', items: [{ id: 'a', label: 'A', html: '<b>' }] }],
@@ -111,7 +110,7 @@ describe('the fields of a dense panel and a toolbar', () => {
     ['more options than the limit', 'Select', { label: 'x', value: 'a', options: Array.from({ length: 501 }, () => ({ value: 'a', label: 'a' })) }],
     ['an unknown key in an option', 'Select', { label: 'x', value: 'a', options: [{ value: 'a', label: 'a', html: '<b>' }] }],
     ['a signal that is a colour', 'Select', { label: 'x', value: 'a', options: [{ value: 'a', label: 'a', signal: '#ff0000' }] }],
-    ['an option mark that leaves the plugin', 'Select', { label: 'x', value: 'a', options: [{ value: 'a', label: 'a', mark: { kind: 'tag', label: 'x', to: 'https://evil.example' } }] }],
+    ['an option mark that leaves the plugin', 'Select', { label: 'x', value: 'a', options: [{ value: 'a', label: 'a', mark: { kind: 'tag', label: 'x', to: 'http://evil.example' } }] }],
   ])('%s is refused', (_, type, props) => {
     expect(() => one(type, props)).toThrow(Refused)
   })

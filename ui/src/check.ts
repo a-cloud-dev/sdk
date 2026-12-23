@@ -29,10 +29,17 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
   throw new Refused(`${type}: ${v.safeParse(schema, raw).issues?.[0].message ?? 'not valid'}`)
 }
 
-function addresses(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap(addresses)
+const OUTSIDE = /^(mailto:|tel:|https:\/\/)/i
+const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property'])
+
+function addresses(value: unknown, outside: boolean): string[] {
+  if (Array.isArray(value)) return value.flatMap((held) => addresses(held, outside))
   if (!isRecord(value)) return []
-  return Object.entries(value).flatMap(([key, held]) => ((key === 'to' || key === 'copy') && typeof held === 'string' ? [held] : addresses(held)))
+  return Object.entries(value).flatMap(([key, held]) => {
+    if (typeof held !== 'string') return addresses(held, outside)
+    if (key === 'to') return (outside || typeof value.kind === 'string') && OUTSIDE.test(held) ? [] : [held]
+    return key === 'copy' && held.startsWith('/') ? [held] : []
+  })
 }
 
 function parse([id, type, raw, events, children]: WireNode, allow: (path: string) => boolean): TreeNode {
@@ -45,7 +52,7 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   if (!children.every(allowed)) throw new Refused(`${type} cannot hold that content`)
   const parsed = body(type, raw)
   const linking = parsed.type === 'Surface' ? {} : parsed.props
-  if (!addresses(linking).every(allow)) throw new Refused('link leaves the plugin')
+  if (!addresses(linking, LEADS_OUTSIDE.has(type)).every(allow)) throw new Refused('link leaves the plugin')
   return { ...parsed, id, events, children }
 }
 
