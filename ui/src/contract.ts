@@ -192,7 +192,8 @@ export const contract = {
     { sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
   ),
   TitleField: component('none', { label: short, value: short, placeholder: v.optional(short), readOnly: flag, autoFocus: flag, mark: v.optional(v.pipe(v.string(), v.maxLength(8))) }, { change: short, commit: short, mark: v.null() }),
-  Banner: component('none', { colour: v.optional(colour), file: v.optional(key), alt: v.optional(short) }, {}),
+  Banner: component('none', { colour: v.optional(colour), file: v.optional(key), alt: v.optional(short), position: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(100))) }, { choose: upload, move: v.pipe(v.number(), v.minValue(0), v.maxValue(100)), remove: v.null() }),
+  DropArea: component('none', { label: short, accept: v.optional(short), disabled: flag }, { drop: v.pipe(v.array(upload), v.maxLength(LIMITS.files)) }),
   Crumbs: component('none', { label: short, items: v.pipe(v.array(v.strictObject({ label: short, to: v.optional(address) })), v.maxLength(LIMITS.tabs)) }, {}),
   Diff: component('none', { label: short, before: long, after: long }, {}),
   Tree: component(

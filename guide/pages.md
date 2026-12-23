@@ -227,7 +227,8 @@ definePlugin({ views: { Tasks } })
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title; `mark` shows an emoji beside it, and `onMark` asks for another |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, success, a warning or a danger |
-| `Banner` | the cover of a page: a `colour`, or a picture of the page by its `file` key with `alt` |
+| `Banner` | the cover of a page: a `colour`, or a picture of the page by its `file` key with `alt`, shown at `position` (0 is its top, 100 its bottom). With `onChoose` the person picks a picture from their device (you get its upload, as from a `FileField`), with `onMove` they drag it up or down and you keep the new `position`, with `onRemove` they take it away |
+| `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Keep a `FileField` or a button beside it for people who do not drag |
 | `Crumbs` | where a page is, for the `AppHeader`: links that fold into a menu when there is no room |
 | `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
