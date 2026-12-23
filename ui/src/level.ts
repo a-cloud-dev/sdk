@@ -23,7 +23,7 @@ Object.assign(SINCE, { DateText: 49, 'mark:date': 49, 'Page.fill': 49, 'List.ali
 Object.assign(SINCE, { 'ToggleChip.mark': 52, 'Table.edit': 52 })
 Object.assign(SINCE, { 'Property.to': 54, 'Property.copy': 54, 'ListItem.copy': 54, 'mark:avatar.picture': 54 })
 Object.assign(SINCE, { Calendar: 55 })
-Object.assign(SINCE, { PeopleField: 56, DockWindow: 56 })
+Object.assign(SINCE, { PeopleField: 56, DockWindow: 56, 'Hotkey.signs': 56 })
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
@@ -40,6 +40,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"file"'))) names.push('icon:file')
   if (nodes.some(([, type, props]) => type === 'Tree' && JSON.stringify(props).includes('"actions"'))) names.push('Tree.actions')
   if (nodes.some(([, type, props]) => type === 'Hotkey' && String(props.keys).startsWith('mod+'))) names.push('Hotkey.mod')
+  if (nodes.some(([, type, props]) => type === 'Hotkey' && /^[A-Z#!*[\]_]( |$)/.test(String(props.keys)))) names.push('Hotkey.signs')
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"below":'))) names.push('Table.below')
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"edit":true'))) names.push('Table.edit')
   if (nodes.some(([, type, props]) => type === 'Board' && JSON.stringify(props.cards).includes('"signal":'))) names.push('Board.cardSignal')

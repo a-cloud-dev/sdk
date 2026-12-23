@@ -168,7 +168,7 @@ export const contract = {
     { choose: v.strictObject({ id: nodeId }), close: v.null() },
   ),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
-  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|[a-z0-9/?.,]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
+  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|[a-zA-Z0-9/?.,#!*[\]_]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
   Board: component(
     'none',
