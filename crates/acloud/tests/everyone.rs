@@ -73,7 +73,7 @@ fn a_plugin_finds_its_own_entries_the_person_may_see() -> Result<()> {
         Folder::item(1).register()?;
         Folder::item(2).register()?;
         Folder::item(1).share(&Grantee::Everyone, &["view"])?;
-        search::put(&[
+        let entries = [
             entry(
                 "minutes",
                 1,
@@ -82,7 +82,14 @@ fn a_plugin_finds_its_own_entries_the_person_may_see() -> Result<()> {
             ),
             entry("harbour", 1, "Harbour plan", "Cranes and quays."),
             entry("secret", 2, "Harbour budget", "Money."),
-        ])
+        ];
+        let later = (1..).map(Timestamp::from_unix_seconds);
+        let entries = entries.into_iter().zip(later);
+        let entries = entries.map(|(entry, changed_at)| search::Entry {
+            changed_at,
+            ..entry
+        });
+        search::put(&entries.collect::<Vec<_>>())
     })?;
 
     let own = app.run(|| found("harb"))?;
