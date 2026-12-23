@@ -58,6 +58,13 @@ pub struct Server {
     pub many: bool,
 }
 
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Signing {
+    /// What the passes it signs are for, one text per language.
+    pub why: Translated,
+}
+
 #[derive(Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Declared {
@@ -72,6 +79,9 @@ pub struct Declared {
     /// Name and the label an administrator sees.
     #[serde(default)]
     pub secrets: BTreeMap<String, String>,
+    /// Keys that sign tokens and are never sent.
+    #[serde(default)]
+    pub signing: BTreeMap<String, Signing>,
     /// Kind and one text per language.
     #[serde(default)]
     pub notifications: BTreeMap<String, Translated>,
@@ -125,6 +135,13 @@ impl Declared {
             if !is_name(name) || label.trim().is_empty() {
                 return Err(messages::bad_entry("secret", name));
             }
+        }
+        for (name, key) in &self.signing {
+            let is_blank = key.why.values().any(|text| text.trim().is_empty());
+            if !is_name(name) || is_blank || self.secrets.contains_key(name) {
+                return Err(messages::bad_entry("signing", name));
+            }
+            check_texts(name, &key.why)?;
         }
         for (name, server) in &self.servers {
             if !is_name(name) || server.why.values().any(|text| text.trim().is_empty()) {
@@ -183,11 +200,15 @@ impl Declared {
         if webhooks && !uses("webhooks") {
             return Err(messages::not_used("[webhooks]", "opens one"));
         }
-        if uses("secrets") && !secrets {
+        let signing = !self.signing.is_empty();
+        if uses("secrets") && !secrets && !signing {
             return Err(messages::not_named("uses secrets", "[secrets]"));
         }
         if secrets && !uses("secrets") && !fetches {
             return Err(messages::not_used("[secrets]", "uses a secret"));
+        }
+        if signing && !uses("secrets") && !fetches {
+            return Err(messages::not_used("[signing]", "uses a key"));
         }
         if uses("notifications") && !notifications {
             return Err(messages::not_named(

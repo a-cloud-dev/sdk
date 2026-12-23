@@ -26,7 +26,7 @@ struct Today {
 
 /// Keeps the key a person typed. It can be used, never read back.
 fn connect(key: &str) -> Result<()> {
-    secrets::set("token", key, "api.example.org")
+    secrets::set_for("token", key, "api.example.org")
 }
 
 fn weather() -> Result<String> {
@@ -85,18 +85,53 @@ use acloud::{fetch, secrets, servers};
 let Some(server) = servers::list("requests")?.into_iter().next() else {
     return Ok("Ask your administrator to enter the server".to_owned());
 };
-let claims = json!({ "exp": Timestamp::now().unix_seconds() + 60 });
-let token = secrets::sign_jwt("token", &claims)?;
-fetch::get(&server.url("/status"))
-    .header("authorization", format!("Bearer {token}"))
-    .send()?;
+secrets::set_for("token", key, &server)?;
+fetch::get(&server.url("/status")).bearer("token").send()?;
 ```
 
 - Keys can be set for an entered server as for a named one, and are removed with
   it.
 - A server in the administrator's own network is reached only when they say so.
 - A test enters it with `app.stand_ins().server("requests", "files.example.org",
-  8443)`. Its tokens are not signed, so they can be read.
+  8443)`.
+
+## Passes signed with a key
+
+Some servers accept a short token (a JWT, HS256) instead of the key itself. A
+call server takes one as the ticket of a person's browser and as the
+authorization of its own API, both signed with one key. Name such a key under
+`[signing]` and say what it is for. The administrator types it on your plugin's
+settings page, is asked again when an update adds one, and nobody sees it again.
+
+```toml
+[signing.ticket_key]
+why = { en = "Signs the tickets of calls" }
+```
+
+```rust,ignore
+let claims = json!({
+    "exp": Timestamp::now().unix_seconds() + 60,
+    "video": { "room": room, "roomJoin": true },
+});
+
+// Into your own request: the cloud signs, you never hold the token. Only to a
+// server the administrator entered.
+fetch::post(server.url("/twirp/livekit.RoomService/ListParticipants"))
+    .bearer_signed("ticket_key", &claims)
+    .json(&json!({ "room": room }))?
+    .send()?;
+
+// To hand to a browser: you get the token itself.
+let ticket = secrets::sign_jwt("ticket_key", &claims)?;
+```
+
+- `exp` is required and at most six hours ahead. The key has at least 32 bytes.
+- `secrets::set("ticket_key", value)` keeps such a key from your own page. A
+  `[signing]` key is never sent as it is.
+- `bearer_signed` also takes a `[secrets]` key, then only to the server that key
+  is set for. `sign_jwt` does not: whoever holds a token can use it anywhere the
+  key counts.
+- Tokens of a test are not signed, so they can be read.
 
 ## Let a service report to you
 

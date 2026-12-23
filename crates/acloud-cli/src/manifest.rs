@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::build::{self, Built};
-use crate::declared::{Declared, Server, Webhook};
+use crate::declared::{Declared, Server, Webhook, Signing};
 use crate::events;
 use crate::facts::{Job, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
@@ -93,6 +93,8 @@ pub struct Manifest {
     pub peers: Peers,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub secrets: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub signing: BTreeMap<String, Signing>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub servers: BTreeMap<String, Server>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -229,6 +231,7 @@ pub fn derive(
             listens: listened(project, built),
         },
         secrets: declared.secrets,
+        signing: declared.signing,
         servers: declared.servers,
         webhooks: declared.webhooks,
         notifications: declared.notifications,

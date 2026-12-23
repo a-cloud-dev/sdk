@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use crate::testing::declared::undeclared;
 use super::StandIns;
 use crate::fetch::{Body, Content, HeaderValue, Reply, Request};
 use crate::host::{Fault, FaultKind};
@@ -11,6 +12,7 @@ type Answer<T> = Result<T, Fault>;
 
 const MAX_NAME: usize = 64;
 const MAX_TOKEN_SECONDS: i64 = 6 * 60 * 60;
+const MIN_SIGNING_KEY: usize = 32;
 const MAX_VALUE: usize = 4096;
 const MAX_SECRETS: usize = 200;
 const MAX_REQUESTS_PER_CALL: u32 = 32;
@@ -75,8 +77,20 @@ impl StandIns {
     /// A token a test can read: the key's name and the claims, not signed.
     pub(super) fn signed(&self, name: &str, claims: &str) -> Answer<String> {
         secret_name(name)?;
-        if !self.secrets.contains_key(name) {
-            return fault(FaultKind::Denied, "this key is not set");
+        match self.secret_servers.get(name) {
+            None => return fault(FaultKind::Denied, "this key is not set"),
+            Some(server) if !server.is_empty() => {
+                return fault(FaultKind::Invalid, &undeclared(name));
+            }
+            Some(_) => {}
+        }
+        self.token(name, claims)
+    }
+
+    fn token(&self, name: &str, claims: &str) -> Answer<String> {
+        secret_name(name)?;
+        if self.secrets.get(name).is_none_or(|key| key.len() < MIN_SIGNING_KEY) {
+            return fault(FaultKind::Invalid, "a signing key has at least 32 bytes");
         }
         let exp = serde_json::from_str::<serde_json::Value>(claims)
             .ok()
@@ -136,14 +150,24 @@ impl StandIns {
             return fault(FaultKind::Limit, "32 requests in one call at most");
         }
         let server = host(&request.url);
+        let entered = self.entered();
+        let is_entered = entered.iter().any(|(host, _)| host == server);
+        let kept_for = |name: &String| self.secret_servers.get(name).map(String::as_str);
         let elsewhere = request.headers.iter().any(|(_, value)| match value {
             HeaderValue::Plain(_) => false,
-            HeaderValue::Secret(name) | HeaderValue::Bearer(name) => {
-                self.secret_servers.get(name).map(String::as_str) != Some(server)
-            }
+            HeaderValue::Secret(name) | HeaderValue::Bearer(name) => kept_for(name) != Some(server),
+            HeaderValue::Signed(name, _) => match kept_for(name) {
+                Some("") => !is_entered,
+                kept => kept != Some(server),
+            },
         });
         if elsewhere {
             return fault(FaultKind::Denied, "this key is not set for this server");
+        }
+        for (_, value) in &request.headers {
+            if let HeaderValue::Signed(name, claims) = value {
+                self.token(name, claims)?;
+            }
         }
         Ok(())
     }
@@ -160,7 +184,7 @@ impl StandIns {
         }
         let broken = request.headers.iter().any(|(_, value)| match value {
             HeaderValue::Plain(text) => text.chars().any(|c| c != '\t' && c.is_control()),
-            HeaderValue::Secret(_) | HeaderValue::Bearer(_) => false,
+            HeaderValue::Secret(_) | HeaderValue::Bearer(_) | HeaderValue::Signed(..) => false,
         });
         if broken {
             return fault(FaultKind::Invalid, "header");

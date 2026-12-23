@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use crate::key_names;
 use crate::build::{self, Built, Profile};
 use crate::compat::{self, Report, Snapshot};
 use crate::manifest::{self, ENTRY};
@@ -28,6 +29,7 @@ pub fn build_with(project: &Project, profile: Profile) -> Result<Output> {
     let declared = declared::load(project)?;
     let built = build::compiled(project, profile)?;
     declared.compare(&built.imports)?;
+    key_names::check(project, &declared)?;
     openers::check(project, &declared.opens, &declared.creates, &built.imports)?;
     let recorded = schema::require_recorded(project, &built.facts.tables)?;
     schema::require_runnable(project)?;
@@ -116,6 +118,7 @@ pub fn test(project: &Project, arguments: &[String]) -> Result<()> {
     let declared = declared::load(project)?;
     let built = build::compiled(project, Profile::Release)?;
     declared.compare(&built.imports)?;
+    key_names::check(project, &declared)?;
     schema::require_recorded(project, &built.facts.tables)?;
     let mut cargo = Command::new("cargo");
     cargo.arg("test").args(arguments).current_dir(&project.root);

@@ -37,7 +37,7 @@ fn ask(address: &str) -> Result<()> {
 #[test]
 fn a_key_goes_only_to_the_server_it_was_set_for() -> Result<()> {
     let mut app = app()?;
-    app.run(|| secrets::set("token", "s3cret", SERVER))?;
+    app.run(|| secrets::set_for("token", "s3cret", SERVER))?;
 
     let allowed = app.run(|| fetch::get(ADDRESS).bearer("token").send());
     let elsewhere = app.run(|| fetch::get("https://example.com/").bearer("token").send());
@@ -55,7 +55,7 @@ fn a_key_of_a_request_that_fails_is_not_kept() -> Result<()> {
 
     let failed = app.run(|| -> Result<()> {
         Project::insert(NewProject { name: "one".into() })?;
-        secrets::set("token", "s3cret", SERVER)?;
+        secrets::set_for("token", "s3cret", SERVER)?;
         assert!(secrets::is_set("token")?);
         Err(Error::not_found())
     });
@@ -70,12 +70,12 @@ fn a_key_of_a_request_that_fails_is_not_kept() -> Result<()> {
 fn keys_have_a_form_and_a_number() -> Result<()> {
     let mut app = app()?;
 
-    let spaced = app.run(|| secrets::set("My Key", "value", SERVER));
-    let long = app.run(|| secrets::set("token", &"x".repeat(4097), SERVER));
-    let lines = app.run(|| secrets::set("token", "a\nb", SERVER));
-    let full = app.run(|| (0..200).try_for_each(|n| secrets::set(&format!("k{n}"), "v", SERVER)));
-    let over = app.run(|| secrets::set("one-more", "v", SERVER));
-    let replaced = app.run(|| secrets::set("k1", "w", SERVER));
+    let spaced = app.run(|| secrets::set_for("My Key", "value", SERVER));
+    let long = app.run(|| secrets::set_for("token", &"x".repeat(4097), SERVER));
+    let lines = app.run(|| secrets::set_for("token", "a\nb", SERVER));
+    let full = app.run(|| (0..200).try_for_each(|n| secrets::set_for(&format!("k{n}"), "v", SERVER)));
+    let over = app.run(|| secrets::set_for("one-more", "v", SERVER));
+    let replaced = app.run(|| secrets::set_for("k1", "w", SERVER));
 
     assert_eq!(status(spaced), Some(422));
     assert_eq!(status(long), Some(422));

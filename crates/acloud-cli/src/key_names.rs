@@ -1,0 +1,114 @@
+//! A key named by a literal in the code is named in `plugin.toml` as the kind
+//! the call needs.
+
+use std::path::Path;
+
+use crate::declared::Declared;
+use crate::messages::declared as messages;
+use crate::project::Project;
+use crate::{Result, messages as general};
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Signing,
+    Secret,
+    Either,
+}
+
+const CALLS: [(&str, Kind); 6] = [
+    ("secrets::set(", Kind::Signing),
+    ("sign_jwt(", Kind::Signing),
+    ("set_for(", Kind::Secret),
+    (".bearer(", Kind::Secret),
+    ("bearer_signed(", Kind::Either),
+    ("secrets::is_set(", Kind::Either),
+];
+
+/// The literal first arguments of `call` in `code`.
+fn named<'a>(code: &'a str, call: &'a str) -> impl Iterator<Item = &'a str> {
+    code.split(call).skip(1).filter_map(|after| {
+        let (name, _) = after.trim_start().strip_prefix('"')?.split_once('"')?;
+        Some(name)
+    })
+}
+
+fn check_code(declared: &Declared, code: &str) -> Result<()> {
+    for (call, kind) in CALLS {
+        for name in named(code, call) {
+            let signs = declared.signing.contains_key(name);
+            let keeps = declared.secrets.contains_key(name);
+            match kind {
+                Kind::Signing if !signs => return Err(messages::not_signing(name)),
+                Kind::Secret if !keeps => {
+                    return Err(messages::not_named("names a key", &format!("[secrets] {name}")));
+                }
+                Kind::Either if !signs && !keeps => {
+                    return Err(messages::not_named("names a key", &format!("[secrets] {name}")));
+                }
+                _ => {}
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_folder(declared: &Declared, folder: &Path) -> Result<()> {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return Ok(());
+    };
+    for entry in entries {
+        let path = entry.map_err(|error| general::file(folder, error))?.path();
+        if path.is_dir() {
+            check_folder(declared, &path)?;
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
+            let code =
+                std::fs::read_to_string(&path).map_err(|error| general::file(&path, error))?;
+            check_code(declared, &code)?;
+        }
+    }
+    Ok(())
+}
+
+/// Reads the code under `src`. A name made while running is checked then.
+pub fn check(project: &Project, declared: &Declared) -> Result<()> {
+    check_folder(declared, &project.root.join("src"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn declared() -> Result<Declared> {
+        let text = "[secrets]\napi_key = \"Key\"\n[signing.ticket_key]\nwhy = { en = \"Calls\" }";
+        toml::from_str(text).map_err(|error| messages::unreadable(error.message()))
+    }
+
+    fn problem(code: &str) -> Result<String> {
+        let found = check_code(&declared()?, code);
+        Ok(found.err().map(|found| found.problem).unwrap_or_default())
+    }
+
+    #[test]
+    fn a_literal_name_has_to_be_of_the_kind_the_call_needs() -> Result<()> {
+        for code in [
+            r#"secrets::set("ticket_key", value)?"#,
+            r#"secrets::sign_jwt("ticket_key", &claims)?"#,
+            r#"secrets::set_for("api_key", value, &server)?"#,
+            r#"fetch::get(url).bearer_signed("api_key", &claims)"#,
+            r#"fetch::get(url).bearer_signed( "ticket_key", &claims)"#,
+            r#"secrets::sign_jwt(&name, &claims)?"#,
+        ] {
+            assert_eq!(problem(code)?, "", "{code}");
+        }
+        let token = problem(r#"secrets::sign_jwt("api_key", &claims)?"#)?;
+        assert!(token.contains("Declare [signing.api_key] in plugin.toml"), "{token}");
+        for code in [
+            r#"secrets::set_for("ticket_key", value, &server)?"#,
+            r#".bearer("other")"#,
+            r#".bearer_signed("other", &claims)"#,
+        ] {
+            assert!(problem(code)?.contains("[secrets]"), "{code}");
+        }
+        Ok(())
+    }
+}

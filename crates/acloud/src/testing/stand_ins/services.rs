@@ -266,9 +266,12 @@ impl Services for Local {
 
     fn secret_set(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
-        let entered = self.0.borrow().entered();
-        let hosts: Vec<&str> = entered.iter().map(|(host, _)| host.as_str()).collect();
-        self.declared(|declared| declared.server(server, &hosts))?;
+        self.declared(|declared| declared.kept(name, server))?;
+        if !server.is_empty() {
+            let entered = self.0.borrow().entered();
+            let hosts: Vec<&str> = entered.iter().map(|(host, _)| host.as_str()).collect();
+            self.declared(|declared| declared.server(server, &hosts))?;
+        }
         let bytes = sizes::secret(name, value, server);
         self.later(bytes, |_| {})?;
         self.0.borrow_mut().set_secret(name, value, server)

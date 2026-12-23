@@ -33,6 +33,8 @@ pub(super) struct Declared {
     #[serde(default)]
     secrets: BTreeMap<String, String>,
     #[serde(default)]
+    signing: BTreeMap<String, serde::de::IgnoredAny>,
+    #[serde(default)]
     notifications: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default)]
     servers: BTreeMap<String, ServerNeed>,
@@ -42,6 +44,10 @@ pub(super) struct Declared {
 
 fn refused<T>(message: String) -> Answer<T> {
     Err(Fault::new(FaultKind::Invalid, message))
+}
+
+pub(super) fn undeclared(name: &str) -> String {
+    format!("Declare [signing.{name}] in plugin.toml to get the token itself.")
 }
 
 fn gaps(text: &str) -> impl Iterator<Item = &str> {
@@ -81,12 +87,25 @@ impl Declared {
     }
 
     pub(super) fn secret(&self, name: &str) -> Answer<()> {
-        if self.secrets.contains_key(name) {
+        if self.secrets.contains_key(name) || self.signs(name) {
             Ok(())
         } else {
             refused(format!(
                 "name the secret {name} under [secrets] in plugin.toml"
             ))
+        }
+    }
+
+    pub(super) fn signs(&self, name: &str) -> bool {
+        self.signing.contains_key(name)
+    }
+
+    /// A key is kept without a server exactly when `[signing]` names it.
+    pub(super) fn kept(&self, name: &str, server: &str) -> Answer<()> {
+        match (self.signs(name), server.is_empty()) {
+            (true, true) | (false, false) => Ok(()),
+            (true, false) => refused("a signing key has no server: set it without one".into()),
+            (false, true) => refused(undeclared(name)),
         }
     }
 
@@ -144,7 +163,9 @@ impl Declared {
         self.server(host(&request.url), entered)?;
         let mut headers = request.headers.iter();
         headers.try_for_each(|(_, value)| match value {
-            HeaderValue::Secret(name) | HeaderValue::Bearer(name) => self.secret(name),
+            HeaderValue::Secret(name)
+            | HeaderValue::Bearer(name)
+            | HeaderValue::Signed(name, _) => self.secret(name),
             HeaderValue::Plain(_) => Ok(()),
         })
     }
