@@ -9,7 +9,10 @@ use acloud::pages::{Answer, redirect};
 use acloud::serde_json::json;
 use acloud::testing::TestApp;
 
-#[acloud::pages(with = [notes, crate::settings, crate::archive::screens])]
+#[path = "page_parts_files/people.rs"]
+mod people;
+
+#[acloud::pages(with = [notes, crate::settings, crate::archive::screens, people::routes])]
 mod screens {
     use acloud::pages::{Answer, redirect};
     use acloud::prelude::*;
@@ -62,6 +65,16 @@ fn a_part_inside_another_module_answers_too() -> Result<()> {
     let answer = app.visit(Method::Get, "/archive", &json!({}));
 
     assert_eq!(answer, redirect("/part/archive"));
+    Ok(())
+}
+
+#[test]
+fn a_part_in_another_file_needs_no_visibility() -> Result<()> {
+    let mut app = TestApp::start(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app"))?;
+
+    let answer = app.visit(Method::Get, "/people", &json!({}));
+
+    assert_eq!(answer, redirect("/part/people"));
     Ok(())
 }
 
