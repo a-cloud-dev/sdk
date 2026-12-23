@@ -189,7 +189,7 @@ definePlugin({ views: { Tasks } })
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
-| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
+| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, a warning or a danger |
@@ -217,6 +217,7 @@ definePlugin({ views: { Tasks } })
 | `RichText` | formatted text to read, to edit and save, or to edit live |
 | `Toast` | a short confirmation, said each time it appears or its `message` changes |
 | `CommandPicker` | a window to type a command and pick it |
+| `Surface` | an area the plugin draws itself, see [Surfaces](#surfaces) |
 | `Checkbox` | yes or no |
 | `Button` | a button; as wide as its words unless `stretch` |
 | `Form` | fields that are sent together |
@@ -226,7 +227,7 @@ definePlugin({ views: { Tasks } })
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files |
 | `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; `accept` lists media types; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
-| `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape` or `enter` |
+| `Hotkey` | a key that does something: a letter, a sign, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, work limits, a `+` per column, opening and moving |
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
@@ -571,6 +572,8 @@ and saves with a button; `/` offers blocks, and `@` and `#` ask with
 In your code a text with pictures is a `FormattedText`. It keeps the new
 pictures, lets go of the ones that left the text and shows them again:
 
+  `page.drive_file(key, entry_id, presentation)` does the same with a Drive file the person
+  chose for your plugin, in its newest version.
 - Send the text and, as `files`, the ids `onUpload` gave you.
 - In the handler, `note.text = Json(note.text.edited(input.text)?)`.
 - In the view, a field `text: note.text.shown()` of the type
@@ -594,6 +597,39 @@ function Writing() {
 
 definePlugin({ views: { Writing } })
 ```
+
+## Surfaces
+
+An editor, a canvas, a viewer or a map draws itself. Declare it in `page/page.json` as `"surfaces": { "editor": { "script": "editor.js" } }`, put its script and everything it loads into `assets/`, and list `acloud:surface` in `capabilities.scopes`.
+
+```tsx file=surface.tsx
+import { definePlugin, Page, Surface, useSurface } from '@a-cloud/ui'
+
+function Editor() {
+  const editor = useSurface()
+  return (
+    <Page title="Letter">
+      <Surface name="editor" label="Letter" surface={editor} files={{ document: 'document' }} onMessage={({ type }) => editor.send('seen', type)} />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Editor } })
+```
+
+`assets/editor.js` is a module whose default export gets the surface: `export default async function (surface) { const { bytes } = await surface.read('document') }`.
+
+The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage, no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`.
+
+| On `surface` | What it does |
+| --- | --- |
+| `data`, `onData(fn)` | the `data` property of the element |
+| `send(type, data)`, `onMessage(fn)` | talks with the page code, `editor.send` on the other side |
+| `files`, `read(name)` | the files named by the element, as bytes |
+| `upload(name, blob)` | stores a file for the next visit of the page, gives its id |
+| `theme`, `onTheme(fn)` | dark or light and the language |
+| `print()` | prints what the surface shows |
+| `live.join(kind, id, handlers)` | a live channel of one subject |
 
 ## Navigation
 

@@ -3,6 +3,7 @@ import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
 import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
+import type { Json } from './protocol.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
 import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, tagProps, tones } from './marks.ts'
@@ -31,7 +32,7 @@ const hit = v.strictObject({ id: nodeId, label: short, text: short })
 const found = v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short, hits: v.pipe(v.array(hit), v.maxLength(LIMITS.hits)) })
 const picture = v.strictObject({ src: address, file: key })
 
-const cell = v.union([short, mark, marks])
+const cell = v.union([short, mark, marks, v.strictObject({ text: short, below: short })])
 const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: flag, sortable: flag, hideOnNarrow: flag })
@@ -50,7 +51,17 @@ const component = <P extends v.ObjectEntries, E extends Record<string, v.Generic
   events,
 })
 
+export const DATA_CHARS = 256_000
+
+const json: v.GenericSchema<Json> = v.lazy(() => v.union([v.null(), v.boolean(), v.number(), v.string(), v.array(json), v.record(v.string(), json)]))
+const data = v.pipe(json, v.check((value) => JSON.stringify(value).length <= DATA_CHARS, 'too much data'))
+
 export const contract = {
+  Surface: component(
+    'none',
+    { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))) },
+    { message: v.strictObject({ type: key, data: json }) },
+  ),
   Page: component('nodes', { title: short, lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])) }, {}),
   AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
   Tabs: component(
@@ -137,7 +148,7 @@ export const contract = {
     { choose: v.strictObject({ id: nodeId }), close: v.null() },
   ),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
-  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|enter|[a-z0-9/?.,]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
+  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|[a-z0-9/?.,]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
   Board: component(
     'none',
@@ -174,6 +185,7 @@ export const contract = {
       sort: v.optional(sorting),
       selectable: flag,
       selected: v.optional(rowKeys),
+      current: v.optional(key),
       page: v.optional(v.strictObject({ from: count, to: count, total: count })),
     },
     { sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },

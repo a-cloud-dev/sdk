@@ -1,4 +1,4 @@
-import { use, useState } from 'react'
+import { use, useRef, useState } from 'react'
 import { SessionContext, type Session, type VisitOptions } from './runtime.ts'
 import type { Errors, Json, Method } from './protocol.ts'
 
@@ -19,6 +19,24 @@ export function useVisit(): Session['visit'] {
 
 export function useCall(): Session['call'] {
   return useSession().call
+}
+
+export type SurfaceHandle = { attach: (instance: { id: number } | null) => void; send: (type: string, data?: Json) => void }
+
+export function useSurface(): SurfaceHandle {
+  const session = useSession()
+  const latest = useRef(session)
+  latest.current = session
+  const target = useRef<number | null>(null)
+  const [handle] = useState<SurfaceHandle>(() => ({
+    attach: (instance) => {
+      target.current = instance?.id ?? null
+    },
+    send: (type, data = null) => {
+      if (target.current !== null) latest.current.toSurface(target.current, type, data)
+    },
+  }))
+  return handle
 }
 
 type Widened<T> = T extends number ? number : T extends string ? string : T extends boolean ? boolean : T
