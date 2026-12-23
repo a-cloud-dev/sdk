@@ -217,32 +217,36 @@ definePlugin({ views: { Tasks } })
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | a link in a `NavSection` |
 | `NavAction` | the main button above the side bar |
-| `SidePanel` | a panel beside the page, as wide as the person drags it |
+| `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it |
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
 | `List` | a list, with a text for when it is empty |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
-| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out on a phone |
+| `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title; `mark` shows an emoji beside it, and `onMark` asks for another |
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, success, a warning or a danger |
-| `Banner` | the cover of a page: a `colour`, or a picture of the page by its `file` key with `alt` |
+| `Banner` | the cover of a page: a `colour`, or a picture of the page by its `file` key with `alt`, shown at `position` (0 is its top, 100 its bottom). With `onChoose` the person picks a picture from their device (you get its upload, as from a `FileField`), with `onMove` they drag it up or down and you keep the new `position`, with `onRemove` they take it away |
+| `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Keep a `FileField` or a button beside it for people who do not drag |
 | `Crumbs` | where a page is, for the `AppHeader`: links that fold into a menu when there is no room |
 | `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
+| `MailBody` | the formatted body of the mail with the id `message`, drawn by the cloud; needs the `mail` capability |
+| `CallRoom` | opens the call of the chat room `room` in the frame of the cloud: preview, devices, screen sharing, small window while the person walks on. The page only hears `onJoined`, `onLeft`, `onPeople` (names) and `onEnded`; leaving the page does not end the call. `to` is the path of the app that a ring leads to. Needs the `calls` capability |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
 | `Row` | children beside each other |
 | `Text` | a line of text: muted, subtle, danger, small, large, struck |
 | `Icon` | a named icon with a label, in one of the signal colours |
 | `Avatar` | a person or, with `square`, a thing; `colour` takes `#rrggbb` |
 | `StatusChip` | a status with its dot |
-| `Tag` | a short label, with a dot or an icon |
+| `Tag` | a short label, with a dot or an icon; `filled` colours the whole chip in its `signal` |
 | `ProgressBar` | how far something is, from 0 to 1 |
 | `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back |
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
 | `MultiSelectField` | several choices out of options |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
+| `TimeField` | a time of day, as `HH:MM` or empty |
 | `Properties` | rows of a thing, each with its label beside the value |
 | `Property` | one row of `Properties`; a field inside it is edited in place |
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
@@ -251,8 +255,8 @@ definePlugin({ views: { Tasks } })
 | `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
-| `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text |
-| `Toast` | a short confirmation, said each time it appears or its `message` changes |
+| `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words |
+| `Toast` | a short confirmation, said each time it appears or its `message` changes; `action` puts a button beside it, such as Undo, told with `onAction` |
 | `CommandPicker` | a window to type a command and pick it |
 | `Surface` | an area the plugin draws itself, see [Surfaces](#surfaces) |
 | `Checkbox` | yes or no |
@@ -609,6 +613,55 @@ and saves with a button; `/` offers blocks, and `@` and `#` ask with
 `onSearch`, which you answer in `found`. With `onChange` it is edited live and
 `onUpload` says which pictures were added. With neither it is only read.
 
+For several people typing at once, add `session={{ kind, id }}`, a live room of
+your plugin. `value` then only fills a room that is still empty, and `onChange`
+fires from the page of exactly one person, whom the host picks, so the text is
+saved once.
+
+With `pages`, typing `[[` searches your pages: `onPagesearch` gives the words,
+and you answer in `pages` as `{ query, hits: [{ title, to }] }`, where `to` is
+the page's path, such as `/pages/3`. The link opens in the same tab, and `/pages/3#who-lies-where` goes to the
+heading "Who lies where".
+
+A reader can comment on selected words. `onComment` says the `quote` and the
+`block` it stands in; keep both with your comment and hand them back in
+`passages`, and the words stay marked. A press on them calls `onPassage` with
+the `id`; set `active` on the one whose thread is open.
+
+```tsx file=passages.tsx
+import { definePlugin, Page, RichText, SidePanel, Text, useState, type Doc } from '@a-cloud/ui'
+
+const text: Doc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Boats stay at pier B until April.' }] }] }
+
+function Passages() {
+  const [threads, setThreads] = useState<{ id: number; quote: string; block: string | null }[]>([])
+  const [open, setOpen] = useState<number | null>(null)
+  return (
+    <Page title="Berth plan">
+      <RichText
+        label="Text"
+        value={text}
+        readOnly
+        passages={threads.map(({ id, quote, block }) => ({ id, quote, block: block ?? undefined, active: id === open }))}
+        onComment={({ quote, block }) => {
+          const id = threads.length + 1
+          setThreads([...threads, { id, quote, block }])
+          setOpen(id)
+        }}
+        onPassage={setOpen}
+      />
+      {open === null ? null : (
+        <SidePanel label="Comments" onClose={() => setOpen(null)}>
+          <Text>{threads.find((thread) => thread.id === open)?.quote ?? ''}</Text>
+        </SidePanel>
+      )}
+    </Page>
+  )
+}
+
+definePlugin({ views: { Passages } })
+```
+
 In your code a text with pictures is a `FormattedText`. It keeps the new
 pictures, lets go of the ones that left the text and shows them again:
 
@@ -792,7 +845,7 @@ definePlugin({
 })
 ```
 
-`useT` gives the text in the language of the person.
+`useT` gives the text in the language of the person, and `useLocale` the language itself, for dates and names of languages.
 
 ## Dark mode, phones, keyboard
 

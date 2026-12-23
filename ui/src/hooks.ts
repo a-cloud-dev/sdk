@@ -13,6 +13,10 @@ export function useT(): (key: string) => string {
   return (key) => messages[locale]?.[key] ?? messages.en?.[key] ?? key
 }
 
+export function useLocale(): string {
+  return useSession().locale
+}
+
 export function useVisit(): Session['visit'] {
   return useSession().visit
 }

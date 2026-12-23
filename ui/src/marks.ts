@@ -57,7 +57,7 @@ export const tones = ['muted', 'subtle', 'danger'] as const
 export const iconProps = { icon, label, signal, framed: flag }
 export const avatarProps = { name: v.optional(label), label: v.optional(label), colour: v.optional(colour), square: flag, showName: flag }
 export const chipProps = { label, signal, outlined: flag, to: v.optional(address) }
-export const tagProps = { label, signal, icon: v.optional(icon), strong: flag, to: v.optional(address) }
+export const tagProps = { label, signal, icon: v.optional(icon), strong: flag, filled: flag, to: v.optional(address) }
 export const progressProps = { value: v.pipe(v.number(), v.minValue(0), v.maxValue(1)), label }
 
 export const mark = v.variant('kind', [
