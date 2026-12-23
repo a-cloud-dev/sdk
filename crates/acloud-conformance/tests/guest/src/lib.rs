@@ -41,7 +41,7 @@ struct Board {
 fn everything() -> Result<Json<String>> {
     let blob = acloud::blobs::store("a.txt", "text/plain", b"hi")?;
     blob.keep()?;
-    let entry = acloud::files::create(None, "a.txt", &blob)?;
+    let entry = acloud::files::create("7", "a.txt", &blob)?;
     let text = acloud::files::open(&entry.id)?.bytes()?;
     let about = acloud::Subject::new("note", 4);
     NOTED.publish("4".parse::<Id>()?)?;

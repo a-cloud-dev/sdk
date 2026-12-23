@@ -1,0 +1,101 @@
+//! Other servers and their keys, as the server admits them.
+
+use super::StandIns;
+use crate::fetch::{Body, Content, HeaderValue, Reply, Request};
+use crate::host::{Fault, FaultKind};
+use crate::testing::declared::host;
+
+type Answer<T> = Result<T, Fault>;
+
+const MAX_NAME: usize = 64;
+const MAX_VALUE: usize = 4096;
+const MAX_SECRETS: usize = 200;
+const MAX_REQUESTS_PER_CALL: u32 = 32;
+const MAX_BODY: usize = 32 * 1024 * 1024;
+const MAX_INLINE: usize = 256 * 1024;
+
+fn fault<T>(kind: FaultKind, message: &str) -> Answer<T> {
+    Err(Fault::new(kind, message))
+}
+
+pub(super) fn secret_name(name: &str) -> Answer<()> {
+    let allowed =
+        |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"_-.:".contains(&byte);
+    if !name.is_empty() && name.len() <= MAX_NAME && name.bytes().all(allowed) {
+        Ok(())
+    } else {
+        fault(
+            FaultKind::Invalid,
+            "a secret is named with a-z 0-9 _ - . : and at most 64 of them",
+        )
+    }
+}
+
+impl StandIns {
+    pub(super) fn set_secret(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
+        secret_name(name)?;
+        if value.is_empty() || value.len() > MAX_VALUE || value.chars().any(char::is_control) {
+            return fault(
+                FaultKind::Invalid,
+                "a secret is one line of at most 4096 bytes",
+            );
+        }
+        if !self.secrets.contains_key(name) && self.secrets.len() >= MAX_SECRETS {
+            return fault(FaultKind::Limit, "200 secrets at most");
+        }
+        self.secrets.insert(name.to_owned(), value.to_owned());
+        self.secret_servers
+            .insert(name.to_owned(), server.to_owned());
+        Ok(())
+    }
+
+    fn admit(&mut self, request: &Request) -> Answer<()> {
+        if self.open {
+            return fault(FaultKind::Invalid, "not inside a transaction");
+        }
+        if !request.url.starts_with("https://") {
+            return fault(FaultKind::Invalid, "only https");
+        }
+        if matches!(&request.body, Body::Bytes(bytes) if bytes.len() > MAX_BODY) {
+            return fault(FaultKind::Limit, "a request is 32 MiB at most");
+        }
+        self.asked += 1;
+        if self.asked > MAX_REQUESTS_PER_CALL {
+            return fault(FaultKind::Limit, "32 requests in one call at most");
+        }
+        let server = host(&request.url);
+        let elsewhere = request.headers.iter().any(|(_, value)| match value {
+            HeaderValue::Plain(_) => false,
+            HeaderValue::Secret(name) | HeaderValue::Bearer(name) => {
+                self.secret_servers.get(name).map(String::as_str) != Some(server)
+            }
+        });
+        if elsewhere {
+            return fault(FaultKind::Denied, "this key is not set for this server");
+        }
+        Ok(())
+    }
+
+    pub(super) fn send(&mut self, request: Request) -> Answer<Reply> {
+        self.admit(&request)?;
+        let found = self.answers.iter().rev();
+        let found = found
+            .filter(|(url, _)| request.url.starts_with(url.as_str()))
+            .map(|(_, response)| response.clone())
+            .next();
+        self.requests.push(request);
+        let Some(mut response) = found else {
+            return fault(
+                FaultKind::Unavailable,
+                "no answer was set up for this address",
+            );
+        };
+        if let Content::Bytes(bytes) = &response.content
+            && bytes.len() > MAX_INLINE
+        {
+            let blob = self.new_blob("download", "application/octet-stream", bytes.clone());
+            response.content = Content::Blob(blob);
+        }
+        Ok(response)
+    }
+}

@@ -58,6 +58,7 @@ impl TestApp {
     /// Runs one job, such as a scheduled one with the input `""`.
     pub fn run_job(&mut self, name: &str, input: &str) -> Result<()> {
         let _installed = self.installed();
+        self.stand_ins.borrow_mut().background = true;
         let mut handlers = inventory::iter::<JobHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(name, input, 1));
         let outcome = outcome.ok_or_else(|| Error::internal("there is no job of this name"))?;
@@ -68,6 +69,7 @@ impl TestApp {
     pub fn ring(&mut self, key: &Key) -> Result<()> {
         let person = self.state.borrow().actor.id.clone();
         let _installed = self.installed();
+        self.stand_ins.borrow_mut().background = true;
         let found = crate::collections::get(std::slice::from_ref(key))?;
         let object = found.items.first().ok_or_else(Error::not_found)?;
         let alarm = Alarm::of(person, object);
@@ -80,14 +82,32 @@ impl TestApp {
     /// Hands an event to the handler that asked for it, as if its plugin had
     /// published it about the thing with this id.
     pub fn deliver<T>(&mut self, event: Event<T>, about: impl Display) -> Result<()> {
+        let subject = Subject::new(event.kind(), about);
+        self.hand_over(event.source(), event.name(), subject)
+    }
+
+    /// Delivers what happened to given files since the last call: what people
+    /// did with `stand_ins` and what the plugin wrote itself. Returns how many
+    /// events there were.
+    pub fn deliver_file_events(&mut self) -> Result<usize> {
+        let told = self.stand_ins.borrow_mut().take_told();
+        let count = told.len();
+        for (name, kind, id) in told {
+            self.hand_over("platform", name, Subject::new(kind, id))?;
+        }
+        Ok(count)
+    }
+
+    fn hand_over(&mut self, source: &str, name: &str, subject: Subject) -> Result<()> {
         let delivery = Delivery {
             id: "1".to_owned(),
-            source: event.source().to_owned(),
-            name: event.name().to_owned(),
-            subject: Subject::new(event.kind(), about),
+            source: source.to_owned(),
+            name: name.to_owned(),
+            subject,
             at: Timestamp::now(),
         };
         let _installed = self.installed();
+        self.stand_ins.borrow_mut().background = true;
         let mut handlers = inventory::iter::<EventHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(&delivery));
         let outcome = outcome.ok_or_else(|| Error::internal("no handler hears this event"))?;

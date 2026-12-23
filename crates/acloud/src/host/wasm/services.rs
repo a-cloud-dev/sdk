@@ -6,10 +6,10 @@ use super::bindings::acloud::platform::{
 use super::{Answer, Fault, FaultKind};
 use crate::blobs::Blob;
 use crate::directory::{Party, PartyKind};
-use crate::files::{Entry, EntryKind, Listing};
+use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
-use crate::search::Entry as SearchEntry;
+use crate::search::{Entry as SearchEntry, Hit};
 use crate::sharing::Grantee;
 use crate::{Subject, Timestamp};
 
@@ -99,16 +99,54 @@ pub(crate) fn file_children(
     })
 }
 
+pub(crate) fn file_granted(after: Option<&str>, limit: u32) -> Answer<Grants> {
+    let found = wit_files::granted(after, limit)?;
+    let grant = |found: wit_files::FolderGrant| FolderGrant {
+        folder: entry(found.folder),
+        person: found.person,
+        since: Timestamp::from_unix_micros(found.since),
+    };
+    Ok(Grants {
+        grants: found.grants.into_iter().map(grant).collect(),
+        next: found.next,
+    })
+}
+
 pub(crate) fn file_open(id: &str) -> Answer<Blob> {
     Ok(blob(wit_files::open(id)?))
 }
 
-pub(crate) fn file_create(folder: Option<&str>, name: &str, content: &str) -> Answer<Entry> {
+pub(crate) fn file_create(folder: &str, name: &str, content: &str) -> Answer<Entry> {
     Ok(entry(wit_files::create(folder, name, content)?))
 }
 
-pub(crate) fn file_replace(id: &str, content: &str, version: &str) -> Answer<Entry> {
-    Ok(entry(wit_files::replace(id, content, version)?))
+pub(crate) fn file_replace(id: &str, content: &str, version: &str, keep: Keep) -> Answer<Entry> {
+    let keep = match keep {
+        Keep::Version => wit_files::Keep::Version,
+        Keep::Running => wit_files::Keep::Running,
+    };
+    Ok(entry(wit_files::replace(id, content, version, keep)?))
+}
+
+pub(crate) fn search_find(query: &str, about: Option<&Subject>, limit: u32) -> Answer<Vec<Hit>> {
+    let about = about.map(subject);
+    let found = wit_search::find(query, about.as_ref(), limit)?;
+    let hit = |found: wit_search::Hit| Hit {
+        id: found.id,
+        about: found
+            .about
+            .into_iter()
+            .map(|one| Subject {
+                kind: one.kind,
+                id: one.id,
+            })
+            .collect(),
+        title: found.title,
+        snippet: found.snippet,
+        path: found.path,
+        changed_at: Timestamp::from_unix_micros(found.changed_at),
+    };
+    Ok(found.into_iter().map(hit).collect())
 }
 
 pub(crate) fn publish(name: &str, about: &Subject) -> Answer<()> {
@@ -202,15 +240,16 @@ pub(crate) fn find(text: &str, limit: u32) -> Answer<Vec<Party>> {
 pub(crate) fn party_lookup(parties: &[Grantee]) -> Answer<Vec<Party>> {
     let wanted: Vec<wit_directory::PartyRef> = parties
         .iter()
-        .map(|grantee| {
+        .filter_map(|grantee| {
             let (kind, id) = match grantee {
                 Grantee::User(id) => (wit_directory::PartyKind::User, id),
                 Grantee::Group(id) => (wit_directory::PartyKind::Group, id),
+                Grantee::Everyone => return None,
             };
-            wit_directory::PartyRef {
+            Some(wit_directory::PartyRef {
                 kind,
                 id: id.clone(),
-            }
+            })
         })
         .collect();
     let found = wit_directory::lookup(&wanted)?;

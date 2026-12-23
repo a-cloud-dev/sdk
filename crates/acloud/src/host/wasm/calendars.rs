@@ -260,10 +260,18 @@ pub(crate) fn collection_shares(id: &str) -> Answer<Vec<Share>> {
     Ok(wit::shares(id)?.into_iter().map(share).collect())
 }
 
+const NOT_EVERYONE: &str = "share a calendar with people or groups";
+
 pub(crate) fn collection_grant(id: &str, grantee: &Grantee, role: Role) -> Answer<Share> {
     let grantee = match grantee {
         Grantee::User(id) => wit::Grantee::User(id.clone()),
         Grantee::Group(id) => wit::Grantee::Group(id.clone()),
+        Grantee::Everyone => {
+            return Err(super::Fault::new(
+                crate::host::FaultKind::Invalid,
+                NOT_EVERYONE,
+            ));
+        }
     };
     Ok(share(wit::grant(id, &grantee, role_out(role))?))
 }

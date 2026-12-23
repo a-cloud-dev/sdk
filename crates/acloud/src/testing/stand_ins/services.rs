@@ -1,11 +1,13 @@
+use super::outside::secret_name;
 use super::{QueuedJob, Shared, StandIns};
 use crate::blobs::Blob;
 use crate::directory::Party;
-use crate::fetch::{Request, Response};
-use crate::files::{Entry, EntryKind, Listing};
+use crate::fetch::{Reply, Request};
+use crate::files::{Entry, Grants, Keep, Listing};
 use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::notifications::Notification;
 use crate::render::Format;
+use crate::search::Hit;
 use crate::sharing::Grantee;
 use crate::testing::declared::Declared;
 use crate::{Subject, Timestamp, search};
@@ -81,10 +83,7 @@ impl Services for Local {
     }
 
     fn file_get(&mut self, id: &str) -> Answer<Entry> {
-        let held = self.0.borrow();
-        let found = held.stored_file(id);
-        let found = found.and_then(|file| held.seen(&held.acting, file));
-        found.map_or_else(missing, Ok)
+        self.0.borrow().file(id)
     }
 
     fn file_children(
@@ -93,60 +92,23 @@ impl Services for Local {
         after: Option<&str>,
         limit: u32,
     ) -> Answer<Listing> {
-        if let Some(folder) = folder {
-            self.file_get(folder)?;
-        }
-        let held = self.0.borrow();
-        let inside = held.files.iter();
-        let inside = inside.filter(|file| held.is_in(&held.acting, folder, file));
-        let mut entries: Vec<Entry> = inside
-            .filter_map(|file| held.seen(&held.acting, file))
-            .skip_while(|entry| after.is_some_and(|after| entry.id != after))
-            .skip(usize::from(after.is_some()))
-            .collect();
-        let more = entries.len() > limit as usize;
-        entries.truncate(limit as usize);
-        let next = entries.last().filter(|_| more).map(|last| last.id.clone());
-        Ok(Listing { entries, next })
+        self.0.borrow().file_children(folder, (after, limit))
+    }
+
+    fn file_granted(&mut self, after: Option<&str>, limit: u32) -> Answer<Grants> {
+        Ok(self.0.borrow().file_granted(after, limit))
     }
 
     fn file_open(&mut self, id: &str) -> Answer<Blob> {
-        self.file_get(id)?;
-        let held = self.0.borrow();
-        let blob = held.stored_file(id).map(|file| &file.blob);
-        let found = held
-            .blobs
-            .iter()
-            .find(|stored| Some(&stored.blob.id) == blob);
-        found.map_or_else(missing, |stored| Ok(stored.blob.clone()))
+        self.0.borrow_mut().open_file(id)
     }
 
-    fn file_create(&mut self, folder: Option<&str>, name: &str, blob: &str) -> Answer<Entry> {
-        if let Some(folder) = folder {
-            writable(&self.file_get(folder)?)?;
-        }
-        let content = self.blob_get(blob)?;
-        self.with(|held| {
-            let owner = held.owner_of(folder, &held.acting);
-            held.new_entry(EntryKind::File, folder, name, (&content, owner))
-        })
+    fn file_create(&mut self, folder: &str, name: &str, blob: &str) -> Answer<Entry> {
+        self.0.borrow_mut().create_file(folder, name, blob)
     }
 
-    fn file_replace(&mut self, id: &str, blob: &str, version: &str) -> Answer<Entry> {
-        writable(&self.file_get(id)?)?;
-        let content = self.blob_get(blob)?;
-        let mut held = self.0.borrow_mut();
-        let Some(file) = held.files.iter_mut().find(|file| file.entry.id == id) else {
-            return missing();
-        };
-        if file.entry.version != version {
-            return Err(Fault::new(FaultKind::Conflict, "the file was changed"));
-        }
-        file.entry.version = format!("{version}+");
-        file.entry.size = content.size;
-        file.entry.changed_at = Timestamp::now();
-        file.blob = content.id;
-        Ok(file.entry.clone())
+    fn file_replace(&mut self, id: &str, blob: &str, version: &str, keep: Keep) -> Answer<Entry> {
+        self.0.borrow_mut().replace_file(id, blob, (version, keep))
     }
 
     fn publish(&mut self, name: &str, about: &Subject) -> Answer<()> {
@@ -186,9 +148,11 @@ impl Services for Local {
 
     fn notify(&mut self, to: &[String], notification: &Notification) -> Answer<u32> {
         self.declared(|declared| declared.notification(notification))?;
-        let sent = (to.to_vec(), notification.clone());
+        let to = self.0.borrow().recipients(to, &notification.about)?;
+        let count = u32::try_from(to.len()).unwrap_or(u32::MAX);
+        let sent = (to, notification.clone());
         self.later(|held| held.notifications.push(sent))?;
-        Ok(u32::try_from(to.len()).unwrap_or(u32::MAX))
+        Ok(count)
     }
 
     fn withdraw(&mut self, about: &Subject) -> Answer<()> {
@@ -207,6 +171,15 @@ impl Services for Local {
         })
     }
 
+    fn search_find(
+        &mut self,
+        query: &str,
+        about: Option<&Subject>,
+        limit: u32,
+    ) -> Answer<Vec<Hit>> {
+        self.0.borrow().find_entries(query, about, limit)
+    }
+
     fn search_remove(&mut self, ids: &[String]) -> Answer<()> {
         let ids = ids.to_vec();
         self.later(move |held| held.search.retain(|id, _| !ids.contains(id)))
@@ -217,41 +190,29 @@ impl Services for Local {
         self.later(|held| held.changes.push(about))
     }
 
-    fn send(&mut self, request: Request) -> Answer<Response> {
+    fn send(&mut self, request: Request) -> Answer<Reply> {
         self.declared(|declared| declared.request(&request))?;
-        let mut held = self.0.borrow_mut();
-        let found = held.answers.iter().rev();
-        let found = found
-            .filter(|(url, _)| request.url.starts_with(url.as_str()))
-            .map(|(_, response)| response.clone())
-            .next();
-        held.requests.push(request);
-        found.map_or_else(
-            || {
-                let message = "say what this address answers with stand_ins().answer";
-                Err(Fault::new(FaultKind::Unavailable, message))
-            },
-            Ok,
-        )
+        self.0.borrow_mut().send(request)
     }
 
-    fn secret_set(&mut self, name: &str, value: &str, _server: &str) -> Answer<()> {
+    fn secret_set(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
-        let (name, value) = (name.to_owned(), value.to_owned());
-        self.with(|held| {
-            held.secrets.insert(name, value);
-        })
+        self.declared(|declared| declared.server(server))?;
+        self.0.borrow_mut().set_secret(name, value, server)
     }
 
     fn secret_is_set(&mut self, name: &str) -> Answer<bool> {
         self.declared(|declared| declared.secret(name))?;
+        secret_name(name)?;
         self.with(|held| held.secrets.contains_key(name))
     }
 
     fn secret_remove(&mut self, name: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
+        secret_name(name)?;
         self.with(|held| {
             held.secrets.remove(name);
+            held.secret_servers.remove(name);
         })
     }
 
@@ -295,13 +256,5 @@ impl Local {
             stored.kept = kept;
             Ok(())
         })
-    }
-}
-
-fn writable(entry: &Entry) -> Answer<()> {
-    if entry.writable {
-        Ok(())
-    } else {
-        Err(Fault::new(FaultKind::Denied, ""))
     }
 }

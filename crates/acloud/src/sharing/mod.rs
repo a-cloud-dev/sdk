@@ -28,6 +28,8 @@ pub struct Resource {
 pub enum Grantee {
     User(String),
     Group(String),
+    /// Every person who can sign in.
+    Everyone,
 }
 
 /// One permission given to a user or a group.

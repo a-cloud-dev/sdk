@@ -112,12 +112,18 @@ impl files::Host for Journal {
         Ok(blob(&id, "a.txt"))
     }
 
-    fn create(&mut self, _: Option<String>, name: String, blob: String) -> Answer<files::Entry> {
+    fn create(&mut self, _: String, name: String, blob: String) -> Answer<files::Entry> {
         self.note(format!("create {name} from {blob}"));
         Ok(entry("f2"))
     }
 
-    fn replace(&mut self, id: String, _: String, _: String) -> Answer<files::Entry> {
+    fn replace(
+        &mut self,
+        id: String,
+        _: String,
+        _: String,
+        _: files::Keep,
+    ) -> Answer<files::Entry> {
         Ok(entry(&id))
     }
 }
@@ -182,6 +188,10 @@ impl search::Host for Journal {
     fn remove(&mut self, ids: Vec<String>) -> Answer<()> {
         self.note(format!("unindex {}", ids.join(",")));
         Ok(())
+    }
+
+    fn find(&mut self, _: String, _: Option<types::Subject>, _: u32) -> Answer<Vec<search::Hit>> {
+        Ok(Vec::new())
     }
 }
 

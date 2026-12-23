@@ -3,11 +3,11 @@
 use super::native::{Answer, not_offered, with};
 use crate::blobs::Blob;
 use crate::directory::Party;
-use crate::fetch::{Request, Response};
-use crate::files::{Entry, Listing};
+use crate::fetch::{Reply, Request};
+use crate::files::{Entry, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
-use crate::search::Entry as SearchEntry;
+use crate::search::{Entry as SearchEntry, Hit};
 use crate::sharing::Grantee;
 use crate::{Subject, Timestamp};
 
@@ -47,13 +47,22 @@ pub trait Services {
     ) -> Answer<Listing> {
         not_offered()
     }
+    fn file_granted(&mut self, _after: Option<&str>, _limit: u32) -> Answer<Grants> {
+        not_offered()
+    }
     fn file_open(&mut self, _id: &str) -> Answer<Blob> {
         not_offered()
     }
-    fn file_create(&mut self, _folder: Option<&str>, _name: &str, _blob: &str) -> Answer<Entry> {
+    fn file_create(&mut self, _folder: &str, _name: &str, _blob: &str) -> Answer<Entry> {
         not_offered()
     }
-    fn file_replace(&mut self, _id: &str, _blob: &str, _version: &str) -> Answer<Entry> {
+    fn file_replace(
+        &mut self,
+        _id: &str,
+        _blob: &str,
+        _version: &str,
+        _keep: Keep,
+    ) -> Answer<Entry> {
         not_offered()
     }
     fn publish(&mut self, _name: &str, _about: &Subject) -> Answer<()> {
@@ -80,13 +89,21 @@ pub trait Services {
     fn search_put(&mut self, _entries: &[SearchEntry]) -> Answer<()> {
         not_offered()
     }
+    fn search_find(
+        &mut self,
+        _query: &str,
+        _about: Option<&Subject>,
+        _limit: u32,
+    ) -> Answer<Vec<Hit>> {
+        not_offered()
+    }
     fn search_remove(&mut self, _ids: &[String]) -> Answer<()> {
         not_offered()
     }
     fn changed(&mut self, _about: &Subject) -> Answer<()> {
         not_offered()
     }
-    fn send(&mut self, _request: Request) -> Answer<Response> {
+    fn send(&mut self, _request: Request) -> Answer<Reply> {
         not_offered()
     }
     fn secret_set(&mut self, _name: &str, _value: &str, _server: &str) -> Answer<()> {
@@ -138,17 +155,19 @@ forward! {
     file_get(id: &str) -> Entry;
     file_children(folder: Option<&str>, after: Option<&str>, limit: u32) -> Listing;
     file_open(id: &str) -> Blob;
-    file_create(folder: Option<&str>, name: &str, blob: &str) -> Entry;
-    file_replace(id: &str, blob: &str, version: &str) -> Entry;
+    file_create(folder: &str, name: &str, blob: &str) -> Entry;
+    file_granted(after: Option<&str>, limit: u32) -> Grants;
+    file_replace(id: &str, blob: &str, version: &str, keep: Keep) -> Entry;
     publish(name: &str, about: &Subject) -> ();
     enqueue(name: &str, input: &str, run_at: Option<Timestamp>, key: Option<&str>) -> ();
     cancel(name: &str, key: &str) -> bool;
     notify(to: &[String], notification: &Notification) -> u32;
     withdraw(about: &Subject) -> ();
     search_put(entries: &[SearchEntry]) -> ();
+    search_find(query: &str, about: Option<&Subject>, limit: u32) -> Vec<Hit>;
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
-    send(request: Request) -> Response;
+    send(request: Request) -> Reply;
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();
