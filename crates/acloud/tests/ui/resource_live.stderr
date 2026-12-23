@@ -1,0 +1,11 @@
+error: "change" is not an action of this resource: name one of "view", "edit", or add it to the list
+ --> tests/ui/resource_live.rs:1:64
+  |
+1 | #[acloud::resource("view", "edit", live(read = "view", write = "change"))]
+  |                                                                ^^^^^^^^
+
+error: say who may do what in the live room: live(read = "view", write = "edit")
+ --> tests/ui/resource_live.rs:4:36
+  |
+4 | #[acloud::resource("view", "edit", live(read = "view"))]
+  |                                    ^^^^

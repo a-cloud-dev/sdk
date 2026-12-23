@@ -1,6 +1,7 @@
 //! Who may do what with a thing of a plugin.
 
 mod list;
+mod live;
 
 use std::fmt;
 use std::panic::Location;
@@ -12,6 +13,7 @@ use crate::host;
 use crate::{Error, Result};
 
 pub use list::{Held, accessible};
+pub use live::{Live, LiveDocument};
 
 /// How many people the server answers about at once.
 const PEOPLE_AT_ONCE: usize = 100;

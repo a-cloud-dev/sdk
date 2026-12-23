@@ -38,6 +38,8 @@ mod local {
     pub struct DeclaredResource {
         pub name: &'static str,
         pub actions: &'static [&'static str],
+        /// The actions that let someone read and write in the live room.
+        pub live: Option<(&'static str, &'static str)>,
     }
     /// `None` if the plugin has no tool of this name in this module.
     pub struct ToolHandler(pub fn(&str, &str) -> Option<crate::Result<Outcome>>);

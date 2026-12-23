@@ -8,7 +8,7 @@ use crate::files::{Entry, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Hit};
-use crate::sharing::Grantee;
+use crate::sharing::{Grantee, LiveDocument, Resource};
 use crate::{Subject, Timestamp};
 
 /// Stands in for the services of the server. See `acloud::testing`.
@@ -103,6 +103,18 @@ pub trait Services {
     fn changed(&mut self, _about: &Subject) -> Answer<()> {
         not_offered()
     }
+    fn live_read(&mut self, _about: &Resource) -> Answer<LiveDocument> {
+        not_offered()
+    }
+    fn live_seed(&mut self, _about: &Resource, _state: &str) -> Answer<bool> {
+        not_offered()
+    }
+    fn live_revert(&mut self, _about: &Resource) -> Answer<bool> {
+        not_offered()
+    }
+    fn live_clear(&mut self, _about: &Resource) -> Answer<()> {
+        not_offered()
+    }
     fn send(&mut self, _request: Request) -> Answer<Reply> {
         not_offered()
     }
@@ -167,6 +179,10 @@ forward! {
     search_find(query: &str, about: Option<&Subject>, limit: u32) -> Vec<Hit>;
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
+    live_read(about: &Resource) -> LiveDocument;
+    live_seed(about: &Resource, state: &str) -> bool;
+    live_revert(about: &Resource) -> bool;
+    live_clear(about: &Resource) -> ();
     send(request: Request) -> Reply;
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;

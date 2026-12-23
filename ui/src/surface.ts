@@ -5,6 +5,31 @@ export type SurfaceMessage = { type: string; data: Json }
 
 type Listen<Value> = (listener: (value: Value) => void) => () => void
 
+export type LiveOperation = { seq: number; by: string; batch: string; data: string }
+export type LiveMember = { member: string; person: string; name: string; state: string | null }
+export type LiveSnapshot = { version: number; write: boolean; snapshot: { version: number; data: string | null } | null }
+export type LiveSent = { outcome: 'stored' | 'behind' | 'full'; version: number; batch: string }
+
+export type LiveHandlers = {
+  /** After each join, also after a lost connection. `snapshot` is set when the whole state comes. */
+  readonly onSnapshot?: (state: LiveSnapshot) => void
+  readonly onOps?: (ops: readonly LiveOperation[]) => void
+  readonly onPresence?: (members: readonly LiveMember[]) => void
+  readonly onSignal?: (from: string, data: Json) => void
+  /** Writing was withdrawn or given back. */
+  readonly onRights?: (write: boolean) => void
+  readonly onClosed?: (reason: 'revoked' | 'updated' | 'reverted') => void
+}
+
+export type LiveRoom = {
+  /** `after` is the last version seen. Keep the name of a batch until it is answered. */
+  readonly send: (ops: readonly string[], options: { after: number; batch?: string }) => Promise<LiveSent>
+  readonly presence: (state: Json) => Promise<void>
+  readonly signal: (data: Json) => Promise<void>
+  readonly snapshot: (version: number, data: string) => Promise<void>
+  readonly leave: () => Promise<void>
+}
+
 /** What the default export of a script in `surface/` gets. */
 export type SurfaceArea<Data extends Json = Json> = {
   /** The `data` property of the element. */
@@ -24,6 +49,8 @@ export type SurfaceArea<Data extends Json = Json> = {
   /** Stores a file for the next visit of the page and gives its id. */
   readonly upload: (name: string, blob: Blob) => Promise<string>
   readonly print: () => void
+  /** Channels in which several people work on one subject at once. */
+  readonly live: { readonly join: (kind: string, id: string, handlers: LiveHandlers) => Promise<LiveRoom> }
 }
 
 export type DrawSurface<Data extends Json = Json> = (surface: SurfaceArea<Data>) => void | Promise<void>

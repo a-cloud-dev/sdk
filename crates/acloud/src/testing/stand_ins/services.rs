@@ -9,7 +9,7 @@ use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::Hit;
-use crate::sharing::Grantee;
+use crate::sharing::{Grantee, LiveDocument, Resource};
 use crate::testing::declared::Declared;
 use crate::{Subject, Timestamp, search};
 
@@ -203,6 +203,22 @@ impl Services for Local {
         let about = about.clone();
         let bytes = about.kind.len() + about.id.len();
         self.later(bytes, |held| held.changes.push(about))
+    }
+
+    fn live_read(&mut self, about: &Resource) -> Answer<LiveDocument> {
+        self.0.borrow_mut().live_read(about)
+    }
+
+    fn live_seed(&mut self, about: &Resource, state: &str) -> Answer<bool> {
+        self.0.borrow_mut().live_seed(about, state)
+    }
+
+    fn live_revert(&mut self, about: &Resource) -> Answer<bool> {
+        self.0.borrow_mut().live_revert(about)
+    }
+
+    fn live_clear(&mut self, about: &Resource) -> Answer<()> {
+        self.0.borrow_mut().live_clear(about)
     }
 
     fn send(&mut self, request: Request) -> Answer<Reply> {

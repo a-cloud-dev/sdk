@@ -66,6 +66,15 @@ pub struct Resource {
     #[serde(rename = "kind", alias = "name")]
     pub name: String,
     pub actions: Vec<String>,
+    /// Who works on one of them at once with others.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub live: Option<LiveActions>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LiveActions {
+    pub read: String,
+    pub write: String,
 }
 
 #[derive(Deserialize)]

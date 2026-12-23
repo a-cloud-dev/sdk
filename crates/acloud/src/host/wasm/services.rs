@@ -10,7 +10,7 @@ use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Hit};
-use crate::sharing::Grantee;
+use crate::sharing::{Grantee, LiveDocument, Resource};
 use crate::{Subject, Timestamp};
 
 pub(crate) type UploadHandle = wit_blobs::Upload;
@@ -207,6 +207,32 @@ pub(crate) fn search_remove(ids: &[String]) -> Answer<()> {
 
 pub(crate) fn changed(about: &Subject) -> Answer<()> {
     Ok(wit_live::changed(&subject(about))?)
+}
+
+fn room(about: &Resource) -> types::Subject {
+    subject(&Subject::new(about.kind(), about.id()))
+}
+
+pub(crate) fn live_read(about: &Resource) -> Answer<LiveDocument> {
+    let found = wit_live::read(&room(about))?;
+    Ok(LiveDocument {
+        version: found.version,
+        snapshot: found.snapshot,
+        snapshot_version: found.snapshot_version,
+        snapshot_by: found.snapshot_by,
+    })
+}
+
+pub(crate) fn live_seed(about: &Resource, state: &str) -> Answer<bool> {
+    Ok(wit_live::seed(&room(about), state)?)
+}
+
+pub(crate) fn live_revert(about: &Resource) -> Answer<bool> {
+    Ok(wit_live::revert(&room(about))?)
+}
+
+pub(crate) fn live_clear(about: &Resource) -> Answer<()> {
+    Ok(wit_live::clear(&room(about))?)
 }
 
 pub(crate) fn secret_set(name: &str, value: &str, server: &str) -> Answer<()> {
