@@ -7,11 +7,7 @@ use crate::{Result, declared, messages};
 /// Set while working on the SDK or a.cloud themselves.
 const ALLOWED: &str = "ACLOUD_DRAFTS";
 
-const NOT_YET: [(&str, &str); 4] = [
-    (
-        "acloud:platform/files@",
-        "reading and writing files of Files",
-    ),
+const NOT_YET: [(&str, &str); 3] = [
     ("acloud:platform/http-client@", "asking other servers"),
     ("acloud:platform/secrets@", "keys of other servers"),
     ("acloud:platform/render@", "making PDF and DOCX"),

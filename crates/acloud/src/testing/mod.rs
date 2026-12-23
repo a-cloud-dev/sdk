@@ -78,6 +78,7 @@ impl TestApp {
     /// The host for one request: its limits start again.
     fn installed(&self) -> Installed {
         self.state.borrow_mut().calls = Calls::default();
+        self.stand_ins.borrow_mut().begin_call();
         install(Box::new(PostgresHost {
             state: self.state.clone(),
             services: Local(self.stand_ins.clone()),

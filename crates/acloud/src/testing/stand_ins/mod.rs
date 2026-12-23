@@ -81,6 +81,9 @@ pub struct StandIns {
     blobs: Vec<StoredBlob>,
     uploads: Vec<(String, String, Vec<u8>)>,
     files: Vec<StoredFile>,
+    given: Vec<files::Given>,
+    pub(super) opened: u32,
+    pub(super) background: bool,
     /// Who the plugin is asking for.
     pub(super) acting: String,
     pending: Vec<Effect>,

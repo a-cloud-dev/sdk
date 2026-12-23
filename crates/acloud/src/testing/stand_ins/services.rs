@@ -2,7 +2,7 @@ use super::{QueuedJob, Shared, StandIns};
 use crate::blobs::Blob;
 use crate::directory::Party;
 use crate::fetch::{Request, Response};
-use crate::files::{Entry, EntryKind, Listing};
+use crate::files::{Entry, Grants, Listing};
 use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::notifications::Notification;
 use crate::render::Format;
@@ -81,10 +81,7 @@ impl Services for Local {
     }
 
     fn file_get(&mut self, id: &str) -> Answer<Entry> {
-        let held = self.0.borrow();
-        let found = held.stored_file(id);
-        let found = found.and_then(|file| held.seen(&held.acting, file));
-        found.map_or_else(missing, Ok)
+        self.0.borrow().file(id)
     }
 
     fn file_children(
@@ -93,60 +90,23 @@ impl Services for Local {
         after: Option<&str>,
         limit: u32,
     ) -> Answer<Listing> {
-        if let Some(folder) = folder {
-            self.file_get(folder)?;
-        }
-        let held = self.0.borrow();
-        let inside = held.files.iter();
-        let inside = inside.filter(|file| held.is_in(&held.acting, folder, file));
-        let mut entries: Vec<Entry> = inside
-            .filter_map(|file| held.seen(&held.acting, file))
-            .skip_while(|entry| after.is_some_and(|after| entry.id != after))
-            .skip(usize::from(after.is_some()))
-            .collect();
-        let more = entries.len() > limit as usize;
-        entries.truncate(limit as usize);
-        let next = entries.last().filter(|_| more).map(|last| last.id.clone());
-        Ok(Listing { entries, next })
+        self.0.borrow().file_children(folder, (after, limit))
+    }
+
+    fn file_granted(&mut self, after: Option<&str>, limit: u32) -> Answer<Grants> {
+        Ok(self.0.borrow().file_granted(after, limit))
     }
 
     fn file_open(&mut self, id: &str) -> Answer<Blob> {
-        self.file_get(id)?;
-        let held = self.0.borrow();
-        let blob = held.stored_file(id).map(|file| &file.blob);
-        let found = held
-            .blobs
-            .iter()
-            .find(|stored| Some(&stored.blob.id) == blob);
-        found.map_or_else(missing, |stored| Ok(stored.blob.clone()))
+        self.0.borrow_mut().open_file(id)
     }
 
-    fn file_create(&mut self, folder: Option<&str>, name: &str, blob: &str) -> Answer<Entry> {
-        if let Some(folder) = folder {
-            writable(&self.file_get(folder)?)?;
-        }
-        let content = self.blob_get(blob)?;
-        self.with(|held| {
-            let owner = held.owner_of(folder, &held.acting);
-            held.new_entry(EntryKind::File, folder, name, (&content, owner))
-        })
+    fn file_create(&mut self, folder: &str, name: &str, blob: &str) -> Answer<Entry> {
+        self.0.borrow_mut().create_file(folder, name, blob)
     }
 
     fn file_replace(&mut self, id: &str, blob: &str, version: &str) -> Answer<Entry> {
-        writable(&self.file_get(id)?)?;
-        let content = self.blob_get(blob)?;
-        let mut held = self.0.borrow_mut();
-        let Some(file) = held.files.iter_mut().find(|file| file.entry.id == id) else {
-            return missing();
-        };
-        if file.entry.version != version {
-            return Err(Fault::new(FaultKind::Conflict, "the file was changed"));
-        }
-        file.entry.version = format!("{version}+");
-        file.entry.size = content.size;
-        file.entry.changed_at = Timestamp::now();
-        file.blob = content.id;
-        Ok(file.entry.clone())
+        self.0.borrow_mut().replace_file(id, blob, version)
     }
 
     fn publish(&mut self, name: &str, about: &Subject) -> Answer<()> {
@@ -295,13 +255,5 @@ impl Local {
             stored.kept = kept;
             Ok(())
         })
-    }
-}
-
-fn writable(entry: &Entry) -> Answer<()> {
-    if entry.writable {
-        Ok(())
-    } else {
-        Err(Fault::new(FaultKind::Denied, ""))
     }
 }

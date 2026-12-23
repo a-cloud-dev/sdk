@@ -1,37 +1,94 @@
-//! Files with an owner and shares, kept in memory. A share of a folder holds
-//! for what is inside it.
+//! Files with an owner and shares, and what people gave the plugin, kept in
+//! memory. A share or gift of a folder holds for what is inside it.
 
 use super::{StandIns, StoredFile};
 use crate::Timestamp;
 use crate::blobs::Blob;
-use crate::files::{Entry, EntryKind};
+use crate::files::{Entry, EntryKind, FolderGrant, Grants, Listing};
+use crate::host::{Fault, FaultKind};
 use crate::sharing::Grantee;
+
+type Answer<T> = Result<T, Fault>;
 
 /// The user a `TestApp` starts with.
 const FIRST_USER: &str = "1";
 
 const MAX_DEPTH: usize = 32;
+const MAX_PAGE: u32 = 200;
+const MAX_OPENED_PER_CALL: u32 = 64;
+const MAX_OPEN_SIZE: u64 = 256 * 1024 * 1024;
+
+pub(super) struct Given {
+    person: String,
+    id: String,
+    writable: bool,
+    since: Timestamp,
+}
+
+struct Reach<'a> {
+    given: &'a Given,
+    writable: bool,
+}
+
+fn fault<T>(kind: FaultKind, message: &str) -> Answer<T> {
+    Err(Fault::new(kind, message))
+}
+
+fn missing<T>() -> Answer<T> {
+    fault(FaultKind::NotFound, "there is no such file")
+}
+
+fn read_only<T>() -> Answer<T> {
+    fault(FaultKind::Denied, "this was not given for changes")
+}
+
+fn page<T>(mut found: Vec<T>, limit: u32, cursor: impl Fn(&T) -> &str) -> (Vec<T>, Option<String>) {
+    let limit = limit.clamp(1, MAX_PAGE) as usize;
+    let more = found.len() > limit;
+    found.truncate(limit);
+    let next = found.last().filter(|_| more);
+    let next = next.map(|last| cursor(last).to_owned());
+    (found, next)
+}
 
 impl StandIns {
     /// Puts a file into a folder, or into the home folder, and returns its id.
-    /// It belongs to the owner of the folder, or to the first user, `"1"`.
+    /// It belongs to the owner of the folder, or to the first user, `"1"`. The
+    /// plugin sees it once it is given.
     pub fn add_file(&mut self, folder: Option<&str>, name: &str, content: &[u8]) -> String {
         let blob = self.new_blob(name, "application/octet-stream", content.to_vec());
         let owner = self.owner_of(folder, FIRST_USER);
-        let entry = self.new_entry(EntryKind::File, folder, name, (&blob, owner));
-        entry.id
+        self.new_entry(EntryKind::File, folder, name, (&blob, owner))
+            .id
     }
 
     /// Makes a folder, in another one or in the home folder.
     pub fn add_folder(&mut self, folder: Option<&str>, name: &str) -> String {
-        let blob = self.new_blob(name, "inode/directory", Vec::new());
+        let blob = self.new_blob(name, "httpd/unix-directory", Vec::new());
         let owner = self.owner_of(folder, FIRST_USER);
-        let entry = self.new_entry(EntryKind::Folder, folder, name, (&blob, owner));
-        entry.id
+        self.new_entry(EntryKind::Folder, folder, name, (&blob, owner))
+            .id
+    }
+
+    /// What a person does in the file picker: hands a file or folder to the
+    /// plugin, for changes too if `writable`.
+    pub fn give_file(&mut self, person: &str, id: &str, writable: bool) {
+        self.take_back_file(person, id);
+        self.given.push(Given {
+            person: person.to_owned(),
+            id: id.to_owned(),
+            writable,
+            since: Timestamp::now(),
+        });
+    }
+
+    pub fn take_back_file(&mut self, person: &str, id: &str) {
+        self.given
+            .retain(|given| given.person != person || given.id != id);
     }
 
     /// Makes a file or folder belong to this user.
-    pub fn give_file(&mut self, id: &str, owner: &str) {
+    pub fn set_owner(&mut self, id: &str, owner: &str) {
         if let Some(found) = self.files.iter_mut().find(|file| file.entry.id == id) {
             found.owner = owner.to_owned();
         }
@@ -46,21 +103,32 @@ impl StandIns {
         }
     }
 
-    pub(super) fn owner_of(&self, folder: Option<&str>, otherwise: &str) -> String {
+    pub(crate) fn begin_call(&mut self) {
+        self.opened = 0;
+        self.background = false;
+    }
+
+    fn owner_of(&self, folder: Option<&str>, otherwise: &str) -> String {
         let found = folder.and_then(|id| self.stored_file(id));
         found.map_or_else(|| otherwise.to_owned(), |file| file.owner.clone())
     }
 
-    pub(super) fn stored_file(&self, id: &str) -> Option<&StoredFile> {
+    fn stored_file(&self, id: &str) -> Option<&StoredFile> {
         self.files.iter().find(|file| file.entry.id == id)
     }
 
+    fn lineage<'a>(&'a self, file: &'a StoredFile) -> impl Iterator<Item = &'a StoredFile> {
+        let parent = |file: &&'a StoredFile| {
+            let folder = file.folder.as_deref();
+            folder.and_then(|id| self.stored_file(id))
+        };
+        std::iter::successors(Some(file), parent).take(MAX_DEPTH)
+    }
+
     /// `None` if this person cannot see it, else whether they may change it.
-    pub(super) fn access(&self, person: &str, file: &StoredFile) -> Option<bool> {
-        let mut at = Some(file);
+    fn rights(&self, person: &str, file: &StoredFile) -> Option<bool> {
         let mut found = None;
-        for _ in 0..MAX_DEPTH {
-            let Some(current) = at else { break };
+        for current in self.lineage(file) {
             if current.owner == person {
                 return Some(true);
             }
@@ -69,37 +137,174 @@ impl StandIns {
             for (_, writable) in mine {
                 found = Some(found.unwrap_or(false) || *writable);
             }
-            at = current
-                .folder
-                .as_deref()
-                .and_then(|id| self.stored_file(id));
         }
         found
     }
 
-    /// The entry as this person sees it.
-    pub(super) fn seen(&self, person: &str, file: &StoredFile) -> Option<Entry> {
-        let writable = self.access(person, file)?;
+    fn reach(&self, file: &StoredFile) -> Option<Reach<'_>> {
+        let mut found = None;
+        for given in &self.given {
+            let Some(root) = self.lineage(file).find(|at| at.entry.id == given.id) else {
+                continue;
+            };
+            if self.background && !root.entry.is_folder() {
+                continue;
+            }
+            let Some(root_writable) = self.rights(&given.person, root) else {
+                continue;
+            };
+            if self.rights(&given.person, file).is_none() {
+                continue;
+            }
+            let acting = match self.background {
+                true => None,
+                false => Some(self.rights(&self.acting, file)?),
+            };
+            let writable = given.writable && root_writable && acting == Some(true);
+            if writable {
+                return Some(Reach { given, writable });
+            }
+            found = found.or(Some(Reach { given, writable }));
+        }
+        found
+    }
+
+    fn entry_of(&self, file: &StoredFile) -> Option<Entry> {
+        let writable = self.reach(file)?.writable;
         Some(Entry {
             writable,
             ..file.entry.clone()
         })
     }
 
-    /// Whether the entry stands in this folder of the person. Their home also
-    /// holds what others shared with them.
-    pub(super) fn is_in(&self, person: &str, folder: Option<&str>, file: &StoredFile) -> bool {
-        if let Some(folder) = folder {
-            return file.folder.as_deref() == Some(folder);
+    pub(super) fn file(&self, id: &str) -> Answer<Entry> {
+        let found = self.stored_file(id);
+        found
+            .and_then(|file| self.entry_of(file))
+            .map_or_else(missing, Ok)
+    }
+
+    fn roots(&self) -> impl Iterator<Item = &StoredFile> {
+        let given = |file: &&StoredFile| self.given.iter().any(|g| g.id == file.entry.id);
+        self.files.iter().filter(given)
+    }
+
+    pub(super) fn file_children(
+        &self,
+        folder: Option<&str>,
+        (after, limit): (Option<&str>, u32),
+    ) -> Answer<Listing> {
+        let Some(folder) = folder else {
+            let mut found: Vec<Entry> = self.roots().filter_map(|f| self.entry_of(f)).collect();
+            let start = found.iter().position(|e| Some(e.id.as_str()) == after);
+            found.drain(..start.map_or(0, |at| at + 1));
+            let (entries, next) = page(found, limit, |entry| &entry.id);
+            return Ok(Listing { entries, next });
+        };
+        if !self.file(folder)?.is_folder() {
+            return fault(FaultKind::Invalid, "not a folder");
         }
-        let parent = file.folder.as_deref().and_then(|id| self.stored_file(id));
-        match parent {
-            Some(parent) => self.access(person, parent).is_none(),
-            None => true,
+        let inside = self.files.iter();
+        let inside = inside.filter(|file| file.folder.as_deref() == Some(folder));
+        let mut found: Vec<Entry> = inside.filter_map(|file| self.entry_of(file)).collect();
+        found.sort_by(|a, b| a.name.cmp(&b.name));
+        found.retain(|entry| after.is_none_or(|after| entry.name.as_str() > after));
+        let (entries, next) = page(found, limit, |entry| &entry.name);
+        Ok(Listing { entries, next })
+    }
+
+    pub(super) fn file_granted(&self, after: Option<&str>, limit: u32) -> Grants {
+        let folders = self.roots().filter(|file| file.entry.is_folder());
+        let mut found: Vec<FolderGrant> = folders
+            .filter_map(|file| {
+                let reach = self.reach(file)?;
+                Some(FolderGrant {
+                    folder: self.entry_of(file)?,
+                    person: reach.given.person.clone(),
+                    since: reach.given.since,
+                })
+            })
+            .collect();
+        let start = found
+            .iter()
+            .position(|g| Some(g.folder.id.as_str()) == after);
+        found.drain(..start.map_or(0, |at| at + 1));
+        let (grants, next) = page(found, limit, |grant| &grant.folder.id);
+        Grants { grants, next }
+    }
+
+    pub(super) fn open_file(&mut self, id: &str) -> Answer<Blob> {
+        let entry = self.file(id)?;
+        if entry.is_folder() {
+            return fault(FaultKind::Invalid, "a folder has no content");
+        }
+        if entry.size > MAX_OPEN_SIZE {
+            return fault(FaultKind::Limit, "a file opens up to 256 MiB");
+        }
+        if self.opened >= MAX_OPENED_PER_CALL {
+            return fault(FaultKind::Limit, "64 files in one call");
+        }
+        self.opened += 1;
+        let blob = self.stored_file(id).map(|file| file.blob.clone());
+        let found = self
+            .blobs
+            .iter()
+            .find(|held| Some(&held.blob.id) == blob.as_ref());
+        found.map_or_else(missing, |held| Ok(held.blob.clone()))
+    }
+
+    fn writing(&self) -> Answer<()> {
+        if self.open {
+            fault(FaultKind::Invalid, "not inside a transaction")
+        } else if self.background {
+            read_only()
+        } else {
+            Ok(())
         }
     }
 
-    pub(super) fn new_entry(
+    fn content(&self, id: &str) -> Answer<Blob> {
+        let found = self.blobs.iter().find(|held| held.blob.id == id);
+        found.map_or_else(missing, |held| Ok(held.blob.clone()))
+    }
+
+    pub(super) fn create_file(&mut self, folder: &str, name: &str, blob: &str) -> Answer<Entry> {
+        self.writing()?;
+        let into = self.file(folder)?;
+        if !into.is_folder() || !into.writable {
+            return read_only();
+        }
+        let content = self.content(blob)?;
+        let taken =
+            |file: &StoredFile| file.folder.as_deref() == Some(folder) && file.entry.name == name;
+        if self.files.iter().any(taken) {
+            return fault(FaultKind::Conflict, "the name is taken");
+        }
+        let owner = self.owner_of(Some(folder), &self.acting);
+        Ok(self.new_entry(EntryKind::File, Some(folder), name, (&content, owner)))
+    }
+
+    pub(super) fn replace_file(&mut self, id: &str, blob: &str, version: &str) -> Answer<Entry> {
+        self.writing()?;
+        let found = self.file(id)?;
+        if found.is_folder() || !found.writable {
+            return read_only();
+        }
+        let content = self.content(blob)?;
+        let Some(file) = self.files.iter_mut().find(|file| file.entry.id == id) else {
+            return missing();
+        };
+        if file.entry.version != version {
+            return fault(FaultKind::Conflict, "the version changed");
+        }
+        file.entry.version = format!("{version}+");
+        file.entry.size = content.size;
+        file.entry.changed_at = Timestamp::now();
+        file.blob = content.id;
+        Ok(file.entry.clone())
+    }
+
+    fn new_entry(
         &mut self,
         kind: EntryKind,
         folder: Option<&str>,

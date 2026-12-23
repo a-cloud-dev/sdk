@@ -20,11 +20,7 @@ pub mod fetch;
 #[cfg(not(feature = "drafts"))]
 #[allow(dead_code, unused_imports)]
 mod fetch;
-#[cfg(feature = "drafts")]
 pub mod files;
-#[cfg(not(feature = "drafts"))]
-#[allow(dead_code, unused_imports)]
-mod files;
 mod handler;
 pub mod host;
 pub mod http;
@@ -106,3 +102,7 @@ pub mod prelude {
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/calendars.md")]
 struct GuideCalendars;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../guide/files.md")]
+struct GuideFiles;

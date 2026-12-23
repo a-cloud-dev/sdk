@@ -399,7 +399,9 @@ one with `.file(..)`. A module marked
 `#[acloud::shell]` gives the frame a number (`#[badge]`) and lines for the home
 page (`#[agenda]`).
 
-Not offered yet: reading and writing the files a person has in Files, asking
+The files a person has in Files are reached through [`acloud::files`](files.md).
+
+Not offered yet: asking
 other servers, keys for them, and making PDF or DOCX.
 
 When the queries of a table are not enough, write SQL. Values go in with `bind`,

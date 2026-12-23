@@ -112,7 +112,7 @@ impl files::Host for Journal {
         Ok(blob(&id, "a.txt"))
     }
 
-    fn create(&mut self, _: Option<String>, name: String, blob: String) -> Answer<files::Entry> {
+    fn create(&mut self, _: String, name: String, blob: String) -> Answer<files::Entry> {
         self.note(format!("create {name} from {blob}"));
         Ok(entry("f2"))
     }
