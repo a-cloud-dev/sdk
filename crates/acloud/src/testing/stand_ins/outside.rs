@@ -90,6 +90,24 @@ impl StandIns {
         }
     }
 
+    pub(super) fn open_hook(&mut self, name: &str, about: &str) -> (String, String) {
+        self.opened += 1;
+        let url = format!("https://cloud.example.test/hooks/plugin/{}", self.opened);
+        let hook = (url, format!("test-only-{}", self.opened));
+        let key = (name.to_owned(), about.to_owned());
+        self.webhooks.insert(key, hook.clone());
+        hook
+    }
+
+    pub(super) fn set_hook_secret(&mut self, name: &str, about: &str, secret: &str) -> Answer<()> {
+        let key = (name.to_owned(), about.to_owned());
+        let Some(hook) = self.webhooks.get_mut(&key) else {
+            return fault(FaultKind::NotFound, "this webhook is not open");
+        };
+        secret.clone_into(&mut hook.1);
+        Ok(())
+    }
+
     pub(super) fn set_secret(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         secret_name(name)?;
         if value.is_empty() || value.len() > MAX_VALUE || value.chars().any(char::is_control) {

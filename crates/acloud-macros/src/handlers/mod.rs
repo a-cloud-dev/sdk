@@ -8,6 +8,7 @@ mod pages;
 mod search;
 mod shell;
 mod tools;
+mod webhooks;
 mod wit;
 
 use proc_macro2::TokenStream;
@@ -20,6 +21,7 @@ pub(crate) use pages::{Modules, expand as pages, view};
 pub(crate) use search::expand as search_source;
 pub(crate) use shell::expand as shell;
 pub(crate) use tools::expand as tools;
+pub(crate) use webhooks::expand as webhooks;
 
 /// Takes the attribute named `name` off a function, if it has one.
 fn take(function: &mut ItemFn, names: &[&str]) -> Option<Attribute> {

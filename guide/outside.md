@@ -97,3 +97,38 @@ fetch::get(&server.url("/status"))
 - A server in the administrator's own network is reached only when they say so.
 - A test enters it with `app.stand_ins().server("requests", "files.example.org",
   8443)`. Its tokens are not signed, so they can be read.
+
+## Let a service report to you
+
+A forge, a payment service or a build server calls an address of yours. Name
+each kind in `plugin.toml` and say how the sender signs.
+
+```toml
+[webhooks.git]
+title = { en = "Hear about pushes" }
+signature = { scheme = "hmac-sha256", header = "X-Hub-Signature-256", prefix = "sha256=" }
+```
+
+```rust,ignore
+let hook = webhooks::open("git", &project.id)?;
+// Show hook.url and hook.secret now, neither can be read again.
+
+#[acloud::webhooks]
+mod outside {
+    use super::*;
+
+    #[webhook]
+    fn git(about: Id, push: Push) -> Result<()> { .. }
+}
+```
+
+- Schemes: `hmac-sha256` over the body, `timestamped-hmac-sha256`
+  (`t=..,v1=..`), `jwt-hs256` with the body's SHA-256 in the claim `sha256` (or
+  `claim`), and `token`, the secret itself in a header.
+- `set_secret` is for a service that hands out the secret, `close` ends the
+  address.
+- The server answers the sender at once. Your function runs afterwards, like a
+  job: no person is signed in, it may run again after a failure.
+- A report seen before is dropped for signed schemes. If two real reports can
+  be equal, write `repeats = "deliver"`.
+- In a test, `app.report("git", &project.id, br#"{...}"#)` runs it.

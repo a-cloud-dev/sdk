@@ -47,6 +47,7 @@ mod time;
 pub mod tools;
 mod uuid;
 mod value;
+pub mod webhooks;
 
 #[cfg(all(feature = "testing", not(target_family = "wasm")))]
 #[cfg_attr(not(feature = "drafts"), allow(dead_code, private_interfaces))]
@@ -54,7 +55,7 @@ pub mod testing;
 
 pub use acloud_macros::{
     Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs, on,
-    on_alarm, pages, patch, post, put, resource, search_source, shell, tools, view,
+    on_alarm, pages, patch, post, put, resource, search_source, shell, tools, view, webhooks,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -69,7 +70,7 @@ pub mod __private {
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{
         AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler,
-        ToolHandler,
+        ToolHandler, WebhookHandler,
     };
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{DeclaredEvent, DeclaredJob, DeclaredResource, LiveRoom};

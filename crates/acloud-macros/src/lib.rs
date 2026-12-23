@@ -138,6 +138,15 @@ pub fn jobs(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     output(handlers::jobs(module))
 }
 
+/// What other services report. Mark each function with `#[webhook]`, named like
+/// its `[webhooks.<name>]` in `plugin.toml`; it takes what the address is about
+/// and the JSON that was sent, or with `#[webhook(raw)]` the bytes.
+#[proc_macro_attribute]
+pub fn webhooks(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(item as syn::ItemMod);
+    output(handlers::webhooks(module))
+}
+
 /// What assistants may do for a person. Mark each function with
 /// `#[tool(read, about = "...")]` or `#[tool(write, about = "...")]`; it returns
 /// `Result<String>` or `Result<acloud::tools::Outcome>`.

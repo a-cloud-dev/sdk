@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::listing::Translated;
 use crate::messages::declared as messages;
@@ -20,7 +20,35 @@ pub struct Fetch {
     pub hosts: Vec<String>,
 }
 
-#[derive(Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Signature {
+    pub scheme: String,
+    pub header: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claim: Option<String>,
+}
+
+const SCHEMES: [&str; 4] = [
+    "hmac-sha256",
+    "timestamped-hmac-sha256",
+    "jwt-hs256",
+    "token",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Webhook {
+    pub title: Translated,
+    pub signature: Signature,
+    /// `deliver` for a sender whose reports can be equal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeats: Option<String>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Server {
     /// Why the plugin needs it, one text per language.
@@ -38,6 +66,9 @@ pub struct Declared {
     /// Servers the administrator enters an address for.
     #[serde(default)]
     pub servers: BTreeMap<String, Server>,
+    /// Addresses at which other services report.
+    #[serde(default)]
+    pub webhooks: BTreeMap<String, Webhook>,
     /// Name and the label an administrator sees.
     #[serde(default)]
     pub secrets: BTreeMap<String, String>,
@@ -101,6 +132,18 @@ impl Declared {
             }
             check_texts(name, &server.why)?;
         }
+        for (name, hook) in &self.webhooks {
+            let scheme = hook.signature.scheme.as_str();
+            let repeats = hook.repeats.as_deref();
+            if !is_name(name)
+                || !SCHEMES.contains(&scheme)
+                || hook.signature.header.is_empty()
+                || repeats.is_some_and(|found| found != "deliver")
+            {
+                return Err(messages::bad_entry("webhook", name));
+            }
+            check_texts(name, &hook.title)?;
+        }
         for (kind, texts) in &self.notifications {
             if !is_name(kind) || texts.values().any(|text| text.trim().is_empty()) {
                 return Err(messages::bad_entry("notification", kind));
@@ -132,6 +175,13 @@ impl Declared {
         }
         if hosts && !fetches {
             return Err(messages::not_used("[fetch] hosts", "calls fetch"));
+        }
+        let webhooks = !self.webhooks.is_empty();
+        if uses("webhooks") && !webhooks {
+            return Err(messages::not_named("opens webhooks", "[webhooks.<name>]"));
+        }
+        if webhooks && !uses("webhooks") {
+            return Err(messages::not_used("[webhooks]", "opens one"));
         }
         if uses("secrets") && !secrets {
             return Err(messages::not_named("uses secrets", "[secrets]"));
@@ -193,6 +243,7 @@ mod tests {
             ("http-client", "[fetch] hosts"),
             ("secrets", "[secrets]"),
             ("servers", "[servers.<name>]"),
+            ("webhooks", "[webhooks.<name>]"),
             ("notifications", "[notifications.<kind>]"),
         ] {
             assert!(problem(nothing.compare(&imports(&[call]))).contains(section));

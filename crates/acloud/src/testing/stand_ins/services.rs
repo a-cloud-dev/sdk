@@ -300,6 +300,24 @@ impl Services for Local {
         self.with(|held| held.servers.get(name).cloned().unwrap_or_default())
     }
 
+    fn hook_open(&mut self, name: &str, about: &str) -> Answer<(String, String)> {
+        self.declared(|declared| declared.webhook(name))?;
+        self.with(|held| held.open_hook(name, about))
+    }
+
+    fn hook_set_secret(&mut self, name: &str, about: &str, secret: &str) -> Answer<()> {
+        self.declared(|declared| declared.webhook(name))?;
+        self.0.borrow_mut().set_hook_secret(name, about, secret)
+    }
+
+    fn hook_close(&mut self, name: &str, about: &str) -> Answer<()> {
+        self.declared(|declared| declared.webhook(name))?;
+        let key = (name.to_owned(), about.to_owned());
+        self.with(|held| {
+            held.webhooks.remove(&key);
+        })
+    }
+
     fn find(&mut self, text: &str, limit: u32) -> Answer<Vec<Party>> {
         self.person()?;
         limits::directory_text(text)?;

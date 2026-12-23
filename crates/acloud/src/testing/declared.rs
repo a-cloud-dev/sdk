@@ -36,6 +36,8 @@ pub(super) struct Declared {
     notifications: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default)]
     servers: BTreeMap<String, ServerNeed>,
+    #[serde(default)]
+    webhooks: BTreeMap<String, serde::de::IgnoredAny>,
 }
 
 fn refused<T>(message: String) -> Answer<T> {
@@ -93,6 +95,14 @@ impl Declared {
         match self.servers.get(name) {
             Some(need) => Ok(need.many),
             None => refused(format!("add [servers.{name}] to plugin.toml")),
+        }
+    }
+
+    pub(super) fn webhook(&self, name: &str) -> Answer<()> {
+        if self.webhooks.contains_key(name) {
+            Ok(())
+        } else {
+            refused(format!("add [webhooks.{name}] to plugin.toml"))
         }
     }
 
