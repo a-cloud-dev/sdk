@@ -14,6 +14,12 @@ secrets::set("token", value, &server.host)?;
 secrets::set_for("token", value, &server)?;
 ```
 
+A key set for a server on a port other than 443 goes to that port only. Written
+as text, such a server is `host:port`.
+
+A webhook report your type cannot read is logged and dropped, not tried again.
+Reports still waiting are dropped when you close, reopen or re-secret a webhook.
+
 `secrets::sign_jwt` signs only with a key under `[signing]`. A request to your
 own server takes `bearer_signed("token", &claims)` with either kind of key.
 

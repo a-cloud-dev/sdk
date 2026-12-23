@@ -42,6 +42,56 @@ fn signed_to(host: &str, key: &str) -> Result<()> {
         .map(drop)
 }
 
+#[derive(serde::Deserialize)]
+struct Push {}
+
+#[acloud::webhooks]
+mod outside {
+    use super::{Push, Result};
+
+    #[webhook]
+    fn git(_about: String, _push: Push) -> Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_report_that_does_not_parse_is_noted_once_and_not_tried_again() -> Result<()> {
+    let mut app = app()?;
+
+    let read = app.report("git", "1", b"{}");
+    let unread = app.report("git", "1", b"not json");
+
+    assert!(read.is_ok() && unread.is_ok(), "{read:?} {unread:?}");
+    let noted = app.log();
+    assert_eq!(noted.len(), 1, "{noted:?}");
+    assert!(noted[0].contains("webhook"), "{noted:?}");
+    Ok(())
+}
+
+#[test]
+fn a_key_of_an_entered_server_goes_to_that_port_only() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().server("requests", ENTERED, 8443);
+    let listed = app.run(|| acloud::servers::list("requests"))?;
+    let Some(server) = listed.iter().find(|server| server.port == 8443) else {
+        return Err(Error::not_found());
+    };
+    app.run(|| secrets::set_for("token", "s3cret", server))?;
+
+    let there = app.run(|| fetch::get(server.url("/")).bearer("token").send());
+    let beside = app.run(|| {
+        let address = format!("https://{ENTERED}/");
+        fetch::get(&address).bearer("token").send()
+    });
+    let bare = app.run(|| secrets::set_for("token", "s3cret", "tracker.example.org:443"));
+
+    assert!(there.is_ok(), "{there:?}");
+    assert_eq!(status(beside), Some(403));
+    assert!(bare.is_err(), "{bare:?}");
+    Ok(())
+}
+
 #[test]
 fn a_signing_key_signs_into_requests_to_entered_servers_only() -> Result<()> {
     let mut app = app()?;

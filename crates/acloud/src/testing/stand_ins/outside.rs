@@ -5,7 +5,7 @@ use std::net::IpAddr;
 use super::StandIns;
 use crate::fetch::{Body, Content, HeaderValue, Reply, Request};
 use crate::host::{Fault, FaultKind};
-use crate::testing::declared::host;
+use crate::servers::authority;
 use crate::testing::declared::undeclared;
 
 type Answer<T> = Result<T, Fault>;
@@ -34,6 +34,12 @@ pub(super) fn secret_name(name: &str) -> Answer<()> {
             "a secret is named with a-z 0-9 _ - . : and at most 64 of them",
         )
     }
+}
+
+fn bound(url: &str) -> &str {
+    let rest = url.strip_prefix("https://").unwrap_or(url);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    authority.strip_suffix(":443").unwrap_or(authority)
 }
 
 /// The server calls names over https, on its own port or on one an
@@ -72,6 +78,11 @@ impl StandIns {
 
     pub(super) fn entered(&self) -> Vec<(String, u16)> {
         self.servers.values().flatten().cloned().collect()
+    }
+
+    pub(super) fn entered_addresses(&self) -> Vec<String> {
+        let entered = self.servers.values().flatten();
+        entered.map(|(host, port)| authority(host, *port)).collect()
     }
 
     /// A token a test can read: the key's name and the claims, not signed.
@@ -156,9 +167,8 @@ impl StandIns {
         if self.asked > MAX_REQUESTS_PER_CALL {
             return fault(FaultKind::Limit, "32 requests in one call at most");
         }
-        let server = host(&request.url);
-        let entered = self.entered();
-        let is_entered = entered.iter().any(|(host, _)| host == server);
+        let server = bound(&request.url);
+        let is_entered = self.entered_addresses().iter().any(|one| one == server);
         let kept_for = |name: &String| self.secret_servers.get(name).map(String::as_str);
         let elsewhere = request.headers.iter().any(|(_, value)| match value {
             HeaderValue::Plain(_) => false,

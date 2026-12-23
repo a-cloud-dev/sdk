@@ -21,12 +21,19 @@ pub struct Server {
 impl Server {
     /// The `https` address of `path` on this server.
     pub fn url(&self, path: &str) -> String {
-        let port = match self.port {
-            443 => String::new(),
-            port => format!(":{port}"),
-        };
         let path = path.strip_prefix('/').unwrap_or(path);
-        format!("https://{}{port}/{path}", self.host)
+        format!("https://{}/{path}", self.authority())
+    }
+
+    pub(crate) fn authority(&self) -> String {
+        authority(&self.host, self.port)
+    }
+}
+
+pub(crate) fn authority(host: &str, port: u16) -> String {
+    match port {
+        443 => host.to_owned(),
+        port => format!("{host}:{port}"),
     }
 }
 

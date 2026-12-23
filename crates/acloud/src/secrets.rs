@@ -3,6 +3,7 @@
 //! [`fetch`](crate::fetch) sends it without the plugin seeing it. A key under
 //! `[signing]` is never sent: it signs tokens.
 
+use std::borrow::Cow;
 use std::panic::Location;
 
 use serde::Serialize;
@@ -17,10 +18,11 @@ pub fn set(name: &str, value: &str) -> Result<()> {
 }
 
 /// Keeps a key you name under `[secrets]` for the one server it may be sent to:
-/// an entered [`Server`](crate::servers::Server) or a host from `[fetch]`.
+/// an entered [`Server`](crate::servers::Server) or a host from `[fetch]`. A
+/// server on a port of its own gets the key on that port only.
 #[track_caller]
 pub fn set_for(name: &str, value: &str, server: &(impl Destination + ?Sized)) -> Result<()> {
-    keep(name, value, server.host())
+    keep(name, value, &server.address())
 }
 
 #[track_caller]
@@ -32,24 +34,24 @@ fn keep(name: &str, value: &str, server: &str) -> Result<()> {
 
 /// A server a key can be kept for.
 pub trait Destination {
-    fn host(&self) -> &str;
+    fn address(&self) -> Cow<'_, str>;
 }
 
 impl Destination for str {
-    fn host(&self) -> &str {
-        self
+    fn address(&self) -> Cow<'_, str> {
+        self.into()
     }
 }
 
 impl Destination for String {
-    fn host(&self) -> &str {
-        self
+    fn address(&self) -> Cow<'_, str> {
+        self.as_str().into()
     }
 }
 
 impl Destination for Server {
-    fn host(&self) -> &str {
-        &self.host
+    fn address(&self) -> Cow<'_, str> {
+        self.authority().into()
     }
 }
 

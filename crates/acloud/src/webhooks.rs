@@ -11,6 +11,9 @@
 //!     fn git(about: Id, push: Push) -> Result<()> { .. }
 //! }
 //! ```
+//!
+//! A report your handler's type cannot read is written to the log and dropped.
+//! A handler that fails is tried again.
 
 use std::fmt::Display;
 use std::panic::Location;
@@ -67,10 +70,12 @@ pub fn handle<A: FromStr, B: DeserializeOwned>(
     body: &[u8],
     work: fn(A, B) -> Result<()>,
 ) -> Result<(), String> {
-    crate::handler::run(move || {
-        let body = serde_json::from_slice(body)
-            .map_err(|error| Error::internal(format_args!("webhook body: {error}")))?;
-        work(about_of(about)?, body)
+    crate::handler::run(move || match serde_json::from_slice(body) {
+        Ok(body) => work(about_of(about)?, body),
+        Err(error) => {
+            crate::log::warn!("a webhook report could not be read and is dropped: {error}");
+            Ok(())
+        }
     })
 }
 
