@@ -4,6 +4,7 @@ import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
 import { peopleEvents, peopleProps } from './people.ts'
 import { ribbonEvents, ribbonProps, ribbonStateProps } from './ribbon.ts'
+import { fileBarEvents, fileBarProps, fileBarStateProps } from './filebar.ts'
 import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import type { Json } from './protocol.ts'
@@ -94,6 +95,8 @@ export const contract = {
   Windows: component('nodes', {}, {}),
   Ribbon: component('nodes', ribbonProps, ribbonEvents),
   RibbonState: component('none', ribbonStateProps, {}),
+  FileBar: component('nodes', fileBarProps, fileBarEvents),
+  FileBarState: component('none', fileBarStateProps, {}),
   DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag, keep: v.optional(v.strictObject({ to: address })) }, { close: v.null(), size: windowSize }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(count), copy: v.optional(address) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),

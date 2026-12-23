@@ -33,6 +33,7 @@ const OPENED: Record<string, Options> = {
   'burndown.tsx': { view: 'Report' },
   'roadmap.tsx': { view: 'Roadmap' },
   'surface.tsx': { view: 'Sketch' },
+  'filebar.tsx': { view: 'Letter' },
   'passages.tsx': { view: 'Passages' },
   'blocks.tsx': { view: 'Blocks' },
 }

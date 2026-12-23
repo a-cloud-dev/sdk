@@ -1,6 +1,6 @@
 {
   "name": "@a-cloud/ui",
-  "version": "0.76.0",
+  "version": "0.80.0",
   "description": "Pages of a.cloud plugins",
   "type": "module",
   "license": "Apache-2.0",
@@ -19,6 +19,7 @@
     ".": "./src/index.ts",
     "./check": "./src/check.ts",
     "./contract": "./src/contract.ts",
+    "./filebar": "./src/filebar.ts",
     "./manifest": "./src/manifest.ts",
     "./marks": "./src/marks.ts",
     "./protocol": "./src/protocol.ts",
@@ -42,6 +43,10 @@
       "./contract": {
         "types": "./dist/contract.d.ts",
         "default": "./dist/contract.js"
+      },
+      "./filebar": {
+        "types": "./dist/filebar.d.ts",
+        "default": "./dist/filebar.js"
       },
       "./manifest": {
         "types": "./dist/manifest.d.ts",
