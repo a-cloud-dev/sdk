@@ -212,7 +212,7 @@ definePlugin({ views: { Tasks } })
 | Element | What it draws |
 | --- | --- |
 | `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left. `nav="strip"` draws the side bar narrow on a wide screen (icon with a word below) and puts the `NavItem`s in the bottom bar of a phone, five of them and the rest under "More"; `nav="none"` has no side column. A `fill` page without navigation has none either |
-| `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons |
+| `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons; what stands in `actions` goes to the right edge |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | a link in a `NavSection`; `count` puts a number on it, `strong` says there is something new (without a number a dot) |
