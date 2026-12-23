@@ -1,10 +1,11 @@
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 41
+export const UI_LEVEL = 42
 export const UNTOLD_LEVEL = 13
 
 const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14, 'Button.stretch': 14, 'icon:file': 14, 'Tree.actions': 15, 'List.id': 16, 'List.group': 16, 'List.selectable': 16, 'List.selected': 16, 'List.add': 16, 'ListItem.id': 16, 'FilePicker.kind': 16, 'FilePicker.write': 16, 'FilePicker.accept': 16, 'Hotkey.mod': 18, 'Table.current': 18, 'Table.below': 18 }
 SINCE.Chart = 17
+SINCE.MailBody = 42
 Object.assign(SINCE, { Timeline: 19, ColourField: 19, 'Section.actions': 19, Surface: 22 })
 SINCE.Graph = 23
 SINCE['Page.tabTitle'] = 25
