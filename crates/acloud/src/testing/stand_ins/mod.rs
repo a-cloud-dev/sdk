@@ -103,6 +103,7 @@ pub struct StandIns {
     pub(super) attached: Vec<Blob>,
     pub(crate) sharing: Sharing,
     rooms: BTreeMap<(String, String), live::Room>,
+    guards: BTreeMap<(String, String), live::Guard>,
     pub(super) declared: Option<Declared>,
     /// The name of the plugin, which stands in the addresses it sends.
     pub(super) plugin: String,

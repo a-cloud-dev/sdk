@@ -398,6 +398,8 @@ What happens here:
 - `live(read = "view", write = "edit")` gives each note a room several people
   write in at once, see [Live rooms](pages.md#live-rooms).
   `Note::item(id).live()` has `read()`, `seed(..)`, `revert()` and `clear()`.
+  A room whose rights come from other things takes a
+  [guard](#rights-that-come-from-other-things).
 - `allowed_to("view")` lists only the rows that were shared with the person.
   It asks the server once, however many rows there are.
 - Events, jobs, notifications and live changes leave when the changes of the
@@ -558,6 +560,76 @@ tuple:
 
 If your plugin also works without it, use `acloud-plugin add --optional contacts`. The
 call then answers that the plugin is not there, and you can go on.
+
+## Rights that come from other things
+
+A wiki page may be edited by who may edit its space and is not locked out by a
+restriction. Its room cannot take that from shares of its own, so its kind says
+`live(guarded)`, and a guard says whose rights open it. Put this at the end of
+`src/lib.rs` of `contacts`:
+
+```rust append=contacts/src/lib.rs
+#[acloud::resource("view", "edit", "share")]
+struct Space;
+
+#[acloud::resource("edit", "share")]
+struct Restriction;
+
+#[acloud::resource("share", live(guarded))]
+struct Draft;
+
+#[post("/drafts/{page}/guard/{space}")]
+fn guard_draft(page: Id, space: Id, locks: Json<Vec<Id>>) -> Result<()> {
+    let space = Space::item(space);
+    let draft = Draft::item(page);
+    let mut guard = draft.live().guard().require(&[space.right("edit")]);
+    for lock in locks.iter() {
+        let lock = Restriction::item(*lock);
+        guard = guard.require(&[lock.right("edit"), space.right("share")]);
+    }
+    guard.set()
+}
+```
+
+Read it aloud: to enter, a person may edit the space, and for every lock may edit
+with that lock or share the space. `require_to_write(..)` adds what only writing
+needs; who holds what `require` asks but not that reads along.
+
+```tsx
+<RichText label="Text" value={published} session={{ kind: 'draft', id: String(page) }} onChange={(value) => call('save', { page, value })} />
+```
+
+- A guard is saved on its own, not together with your data, so the order counts.
+  A change that shuts people out, such as a new lock, is
+  `guard.restrict(|| save_the_lock())`: the guard first. A change that lets people
+  in, such as a lock taken off, is `guard.loosen(|| remove_the_lock())`: your
+  data first. Both return what the closure returns, and both leave the room
+  tighter than the page, never wider, if something fails in between.
+- The thing of the room is registered before its guard is said:
+  `Draft::item(page).register()` when the page is made. Every thing a guard
+  names is registered too, and the action is one its kind declares.
+- Only a person who may share the thing of the room can say the guard, so call it
+  from what a person does. A job cannot.
+- Its shares open nothing in the room. Without a guard nobody is in it.
+- To change a guard, say the whole guard again: `set()` replaces it, it does not
+  add to it, and so do `restrict` and `loosen`. That is needed when the set of things changes, such as a page moved
+  to another space or a lock added or taken off. It is not needed when somebody
+  gets or loses a right on one of the things: that counts by itself, within a
+  second, also for who has the room open.
+- A guard goes when its thing is unregistered, and the room with its text too. It
+  cannot be taken off alone.
+- A named thing that is unregistered later is a right nobody holds: who had no
+  other right of that list is out.
+- At least one and at most 10 lists to enter, at most 10 more to write, 1 to 5
+  rights in each.
+- `set()` fails with denied without the right to share or in a job, with not
+  found for a thing that is not registered, and with invalid for a kind without
+  `live(guarded)`, an action nobody declares, a thing of another plugin or too
+  many lists. Nothing changes then.
+- A space everyone may edit is shared with `Grantee::Everyone`, not kept in a
+  column of your own, or the guard does not know of it.
+- After you changed the published page yourself, such as by restoring a version,
+  call `live().clear()`: open editors start again from `value`.
 
 ## Events
 

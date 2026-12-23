@@ -12,7 +12,7 @@ use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::Hit;
-use crate::sharing::{Grantee, LiveDocument, Resource};
+use crate::sharing::{Grantee, LiveDocument, Resource, Right};
 use crate::testing::declared::Declared;
 use crate::{Subject, Timestamp, search};
 
@@ -242,6 +242,15 @@ impl Services for Local {
 
     fn live_revert(&mut self, about: &Resource) -> Answer<bool> {
         self.0.borrow_mut().live_revert(about)
+    }
+
+    fn live_guard(
+        &mut self,
+        about: &Resource,
+        read: &[Vec<Right>],
+        write: &[Vec<Right>],
+    ) -> Answer<()> {
+        self.0.borrow_mut().live_guard(about, read, write)
     }
 
     fn live_clear(&mut self, about: &Resource) -> Answer<()> {

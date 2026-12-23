@@ -221,6 +221,17 @@ impl live::Host for Journal {
         Ok(true)
     }
 
+    fn guard(
+        &mut self,
+        subject: types::Subject,
+        read: Vec<Vec<live::Right>>,
+        write: Vec<Vec<live::Right>>,
+    ) -> Answer<()> {
+        let (read, write) = (read.len(), write.len());
+        self.note(format!("guard room {} {read} {write}", about(&subject)));
+        Ok(())
+    }
+
     fn clear(&mut self, subject: types::Subject) -> Answer<()> {
         self.note(format!("clear room {}", about(&subject)));
         Ok(())

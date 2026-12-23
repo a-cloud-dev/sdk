@@ -6,11 +6,16 @@ use syn::{DeriveInput, Error, Ident, LitStr, Result, Token, parenthesized};
 
 use crate::{note, table};
 
-const LIVE: &str = "say who may do what in the live room: live(read = \"view\", write = \"edit\")";
+const LIVE: &str = "say who may do what in the live room: live(read = \"view\", write = \"edit\") or live(guarded)";
 
 pub(crate) struct Arguments {
     actions: Vec<LitStr>,
-    live: Option<(LitStr, LitStr)>,
+    live: Option<Live>,
+}
+
+enum Live {
+    Shares(LitStr, LitStr),
+    Guarded(Ident),
 }
 
 impl Parse for Arguments {
@@ -33,20 +38,27 @@ impl Parse for Arguments {
     }
 }
 
-fn live(input: ParseStream) -> Result<(LitStr, LitStr)> {
+fn live(input: ParseStream) -> Result<Live> {
     let word: Ident = input.parse()?;
     if word != "live" {
         return Err(Error::new(word.span(), LIVE));
     }
     let inside;
     parenthesized!(inside in input);
+    if inside.peek(Ident) && !inside.peek2(Token![=]) {
+        let said: Ident = inside.parse()?;
+        return match said == "guarded" && inside.is_empty() {
+            true => Ok(Live::Guarded(said)),
+            false => Err(Error::new(said.span(), LIVE)),
+        };
+    }
     let pairs = Punctuated::<Pair, Token![,]>::parse_terminated(&inside)?;
     let of = |name: &str| {
         let mut found = pairs.iter().filter(|pair| pair.name == name);
         found.next().map(|pair| pair.action.clone())
     };
     match (of("read"), of("write"), pairs.len()) {
-        (Some(read), Some(write), 2) => Ok((read, write)),
+        (Some(read), Some(write), 2) => Ok(Live::Shares(read, write)),
         _ => Err(Error::new(word.span(), LIVE)),
     }
 }
@@ -67,18 +79,36 @@ impl Parse for Pair {
     }
 }
 
-fn check_live(words: &[String], (read, write): &(LitStr, LitStr)) -> Result<()> {
-    for action in [read, write] {
-        if !words.contains(&action.value()) {
-            let known = words.join("\", \"");
-            let message = format!(
-                "\"{}\" is not an action of this resource: name one of \"{known}\", or add it to the list",
-                action.value()
-            );
-            return Err(Error::new(action.span(), message));
+fn check_live(words: &[String], live: &Live) -> Result<(serde_json::Value, TokenStream)> {
+    let known = words.join("\", \"");
+    match live {
+        Live::Shares(read, write) => {
+            for action in [read, write] {
+                if !words.contains(&action.value()) {
+                    let message = format!(
+                        "\"{}\" is not an action of this resource: name one of \"{known}\", or add it to the list",
+                        action.value()
+                    );
+                    return Err(Error::new(action.span(), message));
+                }
+            }
+            Ok((
+                serde_json::json!({ "read": read.value(), "write": write.value() }),
+                quote! { Some(::acloud::__private::LiveRoom::Shares(#read, #write)) },
+            ))
+        }
+        Live::Guarded(said) => {
+            if !words.iter().any(|word| word == "share") {
+                let message =
+                    "live(guarded) needs the action \"share\": who holds it says the guard";
+                return Err(Error::new(said.span(), message));
+            }
+            Ok((
+                serde_json::json!("guarded"),
+                quote! { Some(::acloud::__private::LiveRoom::Guarded) },
+            ))
         }
     }
-    Ok(())
 }
 
 fn is_word(text: &str) -> bool {
@@ -112,10 +142,9 @@ pub(crate) fn expand(arguments: &Arguments, input: &DeriveInput) -> Result<Token
     });
     let live = match &arguments.live {
         Some(live) => {
-            check_live(&words, live)?;
-            let (read, write) = live;
-            declared["live"] = serde_json::json!({ "read": read.value(), "write": write.value() });
-            quote! { Some((#read, #write)) }
+            let (said, built) = check_live(&words, live)?;
+            declared["live"] = said;
+            built
         }
         None => quote! { None },
     };
