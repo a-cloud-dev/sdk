@@ -16,3 +16,20 @@ describe('a page', () => {
     expect([missing(nodes, 23), missing(nodes, 25)]).toEqual(['Page.tabTitle', null])
   })
 })
+
+describe('a search field and dots', () => {
+  const nodes: WireNode[] = [
+    [1, 'SearchField', { label: 'Query', value: '', wide: true }, [], []],
+    [2, 'ListItem', { title: 'x', trailing: [{ kind: 'dots', count: 4, label: '4 days in this column' }] }, [], []],
+  ]
+
+  test('are taken by the contract', () => {
+    const tree = applyCommit(emptyTree, { nodes: [...nodes, [3, 'Page', { title: 'x' }, [], [1, 2]]], roots: [3] }, () => true)
+
+    expect([tree.nodes.get(1)?.props, tree.nodes.get(2)?.props]).toEqual([nodes[0]?.[2], nodes[1]?.[2]])
+  })
+
+  test('need a host that knows them', () => {
+    expect([missing(nodes.slice(0, 1), 25), missing(nodes.slice(1), 25), missing(nodes, 27)]).toEqual(['SearchField.wide', 'mark:dots', null])
+  })
+})

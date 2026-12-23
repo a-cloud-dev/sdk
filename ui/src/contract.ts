@@ -114,7 +114,7 @@ export const contract = {
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short }, {}),
-  SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag }, { change: long, submit: long }),
+  SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag, wide: flag }, { change: long, submit: long }),
   ToggleChip: component('none', { label: short, pressed: v.boolean() }, { change: v.boolean() }),
   Spacer: component('none', {}, {}),
   Menu: component('none', { label: short, icon: v.optional(icon), items: v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries)) }, { choose: key }),

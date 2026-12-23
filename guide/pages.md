@@ -123,6 +123,12 @@ function Note({ id = 0 }: { id?: number }) {
 definePlugin({ views: { Note } })
 ```
 
+`useCall` asks a route and hands the answer to your code without loading the page again.
+It resolves to `{ value, errors }`. A refusal has the reason your handler gave in
+`errors`: under the field it names, or under `call` when it names none, as
+`Error::conflict` does. Where the server keeps the reason to itself, `errors.call` says
+only `failed` and the status.
+
 ## Files
 
 `acloud-plugin new papers --files` begins with a plugin that attaches a file to each
@@ -208,7 +214,7 @@ definePlugin({ views: { Tasks } })
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
 | `Properties` | rows of a thing, each with its label beside the value |
 | `Property` | one row of `Properties`; a field inside it is edited in place |
-| `SearchField` | a field to search, with `onSubmit` for Enter |
+| `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
 | `ToggleChip` | a filter that is on or off |
 | `Spacer` | pushes what follows to the end of a `Row` |
 | `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin |
@@ -238,6 +244,9 @@ definePlugin({ views: { Tasks } })
 Lists, cards and tables take marks: small typed values such as
 `{ kind: 'tag', label: 'ports', signal: 'blue' }`. The kinds are `text`,
 `icon`, `avatar`, `chip`, `tag` and `progress`, at most 12 in one place.
+
+A `dots` mark shows how long something has been resting: `{ kind: 'dots', count, label }`
+draws one dot per unit, ten at most, and says `label` on hover and to screen readers.
 
 ```tsx file=marks.tsx
 import { Avatar, definePlugin, List, ListItem, Page, ProgressBar, Row, Stack, StatusChip, Tag, Text } from '@a-cloud/ui'
