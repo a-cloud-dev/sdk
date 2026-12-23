@@ -21,8 +21,8 @@ export const guestMessage = v.variant('t', [
   v.strictObject({ t: v.literal('pong') }),
   v.strictObject({ t: v.literal('error'), message: v.pipe(v.string(), v.maxLength(2000)) }),
   v.strictObject({ t: v.literal('commit'), i: count, nodes: v.array(node), roots: v.array(id), ack: count }),
-  v.strictObject({ t: v.literal('visit'), ...request, background: v.optional(v.boolean()) }),
-  v.strictObject({ t: v.literal('call'), ...request }),
+  v.strictObject({ t: v.literal('visit'), ...request, background: v.optional(v.boolean()), kept: v.optional(v.boolean()) }),
+  v.strictObject({ t: v.literal('call'), ...request, kept: v.optional(v.boolean()) }),
   v.strictObject({ t: v.literal('remember'), i: count, key: v.pipe(v.string(), v.maxLength(100)), value: json }),
   v.strictObject({ t: v.literal('surface'), i: count, node: id, type: v.pipe(v.string(), v.maxLength(200)), data: json }),
 ])

@@ -1,4 +1,4 @@
-import { use, useRef, useState } from 'react'
+import { use, useRef, useState, useSyncExternalStore } from 'react'
 import { SessionContext, type Session, type VisitOptions } from './runtime.ts'
 import type { Errors, Json, Method } from './protocol.ts'
 
@@ -53,6 +53,14 @@ export function useRemember<T extends Json>(initial: T, key: string): [Widened<T
     session.remember(key, next as Json)
   }
   return [value, change]
+}
+
+export function useShared<T>(key: string, initial: T): [Widened<T>, (next: Widened<T> | ((before: Widened<T>) => Widened<T>)) => void] {
+  const { shared } = useSession()
+  const [start] = useState(() => initial as Widened<T>)
+  const read = () => (shared.has(key) ? (shared.get(key) as Widened<T>) : start)
+  const value = useSyncExternalStore(shared.subscribe, read, read)
+  return [value, (next) => shared.set(key, typeof next === 'function' ? (next as (before: Widened<T>) => Widened<T>)(read()) : next)]
 }
 
 type Options = VisitOptions & { onSuccess?: () => void }

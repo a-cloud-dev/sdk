@@ -13,10 +13,10 @@ test('a docked window has a title and one of three sizes', () => {
   expect(safeParse(contract.DockWindow.events.size, 'large').success).toBe(true)
 })
 
-test('it belongs to the page itself', () => {
-  const commit = (nodes: WireNode[]) => applyCommit(emptyTree, { nodes, roots: [1] }, () => true, 'strict')
-  expect(() => commit([[1, 'Page', { title: 'x' }, [], [2]], window])).not.toThrow()
-  expect(() => commit([[1, 'Page', { title: 'x' }, [], [3]], [3, 'Stack', {}, [], [2]], window])).toThrow('DockWindow is not allowed here')
+test('it belongs to the windows that stay while views change', () => {
+  const commit = (nodes: WireNode[], roots: number[]) => applyCommit(emptyTree, { nodes, roots }, () => true, 'strict')
+  expect(() => commit([[1, 'Page', { title: 'x' }, [], []], [3, 'Windows', {}, [], [2]], window], [1, 3])).not.toThrow()
+  expect(() => commit([[1, 'Page', { title: 'x' }, [], [2]], window], [1])).toThrow('DockWindow is not allowed here')
 })
 
 test('a cloud without it says so', () => {

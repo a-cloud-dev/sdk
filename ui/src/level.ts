@@ -23,7 +23,7 @@ Object.assign(SINCE, { DateText: 49, 'mark:date': 49, 'Page.fill': 49, 'List.ali
 Object.assign(SINCE, { 'ToggleChip.mark': 52, 'Table.edit': 52 })
 Object.assign(SINCE, { 'Property.to': 54, 'Property.copy': 54, 'ListItem.copy': 54, 'mark:avatar.picture': 54 })
 Object.assign(SINCE, { Calendar: 55 })
-Object.assign(SINCE, { PeopleField: 56, DockWindow: 56, 'Hotkey.signs': 56 })
+Object.assign(SINCE, { PeopleField: 56, DockWindow: 56, 'Hotkey.signs': 56, Windows: 56 })
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 

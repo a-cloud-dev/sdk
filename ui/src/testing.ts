@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { applyCommit, emptyTree, type Tree, type TreeNode } from './check.ts'
+import { applyCommit, emptyTree, keptTree, type Tree, type TreeNode } from './check.ts'
 import type { ComponentName } from './contract.ts'
 import { UI_LEVEL } from './level.ts'
 import { guestMessage, type Errors, type HostMessage, type Json, type Method } from './protocol.ts'
@@ -40,6 +40,13 @@ export async function openPage(options: Options) {
 
   const post = (message: HostMessage) => port1.postMessage(message)
 
+  const show = (next: string, errors: Errors) => {
+    view = next
+    instance += 1
+    tree = keptTree(tree)
+    post({ t: 'mount', i: instance, view, data, errors, locale: options.locale ?? 'en', remembered, kit: options.server ?? UI_LEVEL })
+  }
+
   const answer = (id: number, visit: Visit) => {
     visits.push(visit)
     const reply = options.visit?.(visit) ?? {}
@@ -47,12 +54,8 @@ export async function openPage(options: Options) {
     const asked = instance
     if (visit.call) return post({ t: 'visited', i: asked, id, errors, value: reply.value })
     data = reply.data ?? data
-    if (reply.view !== undefined && reply.view !== view) {
-      view = reply.view
-      instance += 1
-      tree = emptyTree
-      post({ t: 'mount', i: instance, view, data, errors, locale: options.locale ?? 'en', remembered, kit: options.server ?? UI_LEVEL })
-    } else post({ t: 'update', i: instance, data, errors })
+    if (reply.view !== undefined && reply.view !== view) show(reply.view, errors)
+    else post({ t: 'update', i: instance, data, errors })
     post({ t: 'visited', i: asked, id, errors })
   }
 
@@ -144,6 +147,12 @@ export async function openPage(options: Options) {
   return {
     visits,
     surfaced,
+    go: async (path: string) => {
+      const reply = options.visit?.({ method: 'get', path, data: undefined }) ?? {}
+      data = reply.data ?? data
+      show(reply.view ?? view, reply.errors ?? {})
+      await settle()
+    },
     all,
     find,
     fire,

@@ -48,6 +48,15 @@ const toWire = (instance: Instance): WireNode => [
   instance.children.map((child) => (child.id === null ? child.text : child.id)),
 ]
 
+export function resend(container: Container, type: string): void {
+  const add = (child: Child): void => {
+    if (child.id === null) return
+    container.dirty.add(child)
+    child.children.forEach(add)
+  }
+  container.roots.filter((child) => child.id !== null && child.type === type).forEach(add)
+}
+
 export function flush(container: Container): void {
   const nodes = [...container.dirty].map(toWire)
   container.dirty.clear()
