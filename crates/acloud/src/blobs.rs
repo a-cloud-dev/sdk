@@ -2,6 +2,7 @@
 //!
 //! A new blob is only valid for this call. [`Blob::keep`] makes it stay.
 
+use std::io::{self, BufReader, Read};
 use std::panic::Location;
 
 use serde::{Deserialize, Serialize};
@@ -82,6 +83,16 @@ impl Blob {
         )
     }
 
+    /// Reads the content piece by piece, so that a large file never has to be
+    /// in memory as a whole. Gives lines with [`std::io::BufRead::lines`].
+    pub fn reader(&self) -> BufReader<Reader<'_>> {
+        let reader = Reader {
+            blob: self,
+            offset: 0,
+        };
+        BufReader::with_capacity(CHUNK, reader)
+    }
+
     /// The whole content in memory.
     #[track_caller]
     pub fn bytes(&self) -> Result<Vec<u8>> {
@@ -106,5 +117,26 @@ impl Blob {
     #[track_caller]
     pub fn release(&self) -> Result<()> {
         release(&self.id)
+    }
+}
+
+/// See [`Blob::reader`].
+pub struct Reader<'a> {
+    blob: &'a Blob,
+    offset: u64,
+}
+
+impl Read for Reader<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if self.offset >= self.blob.size || buffer.is_empty() {
+            return Ok(0);
+        }
+        let length = buffer.len().min(CHUNK);
+        let found = host::blob_read(&self.blob.id, self.offset, length as u32);
+        let found = found.map_err(|fault| io::Error::other(fault.message))?;
+        let read = found.len().min(length);
+        buffer[..read].copy_from_slice(&found[..read]);
+        self.offset += read as u64;
+        Ok(read)
     }
 }

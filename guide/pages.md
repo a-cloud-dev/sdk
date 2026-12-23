@@ -140,6 +140,34 @@ document. These are the parts.
   and `<FileLink file={id} />` or `<Image file={id} />` uses it. The address is
   for this person only and works for an hour.
 
+A large file, such as a table of some megabytes to import, is read in pieces.
+`file.reader()` is a `std::io::BufRead` that never holds more than 256 KiB of it,
+and `insert_all` stores many rows with a few statements:
+
+```rust,ignore
+#[post("/import")]
+fn import() -> Result<Answer> {
+    let sent = files();
+    let file = sent.first().ok_or_else(|| Error::invalid("choose a file"))?;
+    let mut rows = Vec::new();
+    for line in file.reader().lines().skip(1) {
+        rows.push(NewNote {
+            title: line?,
+            done: false,
+        });
+        if rows.len() == 1000 {
+            Note::insert_all(std::mem::take(&mut rows))?;
+        }
+    }
+    Note::insert_all(rows)?;
+    Ok(done())
+}
+```
+
+`lines` comes from `use std::io::BufRead`. A crate that reads from `std::io::Read`,
+such as `csv`, takes the reader as it is. Inserting row by row instead would meet
+the limit of 10000 calls to the server in one request.
+
 A file has at most 64 MiB, a request brings at most 20, and a person has at most
 40 files and 256 MiB waiting to be used. Only a request that sends something
 brings files. In a test, `app.stand_ins().attach(..)` is the file of the next one.
