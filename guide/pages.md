@@ -212,12 +212,12 @@ definePlugin({ views: { Tasks } })
 
 | Element | What it draws |
 | --- | --- |
-| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left. `nav="strip"` draws the side bar narrow on a wide screen (icon with a word below) and puts the `NavItem`s in the bottom bar of a phone, five of them and the rest under "More"; `nav="none"` has no side column. A `fill` page without navigation has none either |
+| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left. `nav="strip"` draws the side bar narrow on a wide screen (icon with a word below) and puts the `NavItem`s in the bottom bar of a phone, five of them and the rest under "More"; `nav="none"` has no side column. A `fill` page without navigation has none either. `search` puts the search of your page into the bar of a.cloud, see [Search](#search) |
 | `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons; what stands in `actions` goes to the right edge |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | a link in a `NavSection`; `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot) |
-| `NavAction` | the main button above the side bar |
+| `NavAction` | the main action of your app: the button above the side bar, on a phone the round button at the lower right. Nothing to do for that; lists keep room below their last row |
 | `ListColumn` | a list between the side bar and the content, directly in the page, as wide as the person drags it: `label`, `actions` (as of a `Section`, told with `onAction`), any elements as children, mostly `List`s of rows. On a phone only one of the two is shown: the column, or with `open` the content with a way back (`onBack`) |
 | `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words; `actions` (as of a `Section`) are buttons in its head, told with `onAction` |
 | `Ribbon` | the ribbon of an editor, directly in the page: `label`, `tabs` (data: tabs, groups, controls; see below), `file` (word of a first tab), and apart from the structure `values` (by command id: `pressed`, `value`, `mixed`, `disabled`, `hidden`, `label`, `off`: entries of its menu that are greyed), `shown` (ids of tabs for a chosen thing), `tab`. `onCommand({ id, value })`, `onPreview({ id, value })` while a choice is under the pointer (`null` on leaving), `onFile`, `onTab`. Call `focus()` of your surface in `onCommand`. A group shrinks by its `shrink` (lowest first) down to one button. The structure is sent once, values as they change. A `menu` or `split` holds `menu` entries (with `icon`, a text `sample`, a `swatch`, under `group` headings, `grid` for cells), `colours` and a `squares` field for a table (value `3x4`). A `select` with `free` takes a typed value, a `stepper` has a `unit` and fractional `step`. A full example: `ui/test/wordHome.ts` |
@@ -254,7 +254,7 @@ definePlugin({ views: { Tasks } })
 | `StatusChip` | a status with its dot; `tinted` gives it a ground of its colour in place of the dot |
 | `Tag` | a short label, with a dot or an icon; `filled` colours the whole chip in its `signal` |
 | `ProgressBar` | how far something is, from 0 to 1 |
-| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back |
+| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back. `variant="line"` is a line without a box, for the head of a letter: one under the other, `TextField` and `PeopleField` with it have a thin rule between them |
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
 | `MultiSelectField` | several choices out of options |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
@@ -1013,6 +1013,56 @@ definePlugin({
 ```
 
 `useT` gives the text in the language of the person, and `useLocale` the language itself, for dates and names of languages.
+
+## Search
+
+There is one search field, in the bar of a.cloud. A page that can be searched
+tells it what to say; draw no field of your own for that.
+
+```tsx file=search.tsx
+import { definePlugin, Dialog, List, ListItem, Page, Text, useState, useVisit } from '@a-cloud/ui'
+
+type Letter = { id: number; subject: string }
+
+function Inbox({ query = '', letters = [] }: { query?: string; letters?: Letter[] }) {
+  const visit = useVisit()
+  const [filtering, setFiltering] = useState(false)
+  return (
+    <Page
+      title={query ? `Found for ${query}` : 'Inbox'}
+      search={{ placeholder: 'Search mail', value: query, filter: 'Filter mail', commands: [{ id: 'write', label: 'Write', icon: 'edit' }] }}
+      onSearch={(text) => visit('get', '/', text ? { q: text } : {})}
+      onFilter={() => setFiltering(true)}
+      onCommand={() => visit('get', '/write')}
+    >
+      <List label="Letters">
+        {letters.map(({ id, subject }) => (
+          <ListItem key={id} title={subject} to={`/letters/${id}`} />
+        ))}
+      </List>
+      <Dialog title="Filter mail" open={filtering} onClose={() => setFiltering(false)}>
+        <Text>From, to and date</Text>
+      </Dialog>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Inbox } })
+```
+
+| | |
+| --- | --- |
+| `search.placeholder` | what the field says while it is empty, such as "Search mail" |
+| `search.value` | what is searched for now. Take it from the address (`?q=`), and back, forward and reload show the right words |
+| `search.commands` | `id`, `label`, `icon` and `keys` of what the field finds besides; `onCommand` gets the `id` |
+| `search.filter` | the name of a button at the right end of the field; `onFilter` answers it |
+| `onSearch` | Enter, or the button that empties the field: visit your page with the words |
+| `onSearchChange` | while typing, after a short pause, for results that follow the words |
+
+⌘K and `/` lead into the field (`/` not if your page has a `Hotkey` for it), and
+⌘K once more to the search of everything. Under what is typed the person finds
+"Search everywhere for …", also with Shift and Enter. While a `FileBar` stands in
+the page, its `search` counts.
 
 ## Dark mode, phones, keyboard
 

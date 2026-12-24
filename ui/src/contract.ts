@@ -4,7 +4,7 @@ import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
 import { peopleEvents, peopleProps } from './people.ts'
 import { ribbonEvents, ribbonProps, ribbonStateProps } from './ribbon.ts'
-import { fileBarEvents, fileBarProps, fileBarStateProps } from './filebar.ts'
+import { fileBarEvents, fileBarProps, fileBarStateProps, pageSearch } from './filebar.ts'
 import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import type { Json } from './protocol.ts'
@@ -81,7 +81,7 @@ export const contract = {
     { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.literal('fill'), v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))])), autoFocus: flag },
     { message: v.strictObject({ type: key, data: json }) },
   ),
-  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])) }, {}),
+  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key }),
   AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
   Tabs: component(
     'none',
@@ -132,6 +132,7 @@ export const contract = {
       hint: v.optional(short),
       autoFocus: flag,
       maxLength: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(20_000))),
+      variant: v.optional(v.picklist(['line'])),
     },
     { change: long, commit: long },
   ),

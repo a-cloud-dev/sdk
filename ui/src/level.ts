@@ -1,7 +1,7 @@
 import { ICONS } from './marks.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 80
+export const UI_LEVEL = 81
 export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
@@ -40,7 +40,7 @@ Object.assign(SINCE, { 'Button.to': 75, 'ListItem.oneLine': 75, 'ListItem.hideOn
 Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59, 'Page.nav': 59, 'NavItem.count': 59, 'NavItem.strong': 59, 'icon:phone': 59 })
 Object.assign(SINCE, { Ribbon: 69, 'icon:ribbon': 69 })
 
-Object.assign(SINCE, { FileBar: 80, 'icon:files': 80 })
+Object.assign(SINCE, { FileBar: 80, 'icon:files': 80, 'Page.search': 81, 'TextField.variant': 81, 'PeopleField.variant': 81 })
 const LEADS_OUT = /^(mailto:|tel:|sms:|https:)/i
 const OUTSIDE_SINCE_75: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip'])
 

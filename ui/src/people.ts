@@ -26,6 +26,7 @@ export const peopleProps = {
   suggestedOnly: flag,
   disabled: flag,
   autoFocus: flag,
+  variant: v.optional(v.picklist(['line'])),
 }
 
 export const peopleEvents = { change: chosen, search: short }

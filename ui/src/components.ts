@@ -20,7 +20,9 @@ const tag =
   (props: ComponentProps<K>): ReactNode =>
     createElement<object>(name, props)
 
-export const Page = tag('Page')
+type PageProps = Omit<ComponentProps<'Page'>, 'onSearchchange'> & { onSearchChange?: (text: string) => void }
+
+export const Page = (props: PageProps): ReactNode => createElement<object>('Page', props)
 export const Section = tag('Section')
 export const List = tag('List')
 export const ListItem = tag('ListItem')

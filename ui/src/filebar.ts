@@ -21,6 +21,10 @@ const endAction = v.strictObject({ ...action.entries, main: flag })
 const command = v.strictObject({ id, label, icon: v.optional(icon), keys: v.optional(keys) })
 const value = v.strictObject({ disabled: flag, pressed: flag, count: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))) })
 
+const search = { placeholder: label, commands: upTo(command, FILE_BAR_LIMITS.commands) }
+
+export const pageSearch = v.strictObject({ ...search, value: v.optional(text), filter: v.optional(label) })
+
 export const fileBarProps = {
   icon: v.union([v.picklist(FILE_TYPES), v.strictObject({ asset })]),
   node: v.optional(v.pipe(v.string(), v.regex(/^\d{1,15}$/))),
@@ -33,7 +37,7 @@ export const fileBarProps = {
       v.check((actions) => actions.filter(({ main }) => main).length <= 1, 'only one button is the main one'),
     ),
   ),
-  search: v.optional(v.strictObject({ placeholder: label, commands: upTo(command, FILE_BAR_LIMITS.commands) })),
+  search: v.optional(v.strictObject(search)),
 }
 export const fileBarEvents = { back: v.null(), action: id, title: v.null(), rename: text, search: text }
 export const fileBarStateProps = {
