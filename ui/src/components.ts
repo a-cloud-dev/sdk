@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from 'react'
+import { createElement, Fragment, useMemo, type ReactNode } from 'react'
 import type { ComponentName, Contract, Detail, PropsOf } from './contract.ts'
 import type { SurfaceHandle } from './hooks.ts'
 
@@ -48,13 +48,30 @@ export const Avatar = tag('Avatar')
 export const StatusChip = tag('StatusChip')
 export const Tag = tag('Tag')
 export const ProgressBar = tag('ProgressBar')
-export const AppHeader = tag('AppHeader')
+/** `actions` stand at the right edge of the header, the rest behind the title. */
+export const AppHeader = ({ actions, children, ...props }: ComponentProps<'AppHeader'> & { actions?: ReactNode }): ReactNode => {
+  const edge = actions ? createElement(Fragment, null, createElement('Spacer'), actions) : null
+  return createElement('AppHeader', props, children, edge)
+}
 export const Tabs = tag('Tabs')
 export const NavSection = tag('NavSection')
 export const NavItem = tag('NavItem')
 export const NavAction = tag('NavAction')
 export const SidePanel = tag('SidePanel')
 export const DockWindow = tag('DockWindow')
+
+const useSame = <T>(value: T): T => {
+  const written = JSON.stringify(value)
+  return useMemo(() => JSON.parse(written ?? 'null') ?? undefined, [written])
+}
+
+type RibbonAll = Omit<ComponentProps<'Ribbon'>, 'children'> & Omit<PropsOf<'RibbonState'>, 'children'>
+
+export const Ribbon = ({ tabs, values, shown, tab, ...props }: RibbonAll): ReactNode => {
+  const structure: object = { ...props, tabs: useSame(tabs) }
+  const state: object = { values: useSame(values), shown: useSame(shown), tab }
+  return createElement('Ribbon', structure, createElement('RibbonState', state))
+}
 export const IconButton = tag('IconButton')
 export const MultiSelectField = tag('MultiSelectField')
 export const DateField = tag('DateField')
@@ -69,6 +86,8 @@ export const Menu = tag('Menu')
 export const Switch = tag('Switch')
 export const Empty = tag('Empty')
 export const Toast = tag('Toast')
+export const Notice = tag('Notice')
+export const ListColumn = tag('ListColumn')
 export const CommandPicker = tag('CommandPicker')
 export const RichText = tag('RichText')
 export const DropArea = tag('DropArea')

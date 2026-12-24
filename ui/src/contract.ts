@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
 import { peopleEvents, peopleProps } from './people.ts'
+import { ribbonEvents, ribbonProps, ribbonStateProps } from './ribbon.ts'
 import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import type { Json } from './protocol.ts'
@@ -89,10 +90,12 @@ export const contract = {
   NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
   NavItem: component('none', { label: short, to: address, icon: v.optional(icon), colour: v.optional(colour), active: flag, count: v.optional(count), strong: flag }, {}),
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
-  SidePanel: component('nodes', { label: short, linked: flag }, { close: v.null() }),
+  SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions }, { close: v.null(), action: key }),
   Windows: component('nodes', {}, {}),
-  DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag }, { close: v.null(), size: windowSize }),
-  IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(count) }, { press: v.null() }),
+  Ribbon: component('nodes', ribbonProps, ribbonEvents),
+  RibbonState: component('none', ribbonStateProps, {}),
+  DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag, keep: v.optional(v.strictObject({ to: address })) }, { close: v.null(), size: windowSize }),
+  IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(count), copy: v.optional(address) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
     'nodes',
@@ -101,8 +104,8 @@ export const contract = {
   ),
   ListItem: component(
     'none',
-    { id: v.optional(key), title: short, description: v.optional(short), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, selected: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
-    { press: v.null(), action: key },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { press: v.null(), action: key, check: v.boolean() },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
   Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), wrap: flag }, {}),
@@ -165,8 +168,8 @@ export const contract = {
   FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(short) }, {}),
   FilePicker: component(
     'none',
-    { label: short, open: v.boolean(), kind: v.optional(v.picklist(['file', 'folder', 'both'])), write: flag, accept: v.optional(v.pipe(v.array(mediaType), v.maxLength(20))) },
-    { choose: v.strictObject({ id: nodeId }), close: v.null() },
+    { label: short, open: v.boolean(), kind: v.optional(v.picklist(['file', 'folder', 'both'])), write: v.optional(v.union([v.boolean(), v.literal('needed')])), accept: v.optional(v.pipe(v.array(mediaType), v.maxLength(20))) },
+    { choose: v.strictObject({ id: nodeId, write: flag }), close: v.null() },
   ),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
   Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|[a-zA-Z0-9/?.,#!*[\]_]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
@@ -224,6 +227,8 @@ export const contract = {
     { open: key, move, add: key, load: key, action: v.strictObject({ key, action: key }) },
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'success', 'warning', 'danger'])), title: v.optional(short) }, {}),
+  ListColumn: component('nodes', { label: short, open: flag, actions: sectionActions }, { back: v.null(), action: key }),
+  Notice: component('none', { title: short, text: v.optional(short), avatar: v.optional(v.strictObject(avatarProps)), actions: v.optional(v.pipe(v.array(v.strictObject({ id: key, label: short, icon: v.optional(icon), tone: v.optional(v.picklist(['primary', 'danger'])) })), v.maxLength(4))) }, { action: key, close: v.null() }),
   MailBody: component('none', { message: key }, {}),
   FileActions: component('none', { node: key, actions: v.pipe(v.array(v.picklist(['share', 'versions', 'rename', 'download'])), v.minLength(1), v.maxLength(4)) }, {}),
   CallRoom: component('none', { room: key, title: short, to: v.optional(address) }, { joined: v.null(), left: v.null(), people: v.pipe(v.array(short), v.maxLength(200)), ended: v.null() }),

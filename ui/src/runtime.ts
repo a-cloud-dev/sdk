@@ -19,6 +19,7 @@ export type Session = {
   locale: string
   messages: Messages
   shared: Store
+  screen: Store
   visit: (method: Method, path: string, data?: object, options?: VisitOptions) => Promise<Errors>
   call: (method: Method, path: string, data?: object, options?: Attach) => Promise<Answer>
   remembered: (key: string) => Json | undefined
@@ -70,6 +71,7 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
 
     let remembered: Record<string, Json> = {}
     const shared = createStore()
+    const screen = createStore()
 
     const ask = (message: (id: number) => GuestMessage): Promise<Answer> =>
       new Promise((resolve) => {
@@ -106,7 +108,7 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
       if (!current) return
       const view = plugin.views[current.view]
       if (!view) return report(`unknown view ${current.view}`)
-      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, ...asking(), remember, toSurface, focusSurface, remembered: (key) => remembered[key] }
+      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, screen, ...asking(), remember, toSurface, focusSurface, remembered: (key) => remembered[key] }
       const data = typeof current.data === 'object' && current.data !== null ? current.data : {}
       const lasting: Session = { ...session, ...asking(true), remember: () => undefined, remembered: () => undefined }
       const windows = plugin.windows && createElement(SessionContext, { key: 'windows', value: lasting }, createElement('Windows', null, createElement(plugin.windows)))
@@ -132,7 +134,10 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
           current = message
           remembered = message.remembered ?? {}
           resend(container, 'Windows')
+          screen.set('narrow', message.narrow === true)
           return render()
+        case 'narrow':
+          return screen.set('narrow', message.narrow)
         case 'update':
           if (!current || message.i !== instance) return
           current = { ...current, data: message.data, errors: message.errors }
