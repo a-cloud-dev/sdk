@@ -30,7 +30,7 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
 }
 
 const OUTSIDE = /^(mailto:|tel:|sms:|https:\/\/)/i
-const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property'])
+const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip'])
 
 function addresses(value: unknown, outside: boolean): string[] {
   if (Array.isArray(value)) return value.flatMap((held) => addresses(held, outside))
@@ -62,7 +62,7 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   return { ...parsed, id, events, children }
 }
 
-const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', ListColumn: 'Page', DockWindow: 'Windows', Ribbon: 'Page', RibbonState: 'Ribbon', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties' }
+const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', ListColumn: 'Page', DockWindow: 'Windows', Ribbon: 'Page', RibbonState: 'Ribbon', FileBar: 'Page', FileBarState: 'FileBar', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties' }
 const SPACED: ReadonlyArray<ComponentName> = ['Row', 'AppHeader']
 
 function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
@@ -72,6 +72,7 @@ function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   if (home !== undefined && parent.type !== home) return true
   if (child.type === 'Spacer' && !SPACED.includes(parent.type)) return true
   if (parent.type === 'Ribbon' && child.type !== 'RibbonState') return true
+  if (parent.type === 'FileBar' && child.type !== 'FileBarState') return true
   if (parent.type === 'NavSection' && child.type !== 'NavItem') return true
   if (parent.type === 'Properties' && child.type !== 'Property') return true
   return (parent.type === 'List') !== (child.type === 'ListItem')
@@ -88,7 +89,8 @@ export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; ro
     const [id, parent] = next
     const node = known.get(id)
     if (!node || reached.has(id)) throw new Refused('not a tree')
-    if (placement === 'strict' && misplaced(parent, node)) throw new Refused(`${node.type} is not allowed here`)
+    const isSecondBar = node.type === 'FileBar' && [...reached.values()].some((other) => other.type === 'FileBar')
+    if (placement === 'strict' && (isSecondBar || misplaced(parent, node))) throw new Refused(`${node.type} is not allowed here`)
     reached.set(id, node)
     if (reached.size > TREE_NODES) throw new Refused('too many nodes')
     node.children.forEach((child) => {

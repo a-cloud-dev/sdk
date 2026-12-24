@@ -20,6 +20,34 @@ pub struct Fetch {
     pub hosts: Vec<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Signature {
+    pub scheme: String,
+    pub header: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claim: Option<String>,
+}
+
+const SCHEMES: [&str; 4] = [
+    "hmac-sha256",
+    "timestamped-hmac-sha256",
+    "jwt-hs256",
+    "token",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Webhook {
+    pub title: Translated,
+    pub signature: Signature,
+    /// `deliver` for a sender whose reports can be equal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeats: Option<String>,
+}
+
 /// A path of the server the plugin answers. An administrator approves each one.
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -43,6 +71,23 @@ pub struct Dav {
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Server {
+    /// Why the plugin needs it, one text per language.
+    pub why: Translated,
+    /// Whether the administrator may enter several.
+    #[serde(default)]
+    pub many: bool,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Signing {
+    /// What the passes it signs are for, one text per language.
+    pub why: Translated,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Property {
     pub namespace: String,
     pub name: String,
@@ -57,9 +102,18 @@ pub struct Declared {
     pub dav: Option<Dav>,
     #[serde(default)]
     pub fetch: Fetch,
+    /// Servers the administrator enters an address for.
+    #[serde(default)]
+    pub servers: BTreeMap<String, Server>,
+    /// Addresses at which other services report.
+    #[serde(default)]
+    pub webhooks: BTreeMap<String, Webhook>,
     /// Name and the label an administrator sees.
     #[serde(default)]
     pub secrets: BTreeMap<String, String>,
+    /// Keys that sign tokens and are never sent.
+    #[serde(default)]
+    pub signing: BTreeMap<String, Signing>,
     /// Kind and one text per language.
     #[serde(default)]
     pub notifications: BTreeMap<String, Translated>,
@@ -114,6 +168,31 @@ impl Declared {
                 return Err(messages::bad_entry("secret", name));
             }
         }
+        for (name, key) in &self.signing {
+            let is_blank = key.why.values().any(|text| text.trim().is_empty());
+            if !is_name(name) || is_blank || self.secrets.contains_key(name) {
+                return Err(messages::bad_entry("signing", name));
+            }
+            check_texts(name, &key.why)?;
+        }
+        for (name, server) in &self.servers {
+            if !is_name(name) || server.why.values().any(|text| text.trim().is_empty()) {
+                return Err(messages::bad_entry("server", name));
+            }
+            check_texts(name, &server.why)?;
+        }
+        for (name, hook) in &self.webhooks {
+            let scheme = hook.signature.scheme.as_str();
+            let repeats = hook.repeats.as_deref();
+            if !is_name(name)
+                || !SCHEMES.contains(&scheme)
+                || hook.signature.header.is_empty()
+                || repeats.is_some_and(|found| found != "deliver")
+            {
+                return Err(messages::bad_entry("webhook", name));
+            }
+            check_texts(name, &hook.title)?;
+        }
         for (kind, texts) in &self.notifications {
             if !is_name(kind) || texts.values().any(|text| text.trim().is_empty()) {
                 return Err(messages::bad_entry("notification", kind));
@@ -147,18 +226,36 @@ impl Declared {
         let hosts = !self.fetch.hosts.is_empty();
         let secrets = !self.secrets.is_empty();
         let notifications = !self.notifications.is_empty();
+        let servers = !self.servers.is_empty();
         let fetches = uses("http-client");
-        if fetches && !hosts {
+        if fetches && !hosts && !servers {
             return Err(messages::not_named("calls fetch", "[fetch] hosts"));
+        }
+        if uses("servers") && !servers {
+            return Err(messages::not_named("asks for servers", "[servers.<name>]"));
+        }
+        if servers && !uses("servers") {
+            return Err(messages::not_used("[servers]", "lists them"));
         }
         if hosts && !fetches {
             return Err(messages::not_used("[fetch] hosts", "calls fetch"));
         }
-        if uses("secrets") && !secrets {
+        let webhooks = !self.webhooks.is_empty();
+        if uses("webhooks") && !webhooks {
+            return Err(messages::not_named("opens webhooks", "[webhooks.<name>]"));
+        }
+        if webhooks && !uses("webhooks") {
+            return Err(messages::not_used("[webhooks]", "opens one"));
+        }
+        let signing = !self.signing.is_empty();
+        if uses("secrets") && !secrets && !signing {
             return Err(messages::not_named("uses secrets", "[secrets]"));
         }
         if secrets && !uses("secrets") && !fetches {
             return Err(messages::not_used("[secrets]", "uses a secret"));
+        }
+        if signing && !uses("secrets") && !fetches {
+            return Err(messages::not_used("[signing]", "uses a key"));
         }
         if uses("notifications") && !notifications {
             return Err(messages::not_named(
@@ -213,6 +310,8 @@ mod tests {
         for (call, section) in [
             ("http-client", "[fetch] hosts"),
             ("secrets", "[secrets]"),
+            ("servers", "[servers.<name>]"),
+            ("webhooks", "[webhooks.<name>]"),
             ("notifications", "[notifications.<kind>]"),
         ] {
             assert!(problem(nothing.compare(&imports(&[call]))).contains(section));
@@ -225,8 +324,10 @@ mod tests {
         let hosts = declared("[fetch]\nhosts = [\"api.example.org\"]")?;
         let secret = declared("[secrets]\ntoken = \"Token\"")?;
         let told = declared("[notifications.done]\nen = \"Done\"")?;
+        let server = declared("[servers.requests]\nwhy = { en = \"Sends requests\" }")?;
 
-        for found in [&hosts, &secret, &told] {
+        server.compare(&imports(&["servers", "http-client"]))?;
+        for found in [&hosts, &secret, &told, &server] {
             assert!(problem(found.compare(&[])).contains("never"));
         }
         hosts.compare(&imports(&["http-client"]))

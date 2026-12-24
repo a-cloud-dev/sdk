@@ -44,7 +44,7 @@ test.each<[string, WireNode[]]>([
   ['something else inside a navigation section', [[2, 'NavSection', {}, [], [3]], [3, 'Text', {}, [], ['x']]]],
   ['a header that is not directly in the page', [[2, 'Stack', {}, [], [3]], [3, 'AppHeader', { title: 'x' }, [], []]]],
   ['a tab that leads out of the plugin', [[2, 'Tabs', { label: 'x', items: [{ id: 'a', label: 'a', to: '//evil' }] }, [], []]]],
-  ['a settings gear that leads out of the plugin', [[2, 'IconButton', { icon: 'star', label: 'x', to: 'https://evil.example' }, [], []]]],
+  ['a settings gear that leads out of the plugin', [[2, 'IconButton', { icon: 'star', label: 'x', to: 'http://evil.example' }, [], []]]],
 ])('%s is refused', (_, nodes) => {
   expect(() => elements(nodes)).toThrow(Refused)
 })

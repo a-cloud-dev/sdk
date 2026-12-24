@@ -44,3 +44,9 @@ pub fn not_used(section: &str, call: &str) -> Failure {
         "plugin.toml has {section}, but the plugin never {call}: remove it"
     ))
 }
+
+pub fn not_signing(name: &str) -> Failure {
+    Failure::new(format!(
+        "Declare [signing.{name}] in plugin.toml to get the token itself."
+    ))
+}

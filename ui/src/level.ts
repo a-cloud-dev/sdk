@@ -1,7 +1,7 @@
 import { ICONS } from './marks.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 74
+export const UI_LEVEL = 85
 export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
@@ -36,12 +36,18 @@ SINCE['DockWindow.keep'] = 72
 Object.assign(SINCE, { 'AppHeader.actions': 73, 'icon:actions': 73 })
 SINCE['FilePicker.needed'] = 74
 SINCE['Menu.value'] = 56
+Object.assign(SINCE, { 'Button.to': 75, 'ListItem.oneLine': 75, 'ListItem.hideOnNarrow': 75, 'IconButton.outside': 75, 'Tag.outside': 75, 'StatusChip.outside': 75 })
 Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Windows: 59, 'Page.nav': 59, 'NavItem.count': 59, 'NavItem.strong': 59, 'icon:phone': 59 })
 Object.assign(SINCE, { Ribbon: 69, 'icon:ribbon': 69 })
 
+Object.assign(SINCE, { FileBar: 80, 'icon:files': 80, 'Page.search': 81, 'TextField.variant': 81, 'PeopleField.variant': 81 })
+const LEADS_OUT = /^(mailto:|tel:|sms:|https:)/i
+const OUTSIDE_SINCE_75: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip'])
+
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
 const RIBBON_ICON = iconUsed(ICONS.slice(ICONS.indexOf('bold'), ICONS.indexOf('archive')))
-const ACTION_ICON = iconUsed(ICONS.slice(ICONS.indexOf('archive')))
+const ACTION_ICON = iconUsed(ICONS.slice(ICONS.indexOf('archive'), ICONS.indexOf('undo')))
+const FILE_ICON = iconUsed(ICONS.slice(ICONS.indexOf('undo')))
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
 
@@ -77,8 +83,13 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'FilePicker' && props.write === 'needed')) names.push('FilePicker.needed')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"tinted":true'))) names.push('StatusChip.tinted')
   if (nodes.some(([, , props]) => ACTION_ICON.test(JSON.stringify(props)))) names.push('icon:actions')
+  if (nodes.some(([, , props]) => FILE_ICON.test(JSON.stringify(props)))) names.push('icon:files')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
+  nodes.forEach(([, type, props]) => {
+    if (OUTSIDE_SINCE_75.has(type) && LEADS_OUT.test(String(props.to))) names.push(`${type}.outside`)
+    if (type === 'ListItem' && JSON.stringify([props.leading, props.trailing]).includes('"hideOnNarrow":')) names.push('ListItem.hideOnNarrow')
+  })
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
 }
 

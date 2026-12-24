@@ -27,3 +27,20 @@ test('a cloud without them says so', () => {
   expect([on('ListItem', { checked: true }), on('StatusChip', { tinted: true }), on('IconButton', { copy: '/a' }), on('SidePanel', { actions: [] })]).toEqual(['ListItem.checked', 'StatusChip.tinted', 'IconButton.copy', 'SidePanel.actions'])
   expect(on('Table', { rows: [{ cells: [{ kind: 'chip', tinted: true }] }] })).toBe('StatusChip.tinted')
 })
+
+const row = (props: Record<string, unknown>): WireNode => [1, 'ListItem', { title: 'Task', ...props }, [], []]
+const takes = (wire: WireNode) => applyCommit(emptyTree, { nodes: [wire], roots: [1] }, () => true).nodes.size === 1
+
+test('a row keeps one line when asked, and its marks may go while the list is narrow', () => {
+  expect(takes(row({ oneLine: true, leading: [{ kind: 'icon', icon: 'bug', label: 'Bug', hideOnNarrow: true }], trailing: [{ kind: 'tag', label: 'ports', hideOnNarrow: true }, { kind: 'text', text: 'HAR-4' }] }))).toBe(true)
+})
+
+test('only a mark of a row can go away', () => {
+  expect(() => takes([1, 'Section', { title: 'x', facts: [{ kind: 'tag', label: 'ports', hideOnNarrow: true }] }, [], []])).toThrow('Section')
+})
+
+test('an older cloud says that rows cannot do that yet', () => {
+  const on = (props: Record<string, unknown>) => missing([row(props)], 74)
+  expect([on({ oneLine: true }), on({ trailing: [{ kind: 'tag', label: 'a', hideOnNarrow: true }] }), on({ trailing: [{ kind: 'tag', label: 'a' }] })]).toEqual(['ListItem.oneLine', 'ListItem.hideOnNarrow', null])
+  expect(missing([[1, 'Table', { columns: [{ key: 'a', title: 'A', hideOnNarrow: true }] }, [], []]], 74)).toBeNull()
+})

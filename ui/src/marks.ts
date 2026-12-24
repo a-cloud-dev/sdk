@@ -135,6 +135,7 @@ export const ICONS = [
   'theme',
   'sparkline',
   'database', 'archive', 'reply', 'reply-all', 'forward', 'send', 'spam', 'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'refresh', 'pin',
+  'undo', 'redo', 'share', 'warning', 'offline',
 ] as const
 
 export const MARK_LIMITS = { marks: 12, text: 200, label: 100, dots: 999 }
@@ -161,20 +162,26 @@ export const chipProps = { label, signal, outlined: flag, tinted: flag, to: v.op
 export const tagProps = { label, signal, icon: v.optional(icon), strong: flag, filled: flag, to: v.optional(address) }
 export const progressProps = { value: v.pipe(v.number(), v.minValue(0), v.maxValue(1)), label }
 
-export const mark = v.variant('kind', [
-  v.strictObject({ kind: v.literal('text'), text, tone: v.optional(v.picklist(tones)), struck: flag, to: v.optional(address) }),
-  v.strictObject({ kind: v.literal('icon'), ...iconProps }),
-  v.strictObject({ kind: v.literal('avatar'), ...avatarProps }),
-  v.strictObject({ kind: v.literal('chip'), ...chipProps }),
-  v.strictObject({ kind: v.literal('tag'), ...tagProps }),
-  v.strictObject({ kind: v.literal('progress'), ...progressProps }),
-  v.strictObject({ kind: v.literal('date'), ...momentProps, struck: flag }),
-  v.strictObject({ kind: v.literal('dots'), count: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MARK_LIMITS.dots)), label }),
-])
+const markOf = <E extends v.ObjectEntries>(extra: E) =>
+  v.variant('kind', [
+    v.strictObject({ kind: v.literal('text'), text, tone: v.optional(v.picklist(tones)), struck: flag, to: v.optional(address), ...extra }),
+    v.strictObject({ kind: v.literal('icon'), ...iconProps, ...extra }),
+    v.strictObject({ kind: v.literal('avatar'), ...avatarProps, ...extra }),
+    v.strictObject({ kind: v.literal('chip'), ...chipProps, ...extra }),
+    v.strictObject({ kind: v.literal('tag'), ...tagProps, ...extra }),
+    v.strictObject({ kind: v.literal('progress'), ...progressProps, ...extra }),
+    v.strictObject({ kind: v.literal('date'), ...momentProps, struck: flag, ...extra }),
+    v.strictObject({ kind: v.literal('dots'), count: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MARK_LIMITS.dots)), label, ...extra }),
+  ])
+
+export const mark = markOf({})
 
 export const marks = v.pipe(v.array(mark), v.maxLength(MARK_LIMITS.marks))
 
+export const rowMarks = v.pipe(v.array(markOf({ hideOnNarrow: flag })), v.maxLength(MARK_LIMITS.marks))
+
 export type Mark = v.InferOutput<typeof mark>
+export type RowMark = v.InferOutput<typeof rowMarks>[number]
 export type Signal = (typeof SIGNALS)[number]
 export type IconName = (typeof ICONS)[number]
 export type Tone = (typeof tones)[number]

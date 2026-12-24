@@ -4,12 +4,13 @@ import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
 import { peopleEvents, peopleProps } from './people.ts'
 import { ribbonEvents, ribbonProps, ribbonStateProps } from './ribbon.ts'
+import { fileBarEvents, fileBarProps, fileBarStateProps, pageSearch } from './filebar.ts'
 import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import type { Json } from './protocol.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
-import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
+import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, rowMarks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
 
 export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
 
@@ -80,7 +81,7 @@ export const contract = {
     { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.literal('fill'), v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))])), autoFocus: flag },
     { message: v.strictObject({ type: key, data: json }) },
   ),
-  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])) }, {}),
+  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key }),
   AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
   Tabs: component(
     'none',
@@ -94,6 +95,8 @@ export const contract = {
   Windows: component('nodes', {}, {}),
   Ribbon: component('nodes', ribbonProps, ribbonEvents),
   RibbonState: component('none', ribbonStateProps, {}),
+  FileBar: component('nodes', fileBarProps, fileBarEvents),
+  FileBarState: component('none', fileBarStateProps, {}),
   DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag, keep: v.optional(v.strictObject({ to: address })) }, { close: v.null(), size: windowSize }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(count), copy: v.optional(address) }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
@@ -104,7 +107,7 @@ export const contract = {
   ),
   ListItem: component(
     'none',
-    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(marks), trailing: v.optional(marks), struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(rowMarks), trailing: v.optional(rowMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
     { press: v.null(), action: key, check: v.boolean() },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
@@ -129,6 +132,7 @@ export const contract = {
       hint: v.optional(short),
       autoFocus: flag,
       maxLength: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(20_000))),
+      variant: v.optional(v.picklist(['line'])),
     },
     { change: long, commit: long },
   ),
@@ -158,7 +162,7 @@ export const contract = {
   Checkbox: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Button: component(
     'text',
-    { variant: v.optional(v.picklist(['filled', 'outlined', 'text', 'danger'])), type: v.optional(v.picklist(['button', 'submit'])), disabled: flag, stretch: flag },
+    { variant: v.optional(v.picklist(['filled', 'outlined', 'text', 'danger'])), type: v.optional(v.picklist(['button', 'submit'])), disabled: flag, stretch: flag, to: v.optional(address) },
     { press: v.null() },
   ),
   Form: component('nodes', { label: v.optional(short), error: v.optional(short) }, { submit: v.null() }),
