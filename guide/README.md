@@ -396,6 +396,8 @@ What happens here:
   `error!`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what.
+  `Note::item(id).people("view")` gives the ids of everyone who may see it, also in
+  a job; `people_and_actions()` adds what each of them may do.
 - `live(read = "view", write = "edit")` gives each note a room several people
   write in at once, see [Live rooms](pages.md#live-rooms).
   `Note::item(id).live()` has `read()`, `seed(..)`, `revert()` and `clear()`.

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::{Chatting, Fault, FaultKind, Level, Mailing, Rows, Services, SettingValue};
-use crate::sharing::{Grantee, Held, Resource, Share};
+use crate::sharing::{Grantee, Held, PersonActions, Resource, Share};
 use crate::{Actor, Person, Value};
 
 pub type Answer<T> = Result<T, Fault>;
@@ -116,6 +116,15 @@ pub trait Host {
         _action: &str,
         _people: &[String],
     ) -> Answer<Vec<String>> {
+        not_offered()
+    }
+    fn people_on(
+        &mut self,
+        _thing: &Resource,
+        _action: Option<&str>,
+        _after: Option<&str>,
+        _limit: u32,
+    ) -> Answer<(Vec<PersonActions>, Option<String>)> {
         not_offered()
     }
 }
@@ -301,6 +310,15 @@ pub(crate) fn allowed(
     people: &[String],
 ) -> Answer<Vec<String>> {
     with(|host| host.allowed(kind, id, action, people))
+}
+
+pub(crate) fn people_on(
+    thing: &Resource,
+    action: Option<&str>,
+    after: Option<&str>,
+    limit: u32,
+) -> Answer<(Vec<PersonActions>, Option<String>)> {
+    with(|host| host.people_on(thing, action, after, limit))
 }
 
 pub(crate) fn now_micros() -> i64 {
