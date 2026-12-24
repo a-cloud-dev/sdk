@@ -1,4 +1,4 @@
-import { createElement, useMemo, type ReactNode } from 'react'
+import { createElement, Fragment, useMemo, type ReactNode } from 'react'
 import type { ComponentName, Contract, Detail, PropsOf } from './contract.ts'
 import type { SurfaceHandle } from './hooks.ts'
 
@@ -48,7 +48,11 @@ export const Avatar = tag('Avatar')
 export const StatusChip = tag('StatusChip')
 export const Tag = tag('Tag')
 export const ProgressBar = tag('ProgressBar')
-export const AppHeader = tag('AppHeader')
+/** `actions` stand at the right edge of the header, the rest behind the title. */
+export const AppHeader = ({ actions, children, ...props }: ComponentProps<'AppHeader'> & { actions?: ReactNode }): ReactNode => {
+  const edge = actions ? createElement(Fragment, null, createElement('Spacer'), actions) : null
+  return createElement('AppHeader', props, children, edge)
+}
 export const Tabs = tag('Tabs')
 export const NavSection = tag('NavSection')
 export const NavItem = tag('NavItem')
@@ -83,6 +87,7 @@ export const Switch = tag('Switch')
 export const Empty = tag('Empty')
 export const Toast = tag('Toast')
 export const Notice = tag('Notice')
+export const ListColumn = tag('ListColumn')
 export const CommandPicker = tag('CommandPicker')
 export const RichText = tag('RichText')
 export const DropArea = tag('DropArea')

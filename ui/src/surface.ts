@@ -56,7 +56,7 @@ export type SurfaceArea<Data extends Json = Json> = {
   /** Opens a `https:`, `mailto:`, `tel:` or `sms:` address. Only right after a click or key press here. */
   readonly open: (address: string) => Promise<void>
   /** Saves one of `files` to the person's device. Only right after a click or key press here. */
-  readonly download: (name: string) => Promise<void>
+  readonly download: (name: string, blob?: Blob) => Promise<void>
   /** Channels in which several people work on one subject at once. */
   readonly live: { readonly join: (kind: string, id: string, handlers: LiveHandlers) => Promise<LiveRoom> }
 }

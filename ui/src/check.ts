@@ -30,7 +30,7 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
 }
 
 const OUTSIDE = /^(mailto:|tel:|sms:|https:\/\/)/i
-const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property'])
+const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip'])
 
 function addresses(value: unknown, outside: boolean): string[] {
   if (Array.isArray(value)) return value.flatMap((held) => addresses(held, outside))
@@ -62,13 +62,15 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   return { ...parsed, id, events, children }
 }
 
-const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', DockWindow: 'Windows', Ribbon: 'Page', RibbonState: 'Ribbon', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties', Spacer: 'Row' }
+const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', ListColumn: 'Page', DockWindow: 'Windows', Ribbon: 'Page', RibbonState: 'Ribbon', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties' }
+const SPACED: ReadonlyArray<ComponentName> = ['Row', 'AppHeader']
 
 function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   if (child.type === 'Page' || child.type === 'Windows') return parent !== null
   if (parent === null) return true
   const home = HOMES[child.type]
   if (home !== undefined && parent.type !== home) return true
+  if (child.type === 'Spacer' && !SPACED.includes(parent.type)) return true
   if (parent.type === 'Ribbon' && child.type !== 'RibbonState') return true
   if (parent.type === 'NavSection' && child.type !== 'NavItem') return true
   if (parent.type === 'Properties' && child.type !== 'Property') return true
