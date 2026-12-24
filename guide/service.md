@@ -196,11 +196,17 @@ server.encrypt(Trust::Any).await?;
 - `Trust::Verified` takes only a valid certificate for the name you connected to,
   `Trust::Any` takes every certificate. If the encryption fails, the connection has
   ended: connect again if you may go on without it.
-- The server looks the name up and connects. Your own network, this machine and
-  names without a dot are never reached, so an address of your own network is an
-  error like a wrong name. Write names in ASCII, `xn--...` for others.
+- The server looks the name up and connects. Private networks, the addresses of
+  the server itself and networks the administrator refuses are never reached. A
+  name that leads only there answers `ErrorKind::NotFound`, like a name that does
+  not exist. Write names in ASCII, `xn--...` for others.
+- While an update replaces your plugin, the old version keeps its connections and
+  opens no new ones. It gets `ErrorKind::Unavailable`: leave the work to the new
+  version.
 - On each machine a plugin has up to 100 such connections, 10 of them to one
-  address, and 100 lookups at once. Beyond that the answer is `ErrorKind::Limit`.
+  address, and 100 lookups at once. It may start 100 connections at once and then
+  10 a second, and 500 lookups at once and then 50 a second. Beyond that the
+  answer is `ErrorKind::Limit`: wait a little and try again.
   Connecting takes at most 30 seconds, and a connection on which nothing happens
   for 10 minutes ends.
 
@@ -217,7 +223,8 @@ server.encrypt(Trust::Any).await?;
 `Ok(None)` is final: there is no such record. `Err` with `ErrorKind::Unavailable`
 means nobody could say, so try again later. Every answer has a `ttl`, for as long
 as you may keep it. `is_authentic` is always `false` for now, so do not build on a
-`tlsa` record yet.
+`tlsa` record yet. `txt` of a name inside the network of the server itself is
+`ErrorKind::Denied`.
 
 A domain without an `mx` may still take letters at its own address. That is your
 rule, for example:
