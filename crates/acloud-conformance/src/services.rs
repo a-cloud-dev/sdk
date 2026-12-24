@@ -213,6 +213,7 @@ impl live::Host for Journal {
             snapshot: Some("state".to_owned()),
             snapshot_version: 1,
             snapshot_by: None,
+            large: None,
         })
     }
 

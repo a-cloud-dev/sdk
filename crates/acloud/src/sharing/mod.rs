@@ -13,13 +13,17 @@ use crate::host;
 use crate::{Error, Result};
 
 pub use list::{Held, accessible};
+#[cfg(all(feature = "testing", not(target_family = "wasm")))]
+pub(crate) use live::INLINE_STATE;
+#[cfg(all(feature = "testing", not(target_family = "wasm")))]
+pub(crate) use live::MOST_STATE;
 pub use live::{Guard, Live, LiveDocument, Right};
 
 /// How many people the server answers about at once.
 const PEOPLE_AT_ONCE: usize = 100;
 
 /// A thing that can be shared, such as one note.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct Resource {
     owner: String,
     kind: String,

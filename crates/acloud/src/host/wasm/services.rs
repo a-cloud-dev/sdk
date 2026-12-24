@@ -218,18 +218,19 @@ fn room(about: &Resource) -> types::Subject {
     subject(&Subject::new(about.kind(), about.id()))
 }
 
-pub(crate) fn live_read(about: &Resource) -> Answer<LiveDocument> {
+pub(crate) fn live_read(about: &Resource) -> Answer<(LiveDocument, Option<Blob>)> {
     let found = wit_live::read(&room(about))?;
-    Ok(LiveDocument {
+    let document = LiveDocument {
         version: found.version,
         snapshot: found.snapshot,
         snapshot_version: found.snapshot_version,
         snapshot_by: found.snapshot_by,
-    })
+    };
+    Ok((document, found.large.map(blob)))
 }
 
-pub(crate) fn live_seed(about: &Resource, state: &str) -> Answer<bool> {
-    Ok(wit_live::seed(&room(about), state)?)
+pub(crate) fn live_seed(about: &Resource, blob: &str) -> Answer<bool> {
+    Ok(wit_live::seed(&room(about), blob)?)
 }
 
 pub(crate) fn live_revert(about: &Resource) -> Answer<bool> {

@@ -17,7 +17,7 @@ macro_rules! mail {
 
         $(
             pub(crate) fn $name($($argument: $type),*) -> Answer<$answer> {
-                with(|host| match host.mail() {
+                with(($($argument,)*), |host| match host.mail() {
                     Some(mail) => mail.$name($($argument),*),
                     None => not_offered(),
                 })

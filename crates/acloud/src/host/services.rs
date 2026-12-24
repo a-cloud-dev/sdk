@@ -1,5 +1,7 @@
 //! What the services need from the server, outside of it.
 
+use serde::Serialize;
+
 use super::native::{Answer, not_offered, refuse_reading, with};
 use crate::blobs::Blob;
 use crate::directory::Party;
@@ -107,10 +109,11 @@ pub trait Services {
     fn changed(&mut self, _about: &Subject) -> Answer<()> {
         not_offered()
     }
-    fn live_read(&mut self, _about: &Resource) -> Answer<LiveDocument> {
+    /// The document, and its state apart when it is large.
+    fn live_read(&mut self, _about: &Resource) -> Answer<(LiveDocument, Option<Blob>)> {
         not_offered()
     }
-    fn live_seed(&mut self, _about: &Resource, _state: &str) -> Answer<bool> {
+    fn live_seed(&mut self, _about: &Resource, _blob: &str) -> Answer<bool> {
         not_offered()
     }
     fn live_revert(&mut self, _about: &Resource) -> Answer<bool> {
@@ -177,8 +180,11 @@ pub trait Services {
     }
 }
 
-fn service<T>(run: impl FnOnce(&mut dyn Services) -> Answer<T>) -> Answer<T> {
-    with(|host| match host.services() {
+fn service<T: Serialize>(
+    arguments: impl Serialize,
+    run: impl FnOnce(&mut dyn Services) -> Answer<T>,
+) -> Answer<T> {
+    with(arguments, |host| match host.services() {
         Some(services) => run(services),
         None => not_offered(),
     })
@@ -187,7 +193,7 @@ fn service<T>(run: impl FnOnce(&mut dyn Services) -> Answer<T>) -> Answer<T> {
 macro_rules! forward {
     ($($name:ident($($argument:ident: $type:ty),*) -> $answer:ty;)*) => {$(
         pub(crate) fn $name($($argument: $type),*) -> Answer<$answer> {
-            service(|services| services.$name($($argument),*))
+            service(($($argument,)*), |services| services.$name($($argument),*))
         }
     )*};
 }
@@ -213,7 +219,7 @@ forward! {
     search_find(query: &str, about: Option<&Subject>, limit: u32) -> Vec<Hit>;
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
-    live_read(about: &Resource) -> LiveDocument;
+    live_read(about: &Resource) -> (LiveDocument, Option<Blob>);
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();
@@ -232,45 +238,49 @@ pub(crate) type UploadHandle = u64;
 
 pub(crate) fn upload_start(name: &str, media_type: &str) -> Answer<UploadHandle> {
     refuse_reading()?;
-    service(|services| services.upload_start(name, media_type))
+    service((name, media_type), |services| {
+        services.upload_start(name, media_type)
+    })
 }
 
 pub(crate) fn upload_write(upload: &mut UploadHandle, chunk: &[u8]) -> Answer<()> {
     refuse_reading()?;
     let upload = *upload;
-    service(|services| services.upload_write(upload, chunk))
+    service((chunk,), |services| services.upload_write(upload, chunk))
 }
 
 pub(crate) fn upload_finish(upload: UploadHandle) -> Answer<Blob> {
     refuse_reading()?;
-    service(|services| services.upload_finish(upload))
+    service((), |services| services.upload_finish(upload))
 }
 
-pub(crate) fn live_seed(about: &Resource, state: &str) -> Answer<bool> {
+pub(crate) fn live_seed(about: &Resource, blob: &str) -> Answer<bool> {
     refuse_reading()?;
-    service(|services| services.live_seed(about, state))
+    service((about, blob), |services| services.live_seed(about, blob))
 }
 
 pub(crate) fn live_revert(about: &Resource) -> Answer<bool> {
     refuse_reading()?;
-    service(|services| services.live_revert(about))
+    service((about,), |services| services.live_revert(about))
 }
 
 pub(crate) fn live_clear(about: &Resource) -> Answer<()> {
     refuse_reading()?;
-    service(|services| services.live_clear(about))
+    service((about,), |services| services.live_clear(about))
 }
 
 pub(crate) fn send(request: Request) -> Answer<Reply> {
     if !matches!(request.method, Method::Get) {
         refuse_reading()?;
     }
-    service(|services| services.send(request))
+    service((&request,), |services| services.send(request.clone()))
 }
 
 pub(crate) fn render(name: &str, content: &str, images: &[String], format: Format) -> Answer<Blob> {
     refuse_reading()?;
-    service(|services| services.render(name, content, images, format))
+    service((name, content, images, format), |services| {
+        services.render(name, content, images, format)
+    })
 }
 
 pub(crate) fn live_guard(
@@ -279,5 +289,7 @@ pub(crate) fn live_guard(
     write: &[Vec<Right>],
 ) -> Answer<()> {
     refuse_reading()?;
-    service(|services| services.live_guard(about, read, write))
+    service((about, read, write), |services| {
+        services.live_guard(about, read, write)
+    })
 }

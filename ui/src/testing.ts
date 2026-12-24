@@ -9,7 +9,7 @@ const QUIET_ROUNDS = 3
 
 export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; call?: boolean }
 export type Reply = { view?: string; data?: Json; errors?: Errors; value?: Json }
-export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean; stores?: () => boolean }
+export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean; saves?: () => boolean }
 
 type Found<K extends ComponentName> = Extract<TreeNode, { type: K }>
 
@@ -65,7 +65,7 @@ export async function openPage(options: Options) {
   const store = (id: number, node: number) => {
     const found = tree.nodes.get(node)
     const value = written.get(node) ?? (found?.type === 'RichText' ? found.props.value : null)
-    const isStored = options.stores?.() ?? true
+    const isStored = options.saves?.() ?? true
     post({ t: 'visited', i: instance, id, errors: isStored ? {} : { flush: 'not stored' }, value })
   }
 

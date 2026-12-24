@@ -41,7 +41,7 @@ test('storing now answers with the text', async () => {
 })
 
 test('a test says that the text could not be stored', async () => {
-  const page = await openPage({ view: 'Draft', stores: () => false })
+  const page = await openPage({ view: 'Draft', saves: () => false })
   await page.press(page.find('Button', 'Publish'))
   expect(page.find('Page').props.title).toBe('not stored')
   page.close()

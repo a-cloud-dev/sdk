@@ -6,8 +6,14 @@ use super::Resource;
 use crate::error::{ErrorKind, at};
 use crate::{Error, Result, host};
 
+/// The largest state a room holds.
+pub(crate) const MOST_STATE: usize = 8 * 1024 * 1024;
+/// A larger state comes from the server as a blob.
+#[cfg(all(feature = "testing", not(target_family = "wasm")))]
+pub(crate) const INLINE_STATE: usize = 512 * 1024;
+
 /// What the room of a thing holds.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct LiveDocument {
     /// Counts up with every change.
@@ -21,7 +27,7 @@ pub struct LiveDocument {
 }
 
 /// One action with one of your things, as a guard asks for it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct Right {
     pub(crate) owner: String,
     pub(crate) kind: String,
@@ -125,13 +131,26 @@ impl<'a> Live<'a> {
     /// The stored state, to save it elsewhere or to search it.
     #[track_caller]
     pub fn read(&self) -> Result<LiveDocument> {
-        at(host::live_read(self.about), Location::caller())
+        let location = Location::caller();
+        let (mut document, large) = at(host::live_read(self.about), location)?;
+        if let Some(large) = large {
+            let state = String::from_utf8(large.bytes()?)
+                .map_err(|_| Error::new(ErrorKind::Internal, "the state is not text"))?;
+            document.snapshot = Some(state);
+        }
+        Ok(document)
     }
 
     /// Fills an empty room. `false` if it already holds something.
     #[track_caller]
     pub fn seed(&self, state: &str) -> Result<bool> {
-        at(host::live_seed(self.about, state), Location::caller())
+        let location = Location::caller();
+        if state.len() > MOST_STATE {
+            let message = "a snapshot is 8 MiB at most";
+            return Err(Error::new(ErrorKind::Invalid, message));
+        }
+        let held = crate::blobs::store("state", "text/plain", state.as_bytes())?;
+        at(host::live_seed(self.about, &held.id), location)
     }
 
     /// Takes back the last stored state, for one day after it was replaced.

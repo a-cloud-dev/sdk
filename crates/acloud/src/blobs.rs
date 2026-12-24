@@ -90,10 +90,20 @@ impl Blob {
     /// At most `length` bytes from `offset` on. Less at the end.
     #[track_caller]
     pub fn read(&self, offset: u64, length: u32) -> Result<Vec<u8>> {
-        at(
-            host::blob_read(&self.id, offset, length),
-            Location::caller(),
-        )
+        let location = Location::caller();
+        let end = offset.saturating_add(u64::from(length)).min(self.size);
+        let mut bytes = Vec::new();
+        let mut next = offset;
+        loop {
+            let piece = end.saturating_sub(next).min(CHUNK as u64) as u32;
+            let chunk = at(host::blob_read(&self.id, next, piece), location)?;
+            next += chunk.len() as u64;
+            let is_done = chunk.is_empty() || next >= end;
+            bytes.extend(chunk);
+            if is_done {
+                return Ok(bytes);
+            }
+        }
     }
 
     /// Reads the content piece by piece, so that a large file never has to be
@@ -109,17 +119,7 @@ impl Blob {
     /// The whole content in memory.
     #[track_caller]
     pub fn bytes(&self) -> Result<Vec<u8>> {
-        let location = Location::caller();
-        let mut bytes = Vec::new();
-        while (bytes.len() as u64) < self.size {
-            let read = host::blob_read(&self.id, bytes.len() as u64, CHUNK as u32);
-            let chunk = at(read, location)?;
-            if chunk.is_empty() {
-                break;
-            }
-            bytes.extend(chunk);
-        }
-        Ok(bytes)
+        self.read(0, u32::try_from(self.size).unwrap_or(u32::MAX))
     }
 
     #[track_caller]

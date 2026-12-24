@@ -17,7 +17,7 @@ use crate::{Error, Result, error::at, host};
 const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// A header value. A secret is filled in by the server.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub enum HeaderValue {
     Plain(String),
     Secret(String),
@@ -26,7 +26,7 @@ pub enum HeaderValue {
     Signed(String, String),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub enum Body {
     Empty,
     Bytes(Vec<u8>),
@@ -34,7 +34,7 @@ pub enum Body {
 }
 
 /// A request being written.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 #[must_use = "nothing is sent until send"]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Request {
@@ -46,14 +46,14 @@ pub struct Request {
 }
 
 /// Small answers arrive in memory, large ones as a blob.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Content {
     Bytes(Vec<u8>),
     Blob(Blob),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Reply {
     pub status: u16,

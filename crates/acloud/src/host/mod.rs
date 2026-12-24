@@ -5,6 +5,8 @@
 #[cfg(not(target_family = "wasm"))]
 mod mail;
 #[cfg(not(target_family = "wasm"))]
+mod measure;
+#[cfg(not(target_family = "wasm"))]
 mod native;
 #[cfg(not(target_family = "wasm"))]
 mod services;
@@ -56,13 +58,14 @@ impl Fault {
     }
 }
 
+#[cfg_attr(not(target_family = "wasm"), derive(serde::Serialize))]
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Rows {
     pub rows: Vec<Vec<crate::Value>>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum SettingValue {
     Text(String),

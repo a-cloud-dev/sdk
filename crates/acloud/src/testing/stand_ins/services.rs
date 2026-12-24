@@ -236,12 +236,12 @@ impl Services for Local {
         self.later(bytes, |held| held.changes.push(about))
     }
 
-    fn live_read(&mut self, about: &Resource) -> Answer<LiveDocument> {
+    fn live_read(&mut self, about: &Resource) -> Answer<(LiveDocument, Option<Blob>)> {
         self.0.borrow_mut().live_read(about)
     }
 
-    fn live_seed(&mut self, about: &Resource, state: &str) -> Answer<bool> {
-        self.0.borrow_mut().live_seed(about, state)
+    fn live_seed(&mut self, about: &Resource, blob: &str) -> Answer<bool> {
+        self.0.borrow_mut().live_seed(about, blob)
     }
 
     fn live_revert(&mut self, about: &Resource) -> Answer<bool> {

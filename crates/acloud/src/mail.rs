@@ -43,14 +43,14 @@ pub struct Identity {
 }
 
 #[doc(hidden)]
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Attachment {
     pub blob: String,
     pub content_id: Option<String>,
 }
 
 /// A message being written.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Draft {
     /// One of the addresses of [`identities`].
     pub from: String,
@@ -125,7 +125,7 @@ impl Draft {
 }
 
 /// How to send.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Sending {
     /// Names this one sending, 1 to 128 bytes.
     pub key: String,

@@ -16,7 +16,7 @@ pub(crate) use router::refusal;
 pub use router::{finished, handle, literal, path_value, placeholder};
 
 /// The method of a request.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Method {
     Get,
     Head,
