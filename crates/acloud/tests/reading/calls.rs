@@ -8,6 +8,7 @@ use acloud::prelude::*;
 use acloud::sharing::{self, Grantee, Resource};
 use acloud::{
     Error, blobs, calls, chat, db, fetch, files, live, mail, notifications, search, secrets,
+    webhooks,
 };
 
 #[derive(Table)]
@@ -154,8 +155,11 @@ fn other(name: &str) -> Result<()> {
         "notifications.withdraw" => notifications::withdraw(&thing()),
         "search.put" => search::put(&[]),
         "search.remove" => search::remove(&[]),
-        "secrets.set" => secrets::set("key", "value", "https://a.test"),
+        "secrets.set" => secrets::set_for("key", "value", "a.test"),
         "secrets.remove" => secrets::remove("key"),
+        "webhooks.open" => webhooks::open("a", 1).map(drop),
+        "webhooks.set-secret" => webhooks::set_secret("a", 1, "s"),
+        "webhooks.close" => webhooks::close("a", 1),
         "sql.execute" => db::statement("delete from note").execute().map(drop),
         _ => unnamed(),
     }

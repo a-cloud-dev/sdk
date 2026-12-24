@@ -17,7 +17,10 @@ use crate::pages::{Answer, FileSource, Visit};
 use crate::search::Batch;
 use crate::shell::AgendaEntry;
 use crate::tools::{self, Outcome};
-use crate::{__private::EventHandler, __private::JobHandler, __private::PageHandler};
+use crate::{
+    __private::EventHandler, __private::JobHandler, __private::PageHandler,
+    __private::WebhookHandler,
+};
 use crate::{Error, Result, Subject, Timestamp};
 
 use super::stand_ins::{QueuedJob, StandIns};
@@ -65,6 +68,18 @@ impl TestApp {
         let mut handlers = inventory::iter::<JobHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(name, input, 1));
         let outcome = outcome.ok_or_else(|| Error::internal("there is no job of this name"))?;
+        self.over_limit().map_or_else(|| told(outcome), Err)
+    }
+
+    /// Hands `body` to the webhook `name`, as the server does once the
+    /// signature has been checked.
+    pub fn report(&mut self, name: &str, about: impl Display, body: &[u8]) -> Result<()> {
+        let _installed = self.installed();
+        self.stand_ins.borrow_mut().background = true;
+        let about = about.to_string();
+        let mut handlers = inventory::iter::<WebhookHandler>.into_iter();
+        let outcome = handlers.find_map(|handler| (handler.0)(name, &about, body));
+        let outcome = outcome.ok_or_else(|| Error::internal("there is no webhook of this name"))?;
         self.over_limit().map_or_else(|| told(outcome), Err)
     }
 

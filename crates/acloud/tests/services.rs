@@ -390,7 +390,7 @@ fn files_blobs_secrets_people_and_other_servers() -> Result<()> {
         assert_eq!(replaced.size, 5);
         assert_eq!(files::get(&created.id)?.name, "b.txt");
 
-        secrets::set("key", "s3cret", "api.example.org")?;
+        secrets::set_for("key", "s3cret", "api.example.org")?;
         assert!(secrets::is_set("key")?);
         let reply = fetch::get("https://api.example.org/n")
             .bearer("key")

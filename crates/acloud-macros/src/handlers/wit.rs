@@ -9,6 +9,7 @@ const EVENTS: &str = include_str!("../../../../wit/platform/events.wit");
 const JOBS: &str = include_str!("../../../../wit/platform/jobs.wit");
 const SEARCH: &str = include_str!("../../../../wit/platform/search.wit");
 const SHELL: &str = include_str!("../../../../wit/shell/shell.wit");
+const WEBHOOKS: &str = include_str!("../../../../wit/platform/webhooks.wit");
 const TOOLS: &str = include_str!("../../../../wit/platform/assistant-tools.wit");
 const PAGE: &str = include_str!("../../../../wit/page/page.wit");
 
@@ -20,6 +21,7 @@ pub(super) enum Export {
     Page,
     Shell,
     Tools,
+    Webhooks,
 }
 
 fn body(file: &str) -> &str {
@@ -59,6 +61,11 @@ pub(super) fn module(export: &Export, name: &str, body: TokenStream) -> TokenStr
             "job-handler",
             "platform",
             vec![("platform", &[TYPES, JOBS])],
+        ),
+        Export::Webhooks => (
+            "webhook-handler",
+            "platform",
+            vec![("platform", &[TYPES, WEBHOOKS])],
         ),
         Export::Search => (
             "search-source",

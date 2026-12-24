@@ -34,6 +34,9 @@ mod local {
     pub struct EventHandler(pub fn(&Delivery) -> Option<Result<(), String>>);
     pub struct AlarmHandler(pub fn(Alarm) -> Result<(), String>);
     pub struct JobHandler(pub fn(&str, &str, u32) -> Option<Result<(), String>>);
+    /// `None` if the plugin has no webhook of this name.
+    pub type WebhookCall = fn(&str, &str, &[u8]) -> Option<Result<(), String>>;
+    pub struct WebhookHandler(pub WebhookCall);
     pub struct PageHandler(pub fn(Visit) -> Answer);
     /// The name of an event the plugin publishes.
     pub struct DeclaredEvent(pub &'static str);
@@ -69,10 +72,11 @@ mod local {
     inventory::collect!(SearchHandler);
     inventory::collect!(ShellHandler);
     inventory::collect!(ToolHandler);
+    inventory::collect!(WebhookHandler);
 }
 
 #[cfg(not(target_family = "wasm"))]
 pub use local::{
     AlarmHandler, DeclaredEvent, DeclaredJob, DeclaredResource, EventHandler, JobHandler, LiveRoom,
-    PageHandler, SearchHandler, ShellHandler, ToolHandler,
+    PageHandler, SearchHandler, ShellHandler, ToolHandler, WebhookHandler,
 };
