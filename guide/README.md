@@ -51,7 +51,8 @@ You now have a plugin with one table, two routes and one test.
 Name and version are in `Cargo.toml`. What people see is in `listing.toml`,
 see [Your page in the catalog](listing.md).
 
-Tests can also play more than one part. `app.sign_in` changes who asks, and
+Tests can also play more than one part. `app.sign_in` changes who asks,
+`app.set_language("de")` sets the language `me()` gives for that person, and
 `app.session()` gives a second connection to open on another thread, for two
 requests at the same time: another person signs in there and sees what was
 shared before. Local tests stop a request at the same limits as the

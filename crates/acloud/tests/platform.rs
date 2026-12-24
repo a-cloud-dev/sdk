@@ -292,3 +292,16 @@ fn a_visit_takes_twenty_files_and_only_one_that_sends() -> Result<()> {
     assert!(matches!(refused, Answer::Invalid(_)), "{refused:?}");
     Ok(())
 }
+
+#[test]
+fn the_language_of_the_person_is_what_the_test_says() -> Result<()> {
+    let mut app = app()?;
+    assert_eq!(app.run(acloud::me)?.language, None);
+
+    app.set_language("de");
+    assert_eq!(app.run(acloud::me)?.language.as_deref(), Some("de"));
+
+    app.sign_in("7", "Ada");
+    assert_eq!(app.run(acloud::me)?.language, None);
+    Ok(())
+}
