@@ -35,3 +35,9 @@ world full {
     import acloud:platform/mail-submission@1.0.0;
     import acloud:platform/mail-delivery@1.0.0;
 }
+
+world complete {
+    include full;
+    import acloud:service/connections@1.0.0;
+    import wasi:clocks/monotonic-clock@0.2.0;
+}

@@ -4,7 +4,10 @@ use std::hash::{BuildHasher, Hasher, RandomState};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::{Calendars, Chatting, Fault, FaultKind, Level, Mailing, Rows, Services, SettingValue};
+use super::{
+    Calendars, Chatting, Connections, Fault, FaultKind, Level, Mailing, Rows, Services,
+    SettingValue,
+};
 use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Person, Value};
 
@@ -54,6 +57,10 @@ pub trait Host {
     }
 
     fn mail(&mut self) -> Option<&mut dyn Mailing> {
+        None
+    }
+
+    fn connections(&mut self) -> Option<&mut dyn Connections> {
         None
     }
 
@@ -173,7 +180,7 @@ pub(super) fn change<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<
 }
 
 /// Reaches the host without counting a call.
-fn reach<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
+pub(super) fn reach<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
     HOST.with(|slot| match slot.try_borrow_mut() {
         Ok(mut slot) => match slot.as_mut() {
             Some(host) => run(host.as_mut()),

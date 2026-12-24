@@ -8,13 +8,15 @@ use serde::{Deserialize, Serialize};
 use crate::build::{self, Built};
 use crate::declared::{Declared, Server, Signing, Webhook};
 use crate::events;
-use crate::facts::{Job, Published, Resource, Subscription};
+use crate::facts::{Job, Port, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
 use crate::openers::{Creates, Opens};
 use crate::project::Project;
 use crate::{Result, messages, surfaces, tools};
 
 const PLATFORM: &str = "acloud:platform/";
+/// What the server offers to the running part. A port is what needs approval.
+const SERVICE: &str = "acloud:service/";
 /// Interfaces of the platform that every plugin may use without approval.
 const FREE: [&str; 3] = ["log", "types", "transactions"];
 /// Time and randomness, which are not another plugin.
@@ -89,6 +91,8 @@ pub struct Manifest {
     pub subscriptions: Vec<Subscription>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub jobs: Vec<Job>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ports: Vec<Port>,
     #[serde(default)]
     pub peers: Peers,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -135,7 +139,7 @@ fn needed(imports: &[String], draws: bool, tools: bool) -> Vec<String> {
 pub(crate) fn require_known_calls(project: &Project, imports: &[String]) -> Result<()> {
     for name in imports {
         let machine = MACHINE.iter().any(|prefix| name.starts_with(prefix));
-        if name.starts_with(PLATFORM) || machine {
+        if name.starts_with(PLATFORM) || name.starts_with(SERVICE) || machine {
             continue;
         }
         let plugin = name
@@ -226,6 +230,7 @@ pub fn derive(
         events: built.facts.events.values().cloned().collect(),
         subscriptions: built.facts.subscriptions.iter().cloned().collect(),
         jobs: built.facts.jobs.values().cloned().collect(),
+        ports: built.facts.ports.values().cloned().collect(),
         peers: Peers {
             optional: optional_peers(built),
             listens: listened(project, built),

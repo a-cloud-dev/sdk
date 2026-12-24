@@ -1,6 +1,6 @@
 #![cfg(target_family = "wasm")]
 wit_bindgen::generate!({
-    path: ["SDK/wit/platform", "SDK/wit/http", "SDK/crates/acloud/wit"],
+    path: ["SDK/wit/platform", "SDK/wit/http", "SDK/wit/service", "SDK/crates/acloud/wit"],
     world: "acloud:sdk/plugin@0.1.0",
     generate_all,
 });

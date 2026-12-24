@@ -10,6 +10,7 @@ const JOBS: &str = include_str!("../../../../wit/platform/jobs.wit");
 const SEARCH: &str = include_str!("../../../../wit/platform/search.wit");
 const SHELL: &str = include_str!("../../../../wit/shell/shell.wit");
 const WEBHOOKS: &str = include_str!("../../../../wit/platform/webhooks.wit");
+const SERVICE: &str = include_str!("../../../../wit/service/service.wit");
 const TOOLS: &str = include_str!("../../../../wit/platform/assistant-tools.wit");
 const PAGE: &str = include_str!("../../../../wit/page/page.wit");
 
@@ -18,6 +19,7 @@ pub(super) enum Export {
     Events,
     Jobs,
     Search,
+    Service,
     Page,
     Shell,
     Tools,
@@ -29,7 +31,7 @@ fn body(file: &str) -> &str {
 }
 
 /// Each handler needs a world of its own name: the bindings are kept under it.
-fn description(name: &str, export: &str, packages: &[(&str, &[&str])]) -> String {
+fn description(name: &str, exports: &[String], packages: &[(&str, &[&str])]) -> String {
     let packages: String = packages
         .iter()
         .map(|(package, sources)| {
@@ -37,9 +39,13 @@ fn description(name: &str, export: &str, packages: &[(&str, &[&str])]) -> String
             format!("package acloud:{package}@1.0.0 {{ {bodies} }}\n")
         })
         .collect();
+    let exports: String = exports
+        .iter()
+        .map(|export| format!("export {export}@1.0.0; "))
+        .collect();
     format!(
         "package acloud:sdk-{name}@1.0.0;\n\
-         world {name} {{ export {export}@1.0.0; }}\n{packages}"
+         world {name} {{ {exports}}}\n{packages}"
     )
 }
 
@@ -74,10 +80,14 @@ pub(super) fn module(export: &Export, name: &str, body: TokenStream) -> TokenStr
         ),
         Export::Tools => ("assistant-tools", "platform", vec![("platform", &[TOOLS])]),
         Export::Page => ("handler", "page", vec![types, ("page", &[PAGE])]),
+        Export::Service => ("part", "service", vec![("service", &[SERVICE])]),
         Export::Shell => ("contributions", "shell", vec![types, ("shell", &[SHELL])]),
     };
-    let full = format!("acloud:{package}/{interface}");
-    let text = description(name, &full, &packages);
+    let mut exports = vec![format!("acloud:{package}/{interface}")];
+    if matches!(export, Export::Service) {
+        exports.push("acloud:service/steps".to_owned());
+    }
+    let text = description(name, &exports, &packages);
     let world = format!("acloud:sdk-{name}/{name}@1.0.0");
     let interface = Ident::new(&interface.replace('-', "_"), proc_macro2::Span::call_site());
     let package = format_ident!("{package}");

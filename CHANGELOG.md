@@ -25,5 +25,9 @@ own server takes `bearer_signed("token", &claims)` with either kind of key.
 
 ### Added
 
+- `#[acloud::service]`, a part of your plugin that keeps running, with
+  `#[port(7500, secure)]` for connections and `#[step]` for everything with data.
+  See the guide "A part that keeps running". `TestApp::connect(port)` tests it
+  without a network.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.
 - `bearer_signed` on a request.

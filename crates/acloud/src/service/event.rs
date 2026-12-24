@@ -1,0 +1,33 @@
+//! What the server tells the running part.
+
+/// Something that happened on a connection, named by its number.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
+pub enum PartEvent {
+    Arrived {
+        connection: u64,
+        port: String,
+        peer: String,
+    },
+    Received {
+        connection: u64,
+        bytes: Vec<u8>,
+    },
+    Sent(u64),
+    Secured(u64),
+    Closed(u64),
+    Told {
+        connection: u64,
+        text: String,
+    },
+    Missed(u64),
+    Answered {
+        step: u64,
+        answer: Result<Vec<u8>, String>,
+    },
+    SignedIn {
+        connection: u64,
+        person: Option<String>,
+    },
+    Stopping(u64),
+}

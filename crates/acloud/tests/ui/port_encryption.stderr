@@ -1,0 +1,5 @@
+error: write #[port(7500, secure)] to encrypt from the start, #[port(7500, secure_later)] to switch later or #[port(7500, plain)] for no encryption
+ --> tests/ui/port_encryption.rs:7:12
+  |
+7 |     #[port(7500)]
+  |            ^^^^

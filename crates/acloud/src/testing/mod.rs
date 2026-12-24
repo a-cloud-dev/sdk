@@ -6,6 +6,7 @@
 //! limits and delivery more strictly.
 
 mod calls;
+mod connections;
 mod database;
 mod declared;
 mod handlers;
@@ -26,12 +27,14 @@ use crate::http::{self, Method, Request};
 use crate::{Actor, Error, ErrorKind, Result};
 
 use calls::Calls;
+use connections::RunningPart;
 use database::Database;
 use declared::{Declared, package_name};
 use host::{PostgresHost, State};
 use stand_ins::{Local, Shared};
 
 pub use crate::http::Response;
+pub use connections::Client;
 pub use session::Session;
 pub use stand_ins::{QueuedJob, StandIns, TestCalendars, TestChat, TestMail};
 
@@ -43,6 +46,7 @@ pub struct TestApp {
     database: Database,
     stand_ins: Shared,
     plugin: PathBuf,
+    part: RunningPart,
 }
 
 impl TestApp {
@@ -68,7 +72,9 @@ impl TestApp {
         stand_ins.borrow_mut().plugin = package_name(plugin_dir);
         let client = database.connect()?;
         let state = Rc::new(RefCell::new(State::new(client, actor)));
+        let part = RunningPart::new(state.clone(), stand_ins.clone());
         Ok(Self {
+            part,
             state,
             database,
             stand_ins,

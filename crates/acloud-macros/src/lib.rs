@@ -187,6 +187,15 @@ pub fn search_source(_arguments: TokenStream, item: TokenStream) -> TokenStream 
     output(handlers::search_source(&function))
 }
 
+/// A part of the plugin that keeps running and holds connections. Mark the
+/// function of a port with `#[port(7500, secure)]` and each function that needs
+/// data with `#[step]`. See `acloud::service`.
+#[proc_macro_attribute]
+pub fn service(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(item as syn::ItemMod);
+    output(handlers::service(module))
+}
+
 fn outside(item: TokenStream, message: &str) -> TokenStream {
     let function = parse_macro_input!(item as syn::ItemFn);
     let error = syn::Error::new(function.sig.ident.span(), message);
@@ -199,6 +208,27 @@ pub fn on(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     outside(
         item,
         "put this function into a module marked #[acloud::events]",
+    )
+}
+
+/// Marks the function of a port in a module marked `#[acloud::service]`:
+/// `#[port(7500, secure)]` encrypts from the start, `#[port(7500, secure_later)]`
+/// lets the connection switch, `#[port(7500, plain)]` never encrypts.
+#[proc_macro_attribute]
+pub fn port(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    outside(
+        item,
+        "put this function into a module marked #[acloud::service]",
+    )
+}
+
+/// Marks a function of a module marked `#[acloud::service]` that runs like a
+/// request, with the database and everything else.
+#[proc_macro_attribute]
+pub fn step(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    outside(
+        item,
+        "put this function into a module marked #[acloud::service]",
     )
 }
 

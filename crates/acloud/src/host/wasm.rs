@@ -4,8 +4,8 @@ use crate::{Actor, Person};
 #[allow(unsafe_code)]
 pub(crate) mod bindings {
     wit_bindgen::generate!({
-        path: ["../../wit/platform", "../../wit/http", "wit"],
-        world: "acloud:sdk/full@0.1.0",
+        path: ["../../wit/platform", "../../wit/http", "../../wit/service", "wit"],
+        world: "acloud:sdk/complete@0.1.0",
         generate_all,
     });
 }
@@ -18,6 +18,7 @@ mod fetch;
 mod handler;
 mod mail;
 mod mail_out;
+mod part;
 mod services;
 
 use bindings::acloud::platform::{config, identity, log as sink, sql, transactions};
@@ -127,4 +128,5 @@ pub(crate) use chat::*;
 pub(crate) use fetch::send;
 pub(crate) use mail::*;
 pub(crate) use mail_out::*;
+pub(crate) use part::*;
 pub(crate) use services::*;

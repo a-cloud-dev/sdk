@@ -5,6 +5,7 @@
 mod blobs;
 mod calendars;
 mod chat;
+mod connections;
 mod files;
 pub(super) mod limits;
 mod live;
@@ -35,6 +36,7 @@ use crate::{Result, Subject, Timestamp, search};
 use super::declared::Declared;
 pub use calendars::TestCalendars;
 pub use chat::TestChat;
+pub(super) use connections::{Asked, Network};
 pub(super) use limits::asked_people;
 pub use mail::TestMail;
 pub(super) use services::Local;
@@ -122,6 +124,9 @@ pub struct StandIns {
     made_files: u32,
     pub(super) opened: u32,
     pub(super) background: bool,
+    pub(super) network: Network,
+    /// What ended connections were still sent.
+    left_behind: BTreeMap<u64, Vec<u8>>,
     /// Who the plugin is asking for.
     pub(super) acting: String,
     pending: Vec<(usize, Effect)>,

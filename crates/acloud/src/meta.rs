@@ -57,6 +57,12 @@ mod local {
     /// `None` if the plugin has no tool of this name in this module.
     pub struct ToolHandler(pub fn(&str, &str) -> Option<crate::Result<Outcome>>);
     pub struct SearchHandler(pub fn(Option<String>, u32) -> Result<Batch, String>);
+    /// What a running part answers with: its ports and its steps.
+    pub struct ServiceHandler {
+        pub open: crate::service::Open,
+        pub ports: &'static [(&'static str, u16, &'static str)],
+        pub step: fn(&str, &[u8]) -> Result<Vec<u8>, String>,
+    }
     pub struct ShellHandler {
         pub badge: fn() -> Result<u32, String>,
         pub agenda: fn(Timestamp, Timestamp, u32) -> Result<Vec<AgendaEntry>, String>,
@@ -70,6 +76,7 @@ mod local {
     inventory::collect!(JobHandler);
     inventory::collect!(PageHandler);
     inventory::collect!(SearchHandler);
+    inventory::collect!(ServiceHandler);
     inventory::collect!(ShellHandler);
     inventory::collect!(ToolHandler);
     inventory::collect!(WebhookHandler);
@@ -78,5 +85,5 @@ mod local {
 #[cfg(not(target_family = "wasm"))]
 pub use local::{
     AlarmHandler, DeclaredEvent, DeclaredJob, DeclaredResource, EventHandler, JobHandler, LiveRoom,
-    PageHandler, SearchHandler, ShellHandler, ToolHandler, WebhookHandler,
+    PageHandler, SearchHandler, ServiceHandler, ShellHandler, ToolHandler, WebhookHandler,
 };

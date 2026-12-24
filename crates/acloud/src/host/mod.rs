@@ -11,6 +11,8 @@ mod mail;
 #[cfg(not(target_family = "wasm"))]
 mod native;
 #[cfg(not(target_family = "wasm"))]
+mod part;
+#[cfg(not(target_family = "wasm"))]
 mod services;
 #[cfg(target_family = "wasm")]
 mod wasm;
@@ -31,6 +33,10 @@ pub(crate) use mail::*;
 pub(crate) use native::*;
 #[cfg(not(target_family = "wasm"))]
 pub use native::{Host, Installed, install};
+#[cfg(not(target_family = "wasm"))]
+pub use part::Connections;
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use part::*;
 #[cfg(not(target_family = "wasm"))]
 pub use services::Services;
 #[cfg(not(target_family = "wasm"))]

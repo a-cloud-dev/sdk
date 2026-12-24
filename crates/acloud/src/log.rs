@@ -3,6 +3,7 @@
 //! `acloud::log::info!("note {id} created")` works like `println!`. There are
 //! also `debug!`, `warn!` and `error!`.
 
+use std::cell::Cell;
 use std::fmt::Arguments;
 
 use crate::host;
@@ -11,7 +12,23 @@ pub use crate::{__debug as debug, __error as error, __info as info, __warn as wa
 
 /// Writes a line with fields.
 pub fn write(level: Level, message: &str, fields: &[(&str, &str)]) {
-    host::log(level, message, fields);
+    match PLACE.get() {
+        Some(write) => write(level, message, fields),
+        None => host::log(level, message, fields),
+    }
+}
+
+pub(crate) type Write = fn(Level, &str, &[(&str, &str)]);
+
+thread_local! {
+    /// Where lines go while the running part works. Known only there, so that a
+    /// plugin without such a part asks for nothing of it.
+    static PLACE: Cell<Option<Write>> = const { Cell::new(None) };
+}
+
+/// Sends lines elsewhere. Returns where they went before.
+pub(crate) fn redirect(place: Option<Write>) -> Option<Write> {
+    PLACE.replace(place)
 }
 
 #[doc(hidden)]

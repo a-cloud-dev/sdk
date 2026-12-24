@@ -1,0 +1,250 @@
+//! The server's side of the connections of a running part, without a network.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use crate::host::Connections;
+use crate::service::PartEvent;
+
+use super::{Local, StandIns};
+
+const NAMES: usize = 100;
+const NAME_BYTES: usize = 200;
+
+/// Every connection of a test program has a number of its own.
+static LAST: AtomicU64 = AtomicU64::new(0);
+
+fn next_number() -> u64 {
+    LAST.fetch_add(1, Ordering::Relaxed) + 1
+}
+
+#[derive(Default)]
+struct Wire {
+    typed: Vec<u8>,
+    answered: Vec<u8>,
+    is_asked: bool,
+    is_secure: bool,
+    person: Option<Person>,
+    names: BTreeSet<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::testing) struct Person {
+    pub(in crate::testing) id: String,
+    pub(in crate::testing) name: String,
+}
+
+/// A step the running part asked for.
+pub(in crate::testing) struct Asked {
+    pub(in crate::testing) step: u64,
+    pub(in crate::testing) name: String,
+    pub(in crate::testing) input: Vec<u8>,
+    pub(in crate::testing) by: Option<Person>,
+}
+
+#[derive(Default)]
+pub(in crate::testing) struct Network {
+    wires: BTreeMap<u64, Wire>,
+    events: Vec<PartEvent>,
+    asked: VecDeque<Asked>,
+    passwords: Vec<(Person, String)>,
+    clock: u64,
+}
+
+impl Network {
+    pub(in crate::testing) fn let_in(&mut self, id: &str, name: &str, password: &str) {
+        let person = Person {
+            id: id.to_owned(),
+            name: name.to_owned(),
+        };
+        self.passwords.push((person, password.to_owned()));
+    }
+
+    pub(in crate::testing) fn arrive(&mut self, port: &str, is_secure: bool) -> u64 {
+        let connection = next_number();
+        let wire = Wire {
+            is_secure,
+            ..Wire::default()
+        };
+        self.wires.insert(connection, wire);
+        self.events.push(PartEvent::Arrived {
+            connection,
+            port: port.to_owned(),
+            peer: "192.0.2.1".to_owned(),
+        });
+        connection
+    }
+
+    pub(in crate::testing) fn hand_over(&mut self, connection: u64, bytes: &[u8]) -> bool {
+        let Some(wire) = self.wires.get_mut(&connection) else {
+            return false;
+        };
+        wire.typed.extend_from_slice(bytes);
+        self.pass_on(connection);
+        true
+    }
+
+    fn pass_on(&mut self, connection: u64) {
+        if let Some(wire) = self.wires.get_mut(&connection)
+            && wire.is_asked
+            && !wire.typed.is_empty()
+        {
+            wire.is_asked = false;
+            let bytes = std::mem::take(&mut wire.typed);
+            self.events.push(PartEvent::Received { connection, bytes });
+        }
+    }
+
+    pub(in crate::testing) fn is_open(&self, connection: u64) -> bool {
+        self.wires.contains_key(&connection)
+    }
+
+    pub(in crate::testing) fn leave(&mut self, connection: u64) -> Vec<u8> {
+        let Some(wire) = self.wires.remove(&connection) else {
+            return Vec::new();
+        };
+        self.events.push(PartEvent::Closed(connection));
+        wire.answered
+    }
+
+    pub(in crate::testing) fn stop(&mut self, connection: u64) {
+        self.events.push(PartEvent::Stopping(connection));
+    }
+
+    pub(in crate::testing) fn take_events(&mut self) -> Vec<PartEvent> {
+        std::mem::take(&mut self.events)
+    }
+
+    pub(in crate::testing) fn has_events(&self) -> bool {
+        !self.events.is_empty()
+    }
+
+    pub(in crate::testing) fn take_asked(&mut self) -> Option<Asked> {
+        self.asked.pop_front()
+    }
+
+    pub(in crate::testing) fn answer(&mut self, step: u64, answer: Result<Vec<u8>, String>) {
+        self.events.push(PartEvent::Answered { step, answer });
+    }
+
+    pub(in crate::testing) fn pass(&mut self, milliseconds: u64) {
+        self.clock = self.clock.saturating_add(milliseconds);
+    }
+
+    fn recognised(&self, connection: u64, name: &str, password: &str) -> Option<Person> {
+        let wire = self.wires.get(&connection)?;
+        if !wire.is_secure || wire.person.is_some() {
+            return None;
+        }
+        let mut known = self.passwords.iter();
+        let found = known.find(|(person, right)| person.name == name && right == password);
+        found.map(|(person, _)| person.clone())
+    }
+}
+
+impl StandIns {
+    /// What the part sent and nobody read yet, also after the connection ended.
+    pub(in crate::testing) fn sent_to(&mut self, connection: u64) -> &mut Vec<u8> {
+        match self.network.wires.get_mut(&connection) {
+            Some(wire) => &mut wire.answered,
+            None => self.left_behind.entry(connection).or_default(),
+        }
+    }
+}
+
+impl Connections for Local {
+    fn receive(&mut self, connection: u64) {
+        let network = &mut self.0.borrow_mut().network;
+        if let Some(wire) = network.wires.get_mut(&connection) {
+            wire.is_asked = true;
+        }
+        network.pass_on(connection);
+    }
+
+    fn send(&mut self, connection: u64, bytes: &[u8]) {
+        let network = &mut self.0.borrow_mut().network;
+        if let Some(wire) = network.wires.get_mut(&connection) {
+            wire.answered.extend_from_slice(bytes);
+            network.events.push(PartEvent::Sent(connection));
+        }
+    }
+
+    fn secure(&mut self, connection: u64, last: &[u8]) {
+        let mut held = self.0.borrow_mut();
+        let network = &mut held.network;
+        let Some(wire) = network.wires.get_mut(&connection) else {
+            return;
+        };
+        if wire.is_secure {
+            let left = network.leave(connection);
+            held.left_behind.insert(connection, left);
+            return;
+        }
+        wire.answered.extend_from_slice(last);
+        wire.typed.clear();
+        wire.is_asked = false;
+        wire.is_secure = true;
+        network.events.push(PartEvent::Secured(connection));
+    }
+
+    fn close(&mut self, connection: u64) {
+        let mut held = self.0.borrow_mut();
+        let left = held.network.leave(connection);
+        held.left_behind.insert(connection, left);
+    }
+
+    fn listen(&mut self, connection: u64, name: &str) -> bool {
+        let network = &mut self.0.borrow_mut().network;
+        let Some(wire) = network.wires.get_mut(&connection) else {
+            return false;
+        };
+        let is_known = wire.names.contains(name);
+        if name.len() > NAME_BYTES || (!is_known && wire.names.len() >= NAMES) {
+            return false;
+        }
+        wire.names.insert(name.to_owned());
+        true
+    }
+
+    fn identified(&mut self, _connection: u64) {}
+
+    fn sign_in(&mut self, connection: u64, name: &str, password: &str) {
+        let network = &mut self.0.borrow_mut().network;
+        let found = network.recognised(connection, name, password);
+        let person = found.as_ref().map(|person| person.id.clone());
+        if let Some(wire) = network.wires.get_mut(&connection)
+            && found.is_some()
+        {
+            wire.person = found;
+        }
+        network
+            .events
+            .push(PartEvent::SignedIn { connection, person });
+    }
+
+    fn step(&mut self, name: &str, input: &[u8], by: Option<u64>) -> u64 {
+        let network = &mut self.0.borrow_mut().network;
+        let step = next_number();
+        let person = by.map(|by| {
+            let wire = network.wires.get(&by);
+            wire.and_then(|wire| wire.person.clone())
+        });
+        match person {
+            Some(None) => {
+                let nobody = "nobody is signed in on this connection";
+                network.answer(step, Err(nobody.to_owned()));
+            }
+            person => network.asked.push_back(Asked {
+                step,
+                name: name.to_owned(),
+                input: input.to_vec(),
+                by: person.flatten(),
+            }),
+        }
+        step
+    }
+
+    fn clock(&mut self) -> u64 {
+        self.0.borrow().network.clock
+    }
+}

@@ -36,8 +36,8 @@ fn typed(prefix: &str, nullable: bool) -> Vec<Column> {
 /// Applies the steps to a database of its own and returns the column types.
 fn applied(steps: &[String]) -> Result<Vec<(String, String)>, Box<dyn Error>> {
     let admin: Config = std::env::var("DATABASE_URL")?.parse()?;
-    let millis = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
-    let name = format!("acloud_schema_{}_{millis}", std::process::id());
+    let moment = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let name = format!("acloud_schema_{}_{moment}", std::process::id());
     admin
         .connect(NoTls)?
         .batch_execute(&format!("CREATE DATABASE \"{name}\""))?;

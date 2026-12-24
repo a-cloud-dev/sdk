@@ -1,0 +1,5 @@
+error: a step takes values of its own, such as String instead of &str
+ --> tests/ui/step_reference.rs:7:13
+  |
+7 |     fn keep(text: &str) -> Result<()> {
+  |             ^^^^^^^^^^

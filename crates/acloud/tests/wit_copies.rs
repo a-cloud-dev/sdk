@@ -3,9 +3,10 @@
 
 use std::path::Path;
 
-const COPIES: [(&str, &str); 4] = [
+const COPIES: [(&str, &str); 5] = [
     ("platform", "crates/platform/wit"),
     ("http", "crates/api/wit/acloud-http"),
+    ("service", "crates/runtime/wit"),
     ("page", "docs/platform-2/interfaces"),
     ("shell", "docs/platform-2/interfaces"),
 ];

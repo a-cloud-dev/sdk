@@ -1,0 +1,16 @@
+error: unused `acloud::service::Step` that must be used
+  --> tests/ui/step_without_await.rs:17:13
+   |
+17 |             keep(text);
+   |             ^^^^^^^^^^
+   |
+   = note: a step runs when it is awaited
+note: the lint level is defined here
+  --> tests/ui/step_without_await.rs:1:9
+   |
+ 1 | #![deny(unused_must_use)]
+   |         ^^^^^^^^^^^^^^^
+help: use `let _ = ...` to ignore the resulting value
+   |
+17 |             let _ = keep(text);
+   |             +++++++

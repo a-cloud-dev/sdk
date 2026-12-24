@@ -50,6 +50,15 @@ pub struct Job {
     pub daily: Option<String>,
 }
 
+/// A port the running part takes connections on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Port {
+    pub name: String,
+    pub port: u16,
+    /// `always`, `later` or `none`.
+    pub encryption: String,
+}
+
 /// What an assistant may do for a person.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Tool {
@@ -90,6 +99,7 @@ enum More {
     Event(Published),
     Subscription(Subscription),
     Job(Job),
+    Port(Port),
     Resource(Resource),
     Tool(Tool),
     Page(Route),
@@ -143,6 +153,7 @@ pub struct Facts {
     pub events: BTreeMap<String, Published>,
     pub subscriptions: BTreeSet<Subscription>,
     pub jobs: BTreeMap<String, Job>,
+    pub ports: BTreeMap<String, Port>,
     pub resources: BTreeMap<String, Resource>,
     pub tools: BTreeMap<String, Tool>,
     pub optional_peers: BTreeSet<String>,
@@ -206,6 +217,12 @@ fn read_more(module: &[u8], facts: &mut Facts) -> Result<()> {
                 facts.subscriptions.insert(found);
             }
             More::Job(job) => add(&mut facts.jobs, "jobs", job.name.clone(), job)?,
+            More::Port(found) => {
+                if facts.ports.values().any(|port| port.port == found.port) {
+                    return Err(messages::twice_the_same_port(found.port));
+                }
+                add(&mut facts.ports, "ports", found.name.clone(), found)?;
+            }
             More::Resource(found) => {
                 let name = found.name.clone();
                 add(&mut facts.resources, "kinds of things", name, found)?;
@@ -282,6 +299,20 @@ mod tests {
     }
 
     #[test]
+    fn two_functions_never_share_a_port() {
+        let record = |name: &str| {
+            format!(
+                "\u{1}acloud-more:{{\"kind\":\"port\",\"name\":\"{name}\",\"port\":7500,\
+                 \"encryption\":\"always\"}}\u{1}"
+            )
+        };
+
+        let found = read((record("one") + &record("two")).as_bytes());
+
+        assert!(found.is_err_and(|failure| failure.problem.contains("port 7500")));
+    }
+
+    #[test]
     fn newer_records_are_read_and_unknown_ones_skipped() -> Result<()> {
         let mut bytes = Vec::new();
         for record in [
@@ -290,6 +321,7 @@ mod tests {
             r#"{"kind":"subscription","source":"projects","name":"item-changed"}"#,
             r#"{"kind":"optional-peer","plugin":"contacts"}"#,
             r#"{"kind":"page","method":"get","path":"/"}"#,
+            r#"{"kind":"port","name":"notes","port":7500,"encryption":"always"}"#,
             r#"{"kind":"widget","path":"/"}"#,
         ] {
             bytes.extend_from_slice(format!("\u{1}acloud-more:{record}\u{1}").as_bytes());
@@ -301,6 +333,7 @@ mod tests {
         assert_eq!(found.resources["note"].actions, ["view"]);
         assert_eq!(found.subscriptions.len(), 1);
         assert!(found.optional_peers.contains("contacts"));
+        assert_eq!(found.ports["notes"].port, 7500);
         assert_eq!(found.pages[0].path, "/");
         assert!(found.routes.is_empty());
         Ok(())

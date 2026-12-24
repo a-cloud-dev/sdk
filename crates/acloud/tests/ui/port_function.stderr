@@ -1,0 +1,5 @@
+error: write async fn name(client: Connection) -> Result<()>
+ --> tests/ui/port_function.rs:8:8
+  |
+8 |     fn notes(client: Connection) -> Result<()> {
+  |        ^^^^^

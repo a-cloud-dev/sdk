@@ -10,7 +10,8 @@ use super::calls::Calls;
 use super::raw::{self, Raw};
 use super::stand_ins::{Local, asked_people};
 use crate::host::{
-    Calendars, Chatting, Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue,
+    Calendars, Chatting, Connections, Fault, FaultKind, Host, Level, Mailing, Rows, Services,
+    SettingValue,
 };
 use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Kind, Person, Value};
@@ -35,6 +36,8 @@ pub(super) struct State {
     pub(super) settings: BTreeMap<String, SettingValue>,
     pub(super) log: Vec<String>,
     pub(super) calls: Calls,
+    /// Code of a connection runs, which has no database.
+    pub(super) is_in_part: bool,
 }
 
 impl State {
@@ -47,6 +50,7 @@ impl State {
             settings: BTreeMap::new(),
             log: Vec::new(),
             calls: Calls::default(),
+            is_in_part: false,
         }
     }
 
@@ -229,11 +233,21 @@ impl PostgresHost {
     }
 }
 
+/// The words of the server.
+const NO_DATA: &str = "a connection has no data of its own: write a #[step] function and await it";
 const MAX_SAVEPOINTS: u32 = 16;
 
 impl Host for PostgresHost {
     fn platform_call(&mut self) -> Answer<()> {
-        self.state.borrow_mut().calls.platform()
+        let mut state = self.state.borrow_mut();
+        if state.is_in_part {
+            return Err(Fault::new(FaultKind::Invalid, NO_DATA));
+        }
+        state.calls.platform()
+    }
+
+    fn connections(&mut self) -> Option<&mut dyn Connections> {
+        Some(&mut self.services)
     }
 
     fn plugin_call(&mut self) -> Answer<()> {

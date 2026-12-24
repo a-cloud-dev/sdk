@@ -6,6 +6,7 @@ mod events;
 mod jobs;
 mod pages;
 mod search;
+mod service;
 mod shell;
 mod tools;
 mod webhooks;
@@ -19,6 +20,7 @@ pub(crate) use events::expand as events;
 pub(crate) use jobs::expand as jobs;
 pub(crate) use pages::{Modules, expand as pages, view};
 pub(crate) use search::expand as search_source;
+pub(crate) use service::expand as service;
 pub(crate) use shell::expand as shell;
 pub(crate) use tools::expand as tools;
 pub(crate) use webhooks::expand as webhooks;
@@ -34,12 +36,9 @@ fn take(function: &mut ItemFn, names: &[&str]) -> Option<Attribute> {
 
 /// The functions of a module that carry one of the attributes, without it.
 fn marked(module: &mut ItemMod, names: &[&str]) -> Result<Vec<(Attribute, ItemFn)>> {
-    let Some((_, items)) = &mut module.content else {
-        let message = "write the module in place: mod name { ... }";
-        return Err(Error::new(module.ident.span(), message));
-    };
+    let span = module.ident.span();
     let mut found = Vec::new();
-    for item in items {
+    for item in items(module)? {
         if let Item::Fn(function) = item
             && let Some(attribute) = take(function, names)
         {
@@ -48,9 +47,16 @@ fn marked(module: &mut ItemMod, names: &[&str]) -> Result<Vec<(Attribute, ItemFn
     }
     if found.is_empty() {
         let message = format!("mark at least one function with #[{}]", names[0]);
-        return Err(Error::new(module.ident.span(), message));
+        return Err(Error::new(span, message));
     }
     Ok(found)
+}
+
+/// A module whose items can be changed.
+fn items(module: &mut ItemMod) -> Result<&mut Vec<Item>> {
+    let span = module.ident.span();
+    let content = module.content.as_mut().map(|(_, items)| items);
+    content.ok_or_else(|| Error::new(span, "write the module in place: mod name { ... }"))
 }
 
 /// Puts generated items into the module.

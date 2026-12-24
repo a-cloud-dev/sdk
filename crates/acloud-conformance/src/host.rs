@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, VecDeque};
 #[allow(unsafe_code)]
 pub mod bindings {
     wasmtime::component::bindgen!({
-        path: ["../../wit/platform", "../../wit/http", "../../wit/page", "../acloud/wit"],
+        path: ["../../wit/platform", "../../wit/http", "../../wit/page", "../../wit/service", "../acloud/wit"],
         world: "acloud:sdk/full@0.1.0",
     });
 }

@@ -430,7 +430,9 @@ page (`#[agenda]`).
 
 The files a person has in Files are reached through [`acloud::files`](files.md).
 
-Other servers and their keys are [`acloud::fetch`](outside.md).
+Other servers and their keys are [`acloud::fetch`](outside.md). A plugin that takes
+connections itself, from devices or mail programs, has [a part that keeps
+running](service.md).
 
 Not offered yet: making PDF or DOCX.
 

@@ -134,6 +134,13 @@ pub fn twice_the_same_route(method: &str, path: &str) -> Failure {
     )
 }
 
+pub fn twice_the_same_port(port: u16) -> Failure {
+    Failure::with_fix(
+        format!("two functions have the port {port}"),
+        "Give one of them another number in #[port(...)].",
+    )
+}
+
 pub fn twice_the_same(what: &str, name: &str) -> Failure {
     Failure::new(format!("two {what} are called {name}: rename one of them"))
 }
