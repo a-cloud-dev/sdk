@@ -75,7 +75,7 @@ fn a_room_has_a_short_name_and_a_small_picture() -> Result<()> {
 }
 
 #[test]
-fn a_file_of_a_message_is_20_mib_at_most() -> Result<()> {
+fn a_file_of_a_message_may_be_larger_than_20_mib() -> Result<()> {
     let mut app = app()?;
     let room = app.stand_ins().chat.add_room("Harbour", &[ME]);
 
@@ -84,6 +84,6 @@ fn a_file_of_a_message_is_20_mib_at_most() -> Result<()> {
         chat::send(&[Message::file(&room, &file, "", "k")])
     });
 
-    assert_eq!(status(sent), Some(429));
+    assert_eq!(status(sent), None);
     Ok(())
 }
