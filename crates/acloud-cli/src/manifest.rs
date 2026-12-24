@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::build::{self, Built};
-use crate::declared::Declared;
+use crate::declared::{Dav, Declared, Serve};
 use crate::events;
 use crate::facts::{Job, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
@@ -101,6 +101,10 @@ pub struct Manifest {
     pub opens: Vec<Opens>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub creates: Vec<Creates>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub serves: Vec<Serve>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dav: Option<Dav>,
 }
 
 /// The capabilities that belong to the interfaces a plugin needs.
@@ -229,6 +233,8 @@ pub fn derive(
         tools: tools::listed(&built.facts),
         opens: declared.opens,
         creates: declared.creates,
+        serves: declared.serves,
+        dav: declared.dav,
     }
 }
 

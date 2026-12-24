@@ -26,7 +26,9 @@ mod local {
     use crate::collections::Alarm;
     use crate::events::Delivery;
     use crate::pages::{Answer, Visit};
+    use crate::http::Response;
     use crate::search::Batch;
+    use crate::serve::Served;
     use crate::shell::AgendaEntry;
     use crate::tools::Outcome;
 
@@ -54,6 +56,7 @@ mod local {
     /// `None` if the plugin has no tool of this name in this module.
     pub struct ToolHandler(pub fn(&str, &str) -> Option<crate::Result<Outcome>>);
     pub struct SearchHandler(pub fn(Option<String>, u32) -> Result<Batch, String>);
+    pub struct ServeHandler(pub fn(Served) -> Response);
     pub struct ShellHandler {
         pub badge: fn() -> Result<u32, String>,
         pub agenda: fn(Timestamp, Timestamp, u32) -> Result<Vec<AgendaEntry>, String>,
@@ -67,6 +70,7 @@ mod local {
     inventory::collect!(JobHandler);
     inventory::collect!(PageHandler);
     inventory::collect!(SearchHandler);
+    inventory::collect!(ServeHandler);
     inventory::collect!(ShellHandler);
     inventory::collect!(ToolHandler);
 }
@@ -74,5 +78,5 @@ mod local {
 #[cfg(not(target_family = "wasm"))]
 pub use local::{
     AlarmHandler, DeclaredEvent, DeclaredJob, DeclaredResource, EventHandler, JobHandler, LiveRoom,
-    PageHandler, SearchHandler, ShellHandler, ToolHandler,
+    PageHandler, SearchHandler, ServeHandler, ShellHandler, ToolHandler,
 };
