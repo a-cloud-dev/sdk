@@ -1,0 +1,25 @@
+error[E0609]: no field `nmae` on type `Event`
+  --> tests/ui/fields_wrong.rs:12:9
+   |
+12 |     pub nmae: String,
+   |         ^^^^ unknown field
+   |
+help: a field with a similar name exists
+   |
+12 -     pub nmae: String,
+12 +     pub name: String,
+   |
+
+error[E0277]: in the table `Event` the column `name` is `std::string::String`, not `i64`
+  --> tests/ui/fields_wrong.rs:18:15
+   |
+18 |     pub name: i64,
+   |               ^^^ not the type of the column
+   |
+   = help: the trait `acloud::db::StoredAs<i64, Event, name>` is not implemented for `std::string::String`
+note: required by a bound in `_::stored_as`
+  --> tests/ui/fields_wrong.rs:15:10
+   |
+15 | #[derive(Fields)]
+   |          ^^^^^^ required by this bound in `stored_as`
+   = note: this error originates in the derive macro `Fields` (in Nightly builds, run with -Z macro-backtrace for more info)

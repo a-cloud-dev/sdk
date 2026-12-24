@@ -55,8 +55,9 @@ pub mod webhooks;
 pub mod testing;
 
 pub use acloud_macros::{
-    Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs, on,
-    on_alarm, pages, patch, post, put, resource, search_source, serve, shell, tools, view, webhooks,
+    Fields, Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs,
+    on, on_alarm, pages, patch, post, put, resource, search_source, serve, shell, tools, view,
+    webhooks,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -93,8 +94,8 @@ pub mod prelude {
     pub use crate::settings::Settings;
     pub use crate::sharing::{Grantee, Resource};
     pub use crate::{
-        Actor, Error, Id, Result, Settings, Subject, Table, Timestamp, Uuid, Version, data, delete,
-        event, get, log, me, patch, post, put,
+        Actor, Error, Fields, Id, Result, Settings, Subject, Table, Timestamp, Uuid, Version, data,
+        delete, event, get, log, me, patch, post, put,
     };
 }
 

@@ -181,6 +181,20 @@ fn overview() -> Result<Json<Overview>> {
 All changes of one request are kept together. If your function returns an error,
 none of them are kept. A route marked `read_only` cannot change anything.
 
+A list rarely needs every column. Write the ones you want as a struct and the
+query reads only those, with the same filters, order and page. A name or type
+that is not the table's does not compile.
+
+```rust,ignore
+#[derive(Fields)]
+#[fields(Note)]
+struct Headline {
+    title: String,
+}
+
+let headlines = Note::query().order_by("title").page(page).only::<Headline>().all()?;
+```
+
 Test it the way a browser would use it. Put this in `tests/plugin.rs`.
 
 ```rust file=notes/tests/plugin.rs
