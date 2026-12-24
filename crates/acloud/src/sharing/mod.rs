@@ -2,6 +2,7 @@
 
 mod list;
 mod live;
+mod people;
 
 use std::fmt;
 use std::panic::Location;
@@ -18,6 +19,7 @@ pub(crate) use live::INLINE_STATE;
 #[cfg(all(feature = "testing", not(target_family = "wasm")))]
 pub(crate) use live::MOST_STATE;
 pub use live::{Guard, Live, LiveDocument, Right};
+pub use people::PersonActions;
 
 /// How many people the server answers about at once.
 const PEOPLE_AT_ONCE: usize = 100;
@@ -123,6 +125,7 @@ impl Resource {
     }
 
     /// Which of `people` may do `action`. The caller needs a right on the thing.
+    /// To get everyone who may, ask [`people`](Self::people).
     #[track_caller]
     pub fn who_may(&self, action: &str, people: &[String]) -> Result<Vec<String>> {
         let location = Location::caller();

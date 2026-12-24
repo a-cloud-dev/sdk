@@ -167,3 +167,33 @@ mod outside {
 - A report seen before is dropped for signed schemes. If two real reports can
   be equal, write `repeats = "deliver"`.
 - In a test, `app.report("git", &project.id, br#"{...}"#)` runs it.
+
+## Answer programs
+
+A calendar or a phone can sync with your plugin. It answers paths of the server
+itself; the administrator approves each one, and programs sign in with an app
+password.
+
+```toml
+[[serves]]
+path = "/remote.php/dav/plans"
+name = { en = "Sync of plans" }
+post = true
+
+[dav]
+compliance = ["calendar-access"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "calendar-home-set"
+href = ["/remote.php/dav/plans/{user}/"]
+```
+
+- One function marked `#[acloud::serve]` gets every request below the paths, with
+  any method. `post = true` tells programs in the `Allow` header of a path under
+  `/remote.php/dav/` that it answers `POST`.
+- `redirect = "/remote.php/dav/"` forwards a path such as `/.well-known/caldav`
+  instead of answering it.
+- `[[dav.principal]]` says where programs find the things of a person. `{user}` is
+  their name in a path, `mailto:{email}` their confirmed address and
+  `principal:principals/users/{account}` their own account.

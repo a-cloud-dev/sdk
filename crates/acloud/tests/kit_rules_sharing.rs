@@ -67,6 +67,42 @@ fn a_shared_thing_keeps_someone_who_may_share_it() -> Result<()> {
 }
 
 #[test]
+fn a_thing_names_everyone_who_may_do_something_with_it() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("10", "Edith");
+    app.stand_ins().add_group("5", "Team", &["3", "2"]);
+    let team = Grantee::Group("5".to_owned());
+    app.run(|| {
+        Board::item(1).register()?;
+        Board::item(1).share(&team, &["view"]).map(drop)
+    })?;
+
+    let view = app.run(|| Board::item(1).people("view"))?;
+    let share = app.run(|| Board::item(1).people("share"))?;
+    let all = app.run(|| Board::item(1).people_and_actions())?;
+    app.run(|| {
+        Board::item(1)
+            .share(&Grantee::Everyone, &["view"])
+            .map(drop)
+    })?;
+    let open = app.run(|| Board::item(1).people("view"))?;
+    app.sign_in("77", "Robin");
+    app.run(|| Board::item(2).register())?;
+    app.sign_in("1", "Ada");
+    let hidden = app.run(|| Board::item(2).people("view"));
+    let unknown = app.run(|| Board::item(3).people("view"));
+
+    assert_eq!(view, ["1", "2", "3"]);
+    assert_eq!(share, ["1"]);
+    assert_eq!(all.len(), 3);
+    assert_eq!(all[1].actions, ["view"]);
+    assert_eq!(open, ["1", "2", "3", "10"]);
+    assert_eq!(status(hidden), Some(404));
+    assert_eq!(status(unknown), Some(404));
+    Ok(())
+}
+
+#[test]
 fn a_share_names_some_actions_of_a_thing_with_a_short_id() -> Result<()> {
     let mut app = app()?;
     app.run(|| Board::item(1).register())?;

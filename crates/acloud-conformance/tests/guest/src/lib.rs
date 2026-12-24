@@ -28,6 +28,7 @@ fn team(id: Id) -> Result<()> {
     thing.register_shared(&[(owner, &["view", "share"])])?;
     let asked: Vec<String> = (0..150).map(|at| at.to_string()).collect();
     thing.who_may("view", &asked)?;
+    thing.people("view")?;
     Ok(())
 }
 

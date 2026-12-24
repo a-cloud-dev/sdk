@@ -3,7 +3,14 @@
 pub const READING: &[(&str, &[&str])] = &[
     (
         "authorization",
-        &["check", "my-actions", "grants", "accessible", "allowed"],
+        &[
+            "check",
+            "my-actions",
+            "grants",
+            "accessible",
+            "allowed",
+            "people",
+        ],
     ),
     ("blobs", &["get", "read"]),
     ("config", &["get"]),

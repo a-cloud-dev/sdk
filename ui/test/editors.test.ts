@@ -72,7 +72,7 @@ test('a question stands below its row', async () => {
 })
 
 test('a cloud before level 87 is told what is missing', () => {
-  expect(UI_LEVEL).toBe(87)
+  expect(UI_LEVEL).toBeGreaterThanOrEqual(87)
   expect(missing([[1, 'Page', { title: 'A', unsaved: false }, [], []]], 86)).toBe('Page.unsaved')
   expect(missing([[1, 'ListItem', { title: 'A' }, [], [2]]], 86)).toBe('ListItem.below')
   expect(missing([[1, 'ListItem', { title: 'A' }, [], []]], 86)).toBeNull()

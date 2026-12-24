@@ -38,9 +38,14 @@ rules, the absence reply, the signature, saved drafts, `quoting`, `in_reply_to`,
 `forward`, `Sending::replaces`, the element `MailBody` and `platform::MAIL_CHANGED`.
 In a test, `stand_ins().mail.sent()` has the drafts that left.
 
+In a page test, `openPage` takes `saves` where it took `stores`.
+
 ### Added
 
 - `files::set_preview`: the picture Files shows of a file.
+- `people("edit")` and `people_and_actions()` of a thing: everyone who may use it, also
+  in a job.
+- `post = true` under `[[serves]]` names `POST` in the `Allow` header.
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.

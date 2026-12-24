@@ -101,6 +101,8 @@ fn shared_things_and_questions_about_people_reach_the_server() -> TestResult {
             "register shared note 4 with 1",
             "allowed note 4 view of 100",
             "allowed note 4 view of 50",
+            "people note 4 view",
+            "people note 4 view",
         ]
     );
     Ok(())
