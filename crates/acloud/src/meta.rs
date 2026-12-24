@@ -25,8 +25,8 @@ mod local {
     use crate::Timestamp;
     use crate::collections::Alarm;
     use crate::events::Delivery;
-    use crate::pages::{Answer, Visit};
     use crate::http::Response;
+    use crate::pages::{Answer, Visit};
     use crate::search::Batch;
     use crate::serve::Served;
     use crate::shell::AgendaEntry;
