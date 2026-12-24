@@ -187,6 +187,14 @@ pub fn search_source(_arguments: TokenStream, item: TokenStream) -> TokenStream 
     output(handlers::search_source(&function))
 }
 
+/// The function that answers the paths of the manifest's `[[serves]]`, with any
+/// method: `fn dav(request: acloud::serve::Served) -> Result<Response>`.
+#[proc_macro_attribute]
+pub fn serve(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let function = parse_macro_input!(item as syn::ItemFn);
+    output(handlers::serve(&function))
+}
+
 fn outside(item: TokenStream, message: &str) -> TokenStream {
     let function = parse_macro_input!(item as syn::ItemFn);
     let error = syn::Error::new(function.sig.ident.span(), message);

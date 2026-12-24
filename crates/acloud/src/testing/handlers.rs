@@ -7,7 +7,9 @@ use std::panic::Location;
 use serde::Serialize;
 
 use super::TestApp;
-use crate::__private::{AlarmHandler, SearchHandler};
+use crate::__private::{AlarmHandler, SearchHandler, ServeHandler};
+use crate::http::Response;
+use crate::serve::Served;
 use crate::__private::{ShellHandler, ToolHandler};
 use crate::collections::{Alarm, Key};
 use crate::error::at;
@@ -221,6 +223,14 @@ impl TestApp {
         let handler = inventory::iter::<ShellHandler>.into_iter().next();
         let handler = handler.ok_or_else(|| Error::internal("no module is marked shell"))?;
         (handler.agenda)(start, end, AGENDA).map_err(Error::internal)
+    }
+
+    /// Sends a program's request to the function marked `serve`.
+    pub fn served(&mut self, request: Served) -> Result<Response> {
+        let _installed = self.installed();
+        let handler = inventory::iter::<ServeHandler>.into_iter().next();
+        let handler = handler.ok_or_else(|| Error::internal("no function is marked serve"))?;
+        Ok((handler.0)(request))
     }
 
     /// Asks the plugin for its search entries, as after a lost index.

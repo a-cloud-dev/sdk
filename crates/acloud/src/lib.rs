@@ -38,6 +38,7 @@ pub mod render;
 mod render;
 pub mod search;
 pub mod secrets;
+pub mod serve;
 pub mod servers;
 pub mod settings;
 pub mod sharing;
@@ -55,7 +56,7 @@ pub mod testing;
 
 pub use acloud_macros::{
     Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs, on,
-    on_alarm, pages, patch, post, put, resource, search_source, shell, tools, view, webhooks,
+    on_alarm, pages, patch, post, put, resource, search_source, serve, shell, tools, view, webhooks,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -69,8 +70,8 @@ pub mod __private {
     pub use crate::facts::{joined, length};
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{
-        AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler,
-        ToolHandler, WebhookHandler,
+        AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ServeHandler,
+        ShellHandler, ToolHandler, WebhookHandler,
     };
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{DeclaredEvent, DeclaredJob, DeclaredResource, LiveRoom};
