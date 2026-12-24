@@ -97,6 +97,14 @@ impl TestApp {
         let mut state = self.state.borrow_mut();
         state.actor.id = id.to_owned();
         state.actor.name = name.to_owned();
+        state.actor.language = None;
+    }
+
+    /// Sets the language the person reads in, such as `de`, as
+    /// [`me`](crate::me) gives it. An empty one is not known.
+    pub fn set_language(&mut self, code: &str) {
+        let language = Some(code.to_owned()).filter(|code| !code.is_empty());
+        self.state.borrow_mut().actor.language = language;
     }
 
     pub fn set_setting(&mut self, name: &str, value: SettingValue) {

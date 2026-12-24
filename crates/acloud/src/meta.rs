@@ -25,8 +25,10 @@ mod local {
     use crate::Timestamp;
     use crate::collections::Alarm;
     use crate::events::Delivery;
+    use crate::http::Response;
     use crate::pages::{Answer, Visit};
     use crate::search::Batch;
+    use crate::serve::Served;
     use crate::shell::AgendaEntry;
     use crate::tools::Outcome;
 
@@ -63,6 +65,7 @@ mod local {
         pub ports: &'static [(&'static str, u16, &'static str)],
         pub step: fn(&str, &[u8]) -> Result<Vec<u8>, String>,
     }
+    pub struct ServeHandler(pub fn(Served) -> Response);
     pub struct ShellHandler {
         pub badge: fn() -> Result<u32, String>,
         pub agenda: fn(Timestamp, Timestamp, u32) -> Result<Vec<AgendaEntry>, String>,
@@ -77,6 +80,7 @@ mod local {
     inventory::collect!(PageHandler);
     inventory::collect!(SearchHandler);
     inventory::collect!(ServiceHandler);
+    inventory::collect!(ServeHandler);
     inventory::collect!(ShellHandler);
     inventory::collect!(ToolHandler);
     inventory::collect!(WebhookHandler);
@@ -85,5 +89,6 @@ mod local {
 #[cfg(not(target_family = "wasm"))]
 pub use local::{
     AlarmHandler, DeclaredEvent, DeclaredJob, DeclaredResource, EventHandler, JobHandler, LiveRoom,
-    PageHandler, SearchHandler, ServiceHandler, ShellHandler, ToolHandler, WebhookHandler,
+    PageHandler, SearchHandler, ServeHandler, ServiceHandler, ShellHandler, ToolHandler,
+    WebhookHandler,
 };

@@ -12,6 +12,7 @@ const SHELL: &str = include_str!("../../../../wit/shell/shell.wit");
 const WEBHOOKS: &str = include_str!("../../../../wit/platform/webhooks.wit");
 const SERVICE: &str = include_str!("../../../../wit/service/service.wit");
 const TOOLS: &str = include_str!("../../../../wit/platform/assistant-tools.wit");
+const SERVE: &str = include_str!("../../../../wit/serve/handler.wit");
 const PAGE: &str = include_str!("../../../../wit/page/page.wit");
 
 pub(super) enum Export {
@@ -20,6 +21,7 @@ pub(super) enum Export {
     Jobs,
     Search,
     Service,
+    Serve,
     Page,
     Shell,
     Tools,
@@ -79,6 +81,7 @@ pub(super) fn module(export: &Export, name: &str, body: TokenStream) -> TokenStr
             vec![("platform", &[TYPES, SEARCH])],
         ),
         Export::Tools => ("assistant-tools", "platform", vec![("platform", &[TOOLS])]),
+        Export::Serve => ("handler", "serve", vec![types, ("serve", &[SERVE])]),
         Export::Page => ("handler", "page", vec![types, ("page", &[PAGE])]),
         Export::Service => ("part", "service", vec![("service", &[SERVICE])]),
         Export::Shell => ("contributions", "shell", vec![types, ("shell", &[SHELL])]),

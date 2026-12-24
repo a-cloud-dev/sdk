@@ -38,6 +38,7 @@ pub mod render;
 mod render;
 pub mod search;
 pub mod secrets;
+pub mod serve;
 pub mod servers;
 pub mod service;
 pub mod settings;
@@ -55,9 +56,9 @@ pub mod webhooks;
 pub mod testing;
 
 pub use acloud_macros::{
-    Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs, on,
-    on_alarm, pages, patch, port, post, put, resource, search_source, service, shell, step, tools,
-    view, webhooks,
+    Fields, Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs,
+    on, on_alarm, pages, patch, port, post, put, resource, search_source, serve, service, shell,
+    step, tools, view, webhooks,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -71,8 +72,8 @@ pub mod __private {
     pub use crate::facts::{joined, length};
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{
-        AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ServiceHandler,
-        ShellHandler, ToolHandler, WebhookHandler,
+        AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ServeHandler,
+        ServiceHandler, ShellHandler, ToolHandler, WebhookHandler,
     };
     #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{DeclaredEvent, DeclaredJob, DeclaredResource, LiveRoom};
@@ -94,8 +95,8 @@ pub mod prelude {
     pub use crate::settings::Settings;
     pub use crate::sharing::{Grantee, Resource};
     pub use crate::{
-        Actor, Error, Id, Result, Settings, Subject, Table, Timestamp, Uuid, Version, data, delete,
-        event, get, log, me, patch, post, put,
+        Actor, Error, Fields, Id, Result, Settings, Subject, Table, Timestamp, Uuid, Version, data,
+        delete, event, get, log, me, patch, post, put,
     };
 }
 

@@ -2,12 +2,14 @@
 
 mod batch;
 mod conflict;
+mod fields;
 mod query;
 mod statement;
 mod tx;
 
 use std::panic::Location;
 
+pub use fields::{Fields, StoredAs, narrowed};
 pub use query::{Column, ColumnName, Condition, Select};
 pub use statement::{FromRow, Statement, statement};
 pub use tx::{attempt, run, save};

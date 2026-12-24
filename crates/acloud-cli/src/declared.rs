@@ -48,6 +48,27 @@ pub struct Webhook {
     pub repeats: Option<String>,
 }
 
+/// A path of the server the plugin answers. An administrator approves each one.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Serve {
+    pub path: String,
+    pub name: Translated,
+    /// Where the path forwards to, instead of being answered by the plugin.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub redirect: Option<String>,
+}
+
+/// What WebDAV clients learn about the plugin before they call it.
+#[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dav {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub compliance: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub principal: Vec<Property>,
+}
+
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Server {
@@ -65,9 +86,20 @@ pub struct Signing {
     pub why: Translated,
 }
 
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Property {
+    pub namespace: String,
+    pub name: String,
+    pub href: Vec<String>,
+}
+
 #[derive(Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Declared {
+    #[serde(default)]
+    pub serves: Vec<Serve>,
+    pub dav: Option<Dav>,
     #[serde(default)]
     pub fetch: Fetch,
     /// Servers the administrator enters an address for.
@@ -166,6 +198,24 @@ impl Declared {
                 return Err(messages::bad_entry("notification", kind));
             }
             check_texts(kind, texts)?;
+        }
+        Ok(())
+    }
+
+    /// Compares the paths with whether the built plugin answers any.
+    pub fn compare_served(&self, exports: &[String]) -> Result<()> {
+        let answers = exports
+            .iter()
+            .any(|name| name.starts_with("acloud:serve/handler@"));
+        let asks = self.serves.iter().any(|one| one.redirect.is_none());
+        if answers && !asks {
+            return Err(messages::not_named("answers programs", "[[serves]]"));
+        }
+        if asks && !answers {
+            return Err(messages::not_used(
+                "[[serves]]",
+                "has a function marked serve",
+            ));
         }
         Ok(())
     }

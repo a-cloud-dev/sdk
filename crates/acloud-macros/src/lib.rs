@@ -3,6 +3,7 @@
 mod data;
 mod event;
 mod export;
+mod fields;
 mod handlers;
 mod note;
 mod resource;
@@ -73,6 +74,13 @@ pub fn resource(arguments: TokenStream, item: TokenStream) -> TokenStream {
     let arguments = parse_macro_input!(arguments as resource::Arguments);
     let input = parse_macro_input!(item as syn::DeriveInput);
     output(resource::expand(&arguments, &input))
+}
+
+/// Some columns of a table. A query with `only::<...>()` reads just these.
+#[proc_macro_derive(Fields, attributes(fields))]
+pub fn fields(item: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(item as syn::DeriveInput);
+    output(fields::expand(&input))
 }
 
 /// Declares settings an administrator can change.
@@ -194,6 +202,14 @@ pub fn search_source(_arguments: TokenStream, item: TokenStream) -> TokenStream 
 pub fn service(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let module = parse_macro_input!(item as syn::ItemMod);
     output(handlers::service(module))
+}
+
+/// The function that answers the paths of the manifest's `[[serves]]`, with any
+/// method: `fn dav(request: acloud::serve::Served) -> Result<Response>`.
+#[proc_macro_attribute]
+pub fn serve(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let function = parse_macro_input!(item as syn::ItemFn);
+    output(handlers::serve(&function))
 }
 
 fn outside(item: TokenStream, message: &str) -> TokenStream {

@@ -24,13 +24,13 @@ impl StandIns {
         };
         let found = self.own_blob(blob)?.blob.clone();
         if found.size > MAX_FILE {
-            return fault(FaultKind::Limit, "a file is 20 MiB at most");
+            return fault(FaultKind::Limit, "a file is 256 MiB at most");
         }
         Ok(Some(found))
     }
 }
 
-const MAX_FILE: u64 = 20 * 1024 * 1024;
+const MAX_FILE: u64 = 256 * 1024 * 1024;
 const MAX_AVATAR: u64 = 5 * 1024 * 1024;
 
 impl StandIns {
