@@ -144,6 +144,29 @@ export async function openPage(options: Options) {
     return fire(form, 'submit', null)
   }
 
+  const fileBar = () => {
+    const state = () => find('FileBarState').props
+    const parts = (): { id: string; label: string }[] => {
+      const { start = [], end = [], search } = find('FileBar').props
+      return [...[...start, ...end].flatMap((part) => [part, ...(part.items ?? [])]), ...(search?.commands ?? [])]
+    }
+    const action = (id: string) => {
+      const part = parts().find((one) => one.id === id)
+      if (!part) throw new Error(`no ${id} in the bar`)
+      const { disabled = false, pressed = false, count = 0 } = state().values?.[id] ?? {}
+      return { id, label: part.label, disabled, pressed, count }
+    }
+    return {
+      title: () => state().title,
+      status: () => state().status?.text,
+      action,
+      press: async (id: string) => {
+        if (action(id).disabled) throw new Error(`${id} is disabled`)
+        await fire(find('FileBar'), 'action', id)
+      },
+    }
+  }
+
   servePlugin(plugin, port2)
   await settle()
 
@@ -166,6 +189,7 @@ export async function openPage(options: Options) {
     find,
     fire,
     press,
+    fileBar,
     change: (node: TreeNode, value: string | boolean | string[]) => fire(node, 'change', value),
     close: () => {
       port1.close()

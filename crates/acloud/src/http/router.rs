@@ -76,7 +76,7 @@ struct Refusal<'e> {
     error: &'e str,
 }
 
-fn refusal(error: Error) -> Response {
+pub(crate) fn refusal(error: Error) -> Response {
     if let Some(detail) = error.detail() {
         log::write(log::Level::Error, "a request failed", &[("detail", detail)]);
     }

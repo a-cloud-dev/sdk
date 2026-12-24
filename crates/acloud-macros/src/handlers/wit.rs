@@ -4,22 +4,24 @@ use proc_macro2::{Ident, TokenStream};
 use quote::{format_ident, quote};
 
 const TYPES: &str = include_str!("../../../../wit/platform/types.wit");
-const COLLECTIONS: &str = include_str!("../../../../wit/platform/collections.wit");
 const EVENTS: &str = include_str!("../../../../wit/platform/events.wit");
 const JOBS: &str = include_str!("../../../../wit/platform/jobs.wit");
 const SEARCH: &str = include_str!("../../../../wit/platform/search.wit");
 const SHELL: &str = include_str!("../../../../wit/shell/shell.wit");
+const WEBHOOKS: &str = include_str!("../../../../wit/platform/webhooks.wit");
 const TOOLS: &str = include_str!("../../../../wit/platform/assistant-tools.wit");
+const SERVE: &str = include_str!("../../../../wit/serve/handler.wit");
 const PAGE: &str = include_str!("../../../../wit/page/page.wit");
 
 pub(super) enum Export {
-    Alarm,
     Events,
     Jobs,
     Search,
+    Serve,
     Page,
     Shell,
     Tools,
+    Webhooks,
 }
 
 fn body(file: &str) -> &str {
@@ -45,11 +47,6 @@ fn description(name: &str, export: &str, packages: &[(&str, &[&str])]) -> String
 pub(super) fn module(export: &Export, name: &str, body: TokenStream) -> TokenStream {
     let types: (&str, &[&str]) = ("platform", &[TYPES]);
     let (interface, package, packages): (&str, &str, Vec<(&str, &[&str])>) = match export {
-        Export::Alarm => (
-            "alarm-handler",
-            "platform",
-            vec![("platform", &[TYPES, COLLECTIONS])],
-        ),
         Export::Events => (
             "event-handler",
             "platform",
@@ -60,12 +57,18 @@ pub(super) fn module(export: &Export, name: &str, body: TokenStream) -> TokenStr
             "platform",
             vec![("platform", &[TYPES, JOBS])],
         ),
+        Export::Webhooks => (
+            "webhook-handler",
+            "platform",
+            vec![("platform", &[TYPES, WEBHOOKS])],
+        ),
         Export::Search => (
             "search-source",
             "platform",
             vec![("platform", &[TYPES, SEARCH])],
         ),
         Export::Tools => ("assistant-tools", "platform", vec![("platform", &[TOOLS])]),
+        Export::Serve => ("handler", "serve", vec![types, ("serve", &[SERVE])]),
         Export::Page => ("handler", "page", vec![types, ("page", &[PAGE])]),
         Export::Shell => ("contributions", "shell", vec![types, ("shell", &[SHELL])]),
     };

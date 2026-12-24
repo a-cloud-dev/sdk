@@ -22,6 +22,8 @@ pub enum HeaderValue {
     Plain(String),
     Secret(String),
     Bearer(String),
+    /// Name of the key and the claims.
+    Signed(String, String),
 }
 
 #[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
@@ -94,6 +96,16 @@ impl Request {
     /// `Authorization: Bearer` with the secret of this name.
     pub fn bearer(mut self, secret: &str) -> Self {
         let value = HeaderValue::Bearer(secret.to_owned());
+        self.headers.push(("authorization".to_owned(), value));
+        self
+    }
+
+    /// `Authorization: Bearer` with a token signed with the key `name`, as by
+    /// [`sign_jwt`](crate::secrets::sign_jwt). A `[signing]` key works for the
+    /// servers the administrator entered, a `[secrets]` key for its own server.
+    pub fn bearer_signed(mut self, name: &str, claims: &impl Serialize) -> Self {
+        let claims = serde_json::to_string(claims).unwrap_or_default();
+        let value = HeaderValue::Signed(name.to_owned(), claims);
         self.headers.push(("authorization".to_owned(), value));
         self
     }

@@ -1,5 +1,4 @@
-use acloud::collections::scheduling::{self, Rsvp};
-use acloud::collections::{self, Details, Key, Kind, Role};
+use acloud::collections::{self, Details, Role};
 use acloud::events::Event;
 use acloud::jobs::Job;
 use acloud::mail::{Draft, Marks, Selection, Vacation};
@@ -8,6 +7,7 @@ use acloud::prelude::*;
 use acloud::sharing::{self, Grantee, Resource};
 use acloud::{
     Error, blobs, calls, chat, db, fetch, files, live, mail, notifications, search, secrets,
+    webhooks,
 };
 
 #[derive(Table)]
@@ -24,7 +24,7 @@ pub fn call(name: &str, upload: Result<blobs::Upload>) -> Result<()> {
         "authorization" => authorization(function),
         "blobs" => blob(function, upload),
         "chat" => chatting(function),
-        "collections" | "scheduling" => collection(function),
+        "collections" => collection(function),
         "files" | "live" => content(function),
         "mail" | "mail-delivery" | "mail-submission" => mailing(function),
         _ => other(name),
@@ -91,14 +91,12 @@ fn collection(function: &str) -> Result<()> {
     let details = Details::default();
     match function {
         "apply" => collections::Batch::new().apply().map(drop),
-        "apply-quietly" => collections::Batch::new().quietly().apply().map(drop),
-        "create" => collections::create(Kind::Calendar, &details).map(drop),
+        "create" => collections::create(&details).map(drop),
         "delete" => collections::delete("c"),
         "update" => collections::update("c", &details).map(drop),
         "grant" => collections::grant("c", &Grantee::Everyone, Role::View).map(drop),
         "leave" => collections::leave("c"),
         "revoke" => collections::revoke("c", "1"),
-        "respond" => scheduling::respond(&Key::new("c", "u"), Rsvp::Accepted).map(drop),
         _ => unnamed(),
     }
 }
@@ -154,8 +152,11 @@ fn other(name: &str) -> Result<()> {
         "notifications.withdraw" => notifications::withdraw(&thing()),
         "search.put" => search::put(&[]),
         "search.remove" => search::remove(&[]),
-        "secrets.set" => secrets::set("key", "value", "https://a.test"),
+        "secrets.set" => secrets::set_for("key", "value", "a.test"),
         "secrets.remove" => secrets::remove("key"),
+        "webhooks.open" => webhooks::open("a", 1).map(drop),
+        "webhooks.set-secret" => webhooks::set_secret("a", 1, "s"),
+        "webhooks.close" => webhooks::close("a", 1),
         "sql.execute" => db::statement("delete from note").execute().map(drop),
         _ => unnamed(),
     }

@@ -24,6 +24,7 @@ fn header((name, value): (String, HeaderValue)) -> (String, wit::HeaderValue) {
         HeaderValue::Plain(text) => wit::HeaderValue::Plain(text),
         HeaderValue::Secret(name) => wit::HeaderValue::Secret(name),
         HeaderValue::Bearer(name) => wit::HeaderValue::Bearer(name),
+        HeaderValue::Signed(name, claims) => wit::HeaderValue::BearerSigned((name, claims)),
     };
     (name, value)
 }

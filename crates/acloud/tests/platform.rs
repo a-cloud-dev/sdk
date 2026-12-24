@@ -273,6 +273,34 @@ fn names_are_looked_up() -> Result<()> {
 }
 
 #[test]
+fn accounts_and_addresses_name_only_people_who_are_known() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("3", "Grace Hopper");
+    app.stand_ins().name_account("3", "grace");
+    app.stand_ins().confirm_address("3", "grace@example.org");
+    app.stand_ins().name_account("1", "anna");
+
+    app.run(|| {
+        assert_eq!(me()?.account.as_deref(), Some("anna"));
+        let accounts = directory::accounts(&["3", "9", "1"])?;
+        assert_eq!(accounts, [Some("grace".into()), None, Some("anna".into())]);
+
+        let asked = [
+            "mailto:Grace@example.org",
+            "nobody@example.org",
+            "GRACE",
+            "mailto:grace",
+            "anna",
+        ];
+        let found = directory::by_address(&asked)?.into_iter();
+        let ids: Vec<_> = found.map(|one| one.map(|party| party.id)).collect();
+        let known = |id: &str| Some(id.to_owned());
+        assert_eq!(ids, [known("3"), None, known("3"), None, known("1")]);
+        Ok(())
+    })
+}
+
+#[test]
 fn a_visit_takes_twenty_files_and_only_one_that_sends() -> Result<()> {
     let mut app = app()?;
     let attach = |app: &mut TestApp, count: usize| {

@@ -2,8 +2,9 @@
 //! simple stand-ins for what they hold. None of this is how the server decides
 //! rights, limits or delivery.
 
+mod accounts;
 mod blobs;
-mod calendars;
+mod books;
 mod chat;
 mod files;
 pub(super) mod limits;
@@ -33,7 +34,7 @@ use crate::sharing::Grantee;
 use crate::{Result, Subject, Timestamp, search};
 
 use super::declared::Declared;
-pub use calendars::TestCalendars;
+pub(super) use accounts::Accounts;
 pub use chat::TestChat;
 pub(super) use limits::asked_people;
 pub use mail::TestMail;
@@ -88,15 +89,19 @@ pub struct StandIns {
     /// What was sent to other servers.
     pub requests: Vec<Request>,
     pub secrets: BTreeMap<String, String>,
+    /// Open webhooks: name and what each is about, with its address and secret.
+    pub webhooks: BTreeMap<(String, String), (String, String)>,
+    hooks_opened: u32,
     secret_servers: BTreeMap<String, String>,
+    servers: BTreeMap<String, Vec<(String, u16)>>,
     kept_secrets: Option<Secrets>,
     pub(super) asked: u32,
-    /// Calendars and address books.
-    pub calendars: TestCalendars,
+    books: books::Books,
     pub mail: TestMail,
     pub chat: TestChat,
     /// Whom `directory::find` can find.
     pub people: Vec<Party>,
+    pub(super) accounts: Accounts,
     /// The id of the browser session of the next visit of someone without an
     /// account.
     pub visitor: Option<String>,
@@ -120,6 +125,7 @@ pub struct StandIns {
     pub(super) background: bool,
     /// Who the plugin is asking for.
     pub(super) acting: String,
+    pub(super) acting_name: String,
     pending: Vec<(usize, Effect)>,
     marks: Vec<(usize, Secrets)>,
     open: bool,

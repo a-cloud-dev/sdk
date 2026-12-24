@@ -1,24 +1,11 @@
 use serde::{Deserialize, Serialize};
 
 use crate::sharing::Grantee;
-use crate::{Subject, Timestamp};
-
-/// What a collection holds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
-pub enum Kind {
-    /// Events and tasks as iCalendar text.
-    Calendar,
-    /// People as vCard text.
-    AddressBook,
-}
 
 /// What the person may do with a collection, from least to most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Role {
-    /// Sees only when an event takes place.
-    Busy,
     View,
     Edit,
     Manage,
@@ -32,17 +19,14 @@ impl Role {
     }
 }
 
-/// A calendar or an address book the person can see.
+/// An address book the person can see.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Collection {
     pub id: String,
-    pub kind: Kind,
     pub name: String,
     pub description: String,
     pub color: String,
-    pub timezone: String,
-    pub components: Vec<String>,
     pub role: Role,
     pub owner: String,
     pub owner_name: String,
@@ -57,7 +41,6 @@ pub struct Details {
     pub name: String,
     pub description: String,
     pub color: String,
-    pub timezone: String,
 }
 
 /// One object: its collection and the `UID` written in its text.
@@ -101,19 +84,15 @@ impl From<&Object> for Version {
     }
 }
 
-/// An event, task or contact with its text.
+/// A contact with its text.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Object {
     pub key: Key,
     /// Names this version. A change states it, and fails if another one came first.
     pub etag: String,
-    /// `VEVENT`, `VTODO`, `VCARD` and so on.
-    pub component: String,
-    /// iCalendar or vCard text. Empty if it is too large to hand out.
+    /// vCard text. Empty if it is too large to hand out.
     pub data: String,
-    /// Details are hidden from this person: only the times are left.
-    pub masked: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -165,27 +144,6 @@ pub struct Category {
     pub count: u32,
 }
 
-/// One time an object takes place.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
-pub struct Occurrence {
-    pub key: Key,
-    pub start: Timestamp,
-    pub end: Timestamp,
-}
-
-/// What takes place in a span of time.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
-pub struct Span {
-    pub objects: Vec<Object>,
-    /// Repeating events appear once for each time.
-    pub occurrences: Vec<Occurrence>,
-    /// Repeat more often than was worked out.
-    pub truncated: Vec<Key>,
-    pub next: Option<String>,
-}
-
 /// What changed in a collection since a token.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
@@ -226,14 +184,6 @@ pub struct Written {
     pub etag: Option<String>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
-pub struct Applied {
-    pub items: Vec<Written>,
-    /// Guests who could not be told.
-    pub not_notified: Vec<String>,
-}
-
 #[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Share {
@@ -241,38 +191,4 @@ pub struct Share {
     pub grantee: Grantee,
     pub name: String,
     pub role: Role,
-}
-
-/// A reminder of an event is due for a person.
-#[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
-pub struct Alarm {
-    pub id: String,
-    pub person: String,
-    pub key: Key,
-    pub title: String,
-    pub start: Timestamp,
-    /// For a notification about the event.
-    pub about: Subject,
-}
-
-impl Alarm {
-    #[doc(hidden)]
-    pub fn handed(
-        id: String,
-        person: String,
-        key: Key,
-        title: String,
-        start: Timestamp,
-        about: Subject,
-    ) -> Self {
-        Self {
-            id,
-            person,
-            key,
-            title,
-            start,
-            about,
-        }
-    }
 }

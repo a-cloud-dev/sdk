@@ -9,10 +9,9 @@ macro_rules! platform_events {
             pub const $constant: Event<Elsewhere> = Event::of_peer("platform", $name, $subject);
         )*
 
-        /// Every event of the platform by name, with the one that
-        /// [`on_alarm`](crate::on_alarm) takes.
+        /// Every event of the platform by name.
         #[doc(hidden)]
-        pub const NAMES: &[&str] = &["collection.alarm", $($name),*];
+        pub const NAMES: &[&str] = &[$($name),*];
     };
 }
 
@@ -44,7 +43,7 @@ platform_events! {
     /// read their rooms: ask on their next request with `chat::changes`.
     CHAT_CHANGED = "chat.changed" of "person";
 
-    /// Something in a calendar or an address book changed, also from a phone. The
+    /// Something in an address book changed, also from a phone. The
     /// id is that of the collection.
-    COLLECTION_CHANGED = "collection.changed" of "calendar";
+    COLLECTION_CHANGED = "collection.changed" of "address-book";
 }

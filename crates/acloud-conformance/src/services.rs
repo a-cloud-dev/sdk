@@ -5,7 +5,7 @@ use wasmtime::component::Resource;
 use crate::host::Journal;
 use crate::host::bindings::acloud::platform::{
     blobs, directory, events, files, http_client, jobs, live, notifications, render, search,
-    secrets, types,
+    secrets, servers, types, webhooks,
 };
 
 type Answer<T> = Result<T, types::Error>;
@@ -264,6 +264,40 @@ impl secrets::Host for Journal {
         self.note(format!("forget {name}"));
         Ok(())
     }
+
+    fn sign_jwt(&mut self, name: String, _: String) -> Answer<String> {
+        self.note(format!("sign {name}"));
+        Ok("a.b.c".to_owned())
+    }
+}
+
+impl webhooks::Host for Journal {
+    fn open(&mut self, name: String, _: String) -> Answer<webhooks::Hook> {
+        self.note(format!("hook {name}"));
+        Ok(webhooks::Hook {
+            url: "https://cloud.example.org/hooks/a/b".to_owned(),
+            secret: "c".to_owned(),
+        })
+    }
+
+    fn set_secret(&mut self, name: String, _: String, _: String) -> Answer<()> {
+        self.note(format!("hook secret {name}"));
+        Ok(())
+    }
+
+    fn close(&mut self, name: String, _: String) -> Answer<()> {
+        self.note(format!("close hook {name}"));
+        Ok(())
+    }
+}
+
+impl servers::Host for Journal {
+    fn list(&mut self, _: String) -> Answer<Vec<servers::Server>> {
+        Ok(vec![servers::Server {
+            host: "server.example.org".to_owned(),
+            port: 443,
+        }])
+    }
 }
 
 impl directory::Host for Journal {
@@ -278,5 +312,15 @@ impl directory::Host for Journal {
     fn lookup(&mut self, parties: Vec<directory::PartyRef>) -> Answer<Vec<directory::Party>> {
         self.note(format!("lookup {}", parties.len()));
         Ok(Vec::new())
+    }
+
+    fn accounts(&mut self, people: Vec<String>) -> Answer<Vec<Option<String>>> {
+        self.note(format!("accounts {}", people.join(" ")));
+        Ok(people.iter().map(|_| None).collect())
+    }
+
+    fn by_address(&mut self, addresses: Vec<String>) -> Answer<Vec<Option<directory::Party>>> {
+        self.note(format!("by-address {}", addresses.join(" ")));
+        Ok(addresses.iter().map(|_| None).collect())
     }
 }

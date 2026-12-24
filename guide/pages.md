@@ -212,15 +212,17 @@ definePlugin({ views: { Tasks } })
 
 | Element | What it draws |
 | --- | --- |
-| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left. `nav="strip"` draws the side bar narrow on a wide screen (icon with a word below) and puts the `NavItem`s in the bottom bar of a phone, five of them and the rest under "More"; `nav="none"` has no side column. A `fill` page without navigation has none either |
+| `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left. `nav="strip"` draws the side bar narrow on a wide screen (icon with a word below) and puts the `NavItem`s in the bottom bar of a phone, five of them and the rest under "More"; `nav="none"` has no side column. A `fill` page without navigation has none either. `search` puts the search of your page into the bar of a.cloud, see [Search](#search) |
 | `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons; what stands in `actions` goes to the right edge |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | a link in a `NavSection`; `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot) |
-| `NavAction` | the main button above the side bar |
+| `NavAction` | the main action of your app: the button above the side bar, on a phone the round button at the lower right. Nothing to do for that; lists keep room below their last row |
 | `ListColumn` | a list between the side bar and the content, directly in the page, as wide as the person drags it: `label`, `actions` (as of a `Section`, told with `onAction`), any elements as children, mostly `List`s of rows. On a phone only one of the two is shown: the column, or with `open` the content with a way back (`onBack`) |
 | `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words; `actions` (as of a `Section`) are buttons in its head, told with `onAction` |
 | `Ribbon` | the ribbon of an editor, directly in the page: `label`, `tabs` (data: tabs, groups, controls; see below), `file` (word of a first tab), and apart from the structure `values` (by command id: `pressed`, `value`, `mixed`, `disabled`, `hidden`, `label`, `off`: entries of its menu that are greyed), `shown` (ids of tabs for a chosen thing), `tab`. `onCommand({ id, value })`, `onPreview({ id, value })` while a choice is under the pointer (`null` on leaving), `onFile`, `onTab`. Call `focus()` of your surface in `onCommand`. A group shrinks by its `shrink` (lowest first) down to one button. The structure is sent once, values as they change. A `menu` or `split` holds `menu` entries (with `icon`, a text `sample`, a `swatch`, under `group` headings, `grid` for cells), `colours` and a `squares` field for a table (value `3x4`). A `select` with `free` takes a typed value, a `stepper` has a `unit` and fractional `step`. A full example: `ui/test/wordHome.ts` |
+| `FileBar` | the one bar of an open file, directly in the page, see [The bar of an open file](#the-bar-of-an-open-file) |
+| `FileBarState` | written by the SDK inside `FileBar`; carries `title`, `status` and what is disabled, pressed or counted |
 | `RibbonState` | written by the SDK inside `Ribbon`; carries `values`, `shown` and `tab` |
 | `DockWindow` | a window for writing at the lower edge (a mail, a message): `title`, `size` (`small`, `normal`, `large`), `unsaved`; `onClose` asks to close it, `onSize` tells the size. Several stand side by side; on a phone one fills the screen. Trailing buttons stand at its foot. It lives in the windows of the app, not in a view. `unsaved` makes the shell ask before the person leaves the app. `keep={{ to: '/timer' }}` keeps it running while the person is in another app: it shrinks to a pill with its title that leads back to `to` and ends it. Then it calls with `call`, a `visit` answers `{ visit: 'away' }` |
 | `Windows` | written by the SDK around the `windows` of `definePlugin`: they stay while views change, with what was typed. `useNarrow()` says whether the window is as narrow as a phone. `useShared(key, initial)` is state that views and windows both see, to open a window from a view. `useVisit` and `useCall` work in them; `useRemember` does not keep anything |
@@ -252,7 +254,7 @@ definePlugin({ views: { Tasks } })
 | `StatusChip` | a status with its dot; `tinted` gives it a ground of its colour in place of the dot |
 | `Tag` | a short label, with a dot or an icon; `filled` colours the whole chip in its `signal` |
 | `ProgressBar` | how far something is, from 0 to 1 |
-| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back |
+| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back. `variant="line"` is a line without a box, for the head of a letter: one under the other, `TextField` and `PeopleField` with it have a thin rule between them |
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
 | `MultiSelectField` | several choices out of options |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
@@ -852,6 +854,73 @@ The element decides how high the surface is and whether it starts with the keybo
 - `autoFocus` puts the keyboard into it once it has drawn, and `canvas.focus()` does so later, such as after a dialog.
   Both only move the keyboard while the page is in front.
 
+### The bar of an open file
+
+While a page shows one file, put a `FileBar` into it. The bar of a.cloud then
+holds your file in place of the name of your app: back, the type of the file,
+your buttons, the name and whether it is saved. Draw no title bar of your own.
+
+```tsx file=filebar.tsx
+import { definePlugin, FileBar, Page, Surface, useState, useSurface, useVisit } from '@a-cloud/ui'
+
+type State = { dirty: boolean; canUndo: boolean; canRedo: boolean }
+
+function Letter({ id = '7', name = 'Letter.docx' }: { id?: string; name?: string }) {
+  const editor = useSurface()
+  const visit = useVisit()
+  const [state, setState] = useState<State>({ dirty: false, canUndo: false, canRedo: false })
+  return (
+    <Page title={name} fill>
+      <FileBar
+        title={name}
+        icon="document"
+        node={id}
+        back={{ label: 'All documents' }}
+        status={state.dirty ? { text: 'Saving', icon: 'refresh' } : { text: 'Saved', icon: 'accept' }}
+        start={[
+          { id: 'undo', label: 'Undo', icon: 'undo', keys: 'mod+z', disabled: !state.canUndo },
+          { id: 'redo', label: 'Redo', icon: 'redo', keys: 'mod+shift+z', disabled: !state.canRedo },
+        ]}
+        end={[{ id: 'print', label: 'Print', icon: 'print', keys: 'mod+p' }, { id: 'share', label: 'Share', icon: 'share', cloud: 'share', main: true }]}
+        search={{ placeholder: 'Search in this file and everywhere', commands: [{ id: 'table', label: 'Insert a table', icon: 'table' }] }}
+        onAction={(action) => editor.send('run', action)}
+        onSearch={(text) => editor.send('find', text)}
+        onRename={(next) => visit('patch', `/letters/${id}`, { name: next })}
+        onBack={() => (state.dirty ? editor.send('saveAndLeave') : visit('get', '/'))}
+      />
+      <Surface name="editor" label="Letter" surface={editor} height="fill" autoFocus onMessage={({ type, data }) => (type === 'state' ? setState(data as State) : type === 'left' && visit('get', '/'))} />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Letter } })
+```
+
+| Property | |
+| --- | --- |
+| `title` | the name of the file, the heading of the page. With `onRename` a press on it lets the person type a new one; with `onTitle` it only tells you |
+| `icon` | `document`, `spreadsheet`, `presentation`, `pdf`, `picture` or `file`, drawn as in Files, or `{ asset: 'drawing.svg' }`, a picture in `surface/assets/` |
+| `back` | `label` and either `to`, a path of your plugin, or `onBack`, which you answer once everything is saved |
+| `status` | `text`, `icon` and `signal`; read out politely when it changes. Where there is little room only the icon is left |
+| `start`, `end` | buttons before the name (up to 6) and at the right (up to 12): `id`, `label`, `icon`, `keys`, `disabled`, `pressed`, `count`. With `items` a button opens a menu of `id`, `label`, `icon`, `keys`, `checked`, `disabled`, `danger`, `separator`. One of `end` may be the `main` one, as Share often is: a filled button with its word, an icon where there is little room |
+| `search` | `placeholder` for the search field of a.cloud and `commands` it finds besides your buttons. With `onSearch` its first entry is "Find … in this file" |
+| `node` | the id of the file as text, if it is a file of the person. A button or entry with `cloud` set to `share`, `versions`, `rename` or `download` is then done by a.cloud itself and shown only where the person may do it |
+
+`onAction` gets the `id` of a button, an entry or a command, so use each `id`
+once. After a press the keyboard goes back to your surface. `keys` are shown and
+read out; your surface answers them itself.
+
+Write what changes with every key press (`disabled`, `pressed`, `checked`,
+`count`, `status`) next to the rest: only that is sent again, and neither the
+page nor the surface is drawn anew. Let the surface tell it only when it
+changes.
+
+A press in the bar is no press in the surface, so `surface.download` refuses
+there. For the file itself use `cloud: 'download'`.
+
+In a test, `page.fileBar()` has `title()`, `status()`, `action(id)` and
+`press(id)`.
+
 ### Live rooms
 
 `surface.live.join(kind, id, handlers)` lets several people work on one subject at once. The kind `file` with the id
@@ -948,6 +1017,56 @@ definePlugin({
 ```
 
 `useT` gives the text in the language of the person, and `useLocale` the language itself, for dates and names of languages.
+
+## Search
+
+There is one search field, in the bar of a.cloud. A page that can be searched
+tells it what to say; draw no field of your own for that.
+
+```tsx file=search.tsx
+import { definePlugin, Dialog, List, ListItem, Page, Text, useState, useVisit } from '@a-cloud/ui'
+
+type Letter = { id: number; subject: string }
+
+function Inbox({ query = '', letters = [] }: { query?: string; letters?: Letter[] }) {
+  const visit = useVisit()
+  const [filtering, setFiltering] = useState(false)
+  return (
+    <Page
+      title={query ? `Found for ${query}` : 'Inbox'}
+      search={{ placeholder: 'Search mail', value: query, filter: 'Filter mail', commands: [{ id: 'write', label: 'Write', icon: 'edit' }] }}
+      onSearch={(text) => visit('get', '/', text ? { q: text } : {})}
+      onFilter={() => setFiltering(true)}
+      onCommand={() => visit('get', '/write')}
+    >
+      <List label="Letters">
+        {letters.map(({ id, subject }) => (
+          <ListItem key={id} title={subject} to={`/letters/${id}`} />
+        ))}
+      </List>
+      <Dialog title="Filter mail" open={filtering} onClose={() => setFiltering(false)}>
+        <Text>From, to and date</Text>
+      </Dialog>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Inbox } })
+```
+
+| | |
+| --- | --- |
+| `search.placeholder` | what the field says while it is empty, such as "Search mail" |
+| `search.value` | what is searched for now. Take it from the address (`?q=`), and back, forward and reload show the right words |
+| `search.commands` | `id`, `label`, `icon` and `keys` of what the field finds besides; `onCommand` gets the `id` |
+| `search.filter` | the name of a button at the right end of the field; `onFilter` answers it |
+| `onSearch` | Enter, or the button that empties the field: visit your page with the words |
+| `onSearchChange` | while typing, after a short pause, for results that follow the words |
+
+⌘K and `/` lead into the field (`/` not if your page has a `Hotkey` for it), and
+⌘K once more to the search of everything. Under what is typed the person finds
+"Search everywhere for …", also with Shift and Enter. While a `FileBar` stands in
+the page, its `search` counts.
 
 ## Dark mode, phones, keyboard
 

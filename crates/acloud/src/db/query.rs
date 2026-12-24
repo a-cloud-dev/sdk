@@ -1,7 +1,7 @@
 use std::marker::PhantomData;
 use std::panic::Location;
 
-use super::{Table, read, unexpected_row};
+use super::{Fields, Table, read, unexpected_row};
 use crate::host::Rows;
 use crate::http::{Json, Page};
 use crate::{Error, Field, Result, Value};
@@ -132,11 +132,12 @@ const STATEMENT_BYTES: usize = 192;
 
 /// A query being built.
 #[must_use = "a query does nothing until all, first, count or json"]
-pub struct Select<T> {
+pub struct Select<T, R = T> {
     conditions: Vec<Condition<T>>,
     order: Vec<(&'static str, bool)>,
     page: Option<Page>,
     unknown_column: bool,
+    answer: PhantomData<fn() -> (T, R)>,
 }
 
 impl<T: Table> Select<T> {
@@ -146,6 +147,21 @@ impl<T: Table> Select<T> {
             order: Vec::new(),
             page: None,
             unknown_column: false,
+            answer: PhantomData,
+        }
+    }
+}
+
+impl<T: Table, R: Fields<T>> Select<T, R> {
+    /// Reads only the columns that `L` names, with the same filters, order and
+    /// page.
+    pub fn only<L: Fields<T>>(self) -> Select<T, L> {
+        Select {
+            conditions: self.conditions,
+            order: self.order,
+            page: self.page,
+            unknown_column: self.unknown_column,
+            answer: PhantomData,
         }
     }
 
@@ -200,14 +216,15 @@ impl<T: Table> Select<T> {
 
     /// Every matching row. The server limits how many fit into one answer.
     #[track_caller]
-    pub fn all(self) -> Result<Vec<T>> {
-        let rows = self.run(T::SELECT, true, Location::caller())?;
-        let found: Option<Vec<T>> = rows.rows.into_iter().map(T::from_row).collect();
+    pub fn all(self) -> Result<Vec<R>> {
+        let statement = R::select_statement();
+        let rows = self.run(&statement, true, Location::caller())?;
+        let found: Option<Vec<R>> = rows.rows.into_iter().map(R::selected_from_row).collect();
         found.ok_or_else(unexpected_row)
     }
 
     #[track_caller]
-    pub fn first(mut self) -> Result<Option<T>> {
+    pub fn first(mut self) -> Result<Option<R>> {
         let offset = self.page.map_or(0, |page| page.offset);
         self.page = Some(Page { offset, limit: 1 });
         Ok(self.all()?.into_iter().next())
@@ -226,7 +243,7 @@ impl<T: Table> Select<T> {
 
     /// Every matching row as the answer of a route.
     #[track_caller]
-    pub fn json(self) -> Result<Json<Vec<T>>> {
+    pub fn json(self) -> Result<Json<Vec<R>>> {
         self.all().map(Json)
     }
 

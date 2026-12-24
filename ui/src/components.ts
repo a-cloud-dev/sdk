@@ -1,5 +1,6 @@
-import { createElement, Fragment, useMemo, type ReactNode } from 'react'
+import { createElement, Fragment, useMemo, useRef, type ReactNode } from 'react'
 import type { ComponentName, Contract, Detail, PropsOf } from './contract.ts'
+import { apart, type FileBarTold } from './filebar.ts'
 import type { SurfaceHandle } from './hooks.ts'
 
 type Handlers<K extends ComponentName> = {
@@ -19,7 +20,9 @@ const tag =
   (props: ComponentProps<K>): ReactNode =>
     createElement<object>(name, props)
 
-export const Page = tag('Page')
+type PageProps = Omit<ComponentProps<'Page'>, 'onSearchchange'> & { onSearchChange?: (text: string) => void }
+
+export const Page = (props: PageProps): ReactNode => createElement<object>('Page', props)
 export const Section = tag('Section')
 export const List = tag('List')
 export const ListItem = tag('ListItem')
@@ -65,12 +68,25 @@ const useSame = <T>(value: T): T => {
   return useMemo(() => JSON.parse(written ?? 'null') ?? undefined, [written])
 }
 
+const useSameParts = (given: object): object => {
+  const before = useRef<Record<string, unknown>>({})
+  const kept = (key: string, value: unknown) => (JSON.stringify(value) === JSON.stringify(before.current[key]) ? before.current[key] : value)
+  before.current = Object.fromEntries(Object.entries(given).map(([key, value]) => [key, kept(key, value)]))
+  return before.current
+}
+
 type RibbonAll = Omit<ComponentProps<'Ribbon'>, 'children'> & Omit<PropsOf<'RibbonState'>, 'children'>
 
 export const Ribbon = ({ tabs, values, shown, tab, ...props }: RibbonAll): ReactNode => {
   const structure: object = { ...props, tabs: useSame(tabs) }
   const state: object = { values: useSame(values), shown: useSame(shown), tab }
   return createElement('Ribbon', structure, createElement('RibbonState', state))
+}
+
+/** The one bar of an open file: it takes the place of the app's name in the bar of a.cloud. */
+export const FileBar = ({ title, icon, node, back, status, start, end, search, ...handlers }: FileBarTold & Handlers<'FileBar'> & { key?: string | number }): ReactNode => {
+  const { structure, state } = apart({ title, icon, node, back, status, start, end, search })
+  return createElement('FileBar', { ...useSameParts(structure), ...handlers }, createElement<object>('FileBarState', useSameParts(state)))
 }
 export const IconButton = tag('IconButton')
 export const MultiSelectField = tag('MultiSelectField')

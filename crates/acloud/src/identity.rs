@@ -11,6 +11,9 @@ const LOOKUP_LIMIT: usize = 100;
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Actor {
     pub id: String,
+    /// The name the person signs in with, `anna`. A service and a visitor have
+    /// none.
+    pub account: Option<String>,
     pub name: String,
     pub language: Option<String>,
     pub time_zone: Option<String>,

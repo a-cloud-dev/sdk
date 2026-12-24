@@ -258,13 +258,20 @@ impl Services for Local {
     }
 
     fn send(&mut self, request: Request) -> Answer<Reply> {
-        self.declared(|declared| declared.request(&request))?;
+        let entered = self.0.borrow().entered();
+        let hosts: Vec<&str> = entered.iter().map(|(host, _)| host.as_str()).collect();
+        self.declared(|declared| declared.request(&request, &hosts))?;
         self.0.borrow_mut().send(request)
     }
 
     fn secret_set(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
-        self.declared(|declared| declared.server(server))?;
+        self.declared(|declared| declared.kept(name, server))?;
+        if !server.is_empty() {
+            let entered = self.0.borrow().entered_addresses();
+            let hosts: Vec<&str> = entered.iter().map(String::as_str).collect();
+            self.declared(|declared| declared.server(server, &hosts))?;
+        }
         let bytes = sizes::secret(name, value, server);
         self.later(bytes, |_| {})?;
         self.0.borrow_mut().set_secret(name, value, server)
@@ -286,6 +293,34 @@ impl Services for Local {
         })
     }
 
+    fn secret_sign(&mut self, name: &str, claims: &str) -> Answer<String> {
+        self.declared(|declared| declared.secret(name))?;
+        self.0.borrow().signed(name, claims)
+    }
+
+    fn servers(&mut self, name: &str) -> Answer<Vec<(String, u16)>> {
+        self.declared(|declared| declared.takes_many(name).map(drop))?;
+        self.with(|held| held.servers.get(name).cloned().unwrap_or_default())
+    }
+
+    fn hook_open(&mut self, name: &str, about: &str) -> Answer<(String, String)> {
+        self.declared(|declared| declared.webhook(name))?;
+        self.with(|held| held.open_hook(name, about))
+    }
+
+    fn hook_set_secret(&mut self, name: &str, about: &str, secret: &str) -> Answer<()> {
+        self.declared(|declared| declared.webhook(name))?;
+        self.0.borrow_mut().set_hook_secret(name, about, secret)
+    }
+
+    fn hook_close(&mut self, name: &str, about: &str) -> Answer<()> {
+        self.declared(|declared| declared.webhook(name))?;
+        let key = (name.to_owned(), about.to_owned());
+        self.with(|held| {
+            held.webhooks.remove(&key);
+        })
+    }
+
     fn find(&mut self, text: &str, limit: u32) -> Answer<Vec<Party>> {
         self.person()?;
         limits::directory_text(text)?;
@@ -299,6 +334,18 @@ impl Services for Local {
         self.person()?;
         limits::lookup(parties.len())?;
         self.named(|party| parties.contains(&party.grantee()))
+    }
+
+    fn accounts(&mut self, people: &[String]) -> Answer<Vec<Option<String>>> {
+        self.person()?;
+        limits::lookup(people.len())?;
+        self.with(|held| people.iter().map(|id| held.account_of(id)).collect())
+    }
+
+    fn by_address(&mut self, addresses: &[String]) -> Answer<Vec<Option<Party>>> {
+        self.person()?;
+        limits::lookup(addresses.len())?;
+        self.with(|held| addresses.iter().map(|one| held.at_address(one)).collect())
     }
 
     fn render(

@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use postgres::{Config, NoTls};
@@ -36,8 +37,10 @@ fn typed(prefix: &str, nullable: bool) -> Vec<Column> {
 /// Applies the steps to a database of its own and returns the column types.
 fn applied(steps: &[String]) -> Result<Vec<(String, String)>, Box<dyn Error>> {
     let admin: Config = std::env::var("DATABASE_URL")?.parse()?;
+    static MADE: AtomicUsize = AtomicUsize::new(0);
     let millis = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
-    let name = format!("acloud_schema_{}_{millis}", std::process::id());
+    let count = MADE.fetch_add(1, Ordering::Relaxed);
+    let name = format!("acloud_schema_{}_{millis}_{count}", std::process::id());
     admin
         .connect(NoTls)?
         .batch_execute(&format!("CREATE DATABASE \"{name}\""))?;
