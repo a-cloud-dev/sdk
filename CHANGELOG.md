@@ -37,6 +37,8 @@ an `address-book`.
   `#[port(7500, secure)]` for connections and `#[step]` for everything with data.
   See the guide "A part that keeps running". `TestApp::connect(port)` tests it
   without a network.
+- `acloud-plugin dev --binary` makes a certificate for the encrypted ports of your
+  plugin and opens them on this computer only.
 - `tell(name, text)` of that part reaches its connections on every server, once
   the transaction is kept. `TestApp::news_were_missed()` tests a lost message.
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names

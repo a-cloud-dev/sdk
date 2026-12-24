@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -7,8 +8,12 @@ use super::shelf::Shelf;
 use super::signin;
 use crate::messages::stack as messages;
 use crate::stack::secrets::{self, Secrets};
-use crate::stack::{Database, Stack, wait_for};
+use crate::stack::{Database, Stack, certificate, wait_for};
 use crate::{Result, messages as general};
+
+const PORTS_HOST: &str = "PLUGIN_PORTS_HOST";
+const PORTS_CERTIFICATE: &str = "PLUGIN_TLS_CERT";
+const PORTS_KEY: &str = "PLUGIN_TLS_KEY";
 
 pub enum Choice<'a> {
     Server(&'a str),
@@ -63,6 +68,10 @@ impl Backend {
         Ok(())
     }
 
+    pub fn hides_ports(&self) -> bool {
+        matches!(self.owned, Owned::Containers(_))
+    }
+
     pub fn what_stops(&self) -> &'static str {
         match self.owned {
             Owned::Nothing => "The plugin stays as it was last built.",
@@ -87,6 +96,22 @@ fn server_folder(program: &Path) -> Option<PathBuf> {
     })
 }
 
+/// Ports stay on this computer, with a certificate of their own. What you set
+/// yourself is kept.
+fn ports_of_plugins(folder: &Path) -> Result<Vec<(&'static str, OsString)>> {
+    let is_set = |name: &str| std::env::var_os(name).is_some();
+    let mut found = Vec::new();
+    if !is_set(PORTS_HOST) {
+        found.push((PORTS_HOST, "127.0.0.1".into()));
+    }
+    if !is_set(PORTS_CERTIFICATE) && !is_set(PORTS_KEY) {
+        let made = certificate::kept(folder)?;
+        found.push((PORTS_CERTIFICATE, made.chain.into()));
+        found.push((PORTS_KEY, made.key.into()));
+    }
+    Ok(found)
+}
+
 fn launch(program: &Path, database: &str, port: u16, secrets: &Secrets) -> Result<Child> {
     let data = secrets.folder.join("data");
     std::fs::create_dir_all(&data).map_err(|e| general::file(&data, e))?;
@@ -105,6 +130,9 @@ fn launch(program: &Path, database: &str, port: u16, secrets: &Secrets) -> Resul
         .stdin(Stdio::null())
         .stdout(out)
         .stderr(errors);
+    for (name, value) in ports_of_plugins(&secrets.folder)? {
+        command.env(name, value);
+    }
     if let Some(folder) = server_folder(&full) {
         command.current_dir(folder);
     }

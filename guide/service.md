@@ -90,6 +90,11 @@ sent before the switch is thrown away. The administrator approves each port when
 your plugin is installed, and a port belongs to one plugin. Name the function in
 small letters, it is the name of the port.
 
+`acloud-plugin dev --binary` opens the ports on `127.0.0.1` only and makes a
+certificate for them, `certificate.pem` in the folder it names at the start. No
+program trusts it by itself, so tell yours to accept it. Set `PLUGIN_TLS_CERT`
+and `PLUGIN_TLS_KEY` to use another one. Without `--binary` your ports stay shut.
+
 ## Read and send
 
 - `line()` takes up to 8 KiB, `line_up_to(n)` up to 1 MiB. A longer line is an

@@ -99,6 +99,12 @@ pub fn no_port(problem: impl Display) -> Failure {
     Failure::new(format!("no free port on this computer: {problem}"))
 }
 
+pub fn no_certificate(problem: &impl Display) -> Failure {
+    Failure::new(format!(
+        "no certificate for the ports of your plugin: {problem}"
+    ))
+}
+
 pub fn outside_database() -> Failure {
     Failure::with_fix(
         "--fresh does not empty the database named by DATABASE_URL",

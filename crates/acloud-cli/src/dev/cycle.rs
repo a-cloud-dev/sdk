@@ -14,6 +14,7 @@ pub struct Candidate {
     pub digest: String,
     pub fingerprint: String,
     pub files: HashMap<String, Vec<u8>>,
+    pub has_ports: bool,
 }
 
 fn build(project: &Project) -> Result<()> {
@@ -52,6 +53,12 @@ fn renamed(manifest: &str, version: &str) -> Result<String> {
     toml::to_string(&table).map_err(messages::unreadable_build)
 }
 
+fn has_ports(manifest: &str) -> Result<bool> {
+    let table: toml::Table = manifest.parse().map_err(messages::unreadable_build)?;
+    let ports = table.get("ports").and_then(toml::Value::as_array);
+    Ok(ports.is_some_and(|ports| !ports.is_empty()))
+}
+
 pub fn candidate(project: &Project, signer: &Signer, base: &str) -> Result<Candidate> {
     build(project)?;
     let listed = listing::load(project)?;
@@ -83,6 +90,7 @@ pub fn candidate(project: &Project, signer: &Signer, base: &str) -> Result<Candi
         digest,
         fingerprint: keys::sha256(&unnamed),
         files,
+        has_ports: has_ports(&manifest)?,
     })
 }
 
@@ -95,4 +103,17 @@ pub fn nothing(signer: &Signer) -> Result<HashMap<String, Vec<u8>>> {
         ),
         ("index.json".to_owned(), text.into_bytes()),
     ]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::has_ports;
+
+    #[test]
+    fn a_plugin_with_a_port_is_told_from_one_without() {
+        let with = "name = \"bell\"\n[[ports]]\nname = \"door\"\nport = 7501\n";
+
+        assert!(has_ports(with).is_ok_and(|found| found));
+        assert!(has_ports("name = \"notes\"").is_ok_and(|found| !found));
+    }
 }

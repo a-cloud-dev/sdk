@@ -67,6 +67,9 @@ impl Running {
         let plugin = self.project.name.clone();
         self.publish(&plugin, &candidate.digest)?;
         self.fingerprint = candidate.fingerprint;
+        if candidate.has_ports && self.backend.hides_ports() {
+            println!("The ports of your plugin open only with --binary.");
+        }
         println!(
             "Running after {:.1} s: {}",
             since.elapsed().as_secs_f32(),

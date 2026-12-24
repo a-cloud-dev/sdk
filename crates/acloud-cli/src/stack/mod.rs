@@ -1,3 +1,4 @@
+pub mod certificate;
 mod database;
 mod docker;
 mod local;
