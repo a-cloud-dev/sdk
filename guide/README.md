@@ -696,6 +696,7 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 
 | What | At most |
 | --- | --- |
+| one call to the cloud, and its answer | 1 MiB each |
 | one query | 5000 rows and 512 KiB |
 | one request to your plugin | 256 KiB |
 | data your plugin keeps | 1 GiB |
@@ -703,8 +704,9 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 | the built plugin | 8 MiB |
 | the package you publish | 64 MiB, and 48 MiB unpacked without its assets |
 
-Local tests stop at the first two. Files a person uploads have their own limits,
-see [Pages](pages.md#files).
+Local tests stop at the first three. `Blob::read` splits a long read by itself,
+so any length works. Files a person uploads have their own limits, see
+[Pages](pages.md#files).
 
 ## When the cloud learns something new
 

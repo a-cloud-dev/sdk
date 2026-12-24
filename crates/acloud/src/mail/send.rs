@@ -19,7 +19,7 @@ pub struct Identity {
 }
 
 #[doc(hidden)]
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Content {
     Blob(String),
@@ -31,14 +31,14 @@ pub enum Content {
 }
 
 #[doc(hidden)]
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct Attachment {
     pub content: Content,
     pub content_id: Option<String>,
 }
 
 /// A message being written.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct Draft {
     /// One of the addresses of [`identities`].
     pub from: String,
@@ -150,7 +150,7 @@ impl Draft {
 }
 
 /// How to send.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct Sending {
     /// Names this one sending, 1 to 128 bytes.
     pub key: String,

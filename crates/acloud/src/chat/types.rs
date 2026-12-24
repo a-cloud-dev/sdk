@@ -108,7 +108,7 @@ pub struct Details {
 }
 
 /// Where in a room to read.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Position {
     #[default]
@@ -137,7 +137,7 @@ pub struct Changes {
     pub reset: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Content {
     Text(String),
@@ -146,7 +146,7 @@ pub enum Content {
 }
 
 /// A message to send.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct Message {
     pub room: String,
     pub content: Content,
@@ -202,7 +202,7 @@ impl Message {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct NewRoom {
     pub name: String,
     pub people: Vec<String>,
@@ -213,7 +213,7 @@ pub struct NewRoom {
 }
 
 /// What to change about a room. What is left out stays.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
     pub name: Option<String>,
     pub topic: Option<String>,
@@ -221,13 +221,13 @@ pub struct Settings {
     pub avatar: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct Mark {
     pub room: String,
     pub event: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum MembershipChange {
     Invite,
@@ -236,7 +236,7 @@ pub enum MembershipChange {
     Unban,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub enum Role {
     Member,

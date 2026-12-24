@@ -7,7 +7,7 @@ use crate::error::{ErrorKind, at};
 use crate::{Error, Result, host};
 
 /// What the room of a thing holds.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct LiveDocument {
     /// Counts up with every change.
@@ -21,7 +21,7 @@ pub struct LiveDocument {
 }
 
 /// One action with one of your things, as a guard asks for it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct Right {
     pub(crate) owner: String,
     pub(crate) kind: String,

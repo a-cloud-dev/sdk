@@ -48,7 +48,7 @@ pub struct Mailbox {
 }
 
 /// Which conversations to list. What is left out does not narrow the list.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct Query {
     pub mailbox: Option<String>,
     /// In subject, sender and recipients, up to 200 bytes.
@@ -163,7 +163,7 @@ pub struct Drawing {
 }
 
 /// Whole conversations or single messages.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selection {
     pub threads: Vec<String>,
     pub messages: Vec<String>,
@@ -188,7 +188,7 @@ impl Selection {
 }
 
 /// What to change about messages. What is left out stays.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct Marks {
     pub read: Option<bool>,
     pub starred: Option<bool>,

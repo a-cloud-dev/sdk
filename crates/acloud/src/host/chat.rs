@@ -22,7 +22,7 @@ macro_rules! chat {
 
         $(
             pub(crate) fn $name($($argument: $type),*) -> Answer<$answer> {
-                with(|host| match host.chat() {
+                with(($($argument,)*), |host| match host.chat() {
                     Some(chat) => chat.$name($($argument),*),
                     None => not_offered(),
                 })

@@ -19,7 +19,7 @@ pub use live::{Guard, Live, LiveDocument, Right};
 const PEOPLE_AT_ONCE: usize = 100;
 
 /// A thing that can be shared, such as one note.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct Resource {
     owner: String,
     kind: String,

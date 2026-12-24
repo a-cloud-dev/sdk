@@ -97,28 +97,28 @@ pub trait Calendars {
 }
 
 pub(crate) fn collections_all(kind: Kind) -> Answer<Vec<Collection>> {
-    with(|host| match host.calendars() {
+    with((kind,), |host| match host.calendars() {
         Some(calendars) => calendars.all(kind),
         None => not_offered(),
     })
 }
 
 pub(crate) fn collection_create(kind: Kind, details: &Details) -> Answer<Collection> {
-    with(|host| match host.calendars() {
+    with((kind, details), |host| match host.calendars() {
         Some(calendars) => calendars.create(kind, details),
         None => not_offered(),
     })
 }
 
 pub(crate) fn collection_update(collection: &str, details: &Details) -> Answer<Collection> {
-    with(|host| match host.calendars() {
+    with((collection, details), |host| match host.calendars() {
         Some(calendars) => calendars.update(collection, details),
         None => not_offered(),
     })
 }
 
 pub(crate) fn collection_delete(collection: &str) -> Answer<()> {
-    with(|host| match host.calendars() {
+    with((collection,), |host| match host.calendars() {
         Some(calendars) => calendars.delete(collection),
         None => not_offered(),
     })
@@ -130,14 +130,16 @@ pub(crate) fn collection_entries(
     after: Option<&str>,
     limit: u32,
 ) -> Answer<Entries> {
-    with(|host| match host.calendars() {
-        Some(calendars) => calendars.entries(collections, filter, after, limit),
-        None => not_offered(),
+    with((collections, filter, after, limit), |host| {
+        match host.calendars() {
+            Some(calendars) => calendars.entries(collections, filter, after, limit),
+            None => not_offered(),
+        }
     })
 }
 
 pub(crate) fn collection_categories(collections: &[&str]) -> Answer<Vec<Category>> {
-    with(|host| match host.calendars() {
+    with((collections,), |host| match host.calendars() {
         Some(calendars) => calendars.categories(collections),
         None => not_offered(),
     })
@@ -148,14 +150,14 @@ pub(crate) fn collection_objects(
     after: Option<&str>,
     limit: u32,
 ) -> Answer<ObjectPage> {
-    with(|host| match host.calendars() {
+    with((collection, after, limit), |host| match host.calendars() {
         Some(calendars) => calendars.objects(collection, after, limit),
         None => not_offered(),
     })
 }
 
 pub(crate) fn collection_get(keys: &[Key]) -> Answer<Fetched> {
-    with(|host| match host.calendars() {
+    with((keys,), |host| match host.calendars() {
         Some(calendars) => calendars.get(keys),
         None => not_offered(),
     })
@@ -167,9 +169,11 @@ pub(crate) fn collection_between(
     end: Timestamp,
     after: Option<&str>,
 ) -> Answer<Span> {
-    with(|host| match host.calendars() {
-        Some(calendars) => calendars.between(collections, start, end, after),
-        None => not_offered(),
+    with((collections, start, end, after), |host| {
+        match host.calendars() {
+            Some(calendars) => calendars.between(collections, start, end, after),
+            None => not_offered(),
+        }
     })
 }
 
@@ -178,70 +182,70 @@ pub(crate) fn collection_changes(
     token: Option<&str>,
     limit: u32,
 ) -> Answer<Delta> {
-    with(|host| match host.calendars() {
+    with((collection, token, limit), |host| match host.calendars() {
         Some(calendars) => calendars.changes(collection, token, limit),
         None => not_offered(),
     })
 }
 
 pub(crate) fn collection_apply(operations: &[Operation], quietly: bool) -> Answer<Applied> {
-    with(|host| match host.calendars() {
+    with((operations, quietly), |host| match host.calendars() {
         Some(calendars) => calendars.apply(operations, quietly),
         None => not_offered(),
     })
 }
 
 pub(crate) fn collection_shares(collection: &str) -> Answer<Vec<Share>> {
-    with(|host| match host.calendars() {
+    with((collection,), |host| match host.calendars() {
         Some(calendars) => calendars.shares(collection),
         None => not_offered(),
     })
 }
 
 pub(crate) fn collection_grant(collection: &str, grantee: &Grantee, role: Role) -> Answer<Share> {
-    with(|host| match host.calendars() {
+    with((collection, grantee, role), |host| match host.calendars() {
         Some(calendars) => calendars.grant(collection, grantee, role),
         None => not_offered(),
     })
 }
 
 pub(crate) fn collection_revoke(collection: &str, share: &str) -> Answer<()> {
-    with(|host| match host.calendars() {
+    with((collection, share), |host| match host.calendars() {
         Some(calendars) => calendars.revoke(collection, share),
         None => not_offered(),
     })
 }
 
 pub(crate) fn collection_leave(collection: &str) -> Answer<()> {
-    with(|host| match host.calendars() {
+    with((collection,), |host| match host.calendars() {
         Some(calendars) => calendars.leave(collection),
         None => not_offered(),
     })
 }
 
 pub(crate) fn respond(key: &Key, answer: Rsvp) -> Answer<Applied> {
-    with(|host| match host.calendars() {
+    with((key, answer), |host| match host.calendars() {
         Some(calendars) => calendars.respond(key, answer),
         None => not_offered(),
     })
 }
 
 pub(crate) fn invitations(limit: u32) -> Answer<Vec<Invitation>> {
-    with(|host| match host.calendars() {
+    with((limit,), |host| match host.calendars() {
         Some(calendars) => calendars.invitations(limit),
         None => not_offered(),
     })
 }
 
 pub(crate) fn addresses(people: &[&str]) -> Answer<Vec<String>> {
-    with(|host| match host.calendars() {
+    with((people,), |host| match host.calendars() {
         Some(calendars) => calendars.addresses(people),
         None => not_offered(),
     })
 }
 
 pub(crate) fn my_addresses() -> Answer<Vec<String>> {
-    with(|host| match host.calendars() {
+    with((), |host| match host.calendars() {
         Some(calendars) => calendars.my_addresses(),
         None => not_offered(),
     })
@@ -252,7 +256,7 @@ pub(crate) fn free_busy(
     start: Timestamp,
     end: Timestamp,
 ) -> Answer<Vec<FreeBusy>> {
-    with(|host| match host.calendars() {
+    with((people, start, end), |host| match host.calendars() {
         Some(calendars) => calendars.free_busy(people, start, end),
         None => not_offered(),
     })
