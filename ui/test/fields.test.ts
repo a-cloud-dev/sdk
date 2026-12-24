@@ -74,7 +74,6 @@ describe('formatted text', () => {
   test.each<[string, Record<string, unknown>]>([
     ['markup', { label: 'x', value: '<p>hello</p>' }],
     ['no document', { label: 'x', value: { type: 'paragraph' } }],
-    ['too large', { label: 'x', value: { type: 'doc', content: [{ type: 'text', text: 'a'.repeat(200_001) }] } }],
     ['too many suggestions', { label: 'x', value: null, found: { kind: 'issue', query: '', hits: Array.from({ length: 21 }, () => ({ id: 1, label: 'a', text: 'a' })) } }],
     ['a picture with an address as file', { label: 'x', value: null, images: [{ src: 'a', url: 'https://evil.example' }] }],
   ])('%s is refused', (_, props) => {

@@ -48,6 +48,8 @@ In a page test, `openPage` takes `saves` where it took `stores`.
   in a job.
 - `post = true` under `[[serves]]` names `POST` in the `Allow` header.
 - `live::changed_all`: many things are said changed in one call.
+- `pages::DOCUMENT_BYTES`: what one saved document of a `RichText` holds. A longer
+  text still opens and can be shortened.
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.
