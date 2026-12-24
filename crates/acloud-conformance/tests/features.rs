@@ -130,6 +130,7 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
             "write 2",
             "keep b1",
             "create a.txt from b1",
+            "preview f2 from b1",
             "begin",
             "publish noted note 4",
             "changed note 4",

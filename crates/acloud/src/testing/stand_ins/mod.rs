@@ -5,12 +5,12 @@
 mod accounts;
 mod blobs;
 mod books;
-mod chat;
 mod files;
 pub(super) mod limits;
 mod live;
 mod mail;
 mod outside;
+mod pictures;
 mod seen;
 mod services;
 mod sharing;
@@ -35,7 +35,6 @@ use crate::{Result, Subject, Timestamp, search};
 
 use super::declared::Declared;
 pub(super) use accounts::Accounts;
-pub use chat::TestChat;
 pub(super) use limits::asked_people;
 pub use mail::TestMail;
 pub(super) use services::Local;
@@ -67,6 +66,7 @@ struct StoredFile {
     older: Vec<String>,
     running: Option<(String, Timestamp)>,
     shares: Vec<(Grantee, bool)>,
+    preview: Option<(String, Vec<u8>)>,
 }
 
 type Secrets = (BTreeMap<String, String>, BTreeMap<String, String>);
@@ -98,7 +98,6 @@ pub struct StandIns {
     pub(super) asked: u32,
     books: books::Books,
     pub mail: TestMail,
-    pub chat: TestChat,
     /// Whom `directory::find` can find.
     pub people: Vec<Party>,
     pub(super) accounts: Accounts,

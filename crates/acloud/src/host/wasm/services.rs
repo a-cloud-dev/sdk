@@ -129,6 +129,10 @@ pub(crate) fn file_replace(id: &str, content: &str, version: &str, keep: Keep) -
     Ok(entry(wit_files::replace(id, content, version, keep)?))
 }
 
+pub(crate) fn file_set_preview(id: &str, picture: &str, version: &str) -> Answer<()> {
+    Ok(wit_files::set_preview(id, picture, version)?)
+}
+
 pub(crate) fn search_find(query: &str, about: Option<&Subject>, limit: u32) -> Answer<Vec<Hit>> {
     let about = about.map(subject);
     let found = wit_search::find(query, about.as_ref(), limit)?;

@@ -121,8 +121,7 @@ fn the_list_is_the_one_the_cloud_keeps() -> Result<()> {
     };
 
     let reading = theirs("reading.rs", "const READING", "];\n\n")?;
-    let mut changing = theirs("reading/tests.rs", "const CHANGING", "];\n\n")?;
-    changing.retain(|word| !list::NOT_IN_THE_KIT.contains(&word.as_str()));
+    let changing = theirs("reading/tests.rs", "const CHANGING", "];\n\n")?;
 
     assert_eq!(ours(list::READING), reading);
     assert_eq!(ours(list::CHANGING), changing);

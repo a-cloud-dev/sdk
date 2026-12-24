@@ -10,7 +10,7 @@ use super::calls::Calls;
 use super::raw::{self, Raw};
 use super::stand_ins::{Local, asked_people};
 use crate::host::{
-    Chatting, Collections, Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue,
+    Collections, Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue,
 };
 use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Kind, Person, Value};
@@ -336,10 +336,6 @@ impl Host for PostgresHost {
     }
 
     fn services(&mut self) -> Option<&mut dyn Services> {
-        Some(self.acting())
-    }
-
-    fn chat(&mut self) -> Option<&mut dyn Chatting> {
         Some(self.acting())
     }
 

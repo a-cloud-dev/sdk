@@ -64,7 +64,6 @@ The server is stricter in a few places a local test does not know about:
 - how long and how much all requests together may use the database
 - how often a person or a plugin may do something in a given time
 - what an administrator has forbidden for a plugin or a person
-- how a mail is drawn: `mail::display` gives no blocks in a local test
 
 ## A table
 
@@ -412,9 +411,8 @@ What happens here:
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
 The address books of a person are in `acloud::collections`, see
-[Contacts](contacts.md). Their mail is in `acloud::mail`,
-see [Mail](mail.md), their conversations and calls in `acloud::chat` and
-`acloud::calls`, see [Chat and calls](chat.md). What assistants may do for a person is in
+[Contacts](contacts.md). To send mail for a person there is `acloud::mail`,
+see [Mail](mail.md). What assistants may do for a person is in
 [Tools for assistants](tools.md). Your
 app can [open files](opening.md) from Files.
 

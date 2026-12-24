@@ -35,6 +35,10 @@ impl StandIns {
         named.unwrap_or_else(|| person.to_owned())
     }
 
+    pub(super) fn confirmed_address(&self, person: &str) -> Option<String> {
+        self.accounts.get(person)?.address.clone()
+    }
+
     fn everybody(&self) -> impl Iterator<Item = Party> {
         let me = Party {
             kind: PartyKind::User,

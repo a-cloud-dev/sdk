@@ -6,21 +6,6 @@ pub const READING: &[(&str, &[&str])] = &[
         &["check", "my-actions", "grants", "accessible", "allowed"],
     ),
     ("blobs", &["get", "read"]),
-    ("calls", &["available", "active"]),
-    (
-        "chat",
-        &[
-            "rooms",
-            "summaries",
-            "open",
-            "read",
-            "events",
-            "find",
-            "changes-since",
-            "who-types",
-            "open-media",
-        ],
-    ),
     (
         "collections",
         &[
@@ -39,25 +24,6 @@ pub const READING: &[(&str, &[&str])] = &[
     ("identity", &["current", "lookup"]),
     ("live", &["read"]),
     ("log", &["write"]),
-    (
-        "mail",
-        &[
-            "mailboxes",
-            "labels",
-            "threads",
-            "thread-headers",
-            "messages",
-            "display",
-            "open-part",
-            "source",
-            "recent-people",
-            "changes-since",
-        ],
-    ),
-    (
-        "mail-delivery",
-        &["get-rules", "get-vacation", "get-signature"],
-    ),
     ("mail-submission", &["identities", "submissions"]),
     ("search", &["find"]),
     ("secrets", &["is-set", "sign-jwt"]),
@@ -98,25 +64,6 @@ pub const CHANGING: &[(&str, &[&str])] = &[
             "release",
         ],
     ),
-    ("calls", &["leave"]),
-    (
-        "chat",
-        &[
-            "change-membership",
-            "create",
-            "edit",
-            "join",
-            "leave",
-            "mark-read",
-            "react",
-            "redact",
-            "send",
-            "set-notify",
-            "set-role",
-            "set-room",
-            "set-typing",
-        ],
-    ),
     (
         "collections",
         &[
@@ -124,25 +71,10 @@ pub const CHANGING: &[(&str, &[&str])] = &[
         ],
     ),
     ("events", &["publish"]),
-    ("files", &["create", "replace"]),
+    ("files", &["create", "replace", "set-preview"]),
     ("jobs", &["cancel", "enqueue"]),
     ("live", &["changed", "clear", "guard", "revert", "seed"]),
-    (
-        "mail",
-        &[
-            "create-mailbox",
-            "delete-mailbox",
-            "mark",
-            "move-to",
-            "remove",
-            "rename-mailbox",
-        ],
-    ),
-    (
-        "mail-delivery",
-        &["set-rules", "set-signature", "set-vacation"],
-    ),
-    ("mail-submission", &["cancel", "save-draft", "send"]),
+    ("mail-submission", &["cancel", "send"]),
     ("notifications", &["send", "withdraw"]),
     ("search", &["put", "remove"]),
     ("secrets", &["remove", "set"]),
@@ -159,9 +91,6 @@ pub const PROVIDED_BY_PLUGINS: &[(&str, &[&str])] = &[
     ("search-source", &["entries"]),
     ("webhook-handler", &["handle"]),
 ];
-
-/// The cloud changes with these, and the kit cannot call them yet.
-pub const NOT_IN_THE_KIT: &[&str] = &["set-preview"];
 
 /// The cloud does not offer these yet, so it would refuse them while reading.
 pub const NOT_ON_THE_CLOUD_YET: &[(&str, &[&str])] = &[("render", &["document"])];

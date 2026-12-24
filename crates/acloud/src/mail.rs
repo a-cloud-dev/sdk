@@ -1,13 +1,37 @@
-//! Writing and sending mail, and how it arrives.
+//! Sends mail for the person in this request, through the mail server the
+//! administrator has set up. Only a person's request can send, no job and no
+//! event handler. A message handed over leaves also when the request fails
+//! later.
 
 use std::panic::Location;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use super::{Address, writing};
 use crate::blobs::Blob;
 use crate::error::at;
-use crate::{Result, Timestamp, host};
+use crate::{Result, Timestamp, db, host};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Address {
+    pub name: String,
+    pub address: String,
+}
+
+impl Address {
+    pub fn new(address: impl Into<String>) -> Self {
+        Self {
+            name: String::new(),
+            address: address.into(),
+        }
+    }
+
+    pub fn named(name: impl Into<String>, address: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            address: address.into(),
+        }
+    }
+}
 
 /// An address the person can send from.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -20,20 +44,8 @@ pub struct Identity {
 
 #[doc(hidden)]
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
-pub enum Content {
-    Blob(String),
-    /// An attachment of a message the person has.
-    Part {
-        message: String,
-        index: u32,
-    },
-}
-
-#[doc(hidden)]
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attachment {
-    pub content: Content,
+    pub blob: String,
     pub content_id: Option<String>,
 }
 
@@ -50,10 +62,6 @@ pub struct Draft {
     /// Formatted text as the JSON of a rich text document. The cloud makes the
     /// mail and its plain version from it.
     pub document: Option<String>,
-    /// The id of the message quoted below the text.
-    pub quotes: Option<String>,
-    /// The id of the message this answers.
-    pub in_reply_to: Option<String>,
     #[doc(hidden)]
     pub attachments: Vec<Attachment>,
 }
@@ -92,45 +100,12 @@ impl Draft {
         self
     }
 
-    /// Quotes another message below the text.
-    pub fn quoting(mut self, message: impl Into<String>) -> Self {
-        self.quotes = Some(message.into());
-        self
-    }
-
-    pub fn in_reply_to(mut self, message: impl Into<String>) -> Self {
-        self.in_reply_to = Some(message.into());
-        self
-    }
-
     pub fn attach(mut self, content: &Blob) -> Self {
         self.attachments.push(Attachment {
-            content: Content::Blob(content.id.clone()),
+            blob: content.id.clone(),
             content_id: None,
         });
         self
-    }
-
-    /// Takes over an attachment of another message.
-    pub fn forward(mut self, message: impl Into<String>, index: u32) -> Self {
-        self.attachments.push(Attachment {
-            content: Content::Part {
-                message: message.into(),
-                index,
-            },
-            content_id: None,
-        });
-        self
-    }
-
-    /// Keeps it in the drafts and answers the id of the message. Saving again
-    /// with the same `key` changes nothing. `replaces` is the draft it takes the
-    /// place of.
-    #[track_caller]
-    pub fn save(&self, key: &str, replaces: Option<&str>) -> Result<String> {
-        let location = Location::caller();
-        writing(location)?;
-        at(host::mail_save_draft(self, replaces, key), location)
     }
 
     /// Like [`send_with`](Self::send_with), at once.
@@ -144,7 +119,7 @@ impl Draft {
     #[track_caller]
     pub fn send_with(&self, options: &Sending) -> Result<Submission> {
         let location = Location::caller();
-        writing(location)?;
+        db::changing(location)?;
         at(host::mail_send(self, options), location)
     }
 }
@@ -154,8 +129,6 @@ impl Draft {
 pub struct Sending {
     /// Names this one sending, 1 to 128 bytes.
     pub key: String,
-    /// The draft that goes away with it.
-    pub replaces: Option<String>,
     /// At most a year ahead.
     pub send_at: Option<Timestamp>,
     /// How long it can still be called back, up to 120 seconds.
@@ -198,9 +171,10 @@ pub struct Submission {
     pub subject: String,
     pub recipients: Vec<Delivery>,
     pub error: String,
-    pub draft: Option<String>,
 }
 
+/// The confirmed address of the person. Empty while they have none or no mail
+/// server is set up.
 #[track_caller]
 pub fn identities() -> Result<Vec<Identity>> {
     at(host::mail_identities(), Location::caller())
@@ -210,11 +184,12 @@ pub fn identities() -> Result<Vec<Identity>> {
 #[track_caller]
 pub fn cancel(submission: &str) -> Result<()> {
     let location = Location::caller();
-    writing(location)?;
+    db::changing(location)?;
     at(host::mail_cancel(submission), location)
 }
 
-/// What became of up to 50 submissions.
+/// What became of up to 50 submissions of your plugin, the newest first. Without
+/// ids the last 50.
 #[track_caller]
 pub fn submissions(ids: &[String]) -> Result<Vec<Submission>> {
     at(host::mail_submissions(ids), Location::caller())

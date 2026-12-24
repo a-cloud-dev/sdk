@@ -117,6 +117,11 @@ impl files::Host for Journal {
         Ok(entry("f2"))
     }
 
+    fn set_preview(&mut self, id: String, picture: String, _: String) -> Answer<()> {
+        self.note(format!("preview {id} from {picture}"));
+        Ok(())
+    }
+
     fn replace(
         &mut self,
         id: String,

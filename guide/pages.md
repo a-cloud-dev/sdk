@@ -242,9 +242,7 @@ definePlugin({ views: { Tasks } })
 | `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
 | `PeopleField` | people, addresses or members, one chip each. `value` are the chosen `{ id, title, description, file }` (`file` is a picture of the page), `onChange` gets the new list. While the person types, `onSearch` gets the words; answer with `found={{ query, people }}`. Arrows walk the suggestions, Enter and Tab take one, a comma takes what was typed, several can be pasted at once. A typed entry comes with `typed: true`; send it back with `invalid: true` and it stays marked, or with a title and description and it shows them. With `suggestedOnly` typed entries are marked invalid by the field |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
-| `MailBody` | the formatted body of the mail with the id `message`, drawn by the cloud; needs the `mail` capability |
 | `FileActions` | what a person does with a file of theirs, drawn by the cloud: `node` is the id of the file as text, `actions` a list of at least one of `share`, `versions`, `rename`, `download`; it sends no events |
-| `CallRoom` | opens the call of the chat room `room` in the frame of the cloud: preview, devices, screen sharing, small window while the person walks on. The page only hears `onJoined`, `onLeft`, `onPeople` (names) and `onEnded`; leaving the page does not end the call. `to` is the path of the app that a ring leads to. Needs the `calls` capability |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
 | `Row` | children beside each other |
 | `Text` | a line of text: muted, subtle, danger, small, large, struck |

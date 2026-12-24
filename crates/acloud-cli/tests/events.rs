@@ -60,8 +60,6 @@ fn listener_needs_no_function_and_no_install(workshop: &Workshop) -> TestResult 
             r#"name = "file.changed""#,
             r#"name = "file.removed""#,
             r#"name = "folder.withdrawn""#,
-            r#"name = "mail.changed""#,
-            r#"name = "chat.changed""#,
         ],
     );
     assert!(!manifest.contains("optional"), "{manifest}");

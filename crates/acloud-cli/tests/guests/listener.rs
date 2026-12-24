@@ -42,16 +42,6 @@ mod heard {
         Ok(())
     }
 
-    #[on(platform::MAIL_CHANGED)]
-    fn mail_changed(_about: String) -> Result<()> {
-        Ok(())
-    }
-
-    #[on(platform::CHAT_CHANGED)]
-    fn chat_changed(_about: String) -> Result<()> {
-        Ok(())
-    }
-
     #[on(platform::GROUP_REMOVED)]
     fn group_removed(_delivery: Delivery) -> Result<()> {
         Ok(())

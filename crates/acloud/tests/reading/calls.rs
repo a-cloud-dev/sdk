@@ -1,13 +1,12 @@
 use acloud::collections::{self, Details, Role};
 use acloud::events::Event;
 use acloud::jobs::Job;
-use acloud::mail::{Draft, Marks, Selection, Vacation};
+use acloud::mail::Draft;
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::sharing::{self, Grantee, Resource};
 use acloud::{
-    Error, blobs, calls, chat, db, fetch, files, live, mail, notifications, search, secrets,
-    webhooks,
+    Error, blobs, db, fetch, files, live, mail, notifications, search, secrets, webhooks,
 };
 
 #[derive(Table)]
@@ -23,10 +22,9 @@ pub fn call(name: &str, upload: Result<blobs::Upload>) -> Result<()> {
     match interface {
         "authorization" => authorization(function),
         "blobs" => blob(function, upload),
-        "chat" => chatting(function),
         "collections" => collection(function),
         "files" | "live" => content(function),
-        "mail" | "mail-delivery" | "mail-submission" => mailing(function),
+        "mail-submission" => mailing(function),
         _ => other(name),
     }
 }
@@ -67,26 +65,6 @@ fn blob(function: &str, upload: Result<blobs::Upload>) -> Result<()> {
     }
 }
 
-fn chatting(function: &str) -> Result<()> {
-    let change = chat::MembershipChange::Invite;
-    match function {
-        "change-membership" => chat::change_membership("r", "anna", change),
-        "create" => chat::create(&chat::NewRoom::default()).map(drop),
-        "edit" => chat::edit("r", "e", "text", "k").map(drop),
-        "join" => chat::join("r"),
-        "leave" => chat::leave("r"),
-        "mark-read" => chat::mark_read(&[]),
-        "react" => chat::react("r", "e", "+", "k").map(drop),
-        "redact" => chat::redact("r", "e", "k").map(drop),
-        "send" => chat::send(&[]).map(drop),
-        "set-notify" => chat::set_notify("r", chat::Notify::Nothing),
-        "set-role" => chat::set_role("r", "anna", chat::Role::Admin),
-        "set-room" => chat::set_room("r", &chat::Settings::default()),
-        "set-typing" => chat::set_typing("r", true),
-        _ => unnamed(),
-    }
-}
-
 fn collection(function: &str) -> Result<()> {
     let details = Details::default();
     match function {
@@ -106,6 +84,7 @@ fn content(function: &str) -> Result<()> {
     match function {
         "create" => files::create("f", "a.txt", &blob).map(drop),
         "replace" => files::replace("1", &blob, "v").map(drop),
+        "set-preview" => files::set_preview("1", &blob, "v"),
         "changed" => live::changed(&thing()),
         "clear" => thing().live().clear(),
         "guard" => thing().live().guard().set(),
@@ -116,20 +95,9 @@ fn content(function: &str) -> Result<()> {
 }
 
 fn mailing(function: &str) -> Result<()> {
-    let nothing = Selection::default();
     let draft = Draft::from("anna@a.test");
     match function {
-        "create-mailbox" => mail::create_mailbox("a").map(drop),
-        "delete-mailbox" => mail::delete_mailbox("1"),
-        "rename-mailbox" => mail::rename_mailbox("1", "a"),
-        "mark" => mail::mark(&nothing, &Marks::default()),
-        "move-to" => mail::move_to(&nothing, "1"),
-        "remove" => mail::remove(&nothing),
-        "set-rules" => mail::set_rules(&[]),
-        "set-vacation" => mail::set_vacation(&Vacation::default()),
-        "set-signature" => mail::set_signature("Anna"),
         "cancel" => mail::cancel("1").map(drop),
-        "save-draft" => draft.save("k", None).map(drop),
         "send" => draft.send("k").map(drop),
         _ => unnamed(),
     }
@@ -137,7 +105,6 @@ fn mailing(function: &str) -> Result<()> {
 
 fn other(name: &str) -> Result<()> {
     match name {
-        "calls.leave" => calls::leave("r"),
         #[cfg(feature = "drafts")]
         "render.document" => {
             use acloud::render::{Format, document};

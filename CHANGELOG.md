@@ -31,7 +31,18 @@ take no kind, `Batch::apply` gives back the list of what was written, and
 kind `calendar` is one your plugin declares itself. `collection.changed` is about
 an `address-book`.
 
+Chat and calls left the platform: `acloud::chat`, `acloud::calls`, the element
+`CallRoom`, `platform::CHAT_CHANGED` and `stand_ins().chat` are gone.
+
+Mail is only sent. `acloud::mail` keeps `identities`, `Draft`, `Sending`,
+`cancel` and `submissions`. Everything that reads or sorts mail is gone, with
+rules, the absence reply, the signature, saved drafts, `quoting`, `in_reply_to`,
+`forward`, `Sending::replaces`, the element `MailBody` and `platform::MAIL_CHANGED`.
+In a test, `stand_ins().mail.sent()` has the drafts that left.
+
 ### Added
+
+- `files::set_preview`: the picture Files shows of a file.
 
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.
