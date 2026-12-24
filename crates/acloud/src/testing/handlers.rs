@@ -2,21 +2,18 @@
 
 use std::cell::RefMut;
 use std::fmt::Display;
-use std::panic::Location;
 
 use serde::Serialize;
 
 use super::TestApp;
-use crate::__private::{AlarmHandler, SearchHandler, ServeHandler};
-use crate::http::Response;
-use crate::serve::Served;
+use crate::__private::{SearchHandler, ServeHandler};
 use crate::__private::{ShellHandler, ToolHandler};
-use crate::collections::{Alarm, Key};
-use crate::error::at;
 use crate::events::{Delivery, Event};
 use crate::http::Method;
+use crate::http::Response;
 use crate::pages::{Answer, FileSource, Visit};
 use crate::search::Batch;
+use crate::serve::Served;
 use crate::shell::AgendaEntry;
 use crate::tools::{self, Outcome};
 use crate::{
@@ -93,24 +90,6 @@ impl TestApp {
         let outcome = handlers.find_map(|handler| (handler.0)(name, &input));
         let outcome = outcome.unwrap_or_else(|| Err(tools::unknown()));
         self.over_limit().map_or(outcome, Err)
-    }
-
-    /// Lets the reminder of this event come due for the signed-in person, who
-    /// needs the right to change the calendar, as on the server.
-    #[track_caller]
-    pub fn ring(&mut self, key: &Key) -> Result<()> {
-        let person = self.state.borrow().actor.id.clone();
-        let _installed = self.installed();
-        let reminded = self.stand_ins.borrow().is_reminded(&person, key);
-        at(reminded, Location::caller())?;
-        self.stand_ins.borrow_mut().background = true;
-        let found = crate::collections::get(std::slice::from_ref(key))?;
-        let object = found.items.first().ok_or_else(Error::not_found)?;
-        let alarm = Alarm::of(person, object);
-        let mut handlers = inventory::iter::<AlarmHandler>.into_iter();
-        let outcome = handlers.next().map(|handler| (handler.0)(alarm));
-        let outcome = outcome.ok_or_else(|| Error::internal("no #[acloud::on_alarm] function"))?;
-        self.over_limit().map_or_else(|| told(outcome), Err)
     }
 
     /// Hands an event to the handler that asked for it, as if its plugin had

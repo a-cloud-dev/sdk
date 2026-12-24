@@ -331,6 +331,15 @@ pub(crate) fn party_lookup(parties: &[Grantee]) -> Answer<Vec<Party>> {
     Ok(found.into_iter().map(party).collect())
 }
 
+pub(crate) fn accounts(people: &[String]) -> Answer<Vec<Option<String>>> {
+    Ok(wit_directory::accounts(people)?)
+}
+
+pub(crate) fn by_address(addresses: &[String]) -> Answer<Vec<Option<Party>>> {
+    let found = wit_directory::by_address(addresses)?;
+    Ok(found.into_iter().map(|one| one.map(party)).collect())
+}
+
 impl From<types::Error> for Fault {
     fn from(error: types::Error) -> Self {
         use types::Error as E;

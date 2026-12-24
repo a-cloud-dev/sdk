@@ -90,6 +90,7 @@ impl Host for Server {
     fn actor(&mut self) -> Answer<Actor> {
         Ok(Actor {
             id: "7".to_owned(),
+            account: Some("ada".to_owned()),
             name: "Ada".to_owned(),
             language: None,
             time_zone: None,

@@ -118,6 +118,7 @@ impl identity::Host for Journal {
     fn current(&mut self) -> Result<identity::Actor, types::Error> {
         Ok(identity::Actor {
             id: "7".to_owned(),
+            account: Some("ada".to_owned()),
             display_name: "Ada".to_owned(),
             language: None,
             time_zone: None,

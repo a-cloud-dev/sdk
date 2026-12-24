@@ -53,17 +53,16 @@ fn everything() -> Result<Json<String>> {
     let changed = acloud::db::statement(r#"UPDATE "note" SET "title" = $1"#)
         .bind("x".to_owned())
         .execute()?;
-    let shown = acloud::render::document(
-        "report",
-        &"text",
-        &[blob],
-        acloud::render::Format::Docx,
-    )?;
+    let shown = acloud::render::document("report", &"text", &[blob], acloud::render::Format::Docx)?;
     acloud::directory::lookup(&[Grantee::User("3".to_owned())])?;
+    acloud::directory::accounts(&["3"])?;
+    acloud::directory::by_address(&["mailto:grace@example.org"])?;
     acloud::log::info!("{} {changed}", shown.id);
     work::COUNT.key("k").enqueue(&5)?;
     acloud::secrets::set_for("key", "value", "api.example.org")?;
-    let reply = acloud::fetch::get("https://example.org/").bearer("key").send()?;
+    let reply = acloud::fetch::get("https://example.org/")
+        .bearer("key")
+        .send()?;
     let people = acloud::directory::find("Grace", 3)?;
     let missing = acloud::files::get("nothing").map_err(|error| error.kind().status());
     Ok(Json(format!(
@@ -75,38 +74,19 @@ fn everything() -> Result<Json<String>> {
     )))
 }
 
-#[post("/calendars")]
-fn calendars() -> Result<Json<String>> {
-    use acloud::Timestamp;
-    use acloud::collections::scheduling::{self, Rsvp};
-    use acloud::collections::{self, Batch, Kind};
+#[post("/contacts")]
+fn contacts() -> Result<Json<String>> {
+    use acloud::collections::{self, Batch};
 
-    let calendar = collections::all(Kind::Calendar)?.remove(0);
-    let at = |seconds| Timestamp::from_unix_seconds(seconds);
-    let span = collections::between(&[&calendar.id], at(60), at(120), None)?;
-    let found = span.objects.first().ok_or_else(Error::not_found)?;
+    let book = collections::all()?.remove(0);
+    let page = collections::objects(&book.id, None, 10)?;
+    let found = page.items.first().ok_or_else(Error::not_found)?;
     Batch::new()
-        .add(&calendar.id, "n", "data")
+        .add(&book.id, "n", "data")
         .remove(found)
         .move_to(found, "c2")
         .apply()?;
-    scheduling::respond(&found.key, Rsvp::Tentative)?;
-    let named = scheduling::addresses(&["3"])?;
-    if named != ["3"] || scheduling::my_addresses()?.is_empty() {
-        return Err(Error::not_found());
-    }
-    let times = scheduling::free_busy(&["3"], at(60), at(120))?;
-    let end = span.occurrences[0].end.unix_seconds();
-    Ok(Json(format!(
-        "{} {end} {}",
-        calendar.name, times[0].spans[0].tentative
-    )))
-}
-
-#[acloud::on_alarm]
-fn ring(alarm: acloud::collections::Alarm) -> acloud::Result<()> {
-    acloud::log::info!("ring {} {}", alarm.person, alarm.title);
-    Ok(())
+    Ok(Json(format!("{} {}", book.name, found.key.uid)))
 }
 
 #[acloud::jobs]

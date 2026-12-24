@@ -378,7 +378,7 @@ pub mod api {
 ```
 
 A notification reaches only people who can see what it is about: a kind with
-`#[acloud::resource]`, a calendar or an address book. Another kind is an error.
+`#[acloud::resource]`, or an address book. Another kind is an error.
 The notifications of a plugin are read by the administrator before anyone gets
 one, so their words stand in `plugin.toml`, next to `Cargo.toml`:
 
@@ -411,15 +411,22 @@ What happens here:
 - A page handler shows a view of your page by name, sends the person elsewhere or
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
-The calendars and address books of a person are in
-`acloud::collections`, see [Calendars and contacts](calendars.md). Their mail is in `acloud::mail`,
+The address books of a person are in `acloud::collections`, see
+[Contacts](contacts.md). Their mail is in `acloud::mail`,
 see [Mail](mail.md), their conversations and calls in `acloud::chat` and
 `acloud::calls`, see [Chat and calls](chat.md). What assistants may do for a person is in
 [Tools for assistants](tools.md). Your
 app can [open files](opening.md) from Files.
 
-There are more: `acloud::blobs` for content, `acloud::directory` to find
-people and `acloud::search` to be findable. `search::find` searches your own
+`directory::find` and `directory::lookup` give people and groups by name and by
+id. `directory::accounts(&["7", "9"])` gives the names they sign in with, and
+`me()?.account` your own person's. `directory::by_address(&["mailto:b@example.org",
+"ben"])` finds whom an email address or account name belongs to, for example a
+guest of a meeting or the sender of a message. Both answer in the order you asked,
+with `None` for nobody and for people the person who asks may not see; you cannot
+tell the two apart. Only confirmed email addresses count.
+
+There are more: `acloud::blobs` for content and `acloud::search` to be findable. `search::find` searches your own
 entries, as far as the person who asks may see them. To open something to all,
 share it with `Grantee::Everyone`; `send_to_everyone()` tells everybody who may
 see what a notification is about. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,

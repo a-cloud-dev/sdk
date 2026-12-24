@@ -4,7 +4,9 @@ use std::hash::{BuildHasher, Hasher, RandomState};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::{Calendars, Chatting, Fault, FaultKind, Level, Mailing, Rows, Services, SettingValue};
+use super::{
+    Chatting, Collections, Fault, FaultKind, Level, Mailing, Rows, Services, SettingValue,
+};
 use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Person, Value};
 
@@ -45,7 +47,7 @@ pub trait Host {
         None
     }
 
-    fn calendars(&mut self) -> Option<&mut dyn Calendars> {
+    fn collections(&mut self) -> Option<&mut dyn Collections> {
         None
     }
 

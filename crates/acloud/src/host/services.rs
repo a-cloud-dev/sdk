@@ -157,6 +157,12 @@ pub trait Services {
     fn party_lookup(&mut self, _parties: &[Grantee]) -> Answer<Vec<Party>> {
         not_offered()
     }
+    fn accounts(&mut self, _people: &[String]) -> Answer<Vec<Option<String>>> {
+        not_offered()
+    }
+    fn by_address(&mut self, _addresses: &[String]) -> Answer<Vec<Option<Party>>> {
+        not_offered()
+    }
     fn render(
         &mut self,
         _name: &str,
@@ -214,6 +220,8 @@ forward! {
     hook_close(name: &str, about: &str) -> ();
     find(text: &str, limit: u32) -> Vec<Party>;
     party_lookup(parties: &[Grantee]) -> Vec<Party>;
+    accounts(people: &[String]) -> Vec<Option<String>>;
+    by_address(addresses: &[String]) -> Vec<Option<Party>>;
 }
 
 pub(crate) type UploadHandle = u64;

@@ -29,13 +29,12 @@ pub const READING: &[(&str, &[&str])] = &[
             "categories",
             "objects",
             "get",
-            "between",
             "changes",
             "shares",
         ],
     ),
     ("config", &["get"]),
-    ("directory", &["find", "lookup"]),
+    ("directory", &["accounts", "by-address", "find", "lookup"]),
     ("files", &["get", "children", "granted", "open"]),
     ("identity", &["current", "lookup"]),
     ("live", &["read"]),
@@ -60,10 +59,6 @@ pub const READING: &[(&str, &[&str])] = &[
         &["get-rules", "get-vacation", "get-signature"],
     ),
     ("mail-submission", &["identities", "submissions"]),
-    (
-        "scheduling",
-        &["invitations", "addresses", "my-addresses", "free-busy"],
-    ),
     ("search", &["find"]),
     ("secrets", &["is-set", "sign-jwt"]),
     ("servers", &["list"]),
@@ -125,14 +120,7 @@ pub const CHANGING: &[(&str, &[&str])] = &[
     (
         "collections",
         &[
-            "apply",
-            "apply-quietly",
-            "create",
-            "delete",
-            "grant",
-            "leave",
-            "revoke",
-            "update",
+            "apply", "create", "delete", "grant", "leave", "revoke", "update",
         ],
     ),
     ("events", &["publish"]),
@@ -156,7 +144,6 @@ pub const CHANGING: &[(&str, &[&str])] = &[
     ),
     ("mail-submission", &["cancel", "save-draft", "send"]),
     ("notifications", &["send", "withdraw"]),
-    ("scheduling", &["respond"]),
     ("search", &["put", "remove"]),
     ("secrets", &["remove", "set"]),
     ("sql", &["execute"]),
@@ -166,7 +153,6 @@ pub const CHANGING: &[(&str, &[&str])] = &[
 pub const DECIDED_BY_ARGUMENTS: &[(&str, &[&str])] = &[("http-client", &["send"])];
 
 pub const PROVIDED_BY_PLUGINS: &[(&str, &[&str])] = &[
-    ("alarm-handler", &["handle"]),
     ("assistant-tools", &["call"]),
     ("event-handler", &["handle"]),
     ("job-handler", &["handle"]),

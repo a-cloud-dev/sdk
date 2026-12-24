@@ -4,7 +4,6 @@ use proc_macro2::{Ident, TokenStream};
 use quote::{format_ident, quote};
 
 const TYPES: &str = include_str!("../../../../wit/platform/types.wit");
-const COLLECTIONS: &str = include_str!("../../../../wit/platform/collections.wit");
 const EVENTS: &str = include_str!("../../../../wit/platform/events.wit");
 const JOBS: &str = include_str!("../../../../wit/platform/jobs.wit");
 const SEARCH: &str = include_str!("../../../../wit/platform/search.wit");
@@ -15,7 +14,6 @@ const SERVE: &str = include_str!("../../../../wit/serve/handler.wit");
 const PAGE: &str = include_str!("../../../../wit/page/page.wit");
 
 pub(super) enum Export {
-    Alarm,
     Events,
     Jobs,
     Search,
@@ -49,11 +47,6 @@ fn description(name: &str, export: &str, packages: &[(&str, &[&str])]) -> String
 pub(super) fn module(export: &Export, name: &str, body: TokenStream) -> TokenStream {
     let types: (&str, &[&str]) = ("platform", &[TYPES]);
     let (interface, package, packages): (&str, &str, Vec<(&str, &[&str])>) = match export {
-        Export::Alarm => (
-            "alarm-handler",
-            "platform",
-            vec![("platform", &[TYPES, COLLECTIONS])],
-        ),
         Export::Events => (
             "event-handler",
             "platform",

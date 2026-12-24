@@ -1,37 +1,15 @@
 use super::bindings::acloud::platform::collections as wit;
-use super::bindings::acloud::platform::scheduling as wit_scheduling;
 
-use crate::Timestamp;
-use crate::collections::scheduling::{Busy, FreeBusy, Invitation, Rsvp};
 use crate::collections::{
-    Applied, Category, Collection, Delta, Details, Entries, Entry, Fetched, Filter, Key, Kind,
-    Object, ObjectPage, Occurrence, Operation, Role, Share, Span, Written,
+    Category, Collection, Delta, Details, Entries, Entry, Fetched, Filter, Key, Object, ObjectPage,
+    Operation, Role, Share, Written,
 };
 use crate::sharing::Grantee;
 
 type Answer<T> = Result<T, super::Fault>;
 
-fn time(seconds: i64) -> Timestamp {
-    Timestamp::from_unix_seconds(seconds)
-}
-
-fn kind_out(kind: Kind) -> wit::Kind {
-    match kind {
-        Kind::Calendar => wit::Kind::Calendar,
-        Kind::AddressBook => wit::Kind::AddressBook,
-    }
-}
-
-fn kind_in(kind: wit::Kind) -> Kind {
-    match kind {
-        wit::Kind::Calendar => Kind::Calendar,
-        wit::Kind::AddressBook => Kind::AddressBook,
-    }
-}
-
 fn role_out(role: Role) -> wit::Role {
     match role {
-        Role::Busy => wit::Role::Busy,
         Role::View => wit::Role::View,
         Role::Edit => wit::Role::Edit,
         Role::Manage => wit::Role::Manage,
@@ -41,7 +19,6 @@ fn role_out(role: Role) -> wit::Role {
 
 fn role_in(role: wit::Role) -> Role {
     match role {
-        wit::Role::Busy => Role::Busy,
         wit::Role::View => Role::View,
         wit::Role::Edit => Role::Edit,
         wit::Role::Manage => Role::Manage,
@@ -66,12 +43,9 @@ fn key_in(key: wit::ObjectKey) -> Key {
 fn collection(found: wit::Collection) -> Collection {
     Collection {
         id: found.id,
-        kind: kind_in(found.kind),
         name: found.name,
         description: found.description,
         color: found.color,
-        timezone: found.timezone,
-        components: found.components,
         role: role_in(found.role),
         owner: found.owner,
         owner_name: found.owner_name,
@@ -85,7 +59,6 @@ fn details(details: &Details) -> wit::Details {
         name: details.name.clone(),
         description: details.description.clone(),
         color: details.color.clone(),
-        timezone: details.timezone.clone(),
     }
 }
 
@@ -93,9 +66,7 @@ fn object(found: wit::Object) -> Object {
     Object {
         key: key_in(found.key),
         etag: found.etag,
-        component: found.component,
         data: found.data,
-        masked: found.masked,
     }
 }
 
@@ -122,14 +93,10 @@ fn operation(operation: &Operation) -> wit::Operation {
     }
 }
 
-fn applied(found: wit::Applied) -> Applied {
-    let written = |item: wit::Written| Written {
+fn written(item: wit::Written) -> Written {
+    Written {
         key: key_in(item.key),
         etag: item.etag,
-    };
-    Applied {
-        items: found.items.into_iter().map(written).collect(),
-        not_notified: found.not_notified,
     }
 }
 
@@ -145,13 +112,13 @@ fn share(found: wit::Share) -> Share {
     }
 }
 
-pub(crate) fn collections_all(kind: Kind) -> Answer<Vec<Collection>> {
-    let found = wit::all(kind_out(kind))?;
+pub(crate) fn collections_all() -> Answer<Vec<Collection>> {
+    let found = wit::all()?;
     Ok(found.into_iter().map(collection).collect())
 }
 
-pub(crate) fn collection_create(kind: Kind, wanted: &Details) -> Answer<Collection> {
-    Ok(collection(wit::create(kind_out(kind), &details(wanted))?))
+pub(crate) fn collection_create(wanted: &Details) -> Answer<Collection> {
+    Ok(collection(wit::create(&details(wanted))?))
 }
 
 pub(crate) fn collection_update(id: &str, wanted: &Details) -> Answer<Collection> {
@@ -215,32 +182,6 @@ pub(crate) fn collection_get(keys: &[Key]) -> Answer<Fetched> {
     })
 }
 
-pub(crate) fn collection_between(
-    collections: &[&str],
-    start: Timestamp,
-    end: Timestamp,
-    after: Option<&str>,
-) -> Answer<Span> {
-    let collections = texts(collections);
-    let found = wit::between(
-        &collections,
-        start.unix_seconds(),
-        end.unix_seconds(),
-        after,
-    )?;
-    let occurrence = |item: wit::Occurrence| Occurrence {
-        key: key_in(item.key),
-        start: time(item.start),
-        end: time(item.end),
-    };
-    Ok(Span {
-        objects: objects(found.objects),
-        occurrences: found.occurrences.into_iter().map(occurrence).collect(),
-        truncated: found.truncated.into_iter().map(key_in).collect(),
-        next: found.next,
-    })
-}
-
 pub(crate) fn collection_changes(id: &str, token: Option<&str>, limit: u32) -> Answer<Delta> {
     let found = wit::changes(id, token, limit)?;
     Ok(Delta {
@@ -251,21 +192,16 @@ pub(crate) fn collection_changes(id: &str, token: Option<&str>, limit: u32) -> A
     })
 }
 
-pub(crate) fn collection_apply(operations: &[Operation], quietly: bool) -> Answer<Applied> {
+pub(crate) fn collection_apply(operations: &[Operation]) -> Answer<Vec<Written>> {
     let operations: Vec<_> = operations.iter().map(operation).collect();
-    let done = if quietly {
-        wit::apply_quietly(&operations)
-    } else {
-        wit::apply(&operations)
-    };
-    Ok(applied(done?))
+    Ok(wit::apply(&operations)?.into_iter().map(written).collect())
 }
 
 pub(crate) fn collection_shares(id: &str) -> Answer<Vec<Share>> {
     Ok(wit::shares(id)?.into_iter().map(share).collect())
 }
 
-const NOT_EVERYONE: &str = "share a calendar with people or groups";
+const NOT_EVERYONE: &str = "share an address book with people or groups";
 
 pub(crate) fn collection_grant(id: &str, grantee: &Grantee, role: Role) -> Answer<Share> {
     let grantee = match grantee {
@@ -287,53 +223,4 @@ pub(crate) fn collection_revoke(id: &str, share: &str) -> Answer<()> {
 
 pub(crate) fn collection_leave(id: &str) -> Answer<()> {
     Ok(wit::leave(id)?)
-}
-
-pub(crate) fn respond(key: &Key, response: Rsvp) -> Answer<Applied> {
-    let response = match response {
-        Rsvp::Accepted => wit_scheduling::Response::Accepted,
-        Rsvp::Tentative => wit_scheduling::Response::Tentative,
-        Rsvp::Declined => wit_scheduling::Response::Declined,
-    };
-    Ok(applied(wit_scheduling::respond(&key_out(key), response)?))
-}
-
-pub(crate) fn invitations(limit: u32) -> Answer<Vec<Invitation>> {
-    let invitation = |item: wit_scheduling::Invitation| Invitation {
-        key: key_in(item.key),
-        title: item.title,
-        start: time(item.start),
-        organizer: item.organizer,
-    };
-    let found = wit_scheduling::invitations(limit)?;
-    Ok(found.into_iter().map(invitation).collect())
-}
-
-pub(crate) fn addresses(people: &[&str]) -> Answer<Vec<String>> {
-    Ok(wit_scheduling::addresses(&texts(people))?)
-}
-
-pub(crate) fn my_addresses() -> Answer<Vec<String>> {
-    Ok(wit_scheduling::my_addresses()?)
-}
-
-pub(crate) fn free_busy(
-    people: &[&str],
-    start: Timestamp,
-    end: Timestamp,
-) -> Answer<Vec<FreeBusy>> {
-    let span = |item: wit_scheduling::BusySpan| Busy {
-        start: time(item.start),
-        end: time(item.end),
-        tentative: item.tentative,
-    };
-    let person = |item: wit_scheduling::PersonBusy| FreeBusy {
-        person: item.person,
-        name: item.name,
-        visible: item.visible,
-        spans: item.spans.into_iter().map(span).collect(),
-    };
-    let start = start.unix_seconds();
-    let found = wit_scheduling::free_busy(&texts(people), start, end.unix_seconds())?;
-    Ok(found.into_iter().map(person).collect())
 }

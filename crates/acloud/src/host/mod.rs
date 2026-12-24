@@ -3,9 +3,9 @@
 //! Outside the server the functions go to a [`Host`], which tests install.
 
 #[cfg(not(target_family = "wasm"))]
-mod calendars;
-#[cfg(not(target_family = "wasm"))]
 mod chat;
+#[cfg(not(target_family = "wasm"))]
+mod collections;
 #[cfg(not(target_family = "wasm"))]
 mod mail;
 #[cfg(not(target_family = "wasm"))]
@@ -16,13 +16,13 @@ mod services;
 mod wasm;
 
 #[cfg(not(target_family = "wasm"))]
-pub use calendars::Calendars;
-#[cfg(not(target_family = "wasm"))]
-pub(crate) use calendars::*;
-#[cfg(not(target_family = "wasm"))]
 pub use chat::Chatting;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use chat::*;
+#[cfg(not(target_family = "wasm"))]
+pub use collections::Collections;
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use collections::*;
 #[cfg(not(target_family = "wasm"))]
 pub use mail::Mailing;
 #[cfg(not(target_family = "wasm"))]
