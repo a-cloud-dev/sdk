@@ -570,7 +570,10 @@ tuple:
 `app.stand_ins().peer("contacts::notify", |_: (Vec<i64>, String)| Ok(()));`
 
 If your plugin also works without it, use `acloud-plugin add --optional contacts`. The
-call then answers that the plugin is not there, and you can go on.
+call then answers that the plugin is not there, and you can go on. It answers
+the same while the other plugin is switched off or its functions have another
+shape than yours expects, so either of the two can be updated first. They find
+each other by themselves once that changes.
 
 ## Rights that come from other things
 
