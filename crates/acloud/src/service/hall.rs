@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, VecDeque};
 use std::task::{Poll, Waker};
 
 use super::PartEvent;
+use super::dns::Finding;
+use super::outward::Failure;
 use crate::host;
 
 #[derive(Default)]
@@ -20,19 +22,48 @@ pub(super) struct Line {
     pub(super) is_skipping: bool,
     pub(super) news: VecDeque<String>,
     pub(super) entry: Option<Option<String>>,
+    pub(super) opening: Option<Result<String, Failure>>,
     waker: Option<Waker>,
 }
 
-#[derive(Default)]
-struct Waited {
-    answer: Option<Result<Vec<u8>, String>>,
+/// Something asked of the server that is answered once.
+struct Waited<T> {
+    answer: Option<T>,
     waker: Option<Waker>,
 }
+
+impl<T> Default for Waited<T> {
+    fn default() -> Self {
+        Self {
+            answer: None,
+            waker: None,
+        }
+    }
+}
+
+impl<T> Waited<T> {
+    fn poll(&mut self, waker: &Waker) -> Poll<T> {
+        if let Some(answer) = self.answer.take() {
+            return Poll::Ready(answer);
+        }
+        self.waker = Some(waker.clone());
+        Poll::Pending
+    }
+
+    fn answer(&mut self, answer: T) -> Option<Waker> {
+        self.answer = Some(answer);
+        self.waker.take()
+    }
+}
+
+type StepAnswer = Result<Vec<u8>, String>;
+type LookupAnswer = Result<Option<Finding>, Failure>;
 
 #[derive(Default)]
 struct Hall {
     lines: BTreeMap<u64, Line>,
-    steps: BTreeMap<u64, Waited>,
+    steps: BTreeMap<u64, Waited<StepAnswer>>,
+    lookups: BTreeMap<u64, Waited<LookupAnswer>>,
     timers: BTreeMap<(u64, u64), Waker>,
     last_timer: u64,
 }
@@ -89,18 +120,25 @@ pub(super) fn forget_step(step: u64) {
     HALL.with_borrow_mut(|hall| hall.steps.remove(&step));
 }
 
-pub(super) fn poll_step(step: u64, waker: &Waker) -> Poll<Result<Vec<u8>, String>> {
-    HALL.with_borrow_mut(|hall| {
-        let Some(waited) = hall.steps.get_mut(&step) else {
-            return Poll::Ready(Err("this step was never begun".to_owned()));
-        };
-        match waited.answer.take() {
-            Some(answer) => Poll::Ready(answer),
-            None => {
-                waited.waker = Some(waker.clone());
-                Poll::Pending
-            }
-        }
+pub(super) fn poll_step(step: u64, waker: &Waker) -> Poll<StepAnswer> {
+    HALL.with_borrow_mut(|hall| match hall.steps.get_mut(&step) {
+        Some(waited) => waited.poll(waker),
+        None => Poll::Ready(Err("this step was never begun".to_owned())),
+    })
+}
+
+pub(super) fn begin_lookup(lookup: u64) {
+    HALL.with_borrow_mut(|hall| hall.lookups.insert(lookup, Waited::default()));
+}
+
+pub(super) fn forget_lookup(lookup: u64) {
+    HALL.with_borrow_mut(|hall| hall.lookups.remove(&lookup));
+}
+
+pub(super) fn poll_lookup(lookup: u64, waker: &Waker) -> Poll<LookupAnswer> {
+    HALL.with_borrow_mut(|hall| match hall.lookups.get_mut(&lookup) {
+        Some(waited) => waited.poll(waker),
+        None => Poll::Ready(Err(Failure::Invalid)),
     })
 }
 
@@ -151,10 +189,19 @@ pub(super) fn take(event: PartEvent) {
         PartEvent::Answered { step, answer } => {
             let waker = HALL.with_borrow_mut(|hall| {
                 let waited = hall.steps.get_mut(&step)?;
-                waited.answer = Some(answer);
-                waited.waker.take()
+                waited.answer(answer)
             });
             wake(waker);
+        }
+        PartEvent::Found { lookup, answer } => {
+            let waker = HALL.with_borrow_mut(|hall| {
+                let waited = hall.lookups.get_mut(&lookup)?;
+                waited.answer(answer)
+            });
+            wake(waker);
+        }
+        PartEvent::Opened { connection, peer } => {
+            at(connection, |line| line.opening = Some(peer));
         }
         PartEvent::Stopping(connection) => at(connection, |line| line.is_leaving = true),
         PartEvent::Arrived { .. } => {}

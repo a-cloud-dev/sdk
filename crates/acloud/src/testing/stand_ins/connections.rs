@@ -4,8 +4,11 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::host::Connections;
-use crate::service::PartEvent;
+use crate::service::dns::LookupKind;
+use crate::service::{Failure, PartEvent, Trust};
+use crate::testing::declared::Declared;
 
+use super::outward::Certificate;
 use super::{Local, StandIns};
 
 const NAMES: usize = 100;
@@ -14,7 +17,7 @@ const NAME_BYTES: usize = 200;
 /// Every connection of a test program has a number of its own.
 static LAST: AtomicU64 = AtomicU64::new(0);
 
-fn next_number() -> u64 {
+pub(super) fn next_number() -> u64 {
     LAST.fetch_add(1, Ordering::Relaxed) + 1
 }
 
@@ -26,6 +29,8 @@ struct Wire {
     is_secure: bool,
     person: Option<Person>,
     names: BTreeSet<String>,
+    /// What the other side is known by, if the plugin connected to it.
+    certificate: Option<Certificate>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,17 +67,36 @@ impl Network {
 
     pub(in crate::testing) fn arrive(&mut self, port: &str, is_secure: bool) -> u64 {
         let connection = next_number();
-        let wire = Wire {
-            is_secure,
-            ..Wire::default()
-        };
-        self.wires.insert(connection, wire);
+        self.lay(connection, is_secure, None);
         self.events.push(PartEvent::Arrived {
             connection,
             port: port.to_owned(),
             peer: "192.0.2.1".to_owned(),
         });
         connection
+    }
+
+    pub(super) fn lay(
+        &mut self,
+        connection: u64,
+        is_secure: bool,
+        certificate: Option<Certificate>,
+    ) {
+        let wire = Wire {
+            is_secure,
+            certificate,
+            ..Wire::default()
+        };
+        self.wires.insert(connection, wire);
+    }
+
+    pub(super) fn push(&mut self, event: PartEvent) {
+        self.events.push(event);
+    }
+
+    pub(in crate::testing) fn is_secure(&self, connection: u64) -> bool {
+        let wire = self.wires.get(&connection);
+        wire.is_some_and(|wire| wire.is_secure)
     }
 
     pub(in crate::testing) fn hand_over(&mut self, connection: u64, bytes: &[u8]) -> bool {
@@ -152,7 +176,7 @@ impl Network {
 
     fn recognised(&self, connection: u64, name: &str, password: &str) -> Option<Person> {
         let wire = self.wires.get(&connection)?;
-        if !wire.is_secure || wire.person.is_some() {
+        if !wire.is_secure || wire.certificate.is_some() || wire.person.is_some() {
             return None;
         }
         let mut known = self.passwords.iter();
@@ -194,7 +218,7 @@ impl Connections for Local {
         let Some(wire) = network.wires.get_mut(&connection) else {
             return;
         };
-        if wire.is_secure {
+        if wire.is_secure || wire.certificate.is_some() {
             let left = network.leave(connection);
             held.left_behind.insert(connection, left);
             return;
@@ -261,6 +285,51 @@ impl Connections for Local {
             }),
         }
         step
+    }
+
+    fn connect(&mut self, reach: &str, server: &str, port: u16, trust: Option<Trust>) -> u64 {
+        let mut held = self.0.borrow_mut();
+        let is_allowed = held
+            .declared
+            .as_ref()
+            .is_none_or(|declared| declared.connects(reach, server, port));
+        let entered = if is_allowed {
+            held.names.enter(server, port, trust)
+        } else {
+            Err(Failure::Denied)
+        };
+        held.network.answer_connect(entered, trust.is_some())
+    }
+
+    fn encrypt(&mut self, connection: u64, trust: Trust) {
+        let mut held = self.0.borrow_mut();
+        let network = &mut held.network;
+        let Some(wire) = network.wires.get_mut(&connection) else {
+            return;
+        };
+        let is_taken = wire.certificate.is_some_and(|known| known.is_taken(trust));
+        if wire.is_secure || !is_taken {
+            let left = network.leave(connection);
+            held.left_behind.insert(connection, left);
+            return;
+        }
+        wire.typed.clear();
+        wire.is_asked = false;
+        wire.is_secure = true;
+        network.events.push(PartEvent::Secured(connection));
+    }
+
+    fn look_up(&mut self, kind: LookupKind, name: &str) -> u64 {
+        let mut held = self.0.borrow_mut();
+        let is_allowed = held.declared.as_ref().is_none_or(Declared::looks_up);
+        let answer = if is_allowed {
+            held.names.look_up(kind, name)
+        } else {
+            Err(Failure::Denied)
+        };
+        let lookup = next_number();
+        held.network.push(PartEvent::Found { lookup, answer });
+        lookup
     }
 
     fn clock(&mut self) -> u64 {

@@ -11,6 +11,7 @@ use crate::events;
 use crate::facts::{Job, Port, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
 use crate::openers::{Creates, Opens};
+use crate::outgoing::{Connects, Lookups};
 use crate::project::Project;
 use crate::{Result, messages, surfaces, tools};
 
@@ -101,6 +102,10 @@ pub struct Manifest {
     pub signing: BTreeMap<String, Signing>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub servers: BTreeMap<String, Server>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub connects: BTreeMap<String, Connects>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lookups: Option<Lookups>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub webhooks: BTreeMap<String, Webhook>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -250,6 +255,8 @@ pub fn derive(
         secrets: declared.secrets,
         signing: declared.signing,
         servers: declared.servers,
+        connects: declared.connects,
+        lookups: declared.lookups,
         webhooks: declared.webhooks,
         notifications: declared.notifications,
         tools: tools::listed(&built.facts),

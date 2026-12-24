@@ -8,6 +8,7 @@ use crate::compat::{self, Report, Snapshot};
 use crate::key_names;
 use crate::manifest::{self, ENTRY};
 use crate::messages::compat as compat_messages;
+use crate::outgoing;
 use crate::project::Project;
 use crate::stack::{Database, secrets};
 use crate::{
@@ -29,6 +30,7 @@ pub fn build_with(project: &Project, profile: Profile) -> Result<Output> {
     let declared = declared::load(project)?;
     let built = build::compiled(project, profile)?;
     declared.compare(&built.imports)?;
+    outgoing::compare(&declared, &built)?;
     declared.compare_served(&build::exports(&built.component)?)?;
     key_names::check(project, &declared)?;
     openers::check(project, &declared.opens, &declared.creates, &built.imports)?;
@@ -119,6 +121,7 @@ pub fn test(project: &Project, arguments: &[String]) -> Result<()> {
     let declared = declared::load(project)?;
     let built = build::compiled(project, Profile::Release)?;
     declared.compare(&built.imports)?;
+    outgoing::compare(&declared, &built)?;
     declared.compare_served(&build::exports(&built.component)?)?;
     key_names::check(project, &declared)?;
     schema::require_recorded(project, &built.facts.tables)?;

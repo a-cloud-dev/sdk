@@ -1,0 +1,12 @@
+[connects.delivery]
+ports = [7503]
+hosts = "any"
+why = { en = "Delivers letters", de = "Stellt Briefe zu" }
+
+[connects.inside]
+ports = [7503]
+hosts = ["*.example.org"]
+why = { en = "Delivers letters", de = "Stellt Briefe zu" }
+
+[lookups]
+why = { en = "Finds the server of a recipient", de = "Findet den Server eines Empfängers" }

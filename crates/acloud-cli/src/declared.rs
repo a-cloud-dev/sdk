@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::listing::Translated;
 use crate::messages::declared as messages;
 use crate::openers::{Creates, Opens};
+use crate::outgoing::{self, Connects, Lookups};
 use crate::project::Project;
 use crate::{Result, messages as general};
 
@@ -117,6 +118,11 @@ pub struct Declared {
     /// Kind and one text per language.
     #[serde(default)]
     pub notifications: BTreeMap<String, Translated>,
+    /// Servers on the internet the running part connects to.
+    #[serde(default)]
+    pub connects: BTreeMap<String, Connects>,
+    /// Whether the running part looks up names on the internet.
+    pub lookups: Option<Lookups>,
     /// The kinds of files the plugin opens.
     #[serde(default)]
     pub opens: Vec<Opens>,
@@ -125,7 +131,7 @@ pub struct Declared {
     pub creates: Vec<Creates>,
 }
 
-fn is_host(host: &str) -> bool {
+pub(crate) fn is_host(host: &str) -> bool {
     host.contains('.')
         && host.split('.').all(|part| {
             !part.is_empty()
@@ -135,7 +141,7 @@ fn is_host(host: &str) -> bool {
         })
 }
 
-fn is_name(name: &str) -> bool {
+pub(crate) fn is_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 40
         && name
@@ -150,7 +156,7 @@ fn gaps(text: &str) -> BTreeSet<&str> {
         .collect()
 }
 
-fn check_texts(kind: &str, texts: &Translated) -> Result<()> {
+pub(crate) fn check_texts(kind: &str, texts: &Translated) -> Result<()> {
     let english = texts.get("en").ok_or_else(|| messages::no_english(kind))?;
     let other = texts.iter().find(|(_, text)| gaps(text) != gaps(english));
     other.map_or(Ok(()), |(language, _)| {
@@ -199,7 +205,7 @@ impl Declared {
             }
             check_texts(kind, texts)?;
         }
-        Ok(())
+        outgoing::check(&self.connects, self.lookups.as_ref())
     }
 
     /// Compares the paths with whether the built plugin answers any.

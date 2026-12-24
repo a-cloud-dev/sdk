@@ -46,6 +46,10 @@ index of a catalog. Code stays as it is. Build a plugin that publishes events ag
   plugin and opens them on this computer only.
 - `tell(name, text)` of that part reaches its connections on every server, once
   the transaction is kept. `TestApp::news_were_missed()` tests a lost message.
+- `connect` and `connect_secure` in that part open connections to other servers, and
+  `service::dns` looks up `mx`, `addresses`, `txt`, `ptr` and `tlsa`. Name them under
+  `[connects.<name>]` and `[lookups]` in `plugin.toml`. `TestApp::server` plays the
+  other server in a test.
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.

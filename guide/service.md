@@ -160,6 +160,86 @@ parts::tell("milk", "only two left")?;
 In a test, tell with a request or a step and read `client.line()`.
 `app.news_were_missed()` sends `Missed`.
 
+## Connect to other servers
+
+The running part also opens connections itself. `plugin.toml` says where to and
+why, and the administrator approves each port. Until then every attempt is denied.
+
+```toml
+[connects.delivery]
+ports = [25]
+hosts = "any"                  # or ["mx.example.org", "*.example.org"]
+why = { en = "Delivers letters", de = "Stellt Briefe zu" }
+
+[lookups]
+why = { en = "Finds the server of a recipient", de = "Findet den Server eines Empfängers" }
+```
+
+```rust,ignore
+use acloud::service::dns::{self, Mx};
+use acloud::service::{Trust, connect};
+
+let servers = match dns::mx("example.org").await? {
+    Some(Mx::Servers(servers)) => servers,
+    Some(Mx::TakesNone) => return Ok(Outcome::Refused),
+    None => return no_mx("example.org").await,
+};
+let mut server = connect("delivery", &servers[0].name, 25).await?;
+let greeting = server.line().await?;
+server.send("STARTTLS\r\n").await?;
+let ready = server.line().await?;
+server.encrypt(Trust::Any).await?;
+```
+
+- `connect` gives the same `Connection` a port gives. `connect_secure` encrypts
+  from the first byte, `encrypt` after the other side agreed.
+- `Trust::Verified` takes only a valid certificate for the name you connected to,
+  `Trust::Any` takes every certificate. If the encryption fails, the connection has
+  ended: connect again if you may go on without it.
+- The server looks the name up and connects. Your own network, this machine and
+  names without a dot are never reached, so an address of your own network is an
+  error like a wrong name. Write names in ASCII, `xn--...` for others.
+- On each machine a plugin has up to 100 such connections, 10 of them to one
+  address, and 100 lookups at once. Beyond that the answer is `ErrorKind::Limit`.
+  Connecting takes at most 30 seconds, and a connection on which nothing happens
+  for 10 minutes ends.
+
+### Names
+
+| Call | Answer |
+| --- | --- |
+| `dns::mx(domain)` | The servers for letters in the order to try them, or `Mx::TakesNone` |
+| `dns::addresses(name)` | Public addresses |
+| `dns::txt(name)` | Texts, each in one piece |
+| `dns::ptr(address)` | The names an address claims |
+| `dns::tlsa(name)` | Keys a server is known by |
+
+`Ok(None)` is final: there is no such record. `Err` with `ErrorKind::Unavailable`
+means nobody could say, so try again later. Every answer has a `ttl`, for as long
+as you may keep it. `is_authentic` is always `false` for now, so do not build on a
+`tlsa` record yet.
+
+A domain without an `mx` may still take letters at its own address. That is your
+rule, for example:
+
+```rust,ignore
+let Some(_) = dns::addresses(domain).await? else {
+    return Ok(Outcome::Refused);
+};
+let server = connect("delivery", domain, 25).await?;
+```
+
+In a test you play the other server:
+
+```rust,ignore
+app.stand_ins().names.mx("example.org", &[(10, "mx.example.org")]);
+let mut far = app.server("mx.example.org", 25, Certificate::Valid);
+client.send("deliver\n")?;
+let mut visitor = far.visitor()?;
+visitor.send("220 welcome\r\n")?;
+assert_eq!(visitor.line()?, "STARTTLS");
+```
+
 ## Several servers
 
 An a.cloud can run on several machines. The part then runs on each, and a

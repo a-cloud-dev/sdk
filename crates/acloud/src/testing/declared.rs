@@ -26,6 +26,26 @@ struct ServerNeed {
     many: bool,
 }
 
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Hosts {
+    Any(String),
+    These(Vec<String>),
+}
+
+#[derive(Deserialize)]
+struct Connects {
+    ports: Vec<u16>,
+    hosts: Hosts,
+}
+
+fn fits(pattern: &str, host: &str) -> bool {
+    match pattern.strip_prefix('*') {
+        Some(below) => host.len() > below.len() && host.ends_with(below),
+        None => pattern == host,
+    }
+}
+
 #[derive(Default, Deserialize)]
 pub(super) struct Declared {
     #[serde(default)]
@@ -40,6 +60,9 @@ pub(super) struct Declared {
     servers: BTreeMap<String, ServerNeed>,
     #[serde(default)]
     webhooks: BTreeMap<String, serde::de::IgnoredAny>,
+    #[serde(default)]
+    connects: BTreeMap<String, Connects>,
+    lookups: Option<serde::de::IgnoredAny>,
 }
 
 fn refused<T>(message: String) -> Answer<T> {
@@ -115,6 +138,21 @@ impl Declared {
             Some(need) => Ok(need.many),
             None => refused(format!("add [servers.{name}] to plugin.toml")),
         }
+    }
+
+    pub(super) fn connects(&self, reach: &str, host: &str, port: u16) -> bool {
+        let host = host.trim_end_matches('.').to_ascii_lowercase();
+        self.connects.get(reach).is_some_and(|one| {
+            one.ports.contains(&port)
+                && match &one.hosts {
+                    Hosts::Any(word) => word == "any",
+                    Hosts::These(all) => all.iter().any(|pattern| fits(pattern, &host)),
+                }
+        })
+    }
+
+    pub(super) fn looks_up(&self) -> bool {
+        self.lookups.is_some()
     }
 
     pub(super) fn webhook(&self, name: &str) -> Answer<()> {

@@ -7,7 +7,7 @@ use std::time::Duration;
 use super::TestApp;
 use super::calls::Calls;
 use super::host::{PostgresHost, State};
-use super::stand_ins::{Asked, Local, Shared};
+use super::stand_ins::{Asked, Certificate, Local, Shared};
 use crate::__private::ServiceHandler;
 use crate::host::{Installed, install};
 use crate::service::Runner;
@@ -123,7 +123,37 @@ impl RunningPart {
     }
 }
 
-/// The other side of a connection to a port of the plugin.
+/// Another server on the internet that the plugin can connect to.
+pub struct Server {
+    part: RunningPart,
+    name: String,
+    port: u16,
+}
+
+impl Server {
+    /// The next connection the plugin opened to this server.
+    pub fn visitor(&mut self) -> Result<Client> {
+        self.part.work()?;
+        let mut held = self.part.stand_ins.borrow_mut();
+        let number = held.names.visitor(&self.name, self.port);
+        drop(held);
+        let number = number
+            .ok_or_else(|| Error::internal(format_args!("nobody connected to {}", self.name)))?;
+        Ok(Client {
+            part: self.part.clone(),
+            number,
+        })
+    }
+
+    /// Nobody can connect to it any more. Open connections stay.
+    pub fn shut(self) {
+        let mut held = self.part.stand_ins.borrow_mut();
+        held.names.shut(&self.name, self.port);
+    }
+}
+
+/// The other side of a connection to a port of the plugin, or from it to a
+/// [`Server`].
 pub struct Client {
     part: RunningPart,
     number: u64,
@@ -150,6 +180,18 @@ impl TestApp {
         };
         client.part.work()?;
         Ok(client)
+    }
+
+    /// Another server on the internet, for `acloud::service::connect`.
+    pub fn server(&mut self, name: &str, port: u16, certificate: Certificate) -> Server {
+        let mut held = self.stand_ins.borrow_mut();
+        held.names.open(name, port, certificate);
+        drop(held);
+        Server {
+            part: self.part.clone(),
+            name: name.to_owned(),
+            port,
+        }
     }
 
     /// Lets the connections hear that something may have been told in vain, as
@@ -197,6 +239,11 @@ impl Client {
         self.part.hear()?;
         let mut held = self.part.stand_ins.borrow_mut();
         Ok(std::mem::take(held.sent_to(self.number)))
+    }
+
+    /// Whether the connection is encrypted.
+    pub fn is_encrypted(&self) -> bool {
+        self.part.stand_ins.borrow().network.is_secure(self.number)
     }
 
     /// Whether the plugin has ended the connection.

@@ -1,6 +1,52 @@
 use super::bindings::acloud::service::connections::{self, Event};
 use super::bindings::wasi::clocks::monotonic_clock;
-use crate::service::PartEvent;
+use crate::service::dns::{Exchange, Finding, LookupKind, RawRecords, Tlsa};
+use crate::service::{Failure, PartEvent, Trust};
+
+fn failure(found: connections::Failure) -> Failure {
+    match found {
+        connections::Failure::Denied => Failure::Denied,
+        connections::Failure::Invalid => Failure::Invalid,
+        connections::Failure::Missing => Failure::Missing,
+        connections::Failure::Limit => Failure::Limit,
+        connections::Failure::Unavailable(reason) => Failure::Unavailable(reason),
+    }
+}
+
+fn finding(found: connections::Finding) -> Finding {
+    let records = match found.records {
+        connections::Records::Names(names) => RawRecords::Names(names),
+        connections::Records::NoExchange => RawRecords::NoExchange,
+        connections::Records::Exchanges(all) => {
+            let all = all.into_iter().map(|one| Exchange {
+                preference: one.preference,
+                name: one.host,
+            });
+            RawRecords::Exchanges(all.collect())
+        }
+        connections::Records::Keys(all) => {
+            let all = all.into_iter().map(|one| Tlsa {
+                usage: one.usage,
+                selector: one.selector,
+                matching: one.matching,
+                data: one.data,
+            });
+            RawRecords::Keys(all.collect())
+        }
+    };
+    Finding {
+        records,
+        ttl: found.ttl,
+        is_authentic: found.is_authentic,
+    }
+}
+
+fn sent(trust: Trust) -> connections::Trust {
+    match trust {
+        Trust::Any => connections::Trust::Any,
+        Trust::Verified => connections::Trust::Verified,
+    }
+}
 
 fn event(found: Event) -> PartEvent {
     match found {
@@ -30,6 +76,17 @@ fn event(found: Event) -> PartEvent {
             person: entry.person,
         },
         Event::Stopping(connection) => PartEvent::Stopping(connection),
+        Event::Opened(opening) => PartEvent::Opened {
+            connection: opening.connection,
+            peer: opening.peer.map_err(failure),
+        },
+        Event::Found(findings) => PartEvent::Found {
+            lookup: findings.lookup,
+            answer: findings
+                .answer
+                .map(|found| found.map(finding))
+                .map_err(failure),
+        },
     }
 }
 
@@ -68,6 +125,25 @@ pub(crate) fn part_sign_in(connection: u64, name: &str, password: &str) {
 
 pub(crate) fn part_step(name: &str, input: &[u8], by: Option<u64>) -> u64 {
     connections::step(name, input, by)
+}
+
+pub(crate) fn part_connect(reach: &str, server: &str, port: u16, trust: Option<Trust>) -> u64 {
+    connections::connect(reach, server, port, trust.map(sent))
+}
+
+pub(crate) fn part_encrypt(connection: u64, trust: Trust) {
+    connections::encrypt(connection, sent(trust));
+}
+
+pub(crate) fn part_look_up(kind: LookupKind, name: &str) -> u64 {
+    let kind = match kind {
+        LookupKind::Addresses => connections::LookupKind::Addresses,
+        LookupKind::Mx => connections::LookupKind::Mx,
+        LookupKind::Txt => connections::LookupKind::Txt,
+        LookupKind::Ptr => connections::LookupKind::Ptr,
+        LookupKind::Tlsa => connections::LookupKind::Tlsa,
+    };
+    connections::look_up(kind, name)
 }
 
 /// Milliseconds that only go forward.

@@ -2,6 +2,7 @@ use std::future::poll_fn;
 use std::task::Poll;
 
 use super::hall::{self, Line};
+use super::outward::Trust;
 use super::waiting::Waiting;
 use crate::error::ErrorKind;
 use crate::{Error, Result, host};
@@ -10,10 +11,12 @@ const LINE: usize = 8 * 1024;
 const MOST: usize = 1024 * 1024;
 const PIECE: usize = 32 * 1024;
 
-/// One connection to a port of the plugin. It is closed when this is dropped.
+/// One connection to a port of the plugin, or from it to another server. It is
+/// closed when this is dropped.
 pub struct Connection {
     number: u64,
-    peer: String,
+    pub(super) peer: String,
+    is_outward: bool,
 }
 
 /// What a connection hears next.
@@ -90,7 +93,20 @@ fn cut_bytes(line: &mut Line, count: usize) -> Option<Vec<u8>> {
 
 impl Connection {
     pub(super) fn new(number: u64, peer: String) -> Self {
-        Self { number, peer }
+        Self {
+            number,
+            peer,
+            is_outward: false,
+        }
+    }
+
+    /// One that is being opened to another server.
+    pub(super) fn outward(number: u64) -> Self {
+        Self {
+            number,
+            peer: String::new(),
+            is_outward: true,
+        }
     }
 
     /// The address of the other side.
@@ -197,14 +213,29 @@ impl Connection {
     pub fn secure(&mut self, last: impl AsRef<[u8]>) -> Waiting<'_, ()> {
         let last = last.as_ref().to_vec();
         Waiting::new(async move {
-            hall::with(self.number, |line| {
-                line.buffer.clear();
-                line.is_skipping = false;
-                line.is_asked = false;
-            });
+            self.forget_plain();
             host::part_secure(self.number, &last);
             self.until(|line| line.is_secured.then_some(())).await
         })
+    }
+
+    /// Encrypts a connection to another server from here on, after that server
+    /// agreed. What it sent before the switch is thrown away. If this fails the
+    /// connection has ended.
+    pub fn encrypt(&mut self, trust: Trust) -> Waiting<'_, ()> {
+        Waiting::new(async move {
+            self.forget_plain();
+            host::part_encrypt(self.number, trust);
+            self.until(|line| line.is_secured.then_some(())).await
+        })
+    }
+
+    fn forget_plain(&self) {
+        hall::with(self.number, |line| {
+            line.buffer.clear();
+            line.is_skipping = false;
+            line.is_asked = false;
+        });
     }
 
     /// Signs a person in with a password they made for this app. Any other
@@ -246,5 +277,8 @@ impl Connection {
 impl Drop for Connection {
     fn drop(&mut self) {
         host::part_close(self.number);
+        if self.is_outward {
+            hall::leave(self.number);
+        }
     }
 }

@@ -41,8 +41,12 @@ const CLOSED_OR_BUILT_BY_PLUGINS: &[&str] = &[
     "render.rs Format",
     "search.rs Batch",
     "search.rs Entry",
+    "service/dns.rs Mx",
+    "service/dns.rs Tlsa",
+    "service/outward.rs Trust",
     "shell.rs AgendaEntry",
     "subject.rs Subject",
+    "testing/stand_ins/outward.rs Certificate",
 ];
 
 const MARK: &str = "non_exhaustive";

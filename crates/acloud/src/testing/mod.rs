@@ -34,9 +34,9 @@ use host::{PostgresHost, State};
 use stand_ins::{Local, Shared};
 
 pub use crate::http::Response;
-pub use connections::Client;
+pub use connections::{Client, Server};
 pub use session::Session;
-pub use stand_ins::{QueuedJob, StandIns, TestChat, TestMail};
+pub use stand_ins::{Certificate, QueuedJob, StandIns, TestChat, TestMail, TestNames};
 
 const MAX_BODY_BYTES: usize = 256 * 1024;
 

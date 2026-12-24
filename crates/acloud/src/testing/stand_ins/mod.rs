@@ -12,6 +12,7 @@ pub(super) mod limits;
 mod live;
 mod mail;
 mod outside;
+mod outward;
 mod seen;
 mod services;
 mod sharing;
@@ -40,6 +41,7 @@ pub use chat::TestChat;
 pub(super) use connections::{Asked, Network};
 pub(super) use limits::asked_people;
 pub use mail::TestMail;
+pub use outward::{Certificate, TestNames};
 pub(super) use services::Local;
 pub(crate) use sharing::Sharing;
 
@@ -101,6 +103,7 @@ pub struct StandIns {
     books: books::Books,
     pub mail: TestMail,
     pub chat: TestChat,
+    pub names: TestNames,
     /// Whom `directory::find` can find.
     pub people: Vec<Party>,
     pub(super) accounts: Accounts,

@@ -1,5 +1,6 @@
 use super::native::reach;
-use crate::service::PartEvent;
+use crate::service::dns::LookupKind;
+use crate::service::{PartEvent, Trust};
 
 /// Stands in for the server's side of the connections of a running part.
 pub trait Connections {
@@ -11,6 +12,9 @@ pub trait Connections {
     fn identified(&mut self, connection: u64);
     fn sign_in(&mut self, connection: u64, name: &str, password: &str);
     fn step(&mut self, name: &str, input: &[u8], by: Option<u64>) -> u64;
+    fn connect(&mut self, reach: &str, server: &str, port: u16, trust: Option<Trust>) -> u64;
+    fn encrypt(&mut self, connection: u64, trust: Trust);
+    fn look_up(&mut self, kind: LookupKind, name: &str) -> u64;
     /// Milliseconds that only go forward.
     fn clock(&mut self) -> u64;
 }
@@ -54,6 +58,18 @@ pub(crate) fn part_sign_in(connection: u64, name: &str, password: &str) {
 
 pub(crate) fn part_step(name: &str, input: &[u8], by: Option<u64>) -> u64 {
     with(|part| part.step(name, input, by))
+}
+
+pub(crate) fn part_connect(reach: &str, server: &str, port: u16, trust: Option<Trust>) -> u64 {
+    with(|part| part.connect(reach, server, port, trust))
+}
+
+pub(crate) fn part_encrypt(connection: u64, trust: Trust) {
+    with(|part| part.encrypt(connection, trust));
+}
+
+pub(crate) fn part_look_up(kind: LookupKind, name: &str) -> u64 {
+    with(|part| part.look_up(kind, name))
 }
 
 pub(crate) fn part_clock() -> u64 {

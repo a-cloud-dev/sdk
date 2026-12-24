@@ -21,6 +21,19 @@ pub fn bad_entry(what: &str, name: &str) -> Failure {
     ))
 }
 
+pub fn bad_connects(name: &str) -> Failure {
+    Failure::with_fix(
+        format!("[connects.{name}] in plugin.toml does not say clearly where it leads"),
+        "Write ports = [443] and hosts = \"any\" or hosts = [\"*.example.org\"].",
+    )
+}
+
+pub fn too_many_connects(most: usize) -> Failure {
+    Failure::new(format!(
+        "plugin.toml names more than {most} [connects.<name>]: put ports and hosts together"
+    ))
+}
+
 pub fn no_english(kind: &str) -> Failure {
     Failure::new(format!(
         "[notifications.{kind}] needs an English text: add en = \"...\""

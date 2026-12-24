@@ -1,5 +1,8 @@
 //! What the server tells the running part.
 
+use super::dns::Finding;
+use super::outward::Failure;
+
 /// Something that happened on a connection, named by its number.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
@@ -30,4 +33,12 @@ pub enum PartEvent {
         person: Option<String>,
     },
     Stopping(u64),
+    Opened {
+        connection: u64,
+        peer: Result<String, Failure>,
+    },
+    Found {
+        lookup: u64,
+        answer: Result<Option<Finding>, Failure>,
+    },
 }
