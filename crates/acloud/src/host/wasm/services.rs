@@ -210,6 +210,10 @@ pub(crate) fn changed(about: &Subject) -> Answer<()> {
     Ok(wit_live::changed(&subject(about))?)
 }
 
+pub(crate) fn tell(name: &str, text: &str) -> Answer<()> {
+    Ok(wit_live::tell(name, text)?)
+}
+
 fn room(about: &Resource) -> types::Subject {
     subject(&Subject::new(about.kind(), about.id()))
 }

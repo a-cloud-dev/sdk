@@ -95,9 +95,13 @@ mod desk {
     async fn bell(mut client: Connection) -> Result<()> {
         client.listen("door")?;
         while let Some(heard) = client.next().await? {
-            if let Heard::Line(line) = heard {
-                client.send(format!("{line}!\n")).await?;
-            }
+            let answer = match heard {
+                Heard::Line(line) => format!("{line}!\n"),
+                Heard::Told(text) => format!("told {text}\n"),
+                Heard::Missed => "missed\n".to_owned(),
+                _ => continue,
+            };
+            client.send(answer).await?;
         }
         client.send("nobody reads this\n").await
     }
@@ -119,7 +123,7 @@ fn what_was_sent_before_the_encryption_is_never_read_after_it() -> Result<()> {
     let mut client = app()?.connect(7600)?;
 
     client.send("secure\npeer\n")?;
-    assert_eq!(client.received(), b"go\n");
+    assert_eq!(client.received()?, b"go\n");
 
     assert_eq!(ask(&mut client, "login ada")?, "you are 7");
     Ok(())
@@ -151,7 +155,7 @@ fn a_line_that_is_too_long_is_an_error_and_its_rest_is_no_command() -> Result<()
     client.send(format!("{}\nadd smuggled\n", "x".repeat(100)))?;
 
     assert!(client.is_closed());
-    assert!(client.received().is_empty());
+    assert!(client.received()?.is_empty());
     assert!(app.log().iter().any(|line| line.contains("longer than 40")));
     Ok(())
 }
@@ -169,7 +173,7 @@ fn bytes_are_counted_and_the_next_line_begins_after_them() -> Result<()> {
         ("5".into(), "192.0.2.1".into())
     );
     client.send("large\n")?;
-    assert_eq!(client.received().len(), 100_000);
+    assert_eq!(client.received()?.len(), 100_000);
     Ok(())
 }
 
@@ -232,4 +236,38 @@ fn a_server_that_stops_lets_a_connection_finish_what_it_began() -> Result<()> {
     assert_eq!(busy.line()?, "5");
     assert!(busy.is_closed());
     Ok(())
+}
+
+#[post("/ring/{who}")]
+fn ring(who: String) -> Result<()> {
+    desk::tell("door", &who)?;
+    if who == "nobody" {
+        return Err(Error::invalid("nobody rings"));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_request_tells_the_connections_that_listen_once_it_succeeded() -> Result<()> {
+    let mut app = app()?;
+    let mut bell = app.connect(7601)?;
+    let mut other = app.connect(7600)?;
+
+    assert_eq!(app.post("/ring/nobody", &()).status, 422);
+    assert_eq!(app.post("/ring/ada", &()).status, 204);
+
+    assert_eq!(bell.received()?, b"told ada\n");
+    assert_eq!(other.received()?, b"");
+    app.news_were_missed()?;
+    assert_eq!(bell.received()?, b"missed\n");
+    Ok(())
+}
+
+#[test]
+fn news_have_the_limits_of_the_server() -> Result<()> {
+    let mut app = app()?;
+
+    let long = app.run(|| desk::tell("door", "x".repeat(4097)));
+    assert!(long.is_err());
+    app.run(|| desk::tell("door", "x".repeat(4096)))
 }

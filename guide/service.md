@@ -123,6 +123,38 @@ assert_eq!(client.line()?, "kept");
 There is no network in a test. `app.let_pass(time)` lets the time of `within`
 pass, `client.leave()` goes away.
 
+## Tell connections something
+
+A connection says what it listens to. Any request, job or step reaches it by that
+name, on every server:
+
+```rust,ignore
+// in the function of the port
+client.listen("milk")?;
+while let Some(heard) = client.next().await? {
+    match heard {
+        Heard::Line(line) => { /* the other side sent something */ }
+        Heard::Told(text) => { /* somebody told "milk" */ }
+        Heard::Missed => { /* read the state again with a step */ }
+        _ => {}
+    }
+}
+
+// anywhere in your plugin, `parts` is your module marked #[acloud::service]
+parts::tell("milk", "only two left")?;
+```
+
+- It leaves when the changes are saved, and not at all if they are undone.
+- It is a hint and is not kept. Listen first, then read the state with a step, and
+  read again after `Missed`. That arrives when a server may have lost something.
+- A name has up to 200 bytes, a text up to 4 KiB, and a connection listens to up
+  to 100 names. Telling the same twice in one request may arrive once.
+- The administrator sees the permission for live changes in the list of your
+  plugin.
+
+In a test, tell with a request or a step and read `client.line()`.
+`app.news_were_missed()` sends `Missed`.
+
 ## Several servers
 
 An a.cloud can run on several machines. The part then runs on each, and a

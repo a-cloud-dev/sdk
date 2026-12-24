@@ -104,6 +104,9 @@ pub trait Services {
     fn changed(&mut self, _about: &Subject) -> Answer<()> {
         not_offered()
     }
+    fn tell(&mut self, _name: &str, _text: &str) -> Answer<()> {
+        not_offered()
+    }
     fn live_read(&mut self, _about: &Resource) -> Answer<LiveDocument> {
         not_offered()
     }
@@ -203,6 +206,7 @@ forward! {
     search_find(query: &str, about: Option<&Subject>, limit: u32) -> Vec<Hit>;
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
+    tell(name: &str, text: &str) -> ();
     live_read(about: &Resource) -> LiveDocument;
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;

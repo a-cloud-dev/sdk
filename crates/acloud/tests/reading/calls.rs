@@ -114,6 +114,7 @@ fn content(function: &str) -> Result<()> {
         "guard" => thing().live().guard().set(),
         "revert" => thing().live().revert().map(drop),
         "seed" => thing().live().seed("state").map(drop),
+        "tell" => acloud::service::tell("door", "ada"),
         _ => unnamed(),
     }
 }

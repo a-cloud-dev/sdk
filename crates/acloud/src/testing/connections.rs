@@ -46,6 +46,14 @@ impl RunningPart {
         }))
     }
 
+    /// Lets the part hear what requests and jobs have told since it last worked.
+    fn hear(&self) -> Result<()> {
+        if self.stand_ins.borrow().network.has_events() {
+            self.work()?;
+        }
+        Ok(())
+    }
+
     /// Lets the part and its steps work until nothing is left to do.
     fn work(&self) -> Result<()> {
         let handler = handler()?;
@@ -142,6 +150,13 @@ impl TestApp {
         Ok(client)
     }
 
+    /// Lets the connections hear that something may have been told in vain, as
+    /// after a lost network between the servers.
+    pub fn news_were_missed(&mut self) -> Result<()> {
+        self.stand_ins.borrow_mut().network.miss();
+        self.part.work()
+    }
+
     /// Lets time pass for everything the connections wait for.
     pub fn let_pass(&mut self, time: Duration) -> Result<()> {
         let milliseconds = u64::try_from(time.as_millis()).unwrap_or(u64::MAX);
@@ -165,6 +180,7 @@ impl Client {
 
     /// The next line the plugin sent, without its end.
     pub fn line(&mut self) -> Result<String> {
+        self.part.hear()?;
         let mut held = self.part.stand_ins.borrow_mut();
         let sent = held.sent_to(self.number);
         let end = sent.iter().position(|byte| *byte == b'\n');
@@ -175,8 +191,10 @@ impl Client {
     }
 
     /// Everything the plugin sent that was not read yet.
-    pub fn received(&mut self) -> Vec<u8> {
-        std::mem::take(self.part.stand_ins.borrow_mut().sent_to(self.number))
+    pub fn received(&mut self) -> Result<Vec<u8>> {
+        self.part.hear()?;
+        let mut held = self.part.stand_ins.borrow_mut();
+        Ok(std::mem::take(held.sent_to(self.number)))
     }
 
     /// Whether the plugin has ended the connection.

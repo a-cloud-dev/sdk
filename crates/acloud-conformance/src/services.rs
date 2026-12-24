@@ -201,6 +201,11 @@ impl live::Host for Journal {
         Ok(())
     }
 
+    fn tell(&mut self, name: String, text: String) -> Answer<()> {
+        self.note(format!("tell {name} {text}"));
+        Ok(())
+    }
+
     fn read(&mut self, subject: types::Subject) -> Answer<live::Document> {
         self.note(format!("read room {}", about(&subject)));
         Ok(live::Document {

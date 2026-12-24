@@ -61,7 +61,7 @@ fn a_wrong_password_ends_the_connection_and_keeps_nothing() -> Result<()> {
 
     client.send("ada wrong\nbuy milk\n")?;
 
-    assert_eq!(client.received(), b"name and password\nno\n");
+    assert_eq!(client.received()?, b"name and password\nno\n");
     assert!(client.is_closed());
     assert!(kept(&mut app)?.is_empty());
     Ok(())
@@ -80,7 +80,7 @@ fn many_connections_are_held_at_once() -> Result<()> {
     }
     for (number, client) in clients.iter_mut().enumerate() {
         client.send(format!("note {number}\n"))?;
-        assert!(client.received().ends_with(b"welcome\nkept\n"));
+        assert!(client.received()?.ends_with(b"welcome\nkept\n"));
     }
 
     assert_eq!(kept(&mut app)?.len(), 50);

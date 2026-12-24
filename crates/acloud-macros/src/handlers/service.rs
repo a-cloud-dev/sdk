@@ -140,6 +140,7 @@ pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
     let arms = ports.iter().map(|port| &port.arm);
     let entries = ports.iter().map(|port| &port.entry);
     let facts = ports.iter().map(|port| &port.fact);
+    let tell = tell(&module);
     let export = wit::module(&Export::Service, "service", export());
     let generated = quote! {
         fn acloud_open(
@@ -165,6 +166,8 @@ pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
             }
         }
 
+        #tell
+
         #export
 
         #[cfg(not(target_family = "wasm"))]
@@ -179,6 +182,30 @@ pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
         #(#facts)*
     };
     super::append(module, generated)
+}
+
+/// How the rest of the plugin reaches the connections. A module with a `tell` of
+/// its own keeps that one.
+fn tell(module: &ItemMod) -> Option<TokenStream> {
+    let items = module.content.as_ref().map(|(_, items)| items);
+    let is_taken = items
+        .into_iter()
+        .flatten()
+        .any(|item| matches!(item, Item::Fn(function) if function.sig.ident == "tell"));
+    (!is_taken).then(|| {
+        quote! {
+            /// Tells the connections that listen to this name, on every server,
+            /// once the changes are saved. At most 4 KiB.
+            #[allow(dead_code)]
+            #[track_caller]
+            pub(crate) fn tell(
+                name: impl ::std::convert::AsRef<str>,
+                text: impl ::std::convert::AsRef<str>,
+            ) -> ::acloud::Result<()> {
+                ::acloud::service::tell(name.as_ref(), text.as_ref())
+            }
+        }
+    })
 }
 
 fn export() -> TokenStream {

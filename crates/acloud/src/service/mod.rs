@@ -11,6 +11,7 @@ mod event;
 mod hall;
 mod runner;
 mod step;
+mod tell;
 mod waiting;
 
 pub use connection::{Connection, Heard, SignedIn};
@@ -22,6 +23,8 @@ pub use waiting::Waiting;
 pub use runner::{Open, Task, run};
 #[doc(hidden)]
 pub use step::{answer, own};
+#[doc(hidden)]
+pub use tell::tell;
 
 #[cfg(all(feature = "testing", not(target_family = "wasm")))]
 pub(crate) use runner::Runner;

@@ -29,5 +29,7 @@ own server takes `bearer_signed("token", &claims)` with either kind of key.
   `#[port(7500, secure)]` for connections and `#[step]` for everything with data.
   See the guide "A part that keeps running". `TestApp::connect(port)` tests it
   without a network.
+- `tell(name, text)` of that part reaches its connections on every server, once
+  the transaction is kept. `TestApp::news_were_missed()` tests a lost message.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.
 - `bearer_signed` on a request.

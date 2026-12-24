@@ -22,6 +22,24 @@ const DIRECTORY_TEXT: usize = 100;
 const LOOKUP: usize = 200;
 const ASKED_PEOPLE: usize = 100;
 
+const NEWS_NAME: usize = 200;
+const NEWS_TEXT: usize = 4096;
+const NEWS_WRITTEN: usize = 7000;
+
+pub(super) fn news(name: &str, text: &str) -> Answer<()> {
+    if name.is_empty() || name.len() > NEWS_NAME {
+        return invalid("a name to tell is 1 to 200 bytes");
+    }
+    if name.contains('\0') || text.contains('\0') {
+        return invalid("news are text without zero bytes");
+    }
+    let written = super::sizes::news(name, text).to_string().len();
+    if text.len() > NEWS_TEXT || written > NEWS_WRITTEN {
+        return invalid("news are at most 4 KiB: save the rest and tell where it is");
+    }
+    Ok(())
+}
+
 fn invalid<T>(message: &str) -> Answer<T> {
     Err(Fault::new(FaultKind::Invalid, message))
 }

@@ -111,6 +111,25 @@ impl Network {
         self.events.push(PartEvent::Stopping(connection));
     }
 
+    /// Tells the connections that listen to this name.
+    pub(in crate::testing) fn tell(&mut self, name: &str, text: &str) {
+        let listening = self
+            .wires
+            .iter()
+            .filter(|(_, wire)| wire.names.contains(name));
+        self.events
+            .extend(listening.map(|(connection, _)| PartEvent::Told {
+                connection: *connection,
+                text: text.to_owned(),
+            }));
+    }
+
+    pub(in crate::testing) fn miss(&mut self) {
+        let listening = self.wires.iter().filter(|(_, wire)| !wire.names.is_empty());
+        let missed = listening.map(|(connection, _)| PartEvent::Missed(*connection));
+        self.events.extend(missed);
+    }
+
     pub(in crate::testing) fn take_events(&mut self) -> Vec<PartEvent> {
         std::mem::take(&mut self.events)
     }

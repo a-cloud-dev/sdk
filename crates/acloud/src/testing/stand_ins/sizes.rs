@@ -45,6 +45,14 @@ pub(super) fn changed(about: &Subject) -> usize {
     size("live", None, &json!({ "subject": subject(about) }))
 }
 
+pub(super) fn told(name: &str, text: &str) -> usize {
+    size("tell", None, &news(name, text))
+}
+
+pub(super) fn news(name: &str, text: &str) -> Value {
+    json!({ "name": name, "text": text })
+}
+
 pub(super) fn entry(plugin: &str, entry: &Entry) -> usize {
     let payload = json!({
         "about": subjects(&entry.about),

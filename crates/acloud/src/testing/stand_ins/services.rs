@@ -232,6 +232,14 @@ impl Services for Local {
         self.later(bytes, |held| held.changes.push(about))
     }
 
+    fn tell(&mut self, name: &str, text: &str) -> Answer<()> {
+        limits::news(name, text)?;
+        let (name, text) = (name.to_owned(), text.to_owned());
+        self.later(sizes::told(&name, &text), move |held| {
+            held.network.tell(&name, &text);
+        })
+    }
+
     fn live_read(&mut self, about: &Resource) -> Answer<LiveDocument> {
         self.0.borrow_mut().live_read(about)
     }
