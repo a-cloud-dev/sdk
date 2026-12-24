@@ -1,7 +1,7 @@
 import { createElement, Fragment, useMemo, useRef, type ReactNode } from 'react'
 import type { ComponentName, Contract, Detail, PropsOf } from './contract.ts'
 import { apart, type FileBarTold } from './filebar.ts'
-import type { SurfaceHandle } from './hooks.ts'
+import type { EditorHandle, SurfaceHandle } from './hooks.ts'
 
 type Handlers<K extends ComponentName> = {
   [E in keyof Contract[K]['events'] as `on${Capitalize<E & string>}`]?: (detail: Detail<K, E>) => void
@@ -25,7 +25,8 @@ type PageProps = Omit<ComponentProps<'Page'>, 'onSearchchange'> & { onSearchChan
 export const Page = (props: PageProps): ReactNode => createElement<object>('Page', props)
 export const Section = tag('Section')
 export const List = tag('List')
-export const ListItem = tag('ListItem')
+/** `below` stands under the row and belongs to it, such as a question before deleting. */
+export const ListItem = ({ below, ...props }: Omit<ComponentProps<'ListItem'>, 'children'> & { below?: ReactNode }): ReactNode => createElement('ListItem', props, below)
 export const TextField = tag('TextField')
 export const Select = tag('Select')
 export const Checkbox = tag('Checkbox')
@@ -105,7 +106,7 @@ export const Toast = tag('Toast')
 export const Notice = tag('Notice')
 export const ListColumn = tag('ListColumn')
 export const CommandPicker = tag('CommandPicker')
-export const RichText = tag('RichText')
+export const RichText = ({ editor, ...props }: ComponentProps<'RichText'> & { editor?: EditorHandle }): ReactNode => createElement('RichText', { ...props, ref: editor?.attach })
 export const DropArea = tag('DropArea')
 export const Calendar = tag('Calendar')
 export const PeopleField = tag('PeopleField')

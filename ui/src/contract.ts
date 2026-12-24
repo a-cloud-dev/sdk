@@ -81,7 +81,7 @@ export const contract = {
     { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.literal('fill'), v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))])), autoFocus: flag },
     { message: v.strictObject({ type: key, data: json }) },
   ),
-  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key }),
+  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), unsaved: flag, search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key }),
   AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
   Tabs: component(
     'none',
@@ -106,7 +106,7 @@ export const contract = {
     { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: short },
   ),
   ListItem: component(
-    'none',
+    'nodes',
     { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(rowMarks), trailing: v.optional(rowMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
     { press: v.null(), action: key, check: v.boolean() },
   ),

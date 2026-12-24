@@ -101,7 +101,35 @@ definePlugin({ views: { Create } })
 `post` marks an address of your plugin. `acloud-plugin build` reads the addresses of
 your page handlers, so `npm test` finds a typing mistake in them.
 
-To ask before something is removed, use a dialog.
+Say with `unsaved` that a page holds words nobody has kept yet. a.cloud then asks
+before the person follows a link, goes back, reloads or closes the tab, also in the
+moment before your page heard of the last letter. Give `unsaved={false}` when there
+is nothing to lose. Without `unsaved` nothing is asked. Your own `useVisit` and
+`form.post` never ask.
+
+```tsx file=unsaved.tsx
+import { Button, definePlugin, Page, TextField, useState, useVisit } from '@a-cloud/ui'
+import { post } from './generated.ts'
+
+function Answer({ id = 0 }: { id?: number }) {
+  const [text, setText] = useState('')
+  const visit = useVisit()
+  const send = async () => {
+    const errors = await visit('post', post(`/letters/${id}/answer`), { text })
+    if (Object.keys(errors).length === 0) setText('')
+  }
+  return (
+    <Page title="Answer" unsaved={text !== ''}>
+      <TextField label="Your answer" multiline value={text} onChange={setText} />
+      <Button variant="filled" onPress={() => void send()}>Send</Button>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Answer } })
+```
+
+To ask before something is removed, use a dialog, or in a list the `below` of its `ListItem`.
 
 ```tsx file=dialog.tsx
 import { Button, definePlugin, Dialog, Page, useState, useVisit } from '@a-cloud/ui'
@@ -229,7 +257,7 @@ definePlugin({ views: { Tasks } })
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments; `copy` copies this text, or the address of this page of the plugin, when pressed |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
 | `List` | a list, with a text for when it is empty; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none |
-| `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page; `copy` puts a button on the row that copies this text; `marked` is a list of words (of a search) set off in `title` and `description` wherever one of them begins a word; `checked` puts a box to tick before the row, told with `onCheck(checked)`; send the new value back; `strong` says there is something new |
+| `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions; with `file` it downloads a file of the page; `copy` puts a button on the row that copies this text; `marked` is a list of words (of a search) set off in `title` and `description` wherever one of them begins a word; `checked` puts a box to tick before the row, told with `onCheck(checked)`; send the new value back; `strong` says there is something new; `below` stands under the row and belongs to it, such as a question before deleting |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
 | `Calendar` | a day, a week, a month or a list of entries: dragged, stretched and drawn by pointer and keys. `entries` have `id`, `title`, `start`, `end` (all day: dates, the end is the day after the last), `signal`, `editable`. A time is an instant with a zone (`2026-06-17T08:00:00Z`, `+02:00`), between 1900 and 2200; `end` is not before `start`, and `timeZone` is a zone the person's device knows. Anything else stops the page with a message that names the entry. `onCreate` gets the span drawn or the day pressed, `onChange` `{ id, start, end, allDay, kind, copy }`; the entry stays where it was dropped until you send the entries again. `onDate` moves to another day, `onDay` asks to show one day; `timeZone` and `weekStart` (1 is Monday) default to the person's device and Monday. Its children are a card the shell shows beside the entry opened or the span drawn; `onClose` says it was put away, then draw no children. On a phone a week shows three days with arrows of its own |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed; a cell `{ text, edit: true }` is a field in place, and `onEdit` gets `{ row, column, text }` when Enter is pressed or the field is left; it shows what you send, so send the new value back |
@@ -664,7 +692,48 @@ and saves with a button; `/` offers blocks, and `@` and `#` ask with
 For several people typing at once, add `session={{ kind, id }}`, a live room of
 your plugin. `value` then only fills a room that is still empty, and `onChange`
 fires from the page of exactly one person, whom the host picks, so the text is
-saved once.
+saved once. Somebody who types and leaves within a second loses nothing: the
+words are in the room, and if your page was gone before it heard of them, the
+next person who opens the text and may write brings one `onChange`. For that the
+host compares `value` with the room, so give the text you kept last, not an
+older or published one.
+
+`useEditor` stores the text now, for a button such as "Publish". `flush` answers
+when everything typed is stored, with the text to use. `stored` is `false`
+without a connection, and on an a.cloud before level 84.
+
+```tsx file=together.tsx
+import { Button, Callout, definePlugin, Page, RichText, useEditor, useState, useVisit, type Doc } from '@a-cloud/ui'
+import { post } from './generated.ts'
+
+function Draft({ id = 0, text = null }: { id?: number; text?: Doc | null }) {
+  const visit = useVisit()
+  const editor = useEditor()
+  const [failed, setFailed] = useState(false)
+  const publish = async () => {
+    const { stored, value } = await editor.flush()
+    if (stored) await visit('post', post(`/drafts/${id}/publish`), { text: value })
+    setFailed(!stored)
+  }
+  return (
+    <Page title="Draft">
+      <RichText
+        editor={editor}
+        label="Text"
+        value={text}
+        session={{ kind: 'draft', id: String(id) }}
+        onChange={(next) => void visit('post', post(`/drafts/${id}`), { text: next })}
+      />
+      <Button variant="filled" onPress={() => void publish()}>Publish</Button>
+      {failed ? <Callout tone="danger" title="Not published. Check your connection." /> : null}
+    </Page>
+  )
+}
+
+definePlugin({ views: { Draft } })
+```
+
+In a test, `openPage({ view: 'Draft', stores: () => false })` answers as without a connection.
 
 With `pages`, typing `[[` searches your pages: `onPagesearch` gives the words,
 and you answer in `pages` as `{ query, hits: [{ title, to }] }`, where `to` is
