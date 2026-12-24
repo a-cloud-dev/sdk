@@ -9,8 +9,6 @@ const CLOSED_OR_BUILT_BY_PLUGINS: &[&str] = &[
     "chat/types.rs Message",
     "chat/types.rs NewRoom",
     "chat/types.rs Settings",
-    "collections/types.rs Details",
-    "collections/types.rs Filter",
     "events/declared.rs Elsewhere",
     "fetch.rs Body",
     "fetch.rs HeaderValue",

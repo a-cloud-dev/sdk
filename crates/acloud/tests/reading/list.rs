@@ -21,18 +21,6 @@ pub const READING: &[(&str, &[&str])] = &[
             "open-media",
         ],
     ),
-    (
-        "collections",
-        &[
-            "all",
-            "entries",
-            "categories",
-            "objects",
-            "get",
-            "changes",
-            "shares",
-        ],
-    ),
     ("config", &["get"]),
     ("directory", &["accounts", "by-address", "find", "lookup"]),
     ("files", &["get", "children", "granted", "open"]),
@@ -115,12 +103,6 @@ pub const CHANGING: &[(&str, &[&str])] = &[
             "set-role",
             "set-room",
             "set-typing",
-        ],
-    ),
-    (
-        "collections",
-        &[
-            "apply", "create", "delete", "grant", "leave", "revoke", "update",
         ],
     ),
     ("events", &["publish"]),

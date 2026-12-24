@@ -3,7 +3,6 @@
 //! server does with it.
 
 mod chat;
-mod collections;
 mod host;
 mod mail;
 mod plugin;

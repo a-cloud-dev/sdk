@@ -5,7 +5,6 @@
 #[cfg(not(target_family = "wasm"))]
 mod chat;
 #[cfg(not(target_family = "wasm"))]
-mod collections;
 #[cfg(not(target_family = "wasm"))]
 mod mail;
 #[cfg(not(target_family = "wasm"))]
@@ -20,9 +19,7 @@ pub use chat::Chatting;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use chat::*;
 #[cfg(not(target_family = "wasm"))]
-pub use collections::Collections;
 #[cfg(not(target_family = "wasm"))]
-pub(crate) use collections::*;
 #[cfg(not(target_family = "wasm"))]
 pub use mail::Mailing;
 #[cfg(not(target_family = "wasm"))]

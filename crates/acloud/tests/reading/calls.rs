@@ -1,4 +1,3 @@
-use acloud::collections::{self, Details, Role};
 use acloud::events::Event;
 use acloud::jobs::Job;
 use acloud::mail::{Draft, Marks, Selection, Vacation};
@@ -24,7 +23,6 @@ pub fn call(name: &str, upload: Result<blobs::Upload>) -> Result<()> {
         "authorization" => authorization(function),
         "blobs" => blob(function, upload),
         "chat" => chatting(function),
-        "collections" => collection(function),
         "files" | "live" => content(function),
         "mail" | "mail-delivery" | "mail-submission" => mailing(function),
         _ => other(name),
@@ -83,20 +81,6 @@ fn chatting(function: &str) -> Result<()> {
         "set-role" => chat::set_role("r", "anna", chat::Role::Admin),
         "set-room" => chat::set_room("r", &chat::Settings::default()),
         "set-typing" => chat::set_typing("r", true),
-        _ => unnamed(),
-    }
-}
-
-fn collection(function: &str) -> Result<()> {
-    let details = Details::default();
-    match function {
-        "apply" => collections::Batch::new().apply().map(drop),
-        "create" => collections::create(&details).map(drop),
-        "delete" => collections::delete("c"),
-        "update" => collections::update("c", &details).map(drop),
-        "grant" => collections::grant("c", &Grantee::Everyone, Role::View).map(drop),
-        "leave" => collections::leave("c"),
-        "revoke" => collections::revoke("c", "1"),
         _ => unnamed(),
     }
 }

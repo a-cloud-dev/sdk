@@ -5,50 +5,23 @@ use crate::__private::DeclaredResource;
 use crate::Subject;
 use crate::host::{Answer, Fault, FaultKind};
 
-enum Seen {
-    /// The plugin says who may see it.
-    Own,
-    /// The rights of the address book say it.
-    AddressBook,
-}
-
-fn seen(kind: &str) -> Answer<Seen> {
-    let mut declared = inventory::iter::<DeclaredResource>.into_iter();
-    if declared.any(|resource| resource.name == kind) {
-        return Ok(Seen::Own);
-    }
-    match kind {
-        "address-book" => Ok(Seen::AddressBook),
-        _ => {
-            let message = format!("nobody can see `{kind}`: declare the resource");
-            Err(Fault::new(FaultKind::Invalid, message))
-        }
-    }
-}
-
 /// An entry or a notification about a kind nobody can see is a mistake.
 pub(super) fn require_seen(about: &[Subject]) -> Answer<()> {
-    about.iter().try_for_each(|one| seen(&one.kind).map(drop))
+    about.iter().try_for_each(|one| {
+        let mut declared = inventory::iter::<DeclaredResource>.into_iter();
+        if declared.any(|resource| resource.name == one.kind) {
+            return Ok(());
+        }
+        let message = format!("nobody can see `{}`: declare the resource", one.kind);
+        Err(Fault::new(FaultKind::Invalid, message))
+    })
 }
 
 impl StandIns {
-    fn reads(&self, person: &str, id: &str) -> bool {
-        let book = self.books.book(id);
-        book.and_then(|book| self.role(person, book)).is_some()
-    }
-
     pub(super) fn sees(&self, person: &str, about: &[Subject]) -> Answer<bool> {
-        for subject in about {
-            let (kind, id) = (&subject.kind, &subject.id);
-            let is_seen = match seen(kind)? {
-                Seen::Own => self.sharing.has_any(person, kind, id),
-                Seen::AddressBook => self.reads(person, id),
-            };
-            if !is_seen {
-                return Ok(false);
-            }
-        }
-        Ok(true)
+        require_seen(about)?;
+        let mut about = about.iter();
+        Ok(about.all(|one| self.sharing.has_any(person, &one.kind, &one.id)))
     }
 
     /// Whether the search shows this person the entry: only who can see

@@ -12,7 +12,6 @@ pub(crate) mod bindings {
 
 pub(crate) mod authorization;
 mod chat;
-mod collections;
 mod fetch;
 #[allow(unsafe_code)]
 mod handler;
@@ -124,7 +123,6 @@ pub(crate) fn random_u64() -> u64 {
 
 pub(crate) use authorization::*;
 pub(crate) use chat::*;
-pub(crate) use collections::*;
 pub(crate) use fetch::send;
 pub(crate) use mail::*;
 pub(crate) use mail_out::*;

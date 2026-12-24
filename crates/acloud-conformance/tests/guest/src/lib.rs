@@ -74,21 +74,6 @@ fn everything() -> Result<Json<String>> {
     )))
 }
 
-#[post("/contacts")]
-fn contacts() -> Result<Json<String>> {
-    use acloud::collections::{self, Batch};
-
-    let book = collections::all()?.remove(0);
-    let page = collections::objects(&book.id, None, 10)?;
-    let found = page.items.first().ok_or_else(Error::not_found)?;
-    Batch::new()
-        .add(&book.id, "n", "data")
-        .remove(found)
-        .move_to(found, "c2")
-        .apply()?;
-    Ok(Json(format!("{} {}", book.name, found.key.uid)))
-}
-
 #[acloud::jobs]
 mod work {
     #[job]

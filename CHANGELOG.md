@@ -23,13 +23,11 @@ Reports still waiting are dropped when you close, reopen or re-secret a webhook.
 `secrets::sign_jwt` signs only with a key under `[signing]`. A request to your
 own server takes `bearer_signed("token", &claims)` with either kind of key.
 
-Calendars left the platform; the calendar is a plugin of its own.
-`acloud::collections` holds address books only: `all()` and `create(&details)`
-take no kind, `Batch::apply` gives back the list of what was written, and
-`Kind`, `Role::Busy`, `between`, `quietly`, `masked`, `component`, `timezone`,
-`collections::scheduling` and `#[acloud::on_alarm]` are gone. A subject of the
-kind `calendar` is one your plugin declares itself. `collection.changed` is about
-an `address-book`.
+Calendars and address books left the platform; both are plugins of their own that
+keep their data and answer sync programs with `[[serves]]`.
+`acloud::collections`, `#[acloud::on_alarm]` and `platform::COLLECTION_CHANGED` are
+gone. A subject of the kind `calendar` or `address-book` is one your plugin
+declares itself.
 
 ### Added
 

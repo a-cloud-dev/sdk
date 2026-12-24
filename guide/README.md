@@ -378,7 +378,7 @@ pub mod api {
 ```
 
 A notification reaches only people who can see what it is about: a kind with
-`#[acloud::resource]`, or an address book. Another kind is an error.
+`#[acloud::resource]`. Another kind is an error.
 The notifications of a plugin are read by the administrator before anyone gets
 one, so their words stand in `plugin.toml`, next to `Cargo.toml`:
 
@@ -411,8 +411,7 @@ What happens here:
 - A page handler shows a view of your page by name, sends the person elsewhere or
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
-The address books of a person are in `acloud::collections`, see
-[Contacts](contacts.md). Their mail is in `acloud::mail`,
+The mail of a person is in `acloud::mail`,
 see [Mail](mail.md), their conversations and calls in `acloud::chat` and
 `acloud::calls`, see [Chat and calls](chat.md). What assistants may do for a person is in
 [Tools for assistants](tools.md). Your
@@ -655,8 +654,7 @@ An event tells other plugins that something happened.
   The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
   name does not build. Listening does not need the other plugin to be installed.
 
-The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and
-`platform::COLLECTION_CHANGED` in `acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
+The platform has `platform::PERSON_REMOVED` and `platform::GROUP_REMOVED` in `acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
 event as if it was published. Write `pub mod contacts;` to name it there.
 
 Removing an event, or changing what it is about, needs a new major version.
