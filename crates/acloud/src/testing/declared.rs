@@ -21,17 +21,33 @@ struct Fetch {
 }
 
 #[derive(Default, Deserialize)]
+struct ServerNeed {
+    #[serde(default)]
+    many: bool,
+}
+
+#[derive(Default, Deserialize)]
 pub(super) struct Declared {
     #[serde(default)]
     fetch: Fetch,
     #[serde(default)]
     secrets: BTreeMap<String, String>,
     #[serde(default)]
+    signing: BTreeMap<String, serde::de::IgnoredAny>,
+    #[serde(default)]
     notifications: BTreeMap<String, BTreeMap<String, String>>,
+    #[serde(default)]
+    servers: BTreeMap<String, ServerNeed>,
+    #[serde(default)]
+    webhooks: BTreeMap<String, serde::de::IgnoredAny>,
 }
 
 fn refused<T>(message: String) -> Answer<T> {
     Err(Fault::new(FaultKind::Invalid, message))
+}
+
+pub(super) fn undeclared(name: &str) -> String {
+    format!("Declare [signing.{name}] in plugin.toml to get the token itself.")
 }
 
 fn gaps(text: &str) -> impl Iterator<Item = &str> {
@@ -71,7 +87,7 @@ impl Declared {
     }
 
     pub(super) fn secret(&self, name: &str) -> Answer<()> {
-        if self.secrets.contains_key(name) {
+        if self.secrets.contains_key(name) || self.signs(name) {
             Ok(())
         } else {
             refused(format!(
@@ -80,8 +96,37 @@ impl Declared {
         }
     }
 
-    pub(super) fn server(&self, name: &str) -> Answer<()> {
-        if self.fetch.hosts.contains(name) {
+    pub(super) fn signs(&self, name: &str) -> bool {
+        self.signing.contains_key(name)
+    }
+
+    /// A key is kept without a server exactly when `[signing]` names it.
+    pub(super) fn kept(&self, name: &str, server: &str) -> Answer<()> {
+        match (self.signs(name), server.is_empty()) {
+            (true, true) | (false, false) => Ok(()),
+            (true, false) => refused("a signing key has no server: set it without one".into()),
+            (false, true) => refused(undeclared(name)),
+        }
+    }
+
+    /// Whether `name` under `[servers]` takes several entries.
+    pub(super) fn takes_many(&self, name: &str) -> Answer<bool> {
+        match self.servers.get(name) {
+            Some(need) => Ok(need.many),
+            None => refused(format!("add [servers.{name}] to plugin.toml")),
+        }
+    }
+
+    pub(super) fn webhook(&self, name: &str) -> Answer<()> {
+        if self.webhooks.contains_key(name) {
+            Ok(())
+        } else {
+            refused(format!("add [webhooks.{name}] to plugin.toml"))
+        }
+    }
+
+    pub(super) fn server(&self, name: &str, entered: &[&str]) -> Answer<()> {
+        if self.fetch.hosts.contains(name) || entered.contains(&name) {
             Ok(())
         } else {
             refused(format!("name {name} under [fetch] hosts in plugin.toml"))
@@ -114,11 +159,13 @@ impl Declared {
         filled.chars().take(MAX_TITLE).collect()
     }
 
-    pub(super) fn request(&self, request: &Request) -> Answer<()> {
-        self.server(host(&request.url))?;
+    pub(super) fn request(&self, request: &Request, entered: &[&str]) -> Answer<()> {
+        self.server(host(&request.url), entered)?;
         let mut headers = request.headers.iter();
         headers.try_for_each(|(_, value)| match value {
-            HeaderValue::Secret(name) | HeaderValue::Bearer(name) => self.secret(name),
+            HeaderValue::Secret(name)
+            | HeaderValue::Bearer(name)
+            | HeaderValue::Signed(name, _) => self.secret(name),
             HeaderValue::Plain(_) => Ok(()),
         })
     }

@@ -9,9 +9,7 @@ use postgres::types::{FromSql, ToSql, Type};
 use super::calls::Calls;
 use super::raw::{self, Raw};
 use super::stand_ins::{Local, asked_people};
-use crate::host::{
-    Calendars, Chatting, Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue,
-};
+use crate::host::{Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue};
 use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Kind, Person, Value};
 
@@ -188,6 +186,15 @@ pub(super) struct PostgresHost {
 type Typed<'a> = [(&'a (dyn ToSql + Sync), Type)];
 
 impl PostgresHost {
+    /// The stand-ins, told who the plugin is asking for.
+    fn acting(&mut self) -> &mut Local {
+        let actor = self.state.borrow().actor.clone();
+        let mut held = self.services.0.borrow_mut();
+        (held.acting, held.acting_name) = (actor.id, actor.name);
+        drop(held);
+        &mut self.services
+    }
+
     /// Refuses a statement the server would not run, before it reaches the
     /// database.
     fn admit(statement: &str) -> Answer<()> {
@@ -327,27 +334,11 @@ impl Host for PostgresHost {
     }
 
     fn services(&mut self) -> Option<&mut dyn Services> {
-        let acting = self.state.borrow().actor.id.clone();
-        self.services.0.borrow_mut().acting = acting;
-        Some(&mut self.services)
-    }
-
-    fn chat(&mut self) -> Option<&mut dyn Chatting> {
-        let acting = self.state.borrow().actor.id.clone();
-        self.services.0.borrow_mut().acting = acting;
-        Some(&mut self.services)
+        Some(self.acting())
     }
 
     fn mail(&mut self) -> Option<&mut dyn Mailing> {
-        let acting = self.state.borrow().actor.id.clone();
-        self.services.0.borrow_mut().acting = acting;
-        Some(&mut self.services)
-    }
-
-    fn calendars(&mut self) -> Option<&mut dyn Calendars> {
-        let acting = self.state.borrow().actor.id.clone();
-        self.services.0.borrow_mut().acting = acting;
-        Some(&mut self.services)
+        Some(self.acting())
     }
 
     fn register(&mut self, kind: &str, id: &str) -> Answer<()> {
@@ -416,7 +407,12 @@ impl Host for PostgresHost {
     }
 
     fn actor(&mut self) -> Answer<Actor> {
-        Ok(self.state.borrow().actor.clone())
+        let actor = self.state.borrow().actor.clone();
+        let account = self.services.0.borrow().account(&actor.id);
+        Ok(Actor {
+            account: (!actor.is_service && !actor.is_anonymous).then_some(account),
+            ..actor
+        })
     }
 
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>> {

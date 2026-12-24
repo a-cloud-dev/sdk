@@ -1,15 +1,13 @@
 import { ICONS } from './marks.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 86
+export const UI_LEVEL = 87
 export const FOCUS_LEVEL = 65
-export const FLUSH_LEVEL = 86
+export const FLUSH_LEVEL = 87
 export const UNTOLD_LEVEL = 13
 
 const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14, 'Button.stretch': 14, 'icon:file': 14, 'Tree.actions': 15, 'List.id': 16, 'List.group': 16, 'List.selectable': 16, 'List.selected': 16, 'List.add': 16, 'ListItem.id': 16, 'FilePicker.kind': 16, 'FilePicker.write': 16, 'FilePicker.accept': 16, 'Hotkey.mod': 18, 'Table.current': 18, 'Table.below': 18 }
 SINCE.Chart = 17
-SINCE.MailBody = 42
-SINCE.CallRoom = 50
 Object.assign(SINCE, { Timeline: 19, ColourField: 19, 'Section.actions': 19, Surface: 22 })
 SINCE.Graph = 23
 SINCE['Page.tabTitle'] = 25
@@ -42,7 +40,7 @@ Object.assign(SINCE, { PeopleField: 59, DockWindow: 59, 'Hotkey.signs': 59, Wind
 Object.assign(SINCE, { Ribbon: 69, 'icon:ribbon': 69 })
 
 Object.assign(SINCE, { FileBar: 80, 'icon:files': 80, 'Page.search': 81, 'TextField.variant': 81, 'PeopleField.variant': 81 })
-Object.assign(SINCE, { 'Page.unsaved': 86, 'Page.heading': 86, 'ListItem.below': 86, 'icon:restore': 86, 'icon:types': 86 })
+Object.assign(SINCE, { 'Page.unsaved': 87, 'Page.heading': 87, 'ListItem.below': 87, 'icon:restore': 87, 'icon:types': 87 })
 const LEADS_OUT = /^(mailto:|tel:|sms:|https:)/i
 const OUTSIDE_SINCE_75: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip'])
 

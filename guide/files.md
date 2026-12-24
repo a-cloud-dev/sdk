@@ -47,6 +47,10 @@ fn main() {}
 - `replace` keeps the new content as a version that nothing overwrites later.
   An editor that saves while a person types uses `autosave` instead: it keeps one
   running version until 15 minutes pass without a save.
+- `set_preview(&picture)` gives a file the picture Files shows of it: a PNG or
+  JPEG of 1 MiB and 4096 x 4096 points at most, until the file changes. Images,
+  PDF and text keep the picture the cloud draws. In a test,
+  `app.stand_ins().preview(id)` is what would be shown.
 - `replace` and `autosave` fail with status 409 if the file changed since you
   read the entry, `create` if the name is taken.
 - Write before your first database change of a request, or after `db::save()`.

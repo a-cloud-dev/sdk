@@ -1,7 +1,7 @@
 //! Files with an owner and shares, and what people gave the plugin, kept in
 //! memory. A share or gift of a folder holds for what is inside it.
 
-use super::{StandIns, StoredFile, limits};
+use super::{StandIns, StoredFile, limits, pictures};
 use crate::Timestamp;
 use crate::blobs::Blob;
 use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
@@ -322,6 +322,34 @@ impl StandIns {
         Ok(saved)
     }
 
+    pub(super) fn set_file_preview(
+        &mut self,
+        id: &str,
+        picture: &str,
+        version: &str,
+    ) -> Answer<()> {
+        self.writing()?;
+        let found = self.file(id)?;
+        if found.is_folder() || !found.writable {
+            return read_only();
+        }
+        if found.version != version {
+            return fault(FaultKind::Conflict, "the version changed");
+        }
+        let bytes = pictures::checked(&self.own_blob(picture)?.bytes)?.to_vec();
+        if let Some(file) = self.files.iter_mut().find(|file| file.entry.id == id) {
+            file.preview = Some((found.version, bytes));
+        }
+        Ok(())
+    }
+
+    /// The picture a plugin gave this file, as long as the file has not changed.
+    pub fn preview(&self, id: &str) -> Option<&[u8]> {
+        let file = self.stored_file(id)?;
+        let (version, picture) = file.preview.as_ref()?;
+        (version == &file.entry.version).then_some(picture.as_slice())
+    }
+
     fn new_entry(
         &mut self,
         kind: EntryKind,
@@ -348,6 +376,7 @@ impl StandIns {
             older: Vec::new(),
             running: None,
             shares: Vec::new(),
+            preview: None,
         });
         entry
     }

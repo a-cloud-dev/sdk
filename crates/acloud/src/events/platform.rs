@@ -9,10 +9,9 @@ macro_rules! platform_events {
             pub const $constant: Event<Elsewhere> = Event::of_peer("platform", $name, $subject);
         )*
 
-        /// Every event of the platform by name, with the one that
-        /// [`on_alarm`](crate::on_alarm) takes.
+        /// Every event of the platform by name.
         #[doc(hidden)]
-        pub const NAMES: &[&str] = &["collection.alarm", $($name),*];
+        pub const NAMES: &[&str] = &[$($name),*];
     };
 }
 
@@ -35,16 +34,4 @@ platform_events! {
     /// A given folder is gone, was taken back or is no longer readable by who gave
     /// it.
     FOLDER_WITHDRAWN = "folder.withdrawn" of "folder";
-
-    /// Something changed in the mail of a person. The id is theirs. No handler can
-    /// read their mail: ask on their next request with `mail::changes`.
-    MAIL_CHANGED = "mail.changed" of "person";
-
-    /// Something changed in the rooms of a person. The id is theirs. No handler can
-    /// read their rooms: ask on their next request with `chat::changes`.
-    CHAT_CHANGED = "chat.changed" of "person";
-
-    /// Something in a calendar or an address book changed, also from a phone. The
-    /// id is that of the collection.
-    COLLECTION_CHANGED = "collection.changed" of "calendar";
 }

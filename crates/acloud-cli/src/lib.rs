@@ -12,6 +12,7 @@ pub mod events;
 pub mod facts;
 pub mod failure;
 pub mod index;
+mod key_names;
 pub mod keys;
 pub mod listing;
 pub mod manifest;

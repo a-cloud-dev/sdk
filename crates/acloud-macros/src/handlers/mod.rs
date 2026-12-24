@@ -1,25 +1,27 @@
 //! Modules and functions the server calls besides routes. Each one brings its own
 //! export, so a plugin without it carries none of it.
 
-mod alarm;
 mod events;
 mod jobs;
 mod pages;
 mod search;
+mod serve;
 mod shell;
 mod tools;
+mod webhooks;
 mod wit;
 
 use proc_macro2::TokenStream;
 use syn::{Attribute, Error, Item, ItemFn, ItemMod, Result, parse_quote};
 
-pub(crate) use alarm::expand as on_alarm;
 pub(crate) use events::expand as events;
 pub(crate) use jobs::expand as jobs;
 pub(crate) use pages::{Modules, expand as pages, view};
 pub(crate) use search::expand as search_source;
+pub(crate) use serve::expand as serve;
 pub(crate) use shell::expand as shell;
 pub(crate) use tools::expand as tools;
+pub(crate) use webhooks::expand as webhooks;
 
 /// Takes the attribute named `name` off a function, if it has one.
 fn take(function: &mut ItemFn, names: &[&str]) -> Option<Attribute> {

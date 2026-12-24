@@ -54,7 +54,7 @@ fn only_named_things_are_accepted() -> Result<()> {
     app.stand_ins().answer("https://", 200, "ok");
 
     app.run(|| {
-        secrets::set("token", "value", "api.example.org")?;
+        secrets::set_for("token", "value", "api.example.org")?;
         fetch::get("https://api.example.org/today").send()?;
         Item::item(1).register()?;
         Notification::new("done", Subject::new("item", 1), "/")
@@ -63,7 +63,7 @@ fn only_named_things_are_accepted() -> Result<()> {
         Ok(())
     })?;
 
-    let unnamed = app.run(|| secrets::set("other", "value", "api.example.org"));
+    let unnamed = app.run(|| secrets::set_for("other", "value", "api.example.org"));
     assert!(problem(unnamed).contains("[secrets]"));
     let elsewhere = app.run(|| fetch::get("https://example.com/").send().map(drop));
     assert!(problem(elsewhere).contains("[fetch] hosts"));

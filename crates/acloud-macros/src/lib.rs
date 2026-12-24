@@ -3,6 +3,7 @@
 mod data;
 mod event;
 mod export;
+mod fields;
 mod handlers;
 mod note;
 mod resource;
@@ -75,6 +76,13 @@ pub fn resource(arguments: TokenStream, item: TokenStream) -> TokenStream {
     output(resource::expand(&arguments, &input))
 }
 
+/// Some columns of a table. A query with `only::<...>()` reads just these.
+#[proc_macro_derive(Fields, attributes(fields))]
+pub fn fields(item: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(item as syn::DeriveInput);
+    output(fields::expand(&input))
+}
+
 /// Declares settings an administrator can change.
 #[proc_macro_derive(Settings, attributes(setting))]
 pub fn settings(item: TokenStream) -> TokenStream {
@@ -127,15 +135,18 @@ pub fn events(_arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// its own takes nothing and is marked `#[job(every = "1h")]` or
 /// `#[job(daily = "03:00")]`.
 #[proc_macro_attribute]
-pub fn on_alarm(_arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let function = parse_macro_input!(item as syn::ItemFn);
-    output(handlers::on_alarm(&function))
-}
-
-#[proc_macro_attribute]
 pub fn jobs(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let module = parse_macro_input!(item as syn::ItemMod);
     output(handlers::jobs(module))
+}
+
+/// What other services report. Mark each function with `#[webhook]`, named like
+/// its `[webhooks.<name>]` in `plugin.toml`; it takes what the address is about
+/// and the JSON that was sent, or with `#[webhook(raw)]` the bytes.
+#[proc_macro_attribute]
+pub fn webhooks(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let module = parse_macro_input!(item as syn::ItemMod);
+    output(handlers::webhooks(module))
 }
 
 /// What assistants may do for a person. Mark each function with
@@ -176,6 +187,14 @@ pub fn view(_arguments: TokenStream, item: TokenStream) -> TokenStream {
 pub fn search_source(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let function = parse_macro_input!(item as syn::ItemFn);
     output(handlers::search_source(&function))
+}
+
+/// The function that answers the paths of the manifest's `[[serves]]`, with any
+/// method: `fn dav(request: acloud::serve::Served) -> Result<Response>`.
+#[proc_macro_attribute]
+pub fn serve(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let function = parse_macro_input!(item as syn::ItemFn);
+    output(handlers::serve(&function))
 }
 
 fn outside(item: TokenStream, message: &str) -> TokenStream {

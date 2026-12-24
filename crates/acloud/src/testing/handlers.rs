@@ -2,22 +2,24 @@
 
 use std::cell::RefMut;
 use std::fmt::Display;
-use std::panic::Location;
 
 use serde::Serialize;
 
 use super::TestApp;
-use crate::__private::{AlarmHandler, SearchHandler};
+use crate::__private::{SearchHandler, ServeHandler};
 use crate::__private::{ShellHandler, ToolHandler};
-use crate::collections::{Alarm, Key};
-use crate::error::at;
 use crate::events::{Delivery, Event};
 use crate::http::Method;
+use crate::http::Response;
 use crate::pages::{Answer, FileSource, Visit};
 use crate::search::Batch;
+use crate::serve::Served;
 use crate::shell::AgendaEntry;
 use crate::tools::{self, Outcome};
-use crate::{__private::EventHandler, __private::JobHandler, __private::PageHandler};
+use crate::{
+    __private::EventHandler, __private::JobHandler, __private::PageHandler,
+    __private::WebhookHandler,
+};
 use crate::{Error, Result, Subject, Timestamp};
 
 use super::stand_ins::{QueuedJob, StandIns};
@@ -68,6 +70,18 @@ impl TestApp {
         self.over_limit().map_or_else(|| told(outcome), Err)
     }
 
+    /// Hands `body` to the webhook `name`, as the server does once the
+    /// signature has been checked.
+    pub fn report(&mut self, name: &str, about: impl Display, body: &[u8]) -> Result<()> {
+        let _installed = self.installed();
+        self.stand_ins.borrow_mut().background = true;
+        let about = about.to_string();
+        let mut handlers = inventory::iter::<WebhookHandler>.into_iter();
+        let outcome = handlers.find_map(|handler| (handler.0)(name, &about, body));
+        let outcome = outcome.ok_or_else(|| Error::internal("there is no webhook of this name"))?;
+        self.over_limit().map_or_else(|| told(outcome), Err)
+    }
+
     /// Calls a tool as the signed-in person, the way an assistant does.
     pub fn tool(&mut self, name: &str, input: &impl Serialize) -> Result<Outcome> {
         let input = serde_json::to_string(input).map_err(Error::internal)?;
@@ -76,24 +90,6 @@ impl TestApp {
         let outcome = handlers.find_map(|handler| (handler.0)(name, &input));
         let outcome = outcome.unwrap_or_else(|| Err(tools::unknown()));
         self.over_limit().map_or(outcome, Err)
-    }
-
-    /// Lets the reminder of this event come due for the signed-in person, who
-    /// needs the right to change the calendar, as on the server.
-    #[track_caller]
-    pub fn ring(&mut self, key: &Key) -> Result<()> {
-        let person = self.state.borrow().actor.id.clone();
-        let _installed = self.installed();
-        let reminded = self.stand_ins.borrow().is_reminded(&person, key);
-        at(reminded, Location::caller())?;
-        self.stand_ins.borrow_mut().background = true;
-        let found = crate::collections::get(std::slice::from_ref(key))?;
-        let object = found.items.first().ok_or_else(Error::not_found)?;
-        let alarm = Alarm::of(person, object);
-        let mut handlers = inventory::iter::<AlarmHandler>.into_iter();
-        let outcome = handlers.next().map(|handler| (handler.0)(alarm));
-        let outcome = outcome.ok_or_else(|| Error::internal("no #[acloud::on_alarm] function"))?;
-        self.over_limit().map_or_else(|| told(outcome), Err)
     }
 
     /// Hands an event to the handler that asked for it, as if its plugin had
@@ -206,6 +202,14 @@ impl TestApp {
         let handler = inventory::iter::<ShellHandler>.into_iter().next();
         let handler = handler.ok_or_else(|| Error::internal("no module is marked shell"))?;
         (handler.agenda)(start, end, AGENDA).map_err(Error::internal)
+    }
+
+    /// Sends a program's request to the function marked `serve`.
+    pub fn served(&mut self, request: Served) -> Result<Response> {
+        let _installed = self.installed();
+        let handler = inventory::iter::<ServeHandler>.into_iter().next();
+        let handler = handler.ok_or_else(|| Error::internal("no function is marked serve"))?;
+        Ok((handler.0)(request))
     }
 
     /// Asks the plugin for its search entries, as after a lost index.

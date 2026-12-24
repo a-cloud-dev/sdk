@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::build::{self, Built};
-use crate::declared::Declared;
+use crate::declared::{Dav, Declared, Serve, Server, Signing, Webhook};
 use crate::events;
 use crate::facts::{Job, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
@@ -94,6 +94,12 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub secrets: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub signing: BTreeMap<String, Signing>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub servers: BTreeMap<String, Server>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub webhooks: BTreeMap<String, Webhook>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub notifications: BTreeMap<String, Translated>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tools: Vec<tools::Listed>,
@@ -101,6 +107,10 @@ pub struct Manifest {
     pub opens: Vec<Opens>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub creates: Vec<Creates>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub serves: Vec<Serve>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dav: Option<Dav>,
 }
 
 /// The capabilities that belong to the interfaces a plugin needs.
@@ -113,16 +123,19 @@ pub fn scopes(imports: &[String]) -> Vec<String> {
         .collect()
 }
 
+const STORE: &str = "acloud:platform/sql";
+
 /// What the plugin itself needs, what its page draws with and, if it has
-/// tools, that it has them.
-fn needed(imports: &[String], draws: bool, tools: bool) -> Vec<String> {
+/// tools, that it has them. Migrations need the database even where no
+/// statement of the plugin reads it.
+fn needed(imports: &[String], draws: bool, tools: bool, stores: bool) -> Vec<String> {
     let drawn = draws.then(|| surfaces::SCOPE.to_owned());
     let offered = tools.then(|| tools::SCOPE.to_owned());
-    scopes(imports)
-        .into_iter()
-        .chain(drawn)
-        .chain(offered)
-        .collect()
+    let mut listed = scopes(imports);
+    if stores && !listed.iter().any(|scope| scope == STORE) {
+        listed.push(STORE.to_owned());
+    }
+    listed.into_iter().chain(drawn).chain(offered).collect()
 }
 
 /// Every call to another plugin needs a description added with `acloud-plugin add`.
@@ -206,7 +219,12 @@ pub fn derive(
         runtime: "component".to_owned(),
         entry: ENTRY.to_owned(),
         capabilities: Capabilities {
-            scopes: needed(&built.imports, built.draws, !built.facts.tools.is_empty()),
+            scopes: needed(
+                &built.imports,
+                built.draws,
+                !built.facts.tools.is_empty(),
+                floor.is_some(),
+            ),
             http: declared.fetch.hosts,
         },
         config: Config { instance },
@@ -225,10 +243,15 @@ pub fn derive(
             listens: listened(project, built),
         },
         secrets: declared.secrets,
+        signing: declared.signing,
+        servers: declared.servers,
+        webhooks: declared.webhooks,
         notifications: declared.notifications,
         tools: tools::listed(&built.facts),
         opens: declared.opens,
         creates: declared.creates,
+        serves: declared.serves,
+        dav: declared.dav,
     }
 }
 
@@ -241,7 +264,8 @@ pub fn verify(manifest: &str, component: &[u8], draws: bool) -> Result<Manifest>
     let manifest: Manifest =
         toml::from_str(manifest).map_err(|error| messages::manifest_differs(&error.to_string()))?;
     let answers = tools::answered(&build::exports(component)?);
-    let used = needed(&build::imports(component)?, draws, answers);
+    let stores = manifest.database.is_some();
+    let used = needed(&build::imports(component)?, draws, answers, stores);
     let declared = &manifest.capabilities.scopes;
     if let Some(extra) = declared.iter().find(|scope| !used.contains(scope)) {
         let what = format!("{extra} is declared but not used");
@@ -255,4 +279,19 @@ pub fn verify(manifest: &str, component: &[u8], draws: bool) -> Result<Manifest>
         return Err(messages::manifest_differs("the entry file"));
     }
     Ok(manifest)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::needed;
+
+    #[test]
+    fn migrations_ask_for_the_database_also_without_a_query() {
+        let logs = ["acloud:platform/log@0.1.0".to_owned()];
+        let reads = ["acloud:platform/sql@0.1.0".to_owned()];
+
+        assert!(needed(&logs, false, false, true).contains(&"acloud:platform/sql".to_owned()));
+        assert_eq!(needed(&reads, false, false, true), ["acloud:platform/sql"]);
+        assert!(!needed(&logs, false, false, false).contains(&"acloud:platform/sql".to_owned()));
+    }
 }

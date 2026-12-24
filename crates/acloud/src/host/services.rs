@@ -66,6 +66,9 @@ pub trait Services {
     ) -> Answer<Entry> {
         not_offered()
     }
+    fn file_set_preview(&mut self, _id: &str, _picture: &str, _version: &str) -> Answer<()> {
+        not_offered()
+    }
     fn publish(&mut self, _name: &str, _about: &Subject) -> Answer<()> {
         not_offered()
     }
@@ -136,10 +139,31 @@ pub trait Services {
     fn secret_remove(&mut self, _name: &str) -> Answer<()> {
         not_offered()
     }
+    fn secret_sign(&mut self, _name: &str, _claims: &str) -> Answer<String> {
+        not_offered()
+    }
+    fn servers(&mut self, _name: &str) -> Answer<Vec<(String, u16)>> {
+        not_offered()
+    }
+    fn hook_open(&mut self, _name: &str, _about: &str) -> Answer<(String, String)> {
+        not_offered()
+    }
+    fn hook_set_secret(&mut self, _name: &str, _about: &str, _secret: &str) -> Answer<()> {
+        not_offered()
+    }
+    fn hook_close(&mut self, _name: &str, _about: &str) -> Answer<()> {
+        not_offered()
+    }
     fn find(&mut self, _text: &str, _limit: u32) -> Answer<Vec<Party>> {
         not_offered()
     }
     fn party_lookup(&mut self, _parties: &[Grantee]) -> Answer<Vec<Party>> {
+        not_offered()
+    }
+    fn accounts(&mut self, _people: &[String]) -> Answer<Vec<Option<String>>> {
+        not_offered()
+    }
+    fn by_address(&mut self, _addresses: &[String]) -> Answer<Vec<Option<Party>>> {
         not_offered()
     }
     fn render(
@@ -179,6 +203,7 @@ forward! {
     file_create(folder: &str, name: &str, blob: &str) -> Entry;
     file_granted(after: Option<&str>, limit: u32) -> Grants;
     file_replace(id: &str, blob: &str, version: &str, keep: Keep) -> Entry;
+    file_set_preview(id: &str, picture: &str, version: &str) -> ();
     publish(name: &str, about: &Subject) -> ();
     enqueue(name: &str, input: &str, run_at: Option<Timestamp>, key: Option<&str>) -> ();
     cancel(name: &str, key: &str) -> bool;
@@ -192,8 +217,15 @@ forward! {
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();
+    secret_sign(name: &str, claims: &str) -> String;
+    servers(name: &str) -> Vec<(String, u16)>;
+    hook_open(name: &str, about: &str) -> (String, String);
+    hook_set_secret(name: &str, about: &str, secret: &str) -> ();
+    hook_close(name: &str, about: &str) -> ();
     find(text: &str, limit: u32) -> Vec<Party>;
     party_lookup(parties: &[Grantee]) -> Vec<Party>;
+    accounts(people: &[String]) -> Vec<Option<String>>;
+    by_address(addresses: &[String]) -> Vec<Option<Party>>;
 }
 
 pub(crate) type UploadHandle = u64;

@@ -9,9 +9,6 @@
 extern crate self as acloud;
 
 pub mod blobs;
-pub mod calls;
-pub mod chat;
-pub mod collections;
 pub mod db;
 pub mod directory;
 mod error;
@@ -38,6 +35,8 @@ pub mod render;
 mod render;
 pub mod search;
 pub mod secrets;
+pub mod serve;
+pub mod servers;
 pub mod settings;
 pub mod sharing;
 pub mod shell;
@@ -46,14 +45,15 @@ mod time;
 pub mod tools;
 mod uuid;
 mod value;
+pub mod webhooks;
 
 #[cfg(all(feature = "testing", not(target_family = "wasm")))]
 #[cfg_attr(not(feature = "drafts"), allow(dead_code, private_interfaces))]
 pub mod testing;
 
 pub use acloud_macros::{
-    Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs, on,
-    on_alarm, pages, patch, post, put, resource, search_source, shell, tools, view,
+    Fields, Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs,
+    on, pages, patch, post, put, resource, search_source, serve, shell, tools, view, webhooks,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -66,12 +66,12 @@ pub use value::{Field, Id, Kind, Value, Version};
 pub mod __private {
     pub use crate::facts::{joined, length};
     #[cfg(not(target_family = "wasm"))]
-    pub use crate::meta::{
-        AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ShellHandler,
-        ToolHandler,
-    };
-    #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{DeclaredEvent, DeclaredJob, DeclaredResource, LiveRoom};
+    #[cfg(not(target_family = "wasm"))]
+    pub use crate::meta::{
+        EventHandler, JobHandler, PageHandler, SearchHandler, ServeHandler, ShellHandler,
+        ToolHandler, WebhookHandler,
+    };
     pub use crate::meta::{Found, Route};
     pub use inventory;
     pub use serde;
@@ -90,16 +90,12 @@ pub mod prelude {
     pub use crate::settings::Settings;
     pub use crate::sharing::{Grantee, Resource};
     pub use crate::{
-        Actor, Error, Id, Result, Settings, Subject, Table, Timestamp, Uuid, Version, data, delete,
-        event, get, log, me, patch, post, put,
+        Actor, Error, Fields, Id, Result, Settings, Subject, Table, Timestamp, Uuid, Version, data,
+        delete, event, get, log, me, patch, post, put,
     };
 }
 
 /// Compiles the examples of the guide.
-#[cfg(doctest)]
-#[doc = include_str!("../../../guide/calendars.md")]
-struct GuideCalendars;
-
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/files.md")]
 struct GuideFiles;
@@ -113,9 +109,9 @@ struct GuideOutside;
 struct GuideMail;
 
 #[cfg(doctest)]
-#[doc = include_str!("../../../guide/chat.md")]
-struct GuideChat;
-
-#[cfg(doctest)]
 #[doc = include_str!("../../../guide/tools.md")]
 struct GuideTools;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../guide/paths.md")]
+struct GuidePaths;

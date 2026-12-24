@@ -22,11 +22,6 @@ mod heard {
         Ok(())
     }
 
-    #[on(platform::COLLECTION_CHANGED)]
-    fn collection_changed(_collection: String) -> Result<()> {
-        Ok(())
-    }
-
     #[on(platform::FILE_CHANGED)]
     fn file_changed(_about: String) -> Result<()> {
         Ok(())
@@ -42,24 +37,8 @@ mod heard {
         Ok(())
     }
 
-    #[on(platform::MAIL_CHANGED)]
-    fn mail_changed(_about: String) -> Result<()> {
-        Ok(())
-    }
-
-    #[on(platform::CHAT_CHANGED)]
-    fn chat_changed(_about: String) -> Result<()> {
-        Ok(())
-    }
-
     #[on(platform::GROUP_REMOVED)]
     fn group_removed(_delivery: Delivery) -> Result<()> {
         Ok(())
     }
-}
-
-#[acloud::on_alarm]
-fn ring(alarm: acloud::collections::Alarm) -> Result<()> {
-    acloud::log::info!("{}", alarm.title);
-    Ok(())
 }

@@ -10,7 +10,7 @@ use crate::{Actor, Result};
 
 use super::TestApp;
 use super::database::Address;
-use super::stand_ins::Sharing;
+use super::stand_ins::{Accounts, Sharing};
 
 /// May be sent to another thread and opened there.
 pub struct Session {
@@ -20,6 +20,7 @@ pub struct Session {
     pub(super) settings: BTreeMap<String, SettingValue>,
     pub(super) sharing: Sharing,
     pub(super) people: Vec<Party>,
+    pub(super) accounts: Accounts,
 }
 
 impl Session {
@@ -33,6 +34,7 @@ impl Session {
         let mut stand_ins = app.stand_ins.borrow_mut();
         stand_ins.sharing = self.sharing.clone();
         stand_ins.people.clone_from(&self.people);
+        stand_ins.accounts.clone_from(&self.accounts);
         drop(stand_ins);
         Ok(app)
     }
@@ -50,6 +52,7 @@ impl TestApp {
             settings: state.settings.clone(),
             sharing: stand_ins.sharing.clone(),
             people: stand_ins.people.clone(),
+            accounts: stand_ins.accounts.clone(),
         }
     }
 }

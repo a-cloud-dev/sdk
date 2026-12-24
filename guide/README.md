@@ -64,7 +64,6 @@ The server is stricter in a few places a local test does not know about:
 - how long and how much all requests together may use the database
 - how often a person or a plugin may do something in a given time
 - what an administrator has forbidden for a plugin or a person
-- how a mail is drawn: `mail::display` gives no blocks in a local test
 
 ## A table
 
@@ -378,7 +377,7 @@ pub mod api {
 ```
 
 A notification reaches only people who can see what it is about: a kind with
-`#[acloud::resource]`, a calendar or an address book. Another kind is an error.
+`#[acloud::resource]`. Another kind is an error.
 The notifications of a plugin are read by the administrator before anyone gets
 one, so their words stand in `plugin.toml`, next to `Cargo.toml`:
 
@@ -411,15 +410,20 @@ What happens here:
 - A page handler shows a view of your page by name, sends the person elsewhere or
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
-The calendars and address books of a person are in
-`acloud::collections`, see [Calendars and contacts](calendars.md). Their mail is in `acloud::mail`,
-see [Mail](mail.md), their conversations and calls in `acloud::chat` and
-`acloud::calls`, see [Chat and calls](chat.md). What assistants may do for a person is in
+To send mail for a person there is `acloud::mail`, see [Mail](mail.md). What
+assistants may do for a person is in
 [Tools for assistants](tools.md). Your
 app can [open files](opening.md) from Files.
 
-There are more: `acloud::blobs` for content, `acloud::directory` to find
-people and `acloud::search` to be findable. `search::find` searches your own
+`directory::find` and `directory::lookup` give people and groups by name and by
+id. `directory::accounts(&["7", "9"])` gives the names they sign in with, and
+`me()?.account` your own person's. `directory::by_address(&["mailto:b@example.org",
+"ben"])` finds whom an email address or account name belongs to, for example a
+guest of a meeting or the sender of a message. Both answer in the order you asked,
+with `None` for nobody and for people the person who asks may not see; you cannot
+tell the two apart. Only confirmed email addresses count.
+
+There are more: `acloud::blobs` for content and `acloud::search` to be findable. `search::find` searches your own
 entries, as far as the person who asks may see them. To open something to all,
 share it with `Grantee::Everyone`; `send_to_everyone()` tells everybody who may
 see what a notification is about. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,
@@ -432,6 +436,9 @@ page (`#[agenda]`).
 The files a person has in Files are reached through [`acloud::files`](files.md).
 
 Other servers and their keys are [`acloud::fetch`](outside.md).
+
+Phones and other programs can ask your app under a path of its own, see
+[Answer programs under a path](paths.md).
 
 Not offered yet: making PDF or DOCX.
 
@@ -648,8 +655,7 @@ An event tells other plugins that something happened.
   The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
   name does not build. Listening does not need the other plugin to be installed.
 
-The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and
-`platform::COLLECTION_CHANGED` in `acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
+The platform has `platform::PERSON_REMOVED` and `platform::GROUP_REMOVED` in `acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
 event as if it was published. Write `pub mod contacts;` to name it there.
 
 Removing an event, or changing what it is about, needs a new major version.
@@ -686,6 +692,25 @@ pub mod api_next {
     pub fn greet(name: String, language: String) -> Result<String> {
         Ok(format!("{language}: Hello {name}"))
     }
+}
+```
+
+A list rarely needs every column. Write the ones you want as a struct and the
+query reads only those, with the same filters, order and page. A name or type
+that is not the table's does not compile.
+
+```rust append=notes/src/lib.rs
+#[derive(Fields)]
+#[fields(Note)]
+struct Headline {
+    title: String,
+}
+
+#[get("/headlines", read_only)]
+fn headlines(page: Page) -> Result<Json<Vec<String>>> {
+    let query = Note::query().order_by("title").page(page);
+    let found = query.only::<Headline>().all()?;
+    Ok(Json(found.into_iter().map(|row| row.title).collect()))
 }
 ```
 

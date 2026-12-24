@@ -4,7 +4,6 @@
 use std::path::Path;
 use std::time::Duration;
 
-use acloud::collections::{self, Kind, Role};
 use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::{Answer, invalid, redirect};
@@ -240,25 +239,15 @@ fn an_entry_is_found_by_whoever_can_read_what_it_is_about() -> Result<()> {
     let own = |app: &mut TestApp| app.stand_ins().finds("1", "entry");
     let theirs = |app: &mut TestApp| app.stand_ins().finds("7", "entry");
 
-    let calendar = app.run(|| {
-        let calendar = collections::all(Kind::Calendar)?.remove(0).id;
-        indexed(Subject::new("calendar", &calendar))?;
-        Ok(calendar)
-    })?;
-    assert!(own(&mut app) && !theirs(&mut app));
-
-    app.run(|| collections::grant(&calendar, &friend, Role::Busy))?;
-    assert!(!theirs(&mut app));
-    let share = app.run(|| collections::grant(&calendar, &friend, Role::View))?;
-    assert!(theirs(&mut app));
-    app.run(|| collections::revoke(&calendar, &share.id))?;
-    assert!(!theirs(&mut app));
-
     app.run(|| {
         Note::item(1).register()?;
         indexed(Subject::new("note", 1))
     })?;
     assert!(own(&mut app) && !theirs(&mut app));
+    let share = app.run(|| Note::item(1).share(&friend, &["view"]))?;
+    assert!(theirs(&mut app));
+    app.run(|| acloud::sharing::revoke(share.id))?;
+    assert!(!theirs(&mut app));
     let unseen = app.run(|| indexed(Subject::new("wish", 1))).unwrap_err();
     assert!(format!("{unseen:?}").contains("nobody can see `wish`: declare the resource"));
     Ok(())
@@ -390,7 +379,7 @@ fn files_blobs_secrets_people_and_other_servers() -> Result<()> {
         assert_eq!(replaced.size, 5);
         assert_eq!(files::get(&created.id)?.name, "b.txt");
 
-        secrets::set("key", "s3cret", "api.example.org")?;
+        secrets::set_for("key", "s3cret", "api.example.org")?;
         assert!(secrets::is_set("key")?);
         let reply = fetch::get("https://api.example.org/n")
             .bearer("key")

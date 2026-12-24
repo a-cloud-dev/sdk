@@ -12,6 +12,7 @@ use crate::blobs::Blob;
 
 pub use extract::{FromRequest, PathValue};
 pub use respond::Respond;
+pub(crate) use router::refusal;
 pub use router::{finished, handle, literal, path_value, placeholder};
 
 /// The method of a request.

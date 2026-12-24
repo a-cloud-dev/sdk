@@ -130,6 +130,7 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
             "write 2",
             "keep b1",
             "create a.txt from b1",
+            "preview f2 from b1",
             "begin",
             "publish noted note 4",
             "changed note 4",
@@ -138,34 +139,13 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
             "UPDATE \"note\" SET \"title\" = $1",
             "render report with 1",
             "lookup 1",
+            "accounts 3",
+            "by-address mailto:grace@example.org",
             "log: r1 0 ",
             "enqueue count 5",
             "secret key",
             "fetch https://example.org/",
             "commit",
-        ]
-    );
-    Ok(())
-}
-
-#[test]
-fn calendars_are_asked_through_their_interface() -> TestResult {
-    let mut plugin = built()?;
-
-    let (answer, _) = plugin.request("POST", "/calendars", "")?;
-
-    assert_eq!(answer.status, 200, "{}", answer.body);
-    assert_eq!(answer.body, r#""Personal 120 true""#);
-    assert_eq!(
-        plugin.journal.events,
-        [
-            "between 60 120",
-            "put n",
-            "remove a",
-            "move a to c2",
-            "respond a",
-            "addresses 1",
-            "busy 1 60 120",
         ]
     );
     Ok(())

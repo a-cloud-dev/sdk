@@ -26,7 +26,7 @@ struct Today {
 
 /// Keeps the key a person typed. It can be used, never read back.
 fn connect(key: &str) -> Result<()> {
-    secrets::set("token", key, "api.example.org")
+    secrets::set_for("token", key, "api.example.org")
 }
 
 fn weather() -> Result<String> {
@@ -67,3 +67,103 @@ app.run(|| connect("s3cret"))?;
 assert_eq!(app.run(weather)?, "sunny");
 assert_eq!(app.stand_ins().requests.len(), 1);
 ```
+
+## A server of your own
+
+A server that runs beside a.cloud has no address you could write down. Say what
+you need it for, the administrator enters where it is.
+
+```toml
+[servers.requests]
+why = { en = "Sends your web requests" }
+# many = true, if several may be entered
+```
+
+```rust,ignore
+use acloud::{fetch, secrets, servers};
+
+let Some(server) = servers::list("requests")?.into_iter().next() else {
+    return Ok("Ask your administrator to enter the server".to_owned());
+};
+secrets::set_for("token", key, &server)?;
+fetch::get(&server.url("/status")).bearer("token").send()?;
+```
+
+- Keys can be set for an entered server as for a named one, and are removed with
+  it.
+- A server in the administrator's own network is reached only when they say so.
+- A test enters it with `app.stand_ins().server("requests", "files.example.org",
+  8443)`.
+
+## Passes signed with a key
+
+Some servers accept a short token (a JWT, HS256) instead of the key itself. A
+call server takes one as the ticket of a person's browser and as the
+authorization of its own API, both signed with one key. Name such a key under
+`[signing]` and say what it is for. The administrator types it on your plugin's
+settings page, is asked again when an update adds one, and nobody sees it again.
+
+```toml
+[signing.ticket_key]
+why = { en = "Signs the tickets of calls" }
+```
+
+```rust,ignore
+let claims = json!({
+    "exp": Timestamp::now().unix_seconds() + 60,
+    "video": { "room": room, "roomJoin": true },
+});
+
+// Into your own request: the cloud signs, you never hold the token. Only to a
+// server the administrator entered.
+fetch::post(server.url("/twirp/livekit.RoomService/ListParticipants"))
+    .bearer_signed("ticket_key", &claims)
+    .json(&json!({ "room": room }))?
+    .send()?;
+
+// To hand to a browser: you get the token itself.
+let ticket = secrets::sign_jwt("ticket_key", &claims)?;
+```
+
+- `exp` is required and at most six hours ahead. The key has at least 32 bytes.
+- `secrets::set("ticket_key", value)` keeps such a key from your own page. A
+  `[signing]` key is never sent as it is.
+- `bearer_signed` also takes a `[secrets]` key, then only to the server that key
+  is set for. `sign_jwt` does not: whoever holds a token can use it anywhere the
+  key counts.
+- Tokens of a test are not signed, so they can be read.
+
+## Let a service report to you
+
+A forge, a payment service or a build server calls an address of yours. Name
+each kind in `plugin.toml` and say how the sender signs.
+
+```toml
+[webhooks.git]
+title = { en = "Hear about pushes" }
+signature = { scheme = "hmac-sha256", header = "X-Hub-Signature-256", prefix = "sha256=" }
+```
+
+```rust,ignore
+let hook = webhooks::open("git", &project.id)?;
+// Show hook.url and hook.secret now, neither can be read again.
+
+#[acloud::webhooks]
+mod outside {
+    use super::*;
+
+    #[webhook]
+    fn git(about: Id, push: Push) -> Result<()> { .. }
+}
+```
+
+- Schemes: `hmac-sha256` over the body, `timestamped-hmac-sha256`
+  (`t=..,v1=..`), `jwt-hs256` with the body's SHA-256 in the claim `sha256` (or
+  `claim`), and `token`, the secret itself in a header.
+- `set_secret` is for a service that hands out the secret, `close` ends the
+  address.
+- The server answers the sender at once. Your function runs afterwards, like a
+  job: no person is signed in, it may run again after a failure.
+- A report seen before is dropped for signed schemes. If two real reports can
+  be equal, write `repeats = "deliver"`.
+- In a test, `app.report("git", &project.id, br#"{...}"#)` runs it.
