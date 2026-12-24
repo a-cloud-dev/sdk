@@ -11,3 +11,12 @@ pub fn changed(about: impl Into<Subject>) -> Result<()> {
     db::join(location)?;
     at(host::changed(&about.into()), location)
 }
+
+/// [`changed`] for many things in one call. Open pages load again one time.
+#[track_caller]
+pub fn changed_all<S: Into<Subject> + Clone>(about: &[S]) -> Result<()> {
+    let location = Location::caller();
+    db::join(location)?;
+    let about: Vec<Subject> = about.iter().cloned().map(Into::into).collect();
+    at(host::changed_all(&about), location)
+}
