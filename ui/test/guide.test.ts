@@ -40,6 +40,7 @@ const OPENED: Record<string, Options> = {
   'blocks.tsx': { view: 'Blocks' },
   'together.tsx': { view: 'Draft', data: { id: 1, text: null } },
   'heading.tsx': { view: 'Berth' },
+  'wayback.tsx': { view: 'Talk', data: { name: 'Mira' } },
   'unsaved.tsx': { view: 'Answer', data: { id: 1 } },
 }
 

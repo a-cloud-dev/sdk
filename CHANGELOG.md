@@ -42,6 +42,7 @@ In a page test, `openPage` takes `saves` where it took `stores`.
 
 ### Added
 
+- `onBack` and `back` of `AppHeader`: the way back to a list a page draws itself.
 - `files::set_preview`: the picture Files shows of a file.
 - `people("edit")` and `people_and_actions()` of a thing: everyone who may use it, also
   in a job.

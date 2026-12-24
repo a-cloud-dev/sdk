@@ -52,7 +52,10 @@ export const Avatar = tag('Avatar')
 export const StatusChip = tag('StatusChip')
 export const Tag = tag('Tag')
 export const ProgressBar = tag('ProgressBar')
-/** `actions` stand at the right edge of the header, the rest behind the title. */
+/**
+ * `actions` stand at the right edge of the header, the rest behind the title.
+ * `onBack` leads back to a list the page draws itself, and `back` is the name of that list.
+ */
 export const AppHeader = ({ actions, children, ...props }: ComponentProps<'AppHeader'> & { actions?: ReactNode }): ReactNode => {
   const edge = actions ? createElement(Fragment, null, createElement('Spacer'), actions) : null
   return createElement('AppHeader', props, children, edge)
