@@ -101,6 +101,29 @@ definePlugin({ views: { Create } })
 `post` marks an address of your plugin. `acloud-plugin build` reads the addresses of
 your page handlers, so `npm test` finds a typing mistake in them.
 
+When the content starts with its own title, in a `TitleField`, say `heading="content"`:
+the title is then drawn once, where your `TitleField` stands, and moves into the bar
+when it has scrolled away. Links to what lies above it go in `Crumbs` in the `AppHeader`.
+
+```tsx file=heading.tsx
+import { AppHeader, Banner, Button, Crumbs, definePlugin, Page, Text, TitleField } from '@a-cloud/ui'
+
+function Berth({ name = 'Berth 4' }: { name?: string }) {
+  return (
+    <Page title={name} heading="content">
+      <AppHeader title={name} actions={<Button to="/berths/4/edit">Edit</Button>}>
+        <Crumbs label="Above" items={[{ label: 'Harbour', to: '/' }]} />
+      </AppHeader>
+      <Banner colour="#4f5bd5" />
+      <TitleField label="Name" value={name} readOnly />
+      <Text>Ships up to ninety metres.</Text>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Berth } })
+```
+
 Say with `unsaved` that a page holds words nobody has kept yet. a.cloud then asks
 before the person follows a link, goes back, reloads or closes the tab, also in the
 moment before your page heard of the last letter. Give `unsaved={false}` when there
@@ -241,7 +264,7 @@ definePlugin({ views: { Tasks } })
 | Element | What it draws |
 | --- | --- |
 | `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left. `nav="strip"` draws the side bar narrow on a wide screen (icon with a word below) and puts the `NavItem`s in the bottom bar of a phone, five of them and the rest under "More"; `nav="none"` has no side column. A `fill` page without navigation has none either. `search` puts the search of your page into the bar of a.cloud, see [Search](#search) |
-| `AppHeader` | the header of a page: title, the square of a thing in its `colour`, tabs and buttons; what stands in `actions` goes to the right edge |
+| `AppHeader` | the head of a page: title, the square of a thing in its `colour`, tabs and buttons. The title is the heading of the content and scrolls away with it. Buttons, icon buttons and menus stand in the bar of a.cloud, always in reach; on a wide screen those before a `Spacer` stay in the row of the title, such as the arrows beside a month; on a phone the first `filled` button stays and the rest goes under More. In a page with `fill` the title stands in the bar too |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | a link in a `NavSection`; `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot) |
@@ -418,6 +441,10 @@ function Project() {
 
 definePlugin({ views: { Project } })
 ```
+
+Files are drawn as in Files: `icon` takes `document`, `spreadsheet`, `presentation` and
+`pdf`, in a list (`{ kind: 'icon', icon: 'spreadsheet', label: 'Spreadsheet' }`), a menu
+and a `NavItem`.
 
 A `Board` is data. A card says its marks above (`leading`, `trailing`) and
 below (`marks`) its title; a move says the column, the lane and the place.
@@ -700,7 +727,7 @@ older or published one.
 
 `useEditor` stores the text now, for a button such as "Publish". `flush` answers
 when everything typed is stored, with the text to use. `stored` is `false`
-without a connection, and on an a.cloud before level 84.
+without a connection, and on an a.cloud before level 86.
 
 ```tsx file=together.tsx
 import { Button, Callout, definePlugin, Page, RichText, useEditor, useState, useVisit, type Doc } from '@a-cloud/ui'

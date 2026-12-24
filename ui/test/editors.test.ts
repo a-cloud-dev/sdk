@@ -71,11 +71,14 @@ test('a question stands below its row', async () => {
   page.close()
 })
 
-test('a cloud before level 84 is told what is missing', () => {
-  expect(UI_LEVEL).toBe(84)
+test('a cloud before level 86 is told what is missing', () => {
+  expect(UI_LEVEL).toBe(86)
   expect(missing([[1, 'Page', { title: 'A', unsaved: false }, [], []]], 81)).toBe('Page.unsaved')
   expect(missing([[1, 'ListItem', { title: 'A' }, [], [2]]], 81)).toBe('ListItem.below')
   expect(missing([[1, 'ListItem', { title: 'A' }, [], []]], 81)).toBeNull()
   expect(missing([[1, 'IconButton', { icon: 'restore', label: 'Restore' }, [], []]], 81)).toBe('icon:restore')
+  expect(missing([[1, 'Page', { title: 'A', heading: 'content' }, [], []]], 81)).toBe('Page.heading')
+  expect(missing([[1, 'NavItem', { label: 'Sheets', icon: 'spreadsheet', to: '/sheets' }, [], []]], 81)).toBe('icon:types')
+  expect(missing([[1, 'FileBar', { title: 'A', icon: 'document' }, [], []]], 81)).toBeNull()
   expect(missing([[1, 'IconButton', { icon: 'undo', label: 'Undo' }, [], []]], 81)).toBeNull()
 })

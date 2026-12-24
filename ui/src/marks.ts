@@ -137,6 +137,7 @@ export const ICONS = [
   'database', 'archive', 'reply', 'reply-all', 'forward', 'send', 'spam', 'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'refresh', 'pin',
   'undo', 'redo', 'share', 'warning', 'offline',
   'restore',
+  'document', 'spreadsheet', 'presentation', 'pdf',
 ] as const
 
 export const MARK_LIMITS = { marks: 12, text: 200, label: 100, dots: 999 }
