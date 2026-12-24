@@ -1,11 +1,74 @@
-//! `#[event] pub const ITEM_CHANGED: Event<Item>;`
+//! `#[event(de = "...")] pub const ITEM_CHANGED: Event<Item>;`
+
+use std::collections::BTreeMap;
 
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::parse::{Parse, ParseStream};
-use syn::{Attribute, Error, Expr, ExprLit, Ident, Lit, Meta, Result, Token, Type, Visibility};
+use syn::punctuated::Punctuated;
+use syn::{
+    Attribute, Error, Expr, ExprLit, Ident, Lit, LitStr, Meta, Result, Token, Type, Visibility,
+};
 
 use crate::note;
+
+/// The most a server takes, in bytes.
+const MAX_TEXT: usize = 500;
+
+/// The sentence in other languages: `de = "..."`.
+pub(crate) struct Translations(BTreeMap<String, String>);
+
+struct Translation(Ident, LitStr);
+
+impl Parse for Translation {
+    fn parse(input: ParseStream) -> Result<Self> {
+        let language = input.parse()?;
+        input.parse::<Token![=]>()?;
+        Ok(Self(language, input.parse()?))
+    }
+}
+
+impl Parse for Translations {
+    fn parse(input: ParseStream) -> Result<Self> {
+        let mut found = BTreeMap::new();
+        for Translation(language, text) in
+            Punctuated::<Translation, Token![,]>::parse_terminated(input)?
+        {
+            let code = language.to_string();
+            if code == "en" {
+                let message = "write the English sentence above the event: /// A note was added.";
+                return Err(Error::new(language.span(), message));
+            }
+            if code.len() != 2 {
+                return Err(Error::new(language.span(), "a language is two letters"));
+            }
+            let sentence = text.value();
+            if sentence.chars().any(char::is_control) {
+                return Err(Error::new(text.span(), "write the sentence in one line"));
+            }
+            require_fits(&sentence, text.span())?;
+            if found.insert(code, sentence).is_some() {
+                return Err(Error::new(
+                    language.span(),
+                    "one sentence for each language",
+                ));
+            }
+        }
+        Ok(Self(found))
+    }
+}
+
+fn require_fits(sentence: &str, place: proc_macro2::Span) -> Result<()> {
+    if sentence.trim().is_empty() || sentence.len() > MAX_TEXT {
+        let message = "say in one sentence of at most 500 bytes what happened";
+        return Err(Error::new(place, message));
+    }
+    if sentence.contains(['{', '}']) {
+        let message = "nothing fills a gap in this sentence: leave out { and }";
+        return Err(Error::new(place, message));
+    }
+    Ok(())
+}
 
 pub(crate) struct Declared {
     attributes: Vec<Attribute>,
@@ -56,7 +119,9 @@ fn sentence(declared: &Declared) -> Result<String> {
                        /// A work item was created or changed.";
         return Err(Error::new(declared.name.span(), message));
     }
-    Ok(words.join(" "))
+    let sentence = words.join(" ");
+    require_fits(&sentence, declared.name.span())?;
+    Ok(sentence)
 }
 
 fn event_name(name: &Ident) -> Result<String> {
@@ -72,8 +137,10 @@ fn event_name(name: &Ident) -> Result<String> {
     Ok(text.to_ascii_lowercase().replace('_', "-"))
 }
 
-pub(crate) fn expand(declared: &Declared) -> Result<TokenStream> {
-    let text = serde_json::json!(sentence(declared)?);
+pub(crate) fn expand(translations: Translations, declared: &Declared) -> Result<TokenStream> {
+    let english = ("en".to_owned(), sentence(declared)?);
+    let texts: BTreeMap<String, String> = translations.0.into_iter().chain([english]).collect();
+    let text = serde_json::json!(texts);
     let name = event_name(&declared.name)?;
     let Declared {
         attributes,

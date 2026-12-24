@@ -1,0 +1,23 @@
+[fetch]
+hosts = ["api.example.org"]
+
+[secrets]
+token = "Token of the news service"
+
+[signing.pass]
+why = { en = "Signs the passes of readers", de = "Unterschreibt die Ausweise von Lesern" }
+
+[servers.printer]
+why = { en = "Prints the news", de = "Druckt die Nachrichten" }
+
+[webhooks.wire]
+title = { en = "Hear about news", de = "Von Nachrichten erfahren" }
+signature = { scheme = "hmac-sha256", header = "X-Hub-Signature-256", prefix = "sha256=" }
+
+[notifications.told]
+en = "{title} was told"
+de = "{title} wurde erzählt"
+
+[[serves]]
+path = "/herald"
+name = { en = "News for programs", de = "Nachrichten für Programme" }

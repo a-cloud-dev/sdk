@@ -31,8 +31,13 @@ take no kind, `Batch::apply` gives back the list of what was written, and
 kind `calendar` is one your plugin declares itself. `collection.changed` is about
 an `address-book`.
 
+The description of a plugin names what an event is about in every language:
+`text` of an event is a table, `{ en = "..." }`, also in `events.toml` and in the
+index of a catalog. Code stays as it is. Build a plugin that publishes events again.
+
 ### Added
 
+- `#[event(de = "...")]` says what happened in another language.
 - `#[acloud::service]`, a part of your plugin that keeps running, with
   `#[port(7500, secure)]` for connections and `#[step]` for everything with data.
   See the guide "A part that keeps running". `TestApp::connect(port)` tests it

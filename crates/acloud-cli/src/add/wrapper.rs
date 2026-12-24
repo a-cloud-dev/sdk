@@ -241,7 +241,7 @@ pub(super) fn events(plugin: &str, published: &[Published]) -> Module {
                 "\n/// {}\n\
                  pub const {}: acloud::events::Event<acloud::events::Elsewhere> =\n    \
                  acloud::events::Event::of_peer({plugin:?}, {:?}, {:?});\n",
-                event.text,
+                event.text.get("en").map_or("", String::as_str),
                 constant(&event.name),
                 event.name,
                 event.subject,

@@ -27,7 +27,9 @@ fn publisher_says_what_it_publishes(workshop: &Workshop) -> TestResult {
             "[[events]]",
             r#"name = "item-changed""#,
             r#"subject = "item""#,
-            r#"text = "A work item was created or changed.""#,
+            "[events.text]",
+            r#"en = "A work item was created or changed.""#,
+            r#"de = "Eine Aufgabe wurde angelegt oder geändert.""#,
         ],
     );
     assert!(workshop.file("projects/released/events.toml").is_ok());
@@ -101,7 +103,10 @@ fn the_store_lists_events(workshop: &Workshop) -> TestResult {
     let index: serde_json::Value = serde_json::from_str(&workshop.file("shelf/index.json")?)?;
     let events = &index["packages"][0]["events"];
     assert_eq!(events[0]["name"], "item-changed", "{index}");
-    assert_eq!(events[0]["text"], "A work item was created or changed.");
+    assert_eq!(
+        events[0]["text"]["en"],
+        "A work item was created or changed."
+    );
     assert!(workshop.file("shelf/projects/0.1.0/events.toml").is_ok());
     Ok(())
 }

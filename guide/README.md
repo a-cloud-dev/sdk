@@ -652,7 +652,8 @@ An event tells other plugins that something happened.
 - **Send.** `contacts` declares it once, with a sentence others read:
   `/// A note was added.` above `#[event] pub const NOTE_ADDED: Event<Note>;`.
   `NOTE_ADDED.publish(&note)?` publishes it. The event carries which note, never
-  its content.
+  its content. The sentence is English; add others with
+  `#[event(de = "Eine Notiz wurde angelegt.")]`.
 - **Find.** `acloud-plugin add contacts` writes `contacts::NOTE_ADDED` with that
   sentence, so your editor offers and explains it. This also works for a plugin
   that offers no functions. The catalog lists the events of every plugin.

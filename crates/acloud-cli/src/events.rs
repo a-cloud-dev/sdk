@@ -33,7 +33,11 @@ fn is_word(text: &str, others: &str) -> bool {
 fn is_sound(event: &Published) -> bool {
     is_word(&event.name, "-")
         && is_word(&event.subject, "-_")
-        && !event.text.chars().any(char::is_control)
+        && event.text.contains_key("en")
+        && !event
+            .text
+            .values()
+            .any(|text| text.chars().any(char::is_control))
 }
 
 /// What the plugin publishes, if anything, as the text of [`FILE`].

@@ -116,11 +116,14 @@ pub fn export(arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// ```
 ///
 /// `ITEM_CHANGED.publish(&item)` publishes it. Its name for others is
-/// `item-changed`, and it is about the table in `Event<..>`.
+/// `item-changed`, and it is about the table in `Event<..>`. The sentence is
+/// English; other languages go into the attribute:
+/// `#[event(de = "Eine Aufgabe wurde angelegt oder geändert.")]`.
 #[proc_macro_attribute]
-pub fn event(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+pub fn event(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let translations = parse_macro_input!(arguments as event::Translations);
     let declared = parse_macro_input!(item as event::Declared);
-    output(event::expand(&declared))
+    output(event::expand(translations, &declared))
 }
 
 /// Functions that hear events. Mark each with the event it hears:

@@ -10,7 +10,7 @@ pub struct Item {
 
 /// A work item was created
 /// or changed.
-#[event]
+#[event(de = "Eine Aufgabe wurde angelegt oder geändert.")]
 pub const ITEM_CHANGED: Event<Item>;
 
 #[post("/items")]
