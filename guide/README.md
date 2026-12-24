@@ -440,6 +440,9 @@ The files a person has in Files are reached through [`acloud::files`](files.md).
 
 Other servers and their keys are [`acloud::fetch`](outside.md).
 
+Phones and other programs can ask your app under a path of its own, see
+[Answer programs under a path](paths.md).
+
 Not offered yet: making PDF or DOCX.
 
 When the queries of a table are not enough, write SQL. Values go in with `bind`,

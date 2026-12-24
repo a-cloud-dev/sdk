@@ -122,3 +122,7 @@ struct GuideChat;
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/tools.md")]
 struct GuideTools;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../guide/paths.md")]
+struct GuidePaths;
