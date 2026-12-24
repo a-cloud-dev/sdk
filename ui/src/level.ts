@@ -1,7 +1,7 @@
 import { ICONS } from './marks.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 76
+export const UI_LEVEL = 82
 export const FOCUS_LEVEL = 65
 export const UNTOLD_LEVEL = 13
 
