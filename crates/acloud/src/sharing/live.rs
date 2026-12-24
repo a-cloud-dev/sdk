@@ -8,7 +8,8 @@ use crate::{Error, Result, host};
 
 /// The largest state a room holds.
 pub(crate) const MOST_STATE: usize = 8 * 1024 * 1024;
-/// A larger state goes to and from the server as a blob.
+/// A larger state comes from the server as a blob.
+#[cfg(all(feature = "testing", not(target_family = "wasm")))]
 pub(crate) const INLINE_STATE: usize = 512 * 1024;
 
 /// What the room of a thing holds.
@@ -148,11 +149,8 @@ impl<'a> Live<'a> {
             let message = "a snapshot is 8 MiB at most";
             return Err(Error::new(ErrorKind::Invalid, message));
         }
-        if state.len() <= INLINE_STATE {
-            return at(host::live_seed(self.about, state), location);
-        }
         let held = crate::blobs::store("state", "text/plain", state.as_bytes())?;
-        at(host::live_seed_from(self.about, &held.id), location)
+        at(host::live_seed(self.about, &held.id), location)
     }
 
     /// Takes back the last stored state, for one day after it was replaced.

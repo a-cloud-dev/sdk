@@ -13,9 +13,11 @@ use crate::host;
 use crate::{Error, Result};
 
 pub use list::{Held, accessible};
-pub use live::{Guard, Live, LiveDocument, Right};
 #[cfg(all(feature = "testing", not(target_family = "wasm")))]
-pub(crate) use live::{INLINE_STATE, MOST_STATE};
+pub(crate) use live::INLINE_STATE;
+#[cfg(all(feature = "testing", not(target_family = "wasm")))]
+pub(crate) use live::MOST_STATE;
+pub use live::{Guard, Live, LiveDocument, Right};
 
 /// How many people the server answers about at once.
 const PEOPLE_AT_ONCE: usize = 100;

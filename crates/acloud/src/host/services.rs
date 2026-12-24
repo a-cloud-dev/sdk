@@ -110,10 +110,7 @@ pub trait Services {
     fn live_read(&mut self, _about: &Resource) -> Answer<(LiveDocument, Option<Blob>)> {
         not_offered()
     }
-    fn live_seed_from(&mut self, _about: &Resource, _blob: &str) -> Answer<bool> {
-        not_offered()
-    }
-    fn live_seed(&mut self, _about: &Resource, _state: &str) -> Answer<bool> {
+    fn live_seed(&mut self, _about: &Resource, _blob: &str) -> Answer<bool> {
         not_offered()
     }
     fn live_revert(&mut self, _about: &Resource) -> Answer<bool> {
@@ -225,16 +222,9 @@ pub(crate) fn upload_finish(upload: UploadHandle) -> Answer<Blob> {
     service((), |services| services.upload_finish(upload))
 }
 
-pub(crate) fn live_seed(about: &Resource, state: &str) -> Answer<bool> {
+pub(crate) fn live_seed(about: &Resource, blob: &str) -> Answer<bool> {
     refuse_reading()?;
-    service((about, state), |services| services.live_seed(about, state))
-}
-
-pub(crate) fn live_seed_from(about: &Resource, blob: &str) -> Answer<bool> {
-    refuse_reading()?;
-    service((about, blob), |services| {
-        services.live_seed_from(about, blob)
-    })
+    service((about, blob), |services| services.live_seed(about, blob))
 }
 
 pub(crate) fn live_revert(about: &Resource) -> Answer<bool> {

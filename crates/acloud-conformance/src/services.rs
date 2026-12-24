@@ -208,19 +208,8 @@ impl live::Host for Journal {
             snapshot: Some("state".to_owned()),
             snapshot_version: 1,
             snapshot_by: None,
-        })
-    }
-
-    fn read_stored(&mut self, subject: types::Subject) -> Answer<live::Stored> {
-        Ok(live::Stored {
-            document: live::Host::read(self, subject)?,
             large: None,
         })
-    }
-
-    fn seed_from(&mut self, subject: types::Subject, _: String) -> Answer<bool> {
-        self.note(format!("seed room {}", about(&subject)));
-        Ok(true)
     }
 
     fn seed(&mut self, subject: types::Subject, _: String) -> Answer<bool> {

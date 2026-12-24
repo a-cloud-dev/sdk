@@ -148,14 +148,10 @@ impl StandIns {
         Ok((document, large))
     }
 
-    pub(super) fn live_seed_from(&mut self, about: &Resource, blob: &str) -> Answer<bool> {
+    pub(super) fn live_seed(&mut self, about: &Resource, blob: &str) -> Answer<bool> {
         let bytes = self.own_blob(blob)?.bytes.clone();
         let state = String::from_utf8(bytes)
             .map_err(|_| Fault::new(FaultKind::Invalid, "the state is not text"))?;
-        self.live_seed(about, &state)
-    }
-
-    pub(super) fn live_seed(&mut self, about: &Resource, state: &str) -> Answer<bool> {
         let person = self.acting.clone();
         if state.len() > MOST_STATE {
             let message = "a snapshot is 8 MiB at most";
@@ -168,7 +164,7 @@ impl StandIns {
         }
         held.version += 1;
         held.snapshot_version = held.version;
-        held.snapshot = Some(state.to_owned());
+        held.snapshot = Some(state);
         held.snapshot_by = Some(person);
         Ok(true)
     }
