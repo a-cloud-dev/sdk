@@ -106,7 +106,11 @@ pub trait Services {
     fn changed(&mut self, _about: &Subject) -> Answer<()> {
         not_offered()
     }
-    fn live_read(&mut self, _about: &Resource) -> Answer<LiveDocument> {
+    /// The document, and its state apart when it is large.
+    fn live_read(&mut self, _about: &Resource) -> Answer<(LiveDocument, Option<Blob>)> {
+        not_offered()
+    }
+    fn live_seed_from(&mut self, _about: &Resource, _blob: &str) -> Answer<bool> {
         not_offered()
     }
     fn live_seed(&mut self, _about: &Resource, _state: &str) -> Answer<bool> {
@@ -193,7 +197,7 @@ forward! {
     search_find(query: &str, about: Option<&Subject>, limit: u32) -> Vec<Hit>;
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
-    live_read(about: &Resource) -> LiveDocument;
+    live_read(about: &Resource) -> (LiveDocument, Option<Blob>);
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();
@@ -224,6 +228,13 @@ pub(crate) fn upload_finish(upload: UploadHandle) -> Answer<Blob> {
 pub(crate) fn live_seed(about: &Resource, state: &str) -> Answer<bool> {
     refuse_reading()?;
     service((about, state), |services| services.live_seed(about, state))
+}
+
+pub(crate) fn live_seed_from(about: &Resource, blob: &str) -> Answer<bool> {
+    refuse_reading()?;
+    service((about, blob), |services| {
+        services.live_seed_from(about, blob)
+    })
 }
 
 pub(crate) fn live_revert(about: &Resource) -> Answer<bool> {

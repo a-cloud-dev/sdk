@@ -113,6 +113,7 @@ fn content(function: &str) -> Result<()> {
         "guard" => thing().live().guard().set(),
         "revert" => thing().live().revert().map(drop),
         "seed" => thing().live().seed("state").map(drop),
+        "seed-from" => thing().live().seed(&"x".repeat(600 * 1024)).map(drop),
         _ => unnamed(),
     }
 }

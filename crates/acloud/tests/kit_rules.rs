@@ -73,7 +73,7 @@ fn the_content_of_a_file_is_not_kept_and_its_names_are_those_of_files() -> Resul
 struct Canvas;
 
 #[test]
-fn a_seed_fits_in_one_call_and_the_directory_answers_50() -> Result<()> {
+fn a_snapshot_is_8_mib_and_the_directory_answers_50() -> Result<()> {
     let mut app = app()?;
     for number in 0..60 {
         app.stand_ins().add_person(&number.to_string(), "Grace");
@@ -81,11 +81,13 @@ fn a_seed_fits_in_one_call_and_the_directory_answers_50() -> Result<()> {
 
     let large = app.run(|| {
         Canvas::item(1).register()?;
-        Canvas::item(1).live().seed(&"x".repeat(1024 * 1024))
+        Canvas::item(1)
+            .live()
+            .seed(&"x".repeat(8 * 1024 * 1024 + 1))
     });
     let found = app.run(|| directory::find("grace", 100))?;
 
-    assert_eq!(status(large), Some(429));
+    assert_eq!(status(large), Some(422));
     assert_eq!(found.len(), 50);
     Ok(())
 }

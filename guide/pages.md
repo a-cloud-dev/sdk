@@ -876,6 +876,10 @@ fn reset(id: u64) -> Result<()> {
 `live()` has `read()` for the stored state, `seed(state)` to fill an empty room, `revert()` to take back the last state
 a page stored, and `clear()`. In tests `app.stand_ins().page_stored(..)` stands in for an open page.
 
+A state is up to 8 MiB. `read` and `seed` move a large one in pieces by
+themselves; `seed` still fills the room as a whole or not at all, and above
+8 MiB it is refused.
+
 A room whose rights come from other things, such as a wiki page that its space
 and its restrictions govern, is declared `live(guarded)`, see
 [Rights that come from other things](README.md#rights-that-come-from-other-things).

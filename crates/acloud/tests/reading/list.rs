@@ -38,7 +38,7 @@ pub const READING: &[(&str, &[&str])] = &[
     ("directory", &["find", "lookup"]),
     ("files", &["get", "children", "granted", "open"]),
     ("identity", &["current", "lookup"]),
-    ("live", &["read"]),
+    ("live", &["read", "read-stored"]),
     ("log", &["write"]),
     (
         "mail",
@@ -137,7 +137,10 @@ pub const CHANGING: &[(&str, &[&str])] = &[
     ("events", &["publish"]),
     ("files", &["create", "replace"]),
     ("jobs", &["cancel", "enqueue"]),
-    ("live", &["changed", "clear", "guard", "revert", "seed"]),
+    (
+        "live",
+        &["changed", "clear", "guard", "revert", "seed", "seed-from"],
+    ),
     (
         "mail",
         &[

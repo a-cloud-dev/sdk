@@ -14,6 +14,14 @@ type At = (&'static str, &'static str);
 /// What the kit holds, where, and what the server holds, where.
 const SAME: &[(At, At)] = &[
     (
+        ("sharing/live.rs", "MOST_STATE"),
+        ("core/src/capabilities/channel/mod.rs", "MAX_SNAPSHOT_BYTES"),
+    ),
+    (
+        ("sharing/live.rs", "INLINE_STATE"),
+        ("platform/src/live.rs", "INLINE_STATE"),
+    ),
+    (
         ("host/measure.rs", "MOST"),
         ("runtime/src/limits.rs", "max_value_bytes"),
     ),

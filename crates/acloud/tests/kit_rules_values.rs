@@ -55,3 +55,32 @@ fn a_value_over_a_mib_is_refused_on_the_way_in() -> Result<()> {
     assert_eq!(status(refused), Some(429));
     Ok(())
 }
+
+#[acloud::resource("view", live(read = "view", write = "view"))]
+struct Page;
+
+#[test]
+fn a_live_document_is_read_and_seeded_up_to_8_mib() -> Result<()> {
+    let mut app = app()?;
+
+    for (number, size) in [(1, MIB), (2, 5 * MIB), (3, 8 * MIB)] {
+        let state = "\u{e9}".repeat(size / 2);
+        let (seeded, again, held) = app.run(|| {
+            Page::item(number).register()?;
+            let room = Page::item(number);
+            let seeded = room.live().seed(&state)?;
+            let again = room.live().seed("late")?;
+            Ok((seeded, again, room.live().read()?))
+        })?;
+
+        assert!(seeded && !again, "{size}");
+        assert!(held.snapshot.as_deref() == Some(state.as_str()), "{size}");
+    }
+    let refused = app.run(|| {
+        Page::item(4).register()?;
+        Page::item(4).live().seed(&"x".repeat(8 * MIB + 1))
+    });
+
+    assert_eq!(status(refused), Some(422));
+    Ok(())
+}

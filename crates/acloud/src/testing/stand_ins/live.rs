@@ -2,12 +2,11 @@
 
 use super::StandIns;
 use crate::__private::{DeclaredResource, LiveRoom};
+use crate::blobs::Blob;
 use crate::host::{Answer, Fault, FaultKind};
-use crate::sharing::{LiveDocument, Resource, Right};
+use crate::sharing::{INLINE_STATE, LiveDocument, MOST_STATE, Resource, Right};
 
 pub(super) type Guard = (Vec<Vec<Right>>, Vec<Vec<Right>>);
-
-const MAX_SNAPSHOT: usize = 8 * 1024 * 1024;
 
 #[derive(Default)]
 pub(super) struct Room {
@@ -140,13 +139,25 @@ impl StandIns {
         Ok(self.rooms.entry(key(about)).or_default())
     }
 
-    pub(super) fn live_read(&mut self, about: &Resource) -> Answer<LiveDocument> {
-        Ok(self.room(about, false)?.held.clone())
+    pub(super) fn live_read(&mut self, about: &Resource) -> Answer<(LiveDocument, Option<Blob>)> {
+        let mut document = self.room(about, false)?.held.clone();
+        let large = document
+            .snapshot
+            .take_if(|state| state.len() > INLINE_STATE)
+            .map(|state| self.new_blob("state", "text/plain", state.into_bytes()));
+        Ok((document, large))
+    }
+
+    pub(super) fn live_seed_from(&mut self, about: &Resource, blob: &str) -> Answer<bool> {
+        let bytes = self.own_blob(blob)?.bytes.clone();
+        let state = String::from_utf8(bytes)
+            .map_err(|_| Fault::new(FaultKind::Invalid, "the state is not text"))?;
+        self.live_seed(about, &state)
     }
 
     pub(super) fn live_seed(&mut self, about: &Resource, state: &str) -> Answer<bool> {
         let person = self.acting.clone();
-        if state.len() > MAX_SNAPSHOT {
+        if state.len() > MOST_STATE {
             let message = "a snapshot is 8 MiB at most";
             return Err(Fault::new(FaultKind::Invalid, message));
         }
