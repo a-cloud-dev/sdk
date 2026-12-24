@@ -62,6 +62,10 @@ export const AppHeader = ({ actions, children, ...props }: ComponentProps<'AppHe
 }
 export const Tabs = tag('Tabs')
 export const NavSection = tag('NavSection')
+/**
+ * `to` leads to a page. `onPress` acts instead and leaves the page as it is, so a `Surface` in it goes on;
+ * with both, a press acts and a new tab opens `to`.
+ */
 export const NavItem = tag('NavItem')
 export const NavAction = tag('NavAction')
 export const SidePanel = tag('SidePanel')

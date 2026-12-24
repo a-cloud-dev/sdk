@@ -42,6 +42,7 @@ Object.assign(SINCE, { Ribbon: 69, 'icon:ribbon': 69 })
 Object.assign(SINCE, { FileBar: 80, 'icon:files': 80, 'Page.search': 81, 'TextField.variant': 81, 'PeopleField.variant': 81 })
 Object.assign(SINCE, { 'Page.unsaved': 87, 'Page.heading': 87, 'ListItem.below': 87, 'icon:restore': 87, 'icon:types': 87 })
 SINCE['AppHeader.back'] = 90
+Object.assign(SINCE, { 'NavItem.press': 91, 'NavItem.pressed': 91, 'Page.onSettings': 91 })
 const LEADS_OUT = /^(mailto:|tel:|sms:|https:)/i
 const OUTSIDE_SINCE_75: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip'])
 
@@ -90,6 +91,8 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type !== 'FileBar' && TYPE_ICON.test(JSON.stringify(props)))) names.push('icon:types')
   if (nodes.some(([, type, , , children]) => type === 'ListItem' && children.length > 0)) names.push('ListItem.below')
   if (nodes.some(([, type, , events]) => type === 'AppHeader' && events.includes('back'))) names.push('AppHeader.back')
+  if (nodes.some(([, type, , events]) => type === 'NavItem' && events.includes('press'))) names.push('NavItem.press')
+  if (nodes.some(([, type, , events]) => type === 'Page' && events.includes('settings'))) names.push('Page.onSettings')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
   nodes.forEach(([, type, props]) => {
