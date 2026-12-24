@@ -3,6 +3,7 @@
 mod data;
 mod event;
 mod export;
+mod fields;
 mod handlers;
 mod note;
 mod resource;
@@ -73,6 +74,13 @@ pub fn resource(arguments: TokenStream, item: TokenStream) -> TokenStream {
     let arguments = parse_macro_input!(arguments as resource::Arguments);
     let input = parse_macro_input!(item as syn::DeriveInput);
     output(resource::expand(&arguments, &input))
+}
+
+/// Some columns of a table. A query with `only::<...>()` reads just these.
+#[proc_macro_derive(Fields, attributes(fields))]
+pub fn fields(item: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(item as syn::DeriveInput);
+    output(fields::expand(&input))
 }
 
 /// Declares settings an administrator can change.

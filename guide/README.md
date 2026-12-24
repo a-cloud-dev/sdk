@@ -696,6 +696,25 @@ pub mod api_next {
 }
 ```
 
+A list rarely needs every column. Write the ones you want as a struct and the
+query reads only those, with the same filters, order and page. A name or type
+that is not the table's does not compile.
+
+```rust append=notes/src/lib.rs
+#[derive(Fields)]
+#[fields(Note)]
+struct Headline {
+    title: String,
+}
+
+#[get("/headlines", read_only)]
+fn headlines(page: Page) -> Result<Json<Vec<String>>> {
+    let query = Note::query().order_by("title").page(page);
+    let found = query.only::<Headline>().all()?;
+    Ok(Json(found.into_iter().map(|row| row.title).collect()))
+}
+```
+
 Plugins built against 1.0 keep calling the first module, and a plugin that is
 added from now on gets the newest. Remove the old module when nobody uses it.
 

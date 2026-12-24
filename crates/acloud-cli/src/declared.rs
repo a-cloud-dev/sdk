@@ -212,7 +212,10 @@ impl Declared {
             return Err(messages::not_named("answers programs", "[[serves]]"));
         }
         if asks && !answers {
-            return Err(messages::not_used("[[serves]]", "has a function marked serve"));
+            return Err(messages::not_used(
+                "[[serves]]",
+                "has a function marked serve",
+            ));
         }
         Ok(())
     }
