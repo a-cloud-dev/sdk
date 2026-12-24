@@ -23,13 +23,11 @@ Reports still waiting are dropped when you close, reopen or re-secret a webhook.
 `secrets::sign_jwt` signs only with a key under `[signing]`. A request to your
 own server takes `bearer_signed("token", &claims)` with either kind of key.
 
-Calendars left the platform; the calendar is a plugin of its own.
-`acloud::collections` holds address books only: `all()` and `create(&details)`
-take no kind, `Batch::apply` gives back the list of what was written, and
-`Kind`, `Role::Busy`, `between`, `quietly`, `masked`, `component`, `timezone`,
-`collections::scheduling` and `#[acloud::on_alarm]` are gone. A subject of the
-kind `calendar` is one your plugin declares itself. `collection.changed` is about
-an `address-book`.
+Calendars and address books left the platform; both are plugins of their own that
+keep their data and answer sync programs with `[[serves]]`.
+`acloud::collections`, `#[acloud::on_alarm]` and `platform::COLLECTION_CHANGED` are
+gone. A subject of the kind `calendar` or `address-book` is one your plugin
+declares itself.
 
 Chat and calls left the platform: `acloud::chat`, `acloud::calls`, the element
 `CallRoom`, `platform::CHAT_CHANGED` and `stand_ins().chat` are gone.
@@ -43,7 +41,6 @@ In a test, `stand_ins().mail.sent()` has the drafts that left.
 ### Added
 
 - `files::set_preview`: the picture Files shows of a file.
-
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.

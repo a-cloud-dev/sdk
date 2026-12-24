@@ -1,4 +1,3 @@
-use acloud::collections::{self, Details, Role};
 use acloud::events::Event;
 use acloud::jobs::Job;
 use acloud::mail::Draft;
@@ -22,7 +21,6 @@ pub fn call(name: &str, upload: Result<blobs::Upload>) -> Result<()> {
     match interface {
         "authorization" => authorization(function),
         "blobs" => blob(function, upload),
-        "collections" => collection(function),
         "files" | "live" => content(function),
         "mail-submission" => mailing(function),
         _ => other(name),
@@ -61,20 +59,6 @@ fn blob(function: &str, upload: Result<blobs::Upload>) -> Result<()> {
         "[static]upload.finish" => upload?.finish().map(drop),
         "keep" => blobs::keep("1"),
         "release" => blobs::release("1"),
-        _ => unnamed(),
-    }
-}
-
-fn collection(function: &str) -> Result<()> {
-    let details = Details::default();
-    match function {
-        "apply" => collections::Batch::new().apply().map(drop),
-        "create" => collections::create(&details).map(drop),
-        "delete" => collections::delete("c"),
-        "update" => collections::update("c", &details).map(drop),
-        "grant" => collections::grant("c", &Grantee::Everyone, Role::View).map(drop),
-        "leave" => collections::leave("c"),
-        "revoke" => collections::revoke("c", "1"),
         _ => unnamed(),
     }
 }

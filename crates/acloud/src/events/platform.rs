@@ -34,8 +34,4 @@ platform_events! {
     /// A given folder is gone, was taken back or is no longer readable by who gave
     /// it.
     FOLDER_WITHDRAWN = "folder.withdrawn" of "folder";
-
-    /// Something in an address book changed, also from a phone. The
-    /// id is that of the collection.
-    COLLECTION_CHANGED = "collection.changed" of "address-book";
 }

@@ -4,7 +4,6 @@
 use std::path::Path;
 use std::time::Duration;
 
-use acloud::collections::{self, Role};
 use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::{Answer, invalid, redirect};
@@ -240,23 +239,15 @@ fn an_entry_is_found_by_whoever_can_read_what_it_is_about() -> Result<()> {
     let own = |app: &mut TestApp| app.stand_ins().finds("1", "entry");
     let theirs = |app: &mut TestApp| app.stand_ins().finds("7", "entry");
 
-    let book = app.run(|| {
-        let book = collections::all()?.remove(0).id;
-        indexed(Subject::new("address-book", &book))?;
-        Ok(book)
-    })?;
-    assert!(own(&mut app) && !theirs(&mut app));
-
-    let share = app.run(|| collections::grant(&book, &friend, Role::View))?;
-    assert!(theirs(&mut app));
-    app.run(|| collections::revoke(&book, &share.id))?;
-    assert!(!theirs(&mut app));
-
     app.run(|| {
         Note::item(1).register()?;
         indexed(Subject::new("note", 1))
     })?;
     assert!(own(&mut app) && !theirs(&mut app));
+    let share = app.run(|| Note::item(1).share(&friend, &["view"]))?;
+    assert!(theirs(&mut app));
+    app.run(|| acloud::sharing::revoke(share.id))?;
+    assert!(!theirs(&mut app));
     let unseen = app.run(|| indexed(Subject::new("wish", 1))).unwrap_err();
     assert!(format!("{unseen:?}").contains("nobody can see `wish`: declare the resource"));
     Ok(())

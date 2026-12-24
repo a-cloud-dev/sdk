@@ -9,9 +9,7 @@ use postgres::types::{FromSql, ToSql, Type};
 use super::calls::Calls;
 use super::raw::{self, Raw};
 use super::stand_ins::{Local, asked_people};
-use crate::host::{
-    Collections, Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue,
-};
+use crate::host::{Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue};
 use crate::sharing::{Grantee, Held, Resource, Share};
 use crate::{Actor, Kind, Person, Value};
 
@@ -340,10 +338,6 @@ impl Host for PostgresHost {
     }
 
     fn mail(&mut self) -> Option<&mut dyn Mailing> {
-        Some(self.acting())
-    }
-
-    fn collections(&mut self) -> Option<&mut dyn Collections> {
         Some(self.acting())
     }
 

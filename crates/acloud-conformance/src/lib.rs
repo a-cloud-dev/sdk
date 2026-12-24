@@ -2,7 +2,6 @@
 //! for and answers with prepared rows. It checks what the SDK sends, not what the
 //! server does with it.
 
-mod collections;
 mod host;
 mod mail;
 mod plugin;

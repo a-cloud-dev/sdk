@@ -6,18 +6,6 @@ pub const READING: &[(&str, &[&str])] = &[
         &["check", "my-actions", "grants", "accessible", "allowed"],
     ),
     ("blobs", &["get", "read"]),
-    (
-        "collections",
-        &[
-            "all",
-            "entries",
-            "categories",
-            "objects",
-            "get",
-            "changes",
-            "shares",
-        ],
-    ),
     ("config", &["get"]),
     ("directory", &["accounts", "by-address", "find", "lookup"]),
     ("files", &["get", "children", "granted", "open"]),
@@ -62,12 +50,6 @@ pub const CHANGING: &[(&str, &[&str])] = &[
             "[static]upload.finish",
             "keep",
             "release",
-        ],
-    ),
-    (
-        "collections",
-        &[
-            "apply", "create", "delete", "grant", "leave", "revoke", "update",
         ],
     ),
     ("events", &["publish"]),

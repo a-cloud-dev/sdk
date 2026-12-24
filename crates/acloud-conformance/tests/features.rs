@@ -151,18 +151,6 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn address_books_are_asked_through_their_interface() -> TestResult {
-    let mut plugin = built()?;
-
-    let (answer, _) = plugin.request("POST", "/contacts", "")?;
-
-    assert_eq!(answer.status, 200, "{}", answer.body);
-    assert_eq!(answer.body, r#""Contacts a""#);
-    assert_eq!(plugin.journal.events, ["put n", "remove a", "move a to c2"]);
-    Ok(())
-}
-
 /// What the server asks the page: with a file and a visitor.
 fn visit() -> Val {
     let file = record(&[

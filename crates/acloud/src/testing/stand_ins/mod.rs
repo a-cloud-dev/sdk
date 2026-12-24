@@ -4,7 +4,6 @@
 
 mod accounts;
 mod blobs;
-mod books;
 mod files;
 pub(super) mod limits;
 mod live;
@@ -96,7 +95,6 @@ pub struct StandIns {
     servers: BTreeMap<String, Vec<(String, u16)>>,
     kept_secrets: Option<Secrets>,
     pub(super) asked: u32,
-    books: books::Books,
     pub mail: TestMail,
     /// Whom `directory::find` can find.
     pub people: Vec<Party>,

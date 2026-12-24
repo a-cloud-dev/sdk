@@ -9,7 +9,6 @@
 extern crate self as acloud;
 
 pub mod blobs;
-pub mod collections;
 pub mod db;
 pub mod directory;
 mod error;
@@ -97,10 +96,6 @@ pub mod prelude {
 }
 
 /// Compiles the examples of the guide.
-#[cfg(doctest)]
-#[doc = include_str!("../../../guide/contacts.md")]
-struct GuideContacts;
-
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/files.md")]
 struct GuideFiles;

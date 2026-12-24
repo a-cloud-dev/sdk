@@ -5,8 +5,6 @@
 use std::path::Path;
 
 const CLOSED_OR_BUILT_BY_PLUGINS: &[&str] = &[
-    "collections/types.rs Details",
-    "collections/types.rs Filter",
     "events/declared.rs Elsewhere",
     "fetch.rs Body",
     "fetch.rs HeaderValue",
