@@ -1,58 +1,33 @@
-//! The calendars and address books of the person, the same ones their phone
+//! The address books of the person, the same ones their phone
 //! syncs. Everything happens with their rights.
 //!
 //! Changes take effect at once, also if the request fails later.
 
-pub mod scheduling;
 mod types;
 
 use std::panic::Location;
 
 pub use types::{
-    Alarm, Applied, Category, Collection, Delta, Details, Entries, Entry, Fetched, Filter, Key,
-    Kind, Object, ObjectPage, Occurrence, Operation, Role, Share, Span, Version, Written,
+    Category, Collection, Delta, Details, Entries, Entry, Fetched, Filter, Key, Object, ObjectPage,
+    Operation, Role, Share, Version, Written,
 };
 
 use crate::error::at;
 use crate::sharing::Grantee;
-use crate::{Result, Timestamp, db, host};
+use crate::{Result, db, host};
 
-#[doc(hidden)]
-pub fn handle_alarm(alarm: Alarm, work: fn(Alarm) -> Result<()>) -> Result<(), String> {
-    crate::handler::run(move || work(alarm))
-}
-
-#[cfg(all(feature = "testing", not(target_family = "wasm")))]
-impl Alarm {
-    pub(crate) fn of(person: String, object: &Object) -> Self {
-        let written = |name: &str| {
-            let lines = object.data.lines();
-            let mut found = lines.filter_map(|line| line.split_once(':'));
-            found.find_map(|(head, value)| (head == name).then(|| value.trim().to_owned()))
-        };
-        Self {
-            id: format!("{person}-{}", object.key.uid),
-            person,
-            key: object.key.clone(),
-            title: written("SUMMARY").unwrap_or_default(),
-            start: Timestamp::now(),
-            about: crate::Subject::new("calendar", &object.key.collection),
-        }
-    }
-}
-
-/// Every calendar or address book the person can see. Their own default one is
+/// Every address book the person can see. Their own default one is
 /// made if there is none.
 #[track_caller]
-pub fn all(kind: Kind) -> Result<Vec<Collection>> {
-    at(host::collections_all(kind), Location::caller())
+pub fn all() -> Result<Vec<Collection>> {
+    at(host::collections_all(), Location::caller())
 }
 
 #[track_caller]
-pub fn create(kind: Kind, details: &Details) -> Result<Collection> {
+pub fn create(details: &Details) -> Result<Collection> {
     let location = Location::caller();
     db::changing(location)?;
-    at(host::collection_create(kind, details), location)
+    at(host::collection_create(details), location)
 }
 
 #[track_caller]
@@ -98,18 +73,6 @@ pub fn get(keys: &[Key]) -> Result<Fetched> {
     at(host::collection_get(keys), Location::caller())
 }
 
-/// What takes place between two times, at most 14 months apart.
-#[track_caller]
-pub fn between(
-    collections: &[&str],
-    start: Timestamp,
-    end: Timestamp,
-    after: Option<&str>,
-) -> Result<Span> {
-    let found = host::collection_between(collections, start, end, after);
-    at(found, Location::caller())
-}
-
 /// What changed since `token`, or everything without one.
 #[track_caller]
 pub fn changes(collection: &str, token: Option<&str>, limit: u32) -> Result<Delta> {
@@ -122,7 +85,6 @@ pub fn changes(collection: &str, token: Option<&str>, limit: u32) -> Result<Delt
 #[must_use = "nothing changes until apply"]
 pub struct Batch {
     operations: Vec<Operation>,
-    quietly: bool,
 }
 
 impl Batch {
@@ -156,7 +118,7 @@ impl Batch {
         self.with(Operation::Remove { key, etag })
     }
 
-    /// Into another collection of the same kind and owner.
+    /// Into another collection of the same owner.
     pub fn move_to(self, version: impl Into<Version>, collection: &str) -> Self {
         let Version { key, etag } = version.into();
         self.with(Operation::Move {
@@ -171,22 +133,11 @@ impl Batch {
         self
     }
 
-    /// Nobody is invited, for example when a file is imported.
-    pub fn quietly(self) -> Self {
-        Self {
-            quietly: true,
-            ..self
-        }
-    }
-
     #[track_caller]
-    pub fn apply(self) -> Result<Applied> {
+    pub fn apply(self) -> Result<Vec<Written>> {
         let location = Location::caller();
         db::changing(location)?;
-        at(
-            host::collection_apply(&self.operations, self.quietly),
-            location,
-        )
+        at(host::collection_apply(&self.operations), location)
     }
 }
 

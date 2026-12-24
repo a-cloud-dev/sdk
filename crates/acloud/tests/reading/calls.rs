@@ -1,5 +1,4 @@
-use acloud::collections::scheduling::{self, Rsvp};
-use acloud::collections::{self, Details, Key, Kind, Role};
+use acloud::collections::{self, Details, Role};
 use acloud::events::Event;
 use acloud::jobs::Job;
 use acloud::mail::{Draft, Marks, Selection, Vacation};
@@ -25,7 +24,7 @@ pub fn call(name: &str, upload: Result<blobs::Upload>) -> Result<()> {
         "authorization" => authorization(function),
         "blobs" => blob(function, upload),
         "chat" => chatting(function),
-        "collections" | "scheduling" => collection(function),
+        "collections" => collection(function),
         "files" | "live" => content(function),
         "mail" | "mail-delivery" | "mail-submission" => mailing(function),
         _ => other(name),
@@ -92,14 +91,12 @@ fn collection(function: &str) -> Result<()> {
     let details = Details::default();
     match function {
         "apply" => collections::Batch::new().apply().map(drop),
-        "apply-quietly" => collections::Batch::new().quietly().apply().map(drop),
-        "create" => collections::create(Kind::Calendar, &details).map(drop),
+        "create" => collections::create(&details).map(drop),
         "delete" => collections::delete("c"),
         "update" => collections::update("c", &details).map(drop),
         "grant" => collections::grant("c", &Grantee::Everyone, Role::View).map(drop),
         "leave" => collections::leave("c"),
         "revoke" => collections::revoke("c", "1"),
-        "respond" => scheduling::respond(&Key::new("c", "u"), Rsvp::Accepted).map(drop),
         _ => unnamed(),
     }
 }

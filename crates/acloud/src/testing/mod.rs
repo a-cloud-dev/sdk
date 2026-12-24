@@ -36,7 +36,7 @@ use stand_ins::{Local, Shared};
 pub use crate::http::Response;
 pub use connections::Client;
 pub use session::Session;
-pub use stand_ins::{QueuedJob, StandIns, TestCalendars, TestChat, TestMail};
+pub use stand_ins::{QueuedJob, StandIns, TestChat, TestMail};
 
 const MAX_BODY_BYTES: usize = 256 * 1024;
 
@@ -57,6 +57,7 @@ impl TestApp {
         let database = Database::create(plugin_dir.as_ref())?;
         let actor = Actor {
             id: "1".to_owned(),
+            account: Some("1".to_owned()),
             name: "Test user".to_owned(),
             language: None,
             time_zone: None,

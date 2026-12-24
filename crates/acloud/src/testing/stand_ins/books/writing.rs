@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
-use super::{Book, Stored, fault, text};
-use crate::collections::{Applied, Collection, Details, Key, Kind, Operation, Role, Written};
+use super::{Book, Stored, card, fault};
+use crate::collections::{Collection, Details, Key, Operation, Role, Written};
 use crate::host::{Fault, FaultKind};
 use crate::testing::stand_ins::StandIns;
 
@@ -21,27 +21,20 @@ fn require_name(details: &Details) -> Result<(), Fault> {
 }
 
 impl StandIns {
-    pub(super) fn add_book(&mut self, kind: Kind, details: &Details, is_default: bool) -> String {
-        let id = format!("c{}", self.calendars.next());
-        let components = match kind {
-            Kind::Calendar => vec!["VEVENT".to_owned(), "VTODO".to_owned()],
-            Kind::AddressBook => Vec::new(),
-        };
+    pub(super) fn add_book(&mut self, details: &Details, is_default: bool) -> String {
+        let id = format!("c{}", self.books.next());
         let info = Collection {
             id: id.clone(),
-            kind,
             name: details.name.clone(),
             description: details.description.clone(),
             color: details.color.clone(),
-            timezone: details.timezone.clone(),
-            components,
             role: Role::Owner,
             owner: String::new(),
             owner_name: String::new(),
             is_default,
             token: String::new(),
         };
-        self.calendars.books.push(Book {
+        self.books.all.push(Book {
             info,
             owner: self.acting.clone(),
             shares: Vec::new(),
@@ -52,55 +45,43 @@ impl StandIns {
         id
     }
 
-    pub(super) fn create_book(&mut self, kind: Kind, details: &Details) -> Result<String, Fault> {
+    pub(super) fn create_book(&mut self, details: &Details) -> Result<String, Fault> {
         require_name(details)?;
-        let books = self.calendars.books.iter();
-        let own = books.filter(|book| book.owner == self.acting && book.info.kind == kind);
+        let books = self.books.all.iter();
+        let own = books.filter(|book| book.owner == self.acting);
         if own.count() >= MAX_COLLECTIONS {
             return fault(FaultKind::Limit, "the collection is full");
         }
-        Ok(self.add_book(kind, details, false))
+        Ok(self.add_book(details, false))
     }
 
     pub(super) fn update_book(&mut self, id: &str, details: &Details) -> Result<(), Fault> {
         require_name(details)?;
         self.held_as(id, Role::Manage)?;
-        for book in &mut self.calendars.books {
+        for book in &mut self.books.all {
             if book.info.id == id {
                 book.info.name = details.name.clone();
                 book.info.description = details.description.clone();
                 book.info.color = details.color.clone();
-                book.info.timezone = details.timezone.clone();
             }
         }
         Ok(())
     }
 
     /// All of the operations or none.
-    pub(super) fn apply(
-        &mut self,
-        operations: &[Operation],
-        quietly: bool,
-    ) -> Result<Applied, Fault> {
+    pub(super) fn apply(&mut self, operations: &[Operation]) -> Result<Vec<Written>, Fault> {
         if operations.len() > MAX_OPERATIONS {
             return fault(FaultKind::Limit, "at most 200 operations");
         }
-        let before = self.calendars.books.clone();
-        let mut applied = Applied::default();
+        let before = self.books.all.clone();
+        let mut applied = Vec::with_capacity(operations.len());
         for operation in operations {
             match self.operate(operation) {
-                Ok(written) => applied.items.push(written),
+                Ok(written) => applied.push(written),
                 Err(refused) => {
-                    self.calendars.books = before;
+                    self.books.all = before;
                     return Err(refused);
                 }
-            }
-        }
-        for written in &applied.items {
-            if quietly {
-                self.calendars.quiet.insert(written.key.clone());
-            } else {
-                self.calendars.quiet.remove(&written.key);
             }
         }
         Ok(applied)
@@ -130,14 +111,14 @@ impl StandIns {
     }
 
     fn store(&mut self, key: &Key, data: &str) -> Written {
-        let revision = self.calendars.next();
+        let revision = self.books.next();
         let etag = format!("e{revision}");
         let stored = Stored {
             etag: etag.clone(),
             data: data.to_owned(),
             revision,
         };
-        for book in &mut self.calendars.books {
+        for book in &mut self.books.all {
             if book.info.id == key.collection {
                 book.removed.remove(&key.uid);
                 book.objects.insert(key.uid.clone(), stored.clone());
@@ -151,7 +132,7 @@ impl StandIns {
 
     fn put(&mut self, key: &Key, data: &str, etag: Option<&str>) -> Result<Written, Fault> {
         self.held_as(&key.collection, Role::Edit)?;
-        if text::property(data, "UID").as_deref() != Some(key.uid.as_str()) {
+        if card::property(data, "UID").as_deref() != Some(key.uid.as_str()) {
             return fault(FaultKind::Invalid, "the UID differs from the key");
         }
         if data.len() > MAX_OBJECT_BYTES {
@@ -163,8 +144,8 @@ impl StandIns {
 
     fn remove(&mut self, key: &Key, etag: &str) -> Result<String, Fault> {
         self.current(key, Some(etag))?;
-        let revision = self.calendars.next();
-        let books = self.calendars.books.iter_mut();
+        let revision = self.books.next();
+        let books = self.books.all.iter_mut();
         let book = books.filter(|book| book.info.id == key.collection);
         let mut data = String::new();
         for book in book {
@@ -179,11 +160,8 @@ impl StandIns {
     fn move_to(&mut self, key: &Key, etag: &str, target: &str) -> Result<Written, Fault> {
         let source = self.held_as(&key.collection, Role::Edit)?;
         let into = self.held_as(target, Role::Edit)?;
-        let is_alike = source.info.kind == into.info.kind
-            && source.owner == into.owner
-            && source.info.id != into.info.id;
-        if !is_alike {
-            let message = "move between two collections of one kind and owner";
+        if source.owner != into.owner || source.info.id == into.info.id {
+            let message = "move between two collections of one owner";
             return fault(FaultKind::Invalid, message);
         }
         let data = self.remove(key, etag)?;

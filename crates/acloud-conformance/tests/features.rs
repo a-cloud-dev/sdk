@@ -138,6 +138,8 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
             "UPDATE \"note\" SET \"title\" = $1",
             "render report with 1",
             "lookup 1",
+            "accounts 3",
+            "by-address mailto:grace@example.org",
             "log: r1 0 ",
             "enqueue count 5",
             "secret key",
@@ -149,25 +151,14 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
 }
 
 #[test]
-fn calendars_are_asked_through_their_interface() -> TestResult {
+fn address_books_are_asked_through_their_interface() -> TestResult {
     let mut plugin = built()?;
 
-    let (answer, _) = plugin.request("POST", "/calendars", "")?;
+    let (answer, _) = plugin.request("POST", "/contacts", "")?;
 
     assert_eq!(answer.status, 200, "{}", answer.body);
-    assert_eq!(answer.body, r#""Personal 120 true""#);
-    assert_eq!(
-        plugin.journal.events,
-        [
-            "between 60 120",
-            "put n",
-            "remove a",
-            "move a to c2",
-            "respond a",
-            "addresses 1",
-            "busy 1 60 120",
-        ]
-    );
+    assert_eq!(answer.body, r#""Contacts a""#);
+    assert_eq!(plugin.journal.events, ["put n", "remove a", "move a to c2"]);
     Ok(())
 }
 

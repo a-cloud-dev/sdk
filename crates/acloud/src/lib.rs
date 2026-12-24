@@ -57,8 +57,8 @@ pub mod testing;
 
 pub use acloud_macros::{
     Fields, Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs,
-    on, on_alarm, pages, patch, port, post, put, resource, search_source, serve, service, shell,
-    step, tools, view, webhooks,
+    on, pages, patch, port, post, put, resource, search_source, serve, service, shell, step, tools,
+    view, webhooks,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};
@@ -71,12 +71,12 @@ pub use value::{Field, Id, Kind, Value, Version};
 pub mod __private {
     pub use crate::facts::{joined, length};
     #[cfg(not(target_family = "wasm"))]
-    pub use crate::meta::{
-        AlarmHandler, EventHandler, JobHandler, PageHandler, SearchHandler, ServeHandler,
-        ServiceHandler, ShellHandler, ToolHandler, WebhookHandler,
-    };
-    #[cfg(not(target_family = "wasm"))]
     pub use crate::meta::{DeclaredEvent, DeclaredJob, DeclaredResource, LiveRoom};
+    #[cfg(not(target_family = "wasm"))]
+    pub use crate::meta::{
+        EventHandler, JobHandler, PageHandler, SearchHandler, ServeHandler, ServiceHandler,
+        ShellHandler, ToolHandler, WebhookHandler,
+    };
     pub use crate::meta::{Found, Route};
     pub use inventory;
     pub use serde;
@@ -102,8 +102,8 @@ pub mod prelude {
 
 /// Compiles the examples of the guide.
 #[cfg(doctest)]
-#[doc = include_str!("../../../guide/calendars.md")]
-struct GuideCalendars;
+#[doc = include_str!("../../../guide/contacts.md")]
+struct GuideContacts;
 
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/files.md")]
@@ -124,3 +124,7 @@ struct GuideChat;
 #[cfg(doctest)]
 #[doc = include_str!("../../../guide/tools.md")]
 struct GuideTools;
+
+#[cfg(doctest)]
+#[doc = include_str!("../../../guide/paths.md")]
+struct GuidePaths;

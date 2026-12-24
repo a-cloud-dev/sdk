@@ -23,7 +23,6 @@ inventory::collect!(Route);
 #[cfg(not(target_family = "wasm"))]
 mod local {
     use crate::Timestamp;
-    use crate::collections::Alarm;
     use crate::events::Delivery;
     use crate::http::Response;
     use crate::pages::{Answer, Visit};
@@ -34,7 +33,6 @@ mod local {
 
     /// `None` if the handler does not take this one.
     pub struct EventHandler(pub fn(&Delivery) -> Option<Result<(), String>>);
-    pub struct AlarmHandler(pub fn(Alarm) -> Result<(), String>);
     pub struct JobHandler(pub fn(&str, &str, u32) -> Option<Result<(), String>>);
     /// `None` if the plugin has no webhook of this name.
     pub type WebhookCall = fn(&str, &str, &[u8]) -> Option<Result<(), String>>;
@@ -71,7 +69,6 @@ mod local {
         pub agenda: fn(Timestamp, Timestamp, u32) -> Result<Vec<AgendaEntry>, String>,
     }
 
-    inventory::collect!(AlarmHandler);
     inventory::collect!(DeclaredEvent);
     inventory::collect!(DeclaredJob);
     inventory::collect!(DeclaredResource);
@@ -88,7 +85,6 @@ mod local {
 
 #[cfg(not(target_family = "wasm"))]
 pub use local::{
-    AlarmHandler, DeclaredEvent, DeclaredJob, DeclaredResource, EventHandler, JobHandler, LiveRoom,
-    PageHandler, SearchHandler, ServeHandler, ServiceHandler, ShellHandler, ToolHandler,
-    WebhookHandler,
+    DeclaredEvent, DeclaredJob, DeclaredResource, EventHandler, JobHandler, LiveRoom, PageHandler,
+    SearchHandler, ServeHandler, ServiceHandler, ShellHandler, ToolHandler, WebhookHandler,
 };

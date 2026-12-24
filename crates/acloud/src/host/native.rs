@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::{
-    Calendars, Chatting, Connections, Fault, FaultKind, Level, Mailing, Rows, Services,
+    Chatting, Collections, Connections, Fault, FaultKind, Level, Mailing, Rows, Services,
     SettingValue,
 };
 use crate::sharing::{Grantee, Held, Resource, Share};
@@ -48,7 +48,7 @@ pub trait Host {
         None
     }
 
-    fn calendars(&mut self) -> Option<&mut dyn Calendars> {
+    fn collections(&mut self) -> Option<&mut dyn Collections> {
         None
     }
 

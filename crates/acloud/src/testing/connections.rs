@@ -89,6 +89,7 @@ impl RunningPart {
         let actor = match asked.by {
             Some(person) => Actor {
                 id: person.id,
+                account: None,
                 name: person.name,
                 language: None,
                 time_zone: None,
@@ -99,6 +100,7 @@ impl RunningPart {
                 let plugin = self.stand_ins.borrow().plugin.clone();
                 Actor {
                     id: plugin.clone(),
+                    account: None,
                     name: plugin,
                     language: None,
                     time_zone: None,

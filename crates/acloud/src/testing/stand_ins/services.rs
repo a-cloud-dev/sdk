@@ -344,6 +344,18 @@ impl Services for Local {
         self.named(|party| parties.contains(&party.grantee()))
     }
 
+    fn accounts(&mut self, people: &[String]) -> Answer<Vec<Option<String>>> {
+        self.person()?;
+        limits::lookup(people.len())?;
+        self.with(|held| people.iter().map(|id| held.account_of(id)).collect())
+    }
+
+    fn by_address(&mut self, addresses: &[String]) -> Answer<Vec<Option<Party>>> {
+        self.person()?;
+        limits::lookup(addresses.len())?;
+        self.with(|held| addresses.iter().map(|one| held.at_address(one)).collect())
+    }
+
     fn render(
         &mut self,
         name: &str,

@@ -135,12 +135,6 @@ pub fn events(_arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// its own takes nothing and is marked `#[job(every = "1h")]` or
 /// `#[job(daily = "03:00")]`.
 #[proc_macro_attribute]
-pub fn on_alarm(_arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let function = parse_macro_input!(item as syn::ItemFn);
-    output(handlers::on_alarm(&function))
-}
-
-#[proc_macro_attribute]
 pub fn jobs(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let module = parse_macro_input!(item as syn::ItemMod);
     output(handlers::jobs(module))
