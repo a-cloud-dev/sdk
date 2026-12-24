@@ -9,7 +9,7 @@ const QUIET_ROUNDS = 3
 
 export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; call?: boolean }
 export type Reply = { view?: string; data?: Json; errors?: Errors; value?: Json }
-export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean }
+export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean; saves?: () => boolean }
 
 type Found<K extends ComponentName> = Extract<TreeNode, { type: K }>
 
@@ -38,6 +38,7 @@ export async function openPage(options: Options) {
   let sequence = 0
   const surfaced: { node: number; type: string; data: Json }[] = []
   const focused: number[] = []
+  const written = new Map<number, Json>()
   let ponged = (): void => undefined
 
   const post = (message: HostMessage) => port1.postMessage(message)
@@ -61,6 +62,13 @@ export async function openPage(options: Options) {
     post({ t: 'visited', i: asked, id, errors })
   }
 
+  const store = (id: number, node: number) => {
+    const found = tree.nodes.get(node)
+    const value = written.get(node) ?? (found?.type === 'RichText' ? found.props.value : null)
+    const isStored = options.saves?.() ?? true
+    post({ t: 'visited', i: instance, id, errors: isStored ? {} : { flush: 'not stored' }, value })
+  }
+
   port1.onmessage = (event: MessageEvent<string>) => {
     try {
       const message = v.parse(guestMessage, JSON.parse(event.data))
@@ -71,6 +79,7 @@ export async function openPage(options: Options) {
       else if (message.t === 'error') failure = message.message
       else if (message.t === 'surface') surfaced.push({ node: message.node, type: message.type, data: message.data })
       else if (message.t === 'surfaceFocus') focused.push(message.node)
+      else if (message.t === 'flush') store(message.id, message.node)
       else if (message.t === 'commit') {
         if (message.i === instance) tree = applyCommit(tree, message, local, 'strict')
       }
@@ -125,6 +134,7 @@ export async function openPage(options: Options) {
   const fire = async (node: TreeNode, name: string, detail: Json) => {
     if (!node.events.includes(name)) throw new Error(`${node.type} does not listen to ${name}`)
     sequence += 1
+    if (node.type === 'RichText' && name === 'change') written.set(node.id, detail)
     post({ t: 'event', i: instance, node: node.id, name, detail, seq: sequence })
     await settle()
   }

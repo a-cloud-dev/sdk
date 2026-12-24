@@ -10,10 +10,9 @@ use super::calls::Calls;
 use super::raw::{self, Raw};
 use super::stand_ins::{Local, asked_people};
 use crate::host::{
-    Chatting, Collections, Connections, Fault, FaultKind, Host, Level, Mailing, Rows, Services,
-    SettingValue,
+    Connections, Fault, FaultKind, Host, Level, Mailing, Rows, Services, SettingValue,
 };
-use crate::sharing::{Grantee, Held, Resource, Share};
+use crate::sharing::{Grantee, Held, PersonActions, Resource, Share};
 use crate::{Actor, Kind, Person, Value};
 
 const MAX_ROWS: usize = 5000;
@@ -353,15 +352,7 @@ impl Host for PostgresHost {
         Some(self.acting())
     }
 
-    fn chat(&mut self) -> Option<&mut dyn Chatting> {
-        Some(self.acting())
-    }
-
     fn mail(&mut self) -> Option<&mut dyn Mailing> {
-        Some(self.acting())
-    }
-
-    fn collections(&mut self) -> Option<&mut dyn Collections> {
         Some(self.acting())
     }
 
@@ -424,6 +415,16 @@ impl Host for PostgresHost {
         people: &[String],
     ) -> Answer<Vec<String>> {
         self.do_allowed(kind, id, action, people)
+    }
+
+    fn people_on(
+        &mut self,
+        thing: &Resource,
+        action: Option<&str>,
+        after: Option<&str>,
+        limit: u32,
+    ) -> Answer<(Vec<PersonActions>, Option<String>)> {
+        self.do_people_on(thing, action, after, limit)
     }
 
     fn peer(&mut self, name: &str) -> Option<Rc<dyn Any>> {

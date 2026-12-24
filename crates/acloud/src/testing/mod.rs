@@ -36,7 +36,7 @@ use stand_ins::{Local, Shared};
 pub use crate::http::Response;
 pub use connections::{Client, Server};
 pub use session::Session;
-pub use stand_ins::{Certificate, QueuedJob, StandIns, TestChat, TestMail, TestNames};
+pub use stand_ins::{Certificate, QueuedJob, StandIns, TestMail, TestNames};
 
 const MAX_BODY_BYTES: usize = 256 * 1024;
 

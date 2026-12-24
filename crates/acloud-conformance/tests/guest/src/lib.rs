@@ -28,6 +28,7 @@ fn team(id: Id) -> Result<()> {
     thing.register_shared(&[(owner, &["view", "share"])])?;
     let asked: Vec<String> = (0..150).map(|at| at.to_string()).collect();
     thing.who_may("view", &asked)?;
+    thing.people("view")?;
     Ok(())
 }
 
@@ -42,6 +43,7 @@ fn everything() -> Result<Json<String>> {
     let blob = acloud::blobs::store("a.txt", "text/plain", b"hi")?;
     blob.keep()?;
     let entry = acloud::files::create("7", "a.txt", &blob)?;
+    entry.set_preview(&blob)?;
     let text = acloud::files::open(&entry.id)?.bytes()?;
     let about = acloud::Subject::new("note", 4);
     NOTED.publish("4".parse::<Id>()?)?;
@@ -72,21 +74,6 @@ fn everything() -> Result<Json<String>> {
         people[0].name,
         missing.err()
     )))
-}
-
-#[post("/contacts")]
-fn contacts() -> Result<Json<String>> {
-    use acloud::collections::{self, Batch};
-
-    let book = collections::all()?.remove(0);
-    let page = collections::objects(&book.id, None, 10)?;
-    let found = page.items.first().ok_or_else(Error::not_found)?;
-    Batch::new()
-        .add(&book.id, "n", "data")
-        .remove(found)
-        .move_to(found, "c2")
-        .apply()?;
-    Ok(Json(format!("{} {}", book.name, found.key.uid)))
 }
 
 #[acloud::jobs]

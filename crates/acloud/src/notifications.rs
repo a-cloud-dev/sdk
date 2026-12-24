@@ -6,12 +6,12 @@ use crate::{Result, Subject, db, error::at, host};
 
 /// One notification. The words for `kind` are in the listing of the plugin,
 /// with gaps filled by `argument`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(not(feature = "host-side"), non_exhaustive)]
 pub struct Notification {
     pub kind: String,
     /// Who may not see every one of these is left out. Each is a kind with
-    /// `#[acloud::resource]`, or an address book.
+    /// `#[acloud::resource]`.
     pub about: Vec<Subject>,
     /// The page of the plugin it opens.
     pub path: String,

@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::blobs::Blob;
 use crate::{Result, error::at, host};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
     Pdf,
     Docx,

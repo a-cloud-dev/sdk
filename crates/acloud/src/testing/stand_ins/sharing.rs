@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::__private::DeclaredResource;
 use crate::host::{Fault, FaultKind};
-use crate::sharing::{Grantee, Held, Share};
+use crate::sharing::{Grantee, Held, PersonActions, Share};
 
 /// The owner of a thing may do everything its kind declares.
 fn declared(kind: &str) -> BTreeSet<String> {
@@ -41,7 +41,7 @@ impl Sharing {
         self.owners.contains_key(thing) || self.shares.iter().any(|(held, _)| held == thing)
     }
 
-    pub(super) fn is_registered(&self, kind: &str, id: &str) -> bool {
+    pub(in crate::testing) fn is_registered(&self, kind: &str, id: &str) -> bool {
         self.known(&thing(kind, id))
     }
 
@@ -68,6 +68,38 @@ impl Sharing {
 
     pub(in crate::testing) fn has_any(&self, person: &str, kind: &str, id: &str) -> bool {
         !self.actions(person, &thing(kind, id)).is_empty()
+    }
+
+    /// Everyone of `known`, the owner and whoever a share names, with what they may
+    /// do. In the order of their ids, as on the server.
+    pub(in crate::testing) fn people_on(
+        &self,
+        kind: &str,
+        id: &str,
+        known: impl Iterator<Item = String>,
+    ) -> Vec<PersonActions> {
+        let thing = thing(kind, id);
+        let shares = self.shares.iter().filter(|(held, _)| *held == thing);
+        let named = shares.flat_map(|(_, share)| match &share.grantee {
+            Grantee::User(id) => vec![id.clone()],
+            Grantee::Group(name) => {
+                let members = self.groups.get(name).into_iter().flatten();
+                members.cloned().collect()
+            }
+            Grantee::Everyone => Vec::new(),
+        });
+        let owner = self.owners.get(&thing).cloned();
+        let everyone: BTreeSet<String> = known.chain(named).chain(owner).collect();
+        let mut people: Vec<PersonActions> = everyone
+            .into_iter()
+            .map(|person| PersonActions {
+                actions: self.actions(&person, &thing).into_iter().collect(),
+                person,
+            })
+            .filter(|one| !one.actions.is_empty())
+            .collect();
+        people.sort_by_key(|one| one.person.parse::<i64>().unwrap_or(i64::MAX));
+        people
     }
 
     pub(crate) fn may(&self, person: &str, kind: &str, id: &str, action: &str) -> bool {

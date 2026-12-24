@@ -4,11 +4,11 @@ use std::hash::{BuildHasher, Hasher, RandomState};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::{
-    Chatting, Collections, Connections, Fault, FaultKind, Level, Mailing, Rows, Services,
-    SettingValue,
-};
-use crate::sharing::{Grantee, Held, Resource, Share};
+use serde::Serialize;
+
+use super::measure;
+use super::{Connections, Fault, FaultKind, Level, Mailing, Rows, Services, SettingValue};
+use crate::sharing::{Grantee, Held, PersonActions, Resource, Share};
 use crate::{Actor, Person, Value};
 
 pub type Answer<T> = Result<T, Fault>;
@@ -45,14 +45,6 @@ pub trait Host {
     fn log(&mut self, level: Level, message: &str, fields: &[(&str, &str)]);
 
     fn services(&mut self) -> Option<&mut dyn Services> {
-        None
-    }
-
-    fn collections(&mut self) -> Option<&mut dyn Collections> {
-        None
-    }
-
-    fn chat(&mut self) -> Option<&mut dyn Chatting> {
         None
     }
 
@@ -129,6 +121,15 @@ pub trait Host {
     ) -> Answer<Vec<String>> {
         not_offered()
     }
+    fn people_on(
+        &mut self,
+        _thing: &Resource,
+        _action: Option<&str>,
+        _after: Option<&str>,
+        _limit: u32,
+    ) -> Answer<(Vec<PersonActions>, Option<String>)> {
+        not_offered()
+    }
 }
 
 thread_local! {
@@ -174,9 +175,12 @@ pub(super) fn refuse_reading() -> Answer<()> {
 }
 
 /// One call to the platform that changes something.
-pub(super) fn change<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
+pub(super) fn change<T: Serialize>(
+    arguments: impl Serialize,
+    run: impl FnOnce(&mut dyn Host) -> Answer<T>,
+) -> Answer<T> {
     refuse_reading()?;
-    with(run)
+    with(arguments, run)
 }
 
 /// Reaches the host without counting a call.
@@ -193,11 +197,25 @@ pub(super) fn reach<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T
     })
 }
 
-/// One call to the platform.
-pub(super) fn with<T>(run: impl FnOnce(&mut dyn Host) -> Answer<T>) -> Answer<T> {
+fn fits(size: usize, what: &str) -> Answer<()> {
+    if size > measure::MOST {
+        let message = format!("{what} exceed the value limit: 1 MiB in one call is the most");
+        return Err(Fault::new(FaultKind::Limit, message));
+    }
+    Ok(())
+}
+
+/// One call to the platform. `arguments` is a tuple of what crosses with it.
+pub(super) fn with<T: Serialize>(
+    arguments: impl Serialize,
+    run: impl FnOnce(&mut dyn Host) -> Answer<T>,
+) -> Answer<T> {
     reach(|host| {
         host.platform_call()?;
-        run(host)
+        fits(measure::of(&arguments).saturating_sub(8), "arguments")?;
+        let answer = run(host)?;
+        fits(measure::of(&answer).saturating_add(8), "result")?;
+        Ok(answer)
     })
 }
 
@@ -210,15 +228,19 @@ pub(crate) fn count_plugin_call() -> Answer<()> {
 }
 
 pub(crate) fn query(statement: &str, parameters: &[Value]) -> Answer<Rows> {
-    with(|host| host.query(statement, parameters.to_vec()))
+    with((statement, parameters), |host| {
+        host.query(statement, parameters.to_vec())
+    })
 }
 
 pub(crate) fn execute(statement: &str, parameters: &[Value]) -> Answer<u64> {
-    with(|host| host.execute(statement, parameters.to_vec()))
+    with((statement, parameters), |host| {
+        host.execute(statement, parameters.to_vec())
+    })
 }
 
 pub(crate) fn begin() -> Answer<()> {
-    with(|host| host.begin())
+    with((), |host| host.begin())
 }
 
 pub(crate) fn commit() -> Answer<()> {
@@ -230,7 +252,7 @@ pub(crate) fn rollback() -> Answer<()> {
 }
 
 pub(crate) fn savepoint() -> Answer<()> {
-    with(|host| host.savepoint())
+    with((), |host| host.savepoint())
 }
 
 pub(crate) fn release_savepoint() -> Answer<()> {
@@ -242,58 +264,62 @@ pub(crate) fn rollback_to_savepoint() -> Answer<()> {
 }
 
 pub(crate) fn actor() -> Answer<Actor> {
-    with(|host| host.actor())
+    with((), |host| host.actor())
 }
 
 pub(crate) fn people(ids: &[String]) -> Answer<Vec<Person>> {
-    with(|host| host.people(ids))
+    with((ids,), |host| host.people(ids))
 }
 
 pub(crate) fn setting(name: &str) -> Answer<Option<SettingValue>> {
-    with(|host| host.setting(name))
+    with((name,), |host| host.setting(name))
 }
 
 pub(crate) fn log(level: Level, message: &str, fields: &[(&str, &str)]) {
-    let _ = with(|host| {
+    let _ = with((message, fields), |host| {
         host.log(level, message, fields);
         Ok(())
     });
 }
 
 pub(crate) fn register(kind: &str, id: &str) -> Answer<()> {
-    change(|host| host.register(kind, id))
+    change((kind, id), |host| host.register(kind, id))
 }
 
 pub(crate) fn unregister(kind: &str, id: &str) -> Answer<()> {
-    change(|host| host.unregister(kind, id))
+    change((kind, id), |host| host.unregister(kind, id))
 }
 
 pub(crate) fn transfer(kind: &str, id: &str, owner: &str) -> Answer<()> {
-    change(|host| host.transfer(kind, id, owner))
+    change((kind, id, owner), |host| host.transfer(kind, id, owner))
 }
 
 pub(crate) fn check(resource: &Resource, action: &str) -> Answer<bool> {
-    with(|host| host.check(resource, action))
+    with((resource, action), |host| host.check(resource, action))
 }
 
 pub(crate) fn my_actions(resource: &Resource) -> Answer<Vec<String>> {
-    with(|host| host.my_actions(resource))
+    with((resource,), |host| host.my_actions(resource))
 }
 
 pub(crate) fn grant(resource: &Resource, to: &Grantee, actions: &[&str]) -> Answer<Share> {
-    change(|host| host.grant(resource, to, actions))
+    change((resource, to, actions), |host| {
+        host.grant(resource, to, actions)
+    })
 }
 
 pub(crate) fn grants(resource: &Resource) -> Answer<Vec<Share>> {
-    with(|host| host.grants(resource))
+    with((resource,), |host| host.grants(resource))
 }
 
 pub(crate) fn revoke(share: i64) -> Answer<()> {
-    change(|host| host.revoke(share))
+    change((share,), |host| host.revoke(share))
 }
 
 pub(crate) fn register_shared(kind: &str, id: &str, members: &[(Grantee, &[&str])]) -> Answer<()> {
-    change(|host| host.register_shared(kind, id, members))
+    change((kind, id, members), |host| {
+        host.register_shared(kind, id, members)
+    })
 }
 
 pub(crate) fn accessible(
@@ -302,7 +328,9 @@ pub(crate) fn accessible(
     after: Option<&str>,
     limit: u32,
 ) -> Answer<(Vec<Held>, Option<String>)> {
-    with(|host| host.accessible(kind, action, after, limit))
+    with((kind, action, after, limit), |host| {
+        host.accessible(kind, action, after, limit)
+    })
 }
 
 pub(crate) fn allowed(
@@ -311,7 +339,20 @@ pub(crate) fn allowed(
     action: &str,
     people: &[String],
 ) -> Answer<Vec<String>> {
-    with(|host| host.allowed(kind, id, action, people))
+    with((kind, id, action, people), |host| {
+        host.allowed(kind, id, action, people)
+    })
+}
+
+pub(crate) fn people_on(
+    thing: &Resource,
+    action: Option<&str>,
+    after: Option<&str>,
+    limit: u32,
+) -> Answer<(Vec<PersonActions>, Option<String>)> {
+    with((thing, action, after, limit), |host| {
+        host.people_on(thing, action, after, limit)
+    })
 }
 
 pub(crate) fn now_micros() -> i64 {

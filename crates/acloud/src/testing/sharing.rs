@@ -3,8 +3,9 @@
 use super::host::PostgresHost;
 use super::stand_ins::{Sharing, asked_people, limits};
 use crate::__private::DeclaredResource;
+use crate::directory::PartyKind;
 use crate::host::{Fault, FaultKind};
-use crate::sharing::{Grantee, Held, Resource, Share};
+use crate::sharing::{Grantee, Held, PersonActions, Resource, Share};
 
 type Answer<T> = std::result::Result<T, Fault>;
 
@@ -159,5 +160,39 @@ impl PostgresHost {
         let may = people.iter();
         let may = may.filter(|person| held.may(person, kind, id, action));
         Ok(may.cloned().collect())
+    }
+
+    pub(super) fn do_people_on(
+        &mut self,
+        thing: &Resource,
+        action: Option<&str>,
+        after: Option<&str>,
+        limit: u32,
+    ) -> Answer<(Vec<PersonActions>, Option<String>)> {
+        let (kind, id) = (thing.kind(), thing.id());
+        reference(kind, id)?;
+        declared(kind, action.as_slice())?;
+        let caller = self.state.borrow().actor.id.clone();
+        let stand_ins = self.services.0.borrow();
+        let held = &stand_ins.sharing;
+        let is_hidden = !stand_ins.background && !held.has_any(&caller, kind, id);
+        if is_hidden || !held.is_registered(kind, id) {
+            return Err(Fault::new(FaultKind::NotFound, "not found"));
+        }
+        let users = stand_ins.people.iter();
+        let users = users.filter(|one| one.kind == PartyKind::User);
+        let known = users.map(|one| one.id.clone()).chain([caller]);
+        let mut people = held.people_on(kind, id, known);
+        people
+            .retain(|one| action.is_none_or(|action| one.actions.iter().any(|may| may == action)));
+        let start = after.map_or(0, |after| {
+            let found = people.iter().position(|one| one.person == after);
+            found.map_or(people.len(), |at| at + 1)
+        });
+        let rest = people.split_off(start);
+        let limit = usize::try_from(limit).unwrap_or(usize::MAX);
+        let page: Vec<PersonActions> = rest.iter().take(limit).cloned().collect();
+        let last = page.last().map(|one| one.person.clone());
+        Ok((page, last.filter(|_| rest.len() > limit)))
     }
 }

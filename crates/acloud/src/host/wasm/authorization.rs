@@ -1,6 +1,6 @@
 use super::Answer;
 use super::bindings::acloud::platform::authorization as wit;
-use crate::sharing::{Grantee, Held, Resource, Share};
+use crate::sharing::{Grantee, Held, PersonActions, Resource, Share};
 
 fn grantee_out(to: &Grantee) -> wit::Grantee {
     match to {
@@ -99,4 +99,18 @@ pub(crate) fn allowed(
     people: &[String],
 ) -> Answer<Vec<String>> {
     Ok(wit::allowed(kind, id, action, people)?)
+}
+
+pub(crate) fn people_on(
+    thing: &Resource,
+    action: Option<&str>,
+    after: Option<&str>,
+    limit: u32,
+) -> Answer<(Vec<PersonActions>, Option<String>)> {
+    let found = wit::people(thing.kind(), thing.id(), action, after, limit)?;
+    let people = found.people.into_iter().map(|one| PersonActions {
+        person: one.person,
+        actions: one.actions,
+    });
+    Ok((people.collect(), found.next))
 }

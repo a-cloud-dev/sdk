@@ -64,7 +64,6 @@ The server is stricter in a few places a local test does not know about:
 - how long and how much all requests together may use the database
 - how often a person or a plugin may do something in a given time
 - what an administrator has forbidden for a plugin or a person
-- how a mail is drawn: `mail::display` gives no blocks in a local test
 
 ## A table
 
@@ -378,7 +377,7 @@ pub mod api {
 ```
 
 A notification reaches only people who can see what it is about: a kind with
-`#[acloud::resource]`, or an address book. Another kind is an error.
+`#[acloud::resource]`. Another kind is an error.
 The notifications of a plugin are read by the administrator before anyone gets
 one, so their words stand in `plugin.toml`, next to `Cargo.toml`:
 
@@ -396,6 +395,8 @@ What happens here:
   `error!`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what.
+  `Note::item(id).people("view")` gives the ids of everyone who may see it, also in
+  a job; `people_and_actions()` adds what each of them may do.
 - `live(read = "view", write = "edit")` gives each note a room several people
   write in at once, see [Live rooms](pages.md#live-rooms).
   `Note::item(id).live()` has `read()`, `seed(..)`, `revert()` and `clear()`.
@@ -411,10 +412,8 @@ What happens here:
 - A page handler shows a view of your page by name, sends the person elsewhere or
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
-The address books of a person are in `acloud::collections`, see
-[Contacts](contacts.md). Their mail is in `acloud::mail`,
-see [Mail](mail.md), their conversations and calls in `acloud::chat` and
-`acloud::calls`, see [Chat and calls](chat.md). What assistants may do for a person is in
+To send mail for a person there is `acloud::mail`, see [Mail](mail.md). What
+assistants may do for a person is in
 [Tools for assistants](tools.md). Your
 app can [open files](opening.md) from Files.
 
@@ -572,7 +571,10 @@ tuple:
 `app.stand_ins().peer("contacts::notify", |_: (Vec<i64>, String)| Ok(()));`
 
 If your plugin also works without it, use `acloud-plugin add --optional contacts`. The
-call then answers that the plugin is not there, and you can go on.
+call then answers that the plugin is not there, and you can go on. It answers
+the same while the other plugin is switched off or its functions have another
+shape than yours expects, so either of the two can be updated first. They find
+each other by themselves once that changes.
 
 ## Rights that come from other things
 
@@ -661,8 +663,7 @@ An event tells other plugins that something happened.
   The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
   name does not build. Listening does not need the other plugin to be installed.
 
-The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and
-`platform::COLLECTION_CHANGED` in `acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
+The platform has `platform::PERSON_REMOVED` and `platform::GROUP_REMOVED` in `acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
 event as if it was published. Write `pub mod contacts;` to name it there.
 
 Removing an event, or changing what it is about, needs a new major version.
@@ -728,6 +729,7 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 
 | What | At most |
 | --- | --- |
+| one call to the cloud, and its answer | 1 MiB each |
 | one query | 5000 rows and 512 KiB |
 | one request to your plugin | 256 KiB |
 | data your plugin keeps | 1 GiB |
@@ -735,8 +737,9 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 | the built plugin | 8 MiB |
 | the package you publish | 64 MiB, and 48 MiB unpacked without its assets |
 
-Local tests stop at the first two. Files a person uploads have their own limits,
-see [Pages](pages.md#files).
+Local tests stop at the first three. `Blob::read` splits a long read by itself,
+so any length works. Files a person uploads have their own limits, see
+[Pages](pages.md#files).
 
 ## When the cloud learns something new
 

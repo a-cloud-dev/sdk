@@ -129,6 +129,10 @@ pub(crate) fn file_replace(id: &str, content: &str, version: &str, keep: Keep) -
     Ok(entry(wit_files::replace(id, content, version, keep)?))
 }
 
+pub(crate) fn file_set_preview(id: &str, picture: &str, version: &str) -> Answer<()> {
+    Ok(wit_files::set_preview(id, picture, version)?)
+}
+
 pub(crate) fn search_find(query: &str, about: Option<&Subject>, limit: u32) -> Answer<Vec<Hit>> {
     let about = about.map(subject);
     let found = wit_search::find(query, about.as_ref(), limit)?;
@@ -218,18 +222,19 @@ fn room(about: &Resource) -> types::Subject {
     subject(&Subject::new(about.kind(), about.id()))
 }
 
-pub(crate) fn live_read(about: &Resource) -> Answer<LiveDocument> {
+pub(crate) fn live_read(about: &Resource) -> Answer<(LiveDocument, Option<Blob>)> {
     let found = wit_live::read(&room(about))?;
-    Ok(LiveDocument {
+    let document = LiveDocument {
         version: found.version,
         snapshot: found.snapshot,
         snapshot_version: found.snapshot_version,
         snapshot_by: found.snapshot_by,
-    })
+    };
+    Ok((document, found.large.map(blob)))
 }
 
-pub(crate) fn live_seed(about: &Resource, state: &str) -> Answer<bool> {
-    Ok(wit_live::seed(&room(about), state)?)
+pub(crate) fn live_seed(about: &Resource, blob: &str) -> Answer<bool> {
+    Ok(wit_live::seed(&room(about), blob)?)
 }
 
 pub(crate) fn live_revert(about: &Resource) -> Answer<bool> {

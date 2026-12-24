@@ -1,119 +1,85 @@
 #![cfg(feature = "testing")]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use acloud::mail::{self, Draft, Marks, Purpose, Query, Selection, Sending, State};
-use acloud::mail::{Action, Rule, RuleField};
+use acloud::blobs;
+use acloud::mail::{self, Draft, Sending, State};
 use acloud::prelude::*;
 use acloud::testing::TestApp;
 
 const ME: &str = "1";
+const FRIEND: &str = "robin@example.org";
 
 fn app() -> Result<TestApp> {
-    let folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app");
-    TestApp::start(folder)
-}
-
-fn inbox() -> Result<Vec<mail::Thread>> {
-    let inbox = mail::mailbox(Purpose::Inbox)?;
-    Ok(mail::threads(&Query::in_mailbox(inbox.id), None, 50)?.items)
+    TestApp::start(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app"))
 }
 
 fn status<T>(outcome: Result<T>) -> Option<u16> {
     outcome.err().map(|error| error.kind().status())
 }
 
-#[test]
-fn a_person_reads_marks_and_moves_their_mail() -> Result<()> {
-    let mut app = app()?;
-    let mail = |app: &mut TestApp, subject: &str, text: &str| {
-        let from = "robin@example.org";
-        app.stand_ins().mail.receive(ME, from, subject, text)
-    };
-    mail(&mut app, "Lunch", "Friday at noon?");
-    let plans = mail(&mut app, "Plans", "The harbour plan is attached.");
-    app.stand_ins()
-        .add_mail_attachment(ME, &plans, "plan.txt", "text/plain", b"cranes");
-
-    let listed = app.run(inbox)?;
-    let subjects: Vec<&str> = listed
-        .iter()
-        .map(|thread| thread.subject.as_str())
-        .collect();
-    assert_eq!(subjects, ["Plans", "Lunch"]);
-    assert!(listed[0].has_attachments && listed[0].unread == 1);
-
-    let (text, attached) = app.run(|| {
-        let found = mail::messages(std::slice::from_ref(&plans))?;
-        let file = mail::attachment(&plans, found[0].parts[0].index)?;
-        Ok((found[0].text.clone(), file.name))
-    })?;
-    assert_eq!(
-        (text.as_str(), attached.as_str()),
-        ("The harbour plan is attached.", "plan.txt")
-    );
-
-    let token = app.run(|| Ok(mail::changes(None, 100)?.token))?;
-    app.run(|| {
-        let archive = mail::mailbox(Purpose::Archive)?;
-        let lunch = Selection::thread(inbox()?[1].id.clone());
-        mail::mark(&lunch, &Marks::read())?;
-        mail::move_to(&lunch, &archive.id)?;
-        mail::remove(&Selection::message(plans.clone()))
-    })?;
-
-    let (left, changed, unread_trash) = app.run(|| {
-        let changed = mail::changes(Some(&token), 100)?;
-        let trash = mail::mailbox(Purpose::Trash)?;
-        Ok((inbox()?.len(), changed.threads.len(), trash.unread))
-    })?;
-    assert_eq!((left, changed, unread_trash), (0, 4, 1));
-    Ok(())
+fn letter() -> Result<Draft> {
+    let me = mail::identities()?.remove(0).address;
+    Ok(Draft::from(me).to(FRIEND).subject("Lunch").text("Friday?"))
 }
 
 #[test]
 fn sending_twice_with_one_key_sends_once_and_can_be_undone_until_it_leaves() -> Result<()> {
     let mut app = app()?;
-    let asked = app
-        .stand_ins()
-        .mail
-        .receive(ME, "robin@example.org", "Lunch", "Friday?");
-
-    let answer = || -> Result<mail::Submission> {
-        let me = mail::identities()?.remove(0).address;
-        Draft::from(me)
-            .to("robin@example.org")
-            .subject("Re: Lunch")
-            .text("Yes.")
-            .in_reply_to(asked.clone())
-            .send_with(&Sending {
-                undo_seconds: 30,
-                ..Sending::key("answer-1")
-            })
+    let send = || {
+        letter()?.send_with(&Sending {
+            undo_seconds: 30,
+            ..Sending::key("answer-1")
+        })
     };
-    let first = app.run(answer)?;
-    let again = app.run(answer)?;
+    let first = app.run(send)?;
+    let again = app.run(send)?;
     assert_eq!(first.id, again.id);
     assert_eq!(first.state, State::Waiting);
 
     let called_back = app.run(|| {
-        let me = mail::identities()?.remove(0).address;
-        let other = Draft::from(me).to("grace@example.org").send("other")?;
+        let other = letter()?.send("other")?;
         mail::cancel(&other.id)?;
         Ok(status(mail::cancel(&other.id)))
     })?;
     assert_eq!(called_back, Some(404));
+    assert!(app.stand_ins().mail.sent().is_empty());
 
     app.stand_ins().mail.send_waiting();
-    let (state, too_late, threads) = app.run(|| {
+    let (found, too_late) = app.run(|| {
         let found = mail::submissions(std::slice::from_ref(&first.id))?;
-        let sent = mail::mailbox(Purpose::Sent)?;
-        let sent = mail::threads(&Query::in_mailbox(sent.id), None, 10)?;
-        let asked = inbox()?.remove(0).id;
-        let own = sent.items.iter().filter(|one| one.id == asked).count();
-        Ok((found[0].state, status(mail::cancel(&first.id)), own))
+        Ok((found, status(mail::cancel(&first.id))))
     })?;
-    assert_eq!((state, too_late, threads), (State::Sent, Some(409), 1));
+    assert_eq!((found[0].state, too_late), (State::Sent, Some(409)));
+    assert_eq!(found[0].recipients[0].status, "delivered");
+    let subjects: Vec<String> = app
+        .stand_ins()
+        .mail
+        .sent()
+        .iter()
+        .map(|sent| sent.subject.clone())
+        .collect();
+    assert_eq!(subjects, ["Lunch"]);
+    Ok(())
+}
+
+#[test]
+fn a_person_sends_from_their_confirmed_address_and_sees_only_their_own() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().confirm_address(ME, "ada@example.net");
+
+    let sent = app.run(|| {
+        let me = mail::identities()?.remove(0);
+        assert_eq!((me.address.as_str(), me.default), ("ada@example.net", true));
+        letter()?.send("a")
+    })?;
+    app.sign_in("2", "Grace");
+    let others = app.run(|| {
+        let seen = mail::submissions(std::slice::from_ref(&sent.id))?.len();
+        Ok((seen, status(mail::cancel(&sent.id))))
+    })?;
+
+    assert_eq!(others, (0, Some(404)));
     Ok(())
 }
 
@@ -124,74 +90,53 @@ fn the_limits_and_refusals_are_those_of_the_server() -> Result<()> {
     let refused = app.run(|| {
         let me = mail::identities()?.remove(0).address;
         let nobody = Draft::from(me.clone()).send("a");
-        let stranger = Draft::from("someone@example.org")
-            .to("robin@example.org")
-            .send("b");
-        let unnamed = Draft::from(me).to("robin@example.org").send("");
-        let many = mail::messages(&vec!["1".to_owned(); 21]);
+        let stranger = Draft::from("someone@example.org").to(FRIEND).send("b");
+        let unnamed = letter()?.send("");
+        let nowhere = Draft::from(me).to("robin").send("c");
+        let shapeless = letter()?.document(r#"{"blocks":[]}"#).send("d");
+        let many = mail::submissions(&vec!["1".to_owned(); 51]);
         Ok([
             status(nobody),
             status(stranger),
             status(unnamed),
+            status(nowhere),
+            status(shapeless),
             status(many),
         ])
     })?;
 
-    assert_eq!(refused, [Some(422), Some(403), Some(422), Some(429)]);
+    let expected = [422, 403, 422, 422, 422, 429];
+    assert_eq!(refused, expected.map(Some));
     Ok(())
 }
 
 #[test]
-fn a_mail_is_drawn_and_a_formatted_answer_names_what_it_quotes() -> Result<()> {
+fn a_formatted_mail_takes_files_up_to_20_mib() -> Result<()> {
     let mut app = app()?;
-    let from = "robin@example.org";
-    let found = app.stand_ins().mail.receive(ME, from, "Lunch", "Friday?");
+    let formatted = r#"{"type":"doc","content":[]}"#;
 
-    let drawn = app.run(|| mail::display(&found))?;
-    assert_eq!(
-        (drawn.message.as_str(), drawn.remote_pictures),
-        (&*found, 0)
-    );
-    assert_eq!(status(app.run(|| mail::display("999"))), Some(404));
+    let (fits, large) = app.run(|| {
+        let plan = blobs::store("plan.txt", "text/plain", b"cranes")?;
+        let film = blobs::store("film.mp4", "video/mp4", &vec![0; 20 * 1024 * 1024])?;
+        let small = letter()?.document(formatted).attach(&plan);
+        let both = small.clone().attach(&film);
+        Ok((status(small.send("a")), status(both.send("b"))))
+    })?;
 
-    let answer = Draft::from("ada@example.org")
-        .to(from)
-        .document(r#"{"blocks":[]}"#)
-        .quoting(&found);
-    assert_eq!(answer.quotes.as_deref(), Some(&*found));
-    assert!(answer.document.is_some());
+    assert_eq!((fits, large), (None, Some(429)));
     Ok(())
 }
 
 #[test]
-fn rules_sort_new_mail_and_drafts_replace_each_other() -> Result<()> {
+fn a_cloud_without_a_mail_server_has_no_address_and_sends_nothing() -> Result<()> {
     let mut app = app()?;
-    app.run(|| {
-        let archive = mail::mailbox(Purpose::Archive)?;
-        mail::set_rules(&[Rule {
-            field: RuleField::Subject,
-            contains: "newsletter".into(),
-            action: Action::MoveTo(archive.id),
-            enabled: true,
-        }])?;
-        mail::set_signature("Ada")
-    })?;
-    app.stand_ins()
-        .mail
-        .receive(ME, "news@example.org", "Newsletter May", "News.");
+    app.stand_ins().mail.is_off = true;
 
-    let (kept, signature, drafts) = app.run(|| {
-        let me = mail::identities()?.remove(0).address;
-        let first = Draft::from(me.clone()).subject("One").save("k1", None)?;
-        assert_eq!(
-            Draft::from(me.clone()).subject("One").save("k1", None)?,
-            first
-        );
-        Draft::from(me).subject("Two").save("k2", Some(&first))?;
-        let drafts = mail::mailbox(Purpose::Drafts)?;
-        Ok((inbox()?.len(), mail::signature()?, drafts.total))
+    let (addresses, sent) = app.run(|| {
+        let sent = Draft::from("1@example.org").to(FRIEND).send("a");
+        Ok((mail::identities()?.len(), status(sent)))
     })?;
 
-    assert_eq!((kept, signature.as_str(), drafts), (0, "Ada", 1));
+    assert_eq!((addresses, sent), (0, Some(503)));
     Ok(())
 }

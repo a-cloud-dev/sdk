@@ -82,14 +82,14 @@ pub struct FolderGrant {
 }
 
 #[doc(hidden)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Keep {
     Version,
     Running,
 }
 
 #[doc(hidden)]
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct Grants {
     pub grants: Vec<FolderGrant>,
     pub next: Option<String>,
@@ -112,6 +112,12 @@ impl Entry {
     #[track_caller]
     pub fn replace(&self, content: &Blob) -> Result<Entry> {
         replace(&self.id, content, &self.version)
+    }
+
+    /// Like [`set_preview`], for the content this entry was read with.
+    #[track_caller]
+    pub fn set_preview(&self, picture: &Blob) -> Result<()> {
+        set_preview(&self.id, picture, &self.version)
     }
 
     /// Like [`autosave`].
@@ -193,6 +199,16 @@ pub fn replace(id: &str, content: &Blob, version: &str) -> Result<Entry> {
 #[track_caller]
 pub fn autosave(id: &str, content: &Blob, version: &str) -> Result<Entry> {
     save(id, content, version, Keep::Running)
+}
+
+/// The picture Files shows of a file given for changes, until the file
+/// changes: a PNG or JPEG of 1 MiB and 4096 x 4096 points at most, drawn from
+/// `version`. Where the cloud draws its own (images, PDF, text), that one stays.
+#[track_caller]
+pub fn set_preview(id: &str, picture: &Blob, version: &str) -> Result<()> {
+    let location = Location::caller();
+    db::changing(location)?;
+    at(host::file_set_preview(id, &picture.id, version), location)
 }
 
 #[track_caller]

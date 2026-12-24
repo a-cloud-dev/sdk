@@ -58,6 +58,9 @@ pub struct Serve {
     /// Where the path forwards to, instead of being answered by the plugin.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub redirect: Option<String>,
+    /// Whether programs are told that the path answers `POST`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub post: bool,
 }
 
 /// What WebDAV clients learn about the plugin before they call it.
@@ -357,5 +360,24 @@ mod tests {
             let found = problem(declared(text).map(drop));
             assert!(found.contains(expected), "{text}: {found}");
         }
+    }
+
+    #[test]
+    fn the_paths_of_the_guide_are_read_and_only_a_named_post_is_written() -> Result<()> {
+        let guide = include_str!("../../../guide/outside.md");
+        let section = guide.split("## Answer programs").nth(1).unwrap_or_default();
+        let text = section.split("```").nth(1).unwrap_or_default();
+        let found: Declared = toml::from_str(text.trim_start_matches("toml"))
+            .map_err(|error| messages::unreadable(error.message()))?;
+
+        let mut serve = found.serves.into_iter().next();
+        assert!(serve.as_ref().is_some_and(|one| one.post));
+        assert!(found.dav.is_some_and(|dav| dav.principal.len() == 1));
+        if let Some(one) = serve.as_mut() {
+            one.post = false;
+        }
+        let written = toml::to_string(&serve).unwrap_or_default();
+        assert!(written.contains("path") && !written.contains("post"));
+        Ok(())
     }
 }

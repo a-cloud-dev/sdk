@@ -1,5 +1,6 @@
 import { use, useRef, useState, useSyncExternalStore } from 'react'
 import { SessionContext, type Session, type VisitOptions } from './runtime.ts'
+import type { Doc } from './doc.ts'
 import type { Errors, Json, Method } from './protocol.ts'
 
 function useSession(): Session {
@@ -53,6 +54,30 @@ export function useSurface(): SurfaceHandle {
     },
     focus: () => {
       if (target.current !== null) latest.current.focusSurface(target.current)
+    },
+  }))
+  return handle
+}
+
+export type EditorHandle = {
+  attach: (instance: { id: number } | null) => void
+  /** Stores a text with a `session` now. Answers when it is stored, with the text; `stored` is false without a connection. */
+  flush: () => Promise<{ stored: boolean; value: Doc | null }>
+}
+
+export function useEditor(): EditorHandle {
+  const session = useSession()
+  const latest = useRef(session)
+  latest.current = session
+  const target = useRef<number | null>(null)
+  const [handle] = useState<EditorHandle>(() => ({
+    attach: (instance) => {
+      target.current = instance?.id ?? null
+    },
+    flush: async () => {
+      if (target.current === null) return { stored: false, value: null }
+      const { data, errors } = await latest.current.flush(target.current)
+      return { stored: Object.keys(errors).length === 0, value: (data ?? null) as Doc | null }
     },
   }))
   return handle
