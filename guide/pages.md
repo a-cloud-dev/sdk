@@ -1020,7 +1020,7 @@ definePlugin({ views: { Letter } })
 | `icon` | `document`, `spreadsheet`, `presentation`, `pdf`, `picture` or `file`, drawn as in Files, or `{ asset: 'drawing.svg' }`, a picture in `surface/assets/` |
 | `back` | `label` and either `to`, a path of your plugin, or `onBack`, which you answer once everything is saved |
 | `status` | `text`, `icon` and `signal`; read out politely when it changes. Where there is little room only the icon is left |
-| `start`, `end` | buttons before the name (up to 6) and at the right (up to 12): `id`, `label`, `icon`, `keys`, `disabled`, `pressed`, `count`. With `items` a button opens a menu of `id`, `label`, `icon`, `keys`, `checked`, `disabled`, `danger`, `separator`. One of `end` may be the `main` one, as Share often is: a filled button with its word, an icon where there is little room |
+| `start`, `end` | buttons before the name (up to 6) and at the right (up to 12): `id`, `label`, `icon`, `keys`, `disabled`, `pressed`, `count`. With `items` a button opens a menu of `id`, `label`, `icon`, `keys`, `checked`, `disabled`, `danger`, `separator`. One of `end` may be the `main` one, as Share often is: a filled button with its word, an icon where there is little room. On a phone the other buttons go under More; the `main` one stays in the bar when it has an `icon` |
 | `search` | `placeholder` for the search field of a.cloud and `commands` it finds besides your buttons. With `onSearch` its first entry is "Find … in this file" |
 | `node` | the id of the file as text, if it is a file of the person. A button or entry with `cloud` set to `share`, `versions`, `rename` or `download` is then done by a.cloud itself and shown only where the person may do it |
 
