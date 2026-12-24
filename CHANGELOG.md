@@ -64,6 +64,9 @@ index of a catalog. Code stays as it is. Build a plugin that publishes events ag
 - `people("edit")` and `people_and_actions()` of a thing: everyone who may use it, also
   in a job.
 - `post = true` under `[[serves]]` names `POST` in the `Allow` header.
+- `live::changed_all`: many things are said changed in one call.
+- `pages::DOCUMENT_BYTES`: what one saved document of a `RichText` holds. A longer
+  text still opens and can be shortened.
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.

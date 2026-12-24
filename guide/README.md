@@ -393,6 +393,8 @@ What happens here:
   stored as JSON. `Timestamp::now()` and `Uuid::random()` make new ones.
 - `acloud::log::info!` writes to the log. There are also `debug!`, `warn!` and
   `error!`.
+- `acloud::live::changed(&note)` makes open pages load again. For many things in
+  one call there is `live::changed_all(&[..])`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what.
   `Note::item(id).people("view")` gives the ids of everyone who may see it, also in
@@ -732,6 +734,7 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 | one call to the cloud, and its answer | 1 MiB each |
 | one query | 5000 rows and 512 KiB |
 | one request to your plugin | 256 KiB |
+| one document of a `RichText` | 230 KiB |
 | data your plugin keeps | 1 GiB |
 | the page, compressed | 250 KB when built here; it is loaded once per version and kept by the browser |
 | the built plugin | 8 MiB |

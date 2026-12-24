@@ -218,6 +218,11 @@ pub(crate) fn tell(name: &str, text: &str) -> Answer<()> {
     Ok(wit_live::tell(name, text)?)
 }
 
+pub(crate) fn changed_all(about: &[Subject]) -> Answer<()> {
+    let about: Vec<_> = about.iter().map(subject).collect();
+    Ok(wit_live::changed_all(&about)?)
+}
+
 fn room(about: &Resource) -> types::Subject {
     subject(&Subject::new(about.kind(), about.id()))
 }

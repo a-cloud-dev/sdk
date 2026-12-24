@@ -747,6 +747,13 @@ next person who opens the text and may write brings one `onChange`. For that the
 host compares `value` with the room, so give the text you kept last, not an
 older or published one.
 
+A document holds 230 KiB of its JSON, about 170,000 characters in paragraphs of
+usual length. The editor says so shortly before, and refuses what would go
+beyond it. A longer text that a room already holds still opens, says how much is
+too much and is saved once it is short enough; until then `onChange` stays silent and `flush`
+answers `stored: false`. In your plugin compare with
+`acloud::pages::DOCUMENT_BYTES` and not with a number of your own.
+
 `useEditor` saves the text now, for a button such as "Publish". `flush` answers
 when everything typed is stored, with the text to use. `stored` is `false`
 without a connection, and on an a.cloud before level 87.

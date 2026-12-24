@@ -3,7 +3,7 @@ import { createRoot, instanceOf } from './reconciler.ts'
 import { handlerOf, resend, type Container } from './tree.ts'
 import { createStore, type Store } from './store.ts'
 import { missing, notOffered, UNTOLD_LEVEL, FLUSH_LEVEL, FOCUS_LEVEL, type Commit } from './level.ts'
-import type { Errors, GuestMessage, HostMessage, Json, Method } from './protocol.ts'
+import { MESSAGE_CHARS, TOO_LARGE, type Errors, type GuestMessage, type HostMessage, type Json, type Method } from './protocol.ts'
 
 type View = { run(props: object): ReactNode }['run']
 type Messages = Record<string, Record<string, string>>
@@ -76,8 +76,11 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
 
     const ask = (message: (id: number) => GuestMessage): Promise<Answer> =>
       new Promise((resolve) => {
-        pending.set(++lastVisit, resolve)
-        send(message(lastVisit))
+        const id = ++lastVisit
+        const asked = message(id)
+        if (JSON.stringify(asked).length > MESSAGE_CHARS) return resolve({ data: undefined, errors: TOO_LARGE })
+        pending.set(id, resolve)
+        send(asked)
       })
 
     const request = (method: Method, path: string, data: object | undefined, options: Attach) => ({

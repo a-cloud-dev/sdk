@@ -211,6 +211,12 @@ impl live::Host for Journal {
         Ok(())
     }
 
+    fn changed_all(&mut self, subjects: Vec<types::Subject>) -> Answer<()> {
+        subjects
+            .into_iter()
+            .try_for_each(|subject| live::Host::changed(self, subject))
+    }
+
     fn read(&mut self, subject: types::Subject) -> Answer<live::Document> {
         self.note(format!("read room {}", about(&subject)));
         Ok(live::Document {
