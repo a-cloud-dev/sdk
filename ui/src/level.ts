@@ -1,7 +1,7 @@
 import { ICONS } from './marks.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 87
+export const UI_LEVEL = 90
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const UNTOLD_LEVEL = 13
@@ -41,6 +41,7 @@ Object.assign(SINCE, { Ribbon: 69, 'icon:ribbon': 69 })
 
 Object.assign(SINCE, { FileBar: 80, 'icon:files': 80, 'Page.search': 81, 'TextField.variant': 81, 'PeopleField.variant': 81 })
 Object.assign(SINCE, { 'Page.unsaved': 87, 'Page.heading': 87, 'ListItem.below': 87, 'icon:restore': 87, 'icon:types': 87 })
+SINCE['AppHeader.back'] = 90
 const LEADS_OUT = /^(mailto:|tel:|sms:|https:)/i
 const OUTSIDE_SINCE_75: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip'])
 
@@ -88,6 +89,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"restore"'))) names.push('icon:restore')
   if (nodes.some(([, type, props]) => type !== 'FileBar' && TYPE_ICON.test(JSON.stringify(props)))) names.push('icon:types')
   if (nodes.some(([, type, , , children]) => type === 'ListItem' && children.length > 0)) names.push('ListItem.below')
+  if (nodes.some(([, type, , events]) => type === 'AppHeader' && events.includes('back'))) names.push('AppHeader.back')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
   nodes.forEach(([, type, props]) => {

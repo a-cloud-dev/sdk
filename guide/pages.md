@@ -264,7 +264,7 @@ definePlugin({ views: { Tasks } })
 | Element | What it draws |
 | --- | --- |
 | `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left. `nav="strip"` draws the side bar narrow on a wide screen (icon with a word below) and puts the `NavItem`s in the bottom bar of a phone, five of them and the rest under "More"; `nav="none"` has no side column. A `fill` page without navigation has none either. `search` puts the search of your page into the bar of a.cloud, see [Search](#search) |
-| `AppHeader` | the head of a page: title, the square of a thing in its `colour`, tabs and buttons. The title is the heading of the content and scrolls away with it. Buttons, icon buttons and menus stand in the bar of a.cloud, always in reach; on a wide screen those before a `Spacer` stay in the row of the title, such as the arrows beside a month; on a phone the first `filled` button stays and the rest goes under More. In a page with `fill` the title stands in the bar too |
+| `AppHeader` | the head of a page: title, the square of a thing in its `colour`, tabs and buttons. The title is the heading of the content and scrolls away with it. Buttons, icon buttons and menus stand in the bar of a.cloud, always in reach; on a wide screen those before a `Spacer` stay in the row of the title, such as the arrows beside a month; on a phone the first `filled` button stays and the rest goes under More. In a page with `fill` the title stands in the bar too. `onBack` is for a page that draws its own list beside or before what is open: on a phone the bar shows an arrow in place of the menu, and the back button of the browser does the same; `back` is the name of the list, read as "Back to Chats". On a wide screen neither shows. Without a list of your own use `ListColumn` |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | a link in a `NavSection`; `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot) |
@@ -411,6 +411,30 @@ definePlugin({ views: { Release } })
 
 `AppHeader`, `SidePanel`, `NavSection` and `NavAction` stand directly in
 `Page`. `settings` on `Page` is where the gear of the app leads.
+
+A page that draws its own list, for example in a `Surface`, gives the header of
+what is open a way back. Leave the `onBack` out while the list itself is shown.
+
+```tsx file=wayback.tsx
+import { AppHeader, definePlugin, IconButton, Page, Surface, useNarrow, useVisit } from '@a-cloud/ui'
+
+function Talk({ name = null }: { name?: string | null }) {
+  const visit = useVisit()
+  const narrow = useNarrow()
+  return (
+    <Page title={name ?? 'Chats'} fill>
+      {narrow && name !== null ? (
+        <AppHeader title={name} back="Chats" onBack={() => void visit('get', '/')}>
+          <IconButton icon="phone" label="Call" onPress={() => void visit('post', '/calls', { name })} />
+        </AppHeader>
+      ) : null}
+      <Surface name="talk" label="Talk" height="fill" data={{ name, narrow }} />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Talk } })
+```
 
 ```tsx file=shell.tsx
 import { AppHeader, definePlugin, IconButton, NavAction, NavItem, NavSection, Page, SidePanel, Tabs, Text, useState } from '@a-cloud/ui'

@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, useState } from 'react'
 import { expect, test } from 'vitest'
 import { AppHeader, IconButton, Page, Tabs } from '../src/components.ts'
 import { definePlugin } from '../src/runtime.ts'
@@ -12,7 +12,12 @@ const tabs = createElement(Tabs, { label: 'Views', items: [{ id: 'all', label: '
 const Acting = () => createElement(Page, { title: 'Mail' }, createElement(AppHeader, { title: 'Inbox', actions: reply }, tabs))
 const Plain = () => createElement(Page, { title: 'Mail' }, createElement(AppHeader, { title: 'Inbox', actions: false }, tabs))
 
-definePlugin({ views: { Acting, Plain } })
+function Talk() {
+  const [open, setOpen] = useState(true)
+  return createElement(Page, { title: 'Talks', fill: true }, open ? createElement(AppHeader, { title: 'Mira', back: 'Chats', onBack: () => setOpen(false) }) : null)
+}
+
+definePlugin({ views: { Acting, Plain, Talk } })
 
 const inHeader = async (view: string) => {
   const page = await openPage({ view })
@@ -39,4 +44,21 @@ test('a cloud before them says what it lacks', () => {
 
   expect([missing(spaced, 72), missing(spaced, 73)]).toEqual(['AppHeader.actions', null])
   expect([missing(icon, 72), missing(icon, 73)]).toEqual(['icon:actions', null])
+})
+
+test('a header leads back to the list the page draws itself', async () => {
+  const page = await openPage({ view: 'Talk' })
+  expect(page.find('AppHeader').props.back).toBe('Chats')
+
+  await page.fire(page.find('AppHeader'), 'back', null)
+
+  expect(page.all('AppHeader')).toEqual([])
+  page.close()
+})
+
+test('a cloud before level 90 is told that it has no way back in a header', () => {
+  const nameless: Parameters<typeof missing>[0] = [[1, 'AppHeader', { title: 'Mira' }, ['back'], []]]
+  const named: Parameters<typeof missing>[0] = [[1, 'AppHeader', { title: 'Mira', back: 'Chats' }, ['back'], []]]
+
+  expect([missing(nameless, 89), missing(named, 89), missing(named, 90)]).toEqual(['AppHeader.back', 'AppHeader.back', null])
 })

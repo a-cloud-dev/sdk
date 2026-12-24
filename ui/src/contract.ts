@@ -82,7 +82,7 @@ export const contract = {
     { message: v.strictObject({ type: key, data: json }) },
   ),
   Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), unsaved: flag, heading: v.optional(v.picklist(['page', 'content'])), search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key }),
-  AppHeader: component('nodes', { title: short, colour: v.optional(colour) }, {}),
+  AppHeader: component('nodes', { title: short, colour: v.optional(colour), back: v.optional(short) }, { back: v.null() }),
   Tabs: component(
     'none',
     { label: short, items: v.pipe(v.array(v.strictObject({ id: key, label: short, to: v.optional(address) })), v.maxLength(LIMITS.tabs)), active: v.optional(key) },
