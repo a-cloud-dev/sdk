@@ -4,8 +4,14 @@ error: "change" is not an action of this resource: name one of "view", "edit", o
 1 | #[acloud::resource("view", "edit", live(read = "view", write = "change"))]
   |                                                                ^^^^^^^^
 
-error: say who may do what in the live room: live(read = "view", write = "edit")
+error: say who may do what in the live room: live(read = "view", write = "edit") or live(guarded)
  --> tests/ui/resource_live.rs:4:36
   |
 4 | #[acloud::resource("view", "edit", live(read = "view"))]
   |                                    ^^^^
+
+error: live(guarded) needs the action "share": who holds it says the guard
+ --> tests/ui/resource_live.rs:7:33
+  |
+7 | #[acloud::resource("view", live(guarded))]
+  |                                 ^^^^^^^
