@@ -84,7 +84,7 @@ fn every_block_of_the_guide_works_as_written() -> TestResult {
         std::fs::write(workshop.root.join(path), text)?;
         files += 1;
     }
-    assert_eq!(files, 8);
+    assert_eq!(files, 9);
     for plugin in ["notes", "contacts"] {
         workshop.succeed(plugin, &["test"]);
         workshop.succeed(plugin, &["check"]);
