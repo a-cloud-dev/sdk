@@ -106,6 +106,9 @@ pub trait Services {
     fn changed(&mut self, _about: &Subject) -> Answer<()> {
         not_offered()
     }
+    fn changed_all(&mut self, about: &[Subject]) -> Answer<()> {
+        about.iter().try_for_each(|about| self.changed(about))
+    }
     /// The document, and its state apart when it is large.
     fn live_read(&mut self, _about: &Resource) -> Answer<(LiveDocument, Option<Blob>)> {
         not_offered()
@@ -215,6 +218,7 @@ forward! {
     search_find(query: &str, about: Option<&Subject>, limit: u32) -> Vec<Hit>;
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
+    changed_all(about: &[Subject]) -> ();
     live_read(about: &Resource) -> (LiveDocument, Option<Blob>);
     secret_set(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;

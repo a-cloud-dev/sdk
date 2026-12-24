@@ -394,6 +394,8 @@ What happens here:
   stored as JSON. `Timestamp::now()` and `Uuid::random()` make new ones.
 - `acloud::log::info!` writes to the log. There are also `debug!`, `warn!` and
   `error!`.
+- `acloud::live::changed(&note)` makes open pages load again. For many things in
+  one call there is `live::changed_all(&[..])`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what.
 - `live(read = "view", write = "edit")` gives each note a room several people

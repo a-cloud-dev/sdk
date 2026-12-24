@@ -107,6 +107,7 @@ fn content(function: &str) -> Result<()> {
         "create" => files::create("f", "a.txt", &blob).map(drop),
         "replace" => files::replace("1", &blob, "v").map(drop),
         "changed" => live::changed(&thing()),
+        "changed-all" => live::changed_all(&[&thing()]),
         "clear" => thing().live().clear(),
         "guard" => thing().live().guard().set(),
         "revert" => thing().live().revert().map(drop),
