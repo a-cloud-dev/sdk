@@ -81,7 +81,7 @@ export const contract = {
     { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.literal('fill'), v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))])), autoFocus: flag },
     { message: v.strictObject({ type: key, data: json }) },
   ),
-  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), unsaved: flag, heading: v.optional(v.picklist(['page', 'content'])), search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key }),
+  Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), unsaved: flag, heading: v.optional(v.picklist(['page', 'content'])), search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key, settings: v.null() }),
   AppHeader: component('nodes', { title: short, colour: v.optional(colour), back: v.optional(short) }, { back: v.null() }),
   Tabs: component(
     'none',
@@ -89,7 +89,7 @@ export const contract = {
     { change: key },
   ),
   NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
-  NavItem: component('none', { label: short, to: address, icon: v.optional(icon), colour: v.optional(colour), active: flag, count: v.optional(count), strong: flag }, {}),
+  NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, count: v.optional(count), strong: flag }, { press: v.null() }),
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
   SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions }, { close: v.null(), action: key }),
   Windows: component('nodes', {}, {}),
