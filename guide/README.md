@@ -396,6 +396,10 @@ What happens here:
   `error!`.
 - `acloud::live::changed(&note)` makes open pages load again. For many things in
   one call there is `live::changed_all(&[..])`.
+- In an exported function, `acloud::caller()?` is the name of the plugin that
+  calls, said by the server and not by the plugin. It is `None` for your own
+  routes, jobs and events. Keep what belongs to a calling plugin under this name.
+  In a test, `app.called_by("calendar")`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what.
   `Note::item(id).people("view")` gives the ids of everyone who may see it, also in
@@ -658,7 +662,8 @@ Jobs, `#[on(..)]` and `#[event]` work in any plugin, also one with no other plug
 An event tells other plugins that something happened.
 
 - **Send.** `contacts` declares it once, with a sentence others read:
-  `/// A note was added.` above `#[event] pub const NOTE_ADDED: Event<Note>;`.
+  `/// A note was added.` above `#[event] pub const NOTE_ADDED: Event<Note>;`,
+  or `#[event("A note was added.")]` in code without comments.
   `NOTE_ADDED.publish(&note)?` publishes it. The event carries which note, never
   its content.
 - **Find.** `acloud-plugin add contacts` writes `contacts::NOTE_ADDED` with that

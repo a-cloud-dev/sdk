@@ -30,6 +30,7 @@ pub(super) struct State {
     transaction: Transaction,
     savepoints: u32,
     pub(super) actor: Actor,
+    pub(super) caller: Option<String>,
     pub(super) settings: BTreeMap<String, SettingValue>,
     pub(super) log: Vec<String>,
     pub(super) calls: Calls,
@@ -42,6 +43,7 @@ impl State {
             transaction: Transaction::None,
             savepoints: 0,
             actor,
+            caller: None,
             settings: BTreeMap::new(),
             log: Vec::new(),
             calls: Calls::default(),
@@ -429,6 +431,10 @@ impl Host for PostgresHost {
             account: (!actor.is_service && !actor.is_anonymous).then_some(account),
             ..actor
         })
+    }
+
+    fn caller(&mut self) -> Answer<Option<String>> {
+        Ok(self.state.borrow().caller.clone())
     }
 
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>> {

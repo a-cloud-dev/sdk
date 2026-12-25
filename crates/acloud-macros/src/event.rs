@@ -1,4 +1,4 @@
-//! `#[event] pub const ITEM_CHANGED: Event<Item>;`
+//! `#[event("A work item changed.")] pub const ITEM_CHANGED: Event<Item>;`
 
 use proc_macro2::TokenStream;
 use quote::quote;
@@ -48,12 +48,15 @@ fn line(attribute: &Attribute) -> Option<String> {
     }
 }
 
-fn sentence(declared: &Declared) -> Result<String> {
-    let lines: Vec<String> = declared.attributes.iter().filter_map(line).collect();
+fn sentence(said: Option<String>, declared: &Declared) -> Result<String> {
+    let lines = said.map_or_else(
+        || declared.attributes.iter().filter_map(line).collect(),
+        |said| vec![said],
+    );
     let words: Vec<&str> = lines.iter().flat_map(|l| l.split_whitespace()).collect();
     if words.is_empty() {
         let message = "say in one sentence what happened: \
-                       /// A work item was created or changed.";
+                       #[event(\"A work item was created or changed.\")]";
         return Err(Error::new(declared.name.span(), message));
     }
     Ok(words.join(" "))
@@ -72,8 +75,8 @@ fn event_name(name: &Ident) -> Result<String> {
     Ok(text.to_ascii_lowercase().replace('_', "-"))
 }
 
-pub(crate) fn expand(declared: &Declared) -> Result<TokenStream> {
-    let text = serde_json::json!(sentence(declared)?);
+pub(crate) fn expand(said: Option<String>, declared: &Declared) -> Result<TokenStream> {
+    let text = serde_json::json!(sentence(said, declared)?);
     let name = event_name(&declared.name)?;
     let Declared {
         attributes,

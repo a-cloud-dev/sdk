@@ -4,7 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use postgres::{Config, NoTls};
 
-use super::{Column, Table, changes, sql};
+use super::{Column, Table, changes, next_number, require_distinct, sql};
 
 fn column(name: &str, kind: &str, nullable: bool) -> Column {
     Column {
@@ -129,4 +129,51 @@ fn long_names_stay_apart() {
 
     assert_eq!(names.len(), 2, "{text}");
     assert!(names.iter().all(|name| name.len() <= 63));
+}
+
+fn migrations_folder(files: &[&str]) -> Result<std::path::PathBuf, Box<dyn Error>> {
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+    let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let number = MADE.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!("acloud-migrations-{nanos}-{number}"));
+    std::fs::create_dir_all(root.join("migrations"))?;
+    for file in files {
+        std::fs::write(root.join("migrations").join(file), "SELECT 1;")?;
+    }
+    Ok(root)
+}
+
+#[test]
+fn a_migration_written_by_hand_keeps_its_number() -> Result<(), Box<dyn Error>> {
+    let root = migrations_folder(&["0001_initial.sql", "0002_by_hand.sql", "notes.txt"])?;
+
+    let next = next_number(&root, 1).map_err(problem)?;
+
+    std::fs::remove_dir_all(&root)?;
+    assert_eq!(next, 3);
+    Ok(())
+}
+
+#[test]
+fn the_record_still_counts_without_the_files() -> Result<(), Box<dyn Error>> {
+    let root = migrations_folder(&[])?;
+
+    let next = next_number(&root, 4).map_err(problem)?;
+
+    std::fs::remove_dir_all(&root)?;
+    assert_eq!(next, 5);
+    Ok(())
+}
+
+#[test]
+fn a_number_that_is_there_twice_is_refused() -> Result<(), Box<dyn Error>> {
+    let root = migrations_folder(&["0002_by_hand.sql", "2_change.sql"])?;
+
+    let refused = require_distinct(&root).map_err(problem);
+
+    std::fs::remove_dir_all(&root)?;
+    let reason = refused.err().ok_or("accepted")?.to_string();
+    assert!(reason.contains("0002_by_hand.sql"), "{reason}");
+    assert!(reason.contains("2_change.sql"), "{reason}");
+    Ok(())
 }

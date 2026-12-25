@@ -40,6 +40,10 @@ pub trait Host {
         not_offered()
     }
     fn actor(&mut self) -> Answer<Actor>;
+    /// The plugin that calls, if a plugin does.
+    fn caller(&mut self) -> Answer<Option<String>> {
+        Ok(None)
+    }
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>>;
     fn setting(&mut self, name: &str) -> Answer<Option<SettingValue>>;
     fn log(&mut self, level: Level, message: &str, fields: &[(&str, &str)]);
@@ -266,6 +270,10 @@ pub(crate) fn rollback_to_savepoint() -> Answer<()> {
 
 pub(crate) fn actor() -> Answer<Actor> {
     with((), |host| host.actor())
+}
+
+pub(crate) fn caller() -> Answer<Option<String>> {
+    with((), |host| host.caller())
 }
 
 pub(crate) fn people(ids: &[String]) -> Answer<Vec<Person>> {

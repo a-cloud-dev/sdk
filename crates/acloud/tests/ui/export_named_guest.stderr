@@ -1,0 +1,5 @@
+error: the name `Guest` is taken: the server's bindings need it; call yours something else
+ --> tests/ui/export_named_guest.rs:5:16
+  |
+5 |     pub struct Guest {
+  |                ^^^^^

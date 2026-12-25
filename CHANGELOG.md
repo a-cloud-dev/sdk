@@ -44,6 +44,9 @@ In a page test, `openPage` takes `saves` where it took `stores`.
 
 - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
 - `to` of `NavItem` also leads outside: `https:`, `mailto:`, `tel:` and `sms:`.
+- `acloud::caller()` says which plugin calls an exported function, so a plugin can
+  keep something per calling plugin without trusting a name it is told.
+  `app.called_by("calendar")` sets it in a test.
 - `onBack` and `back` of `AppHeader`: the way back to a list a page draws itself.
 - `onPress` and `pressed` of `NavItem`, and `onSettings` of `Page`.
 - `files::set_preview`: the picture Files shows of a file.
@@ -59,3 +62,15 @@ In a page test, `openPage` takes `saves` where it took `stores`.
   whether it is required. The administrator enters it on the page of your plugin.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.
 - `bearer_signed` on a request.
+
+### Fixed
+
+`acloud-plugin migrate` counts the files in `migrations/` as well as
+`schema.json`, so a migration written by hand keeps its number. `check` refuses
+a number that is there twice.
+
+An exported type named `Guest` is refused by name; it passed `cargo test` and
+failed in the server build.
+
+`#[event("A note was added.")]` takes the sentence in the attribute, so code
+without comments can declare events.

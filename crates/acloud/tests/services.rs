@@ -24,6 +24,9 @@ pub struct Note {
 #[event]
 pub const NOTE_ADDED: Event<Note>;
 
+#[event("A note was removed.")]
+pub const NOTE_REMOVED: Event<Note>;
+
 /// Stands for what `acloud-plugin add projects` writes.
 mod projects {
     use acloud::events::{Elsewhere, Event};
@@ -307,6 +310,17 @@ fn events_and_search_reach_their_functions() -> Result<()> {
     assert_eq!(titles, ["item 4", "without u-7", "platform group"]);
     assert!(app.deliver(projects::ITEM_GONE, 4).is_err());
     assert!(app.deliver(projects::ITEM_CHANGED, "four").is_err());
+    Ok(())
+}
+
+#[test]
+fn a_function_learns_which_plugin_calls_it() -> Result<()> {
+    let mut app = app()?;
+    assert_eq!(app.run(acloud::caller)?, None);
+
+    app.called_by("calendar");
+
+    assert_eq!(app.run(acloud::caller)?, Some("calendar".to_owned()));
     Ok(())
 }
 

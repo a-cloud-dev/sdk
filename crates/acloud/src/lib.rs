@@ -56,7 +56,7 @@ pub use acloud_macros::{
     on, pages, patch, post, put, resource, search_source, serve, shell, tools, view, webhooks,
 };
 pub use error::{Error, ErrorKind, Result};
-pub use identity::{Actor, Person, me, people};
+pub use identity::{Actor, Person, caller, me, people};
 pub use subject::Subject;
 pub use time::Timestamp;
 pub use uuid::Uuid;

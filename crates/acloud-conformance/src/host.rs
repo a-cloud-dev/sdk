@@ -131,6 +131,10 @@ impl identity::Host for Journal {
     fn lookup(&mut self, _: Vec<String>) -> Result<Vec<identity::Person>, types::Error> {
         Ok(Vec::new())
     }
+
+    fn caller(&mut self) -> Result<Option<String>, types::Error> {
+        Ok(None)
+    }
 }
 
 impl config::Host for Journal {
