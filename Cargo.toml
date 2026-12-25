@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/acloud", "crates/acloud-macros", "crates/acloud-cli", "crates/acloud-conformance", "crates/acloud-gate"]
 
 [workspace.package]
-version = "0.93.1"
+version = "0.94.0"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
