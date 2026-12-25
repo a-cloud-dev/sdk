@@ -441,6 +441,11 @@ one with `.file(..)`. A module marked
 `#[acloud::shell]` gives the frame a number (`#[badge]`) and lines for the home
 page (`#[agenda]`).
 
+The number is asked when a page loads, and again for one person when your plugin
+sends them a notification or withdraws one. If their number changed without that,
+for example because they read something, name them:
+`acloud::live::changed(&Subject::person(&id))?`. Only their pages ask again.
+
 The files a person has in Files are reached through [`acloud::files`](files.md).
 
 Other servers and their keys are [`acloud::fetch`](outside.md).
