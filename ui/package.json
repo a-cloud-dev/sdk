@@ -22,6 +22,7 @@
     "./filebar": "./src/filebar.ts",
     "./manifest": "./src/manifest.ts",
     "./marks": "./src/marks.ts",
+    "./outside": "./src/outside.ts",
     "./protocol": "./src/protocol.ts",
     "./ribbon": "./src/ribbon.ts",
     "./runtime": "./src/runtime.ts",
@@ -63,6 +64,10 @@
       "./ribbon": {
         "types": "./dist/ribbon.d.ts",
         "default": "./dist/ribbon.js"
+      },
+      "./outside": {
+        "types": "./dist/outside.d.ts",
+        "default": "./dist/outside.js"
       },
       "./protocol": {
         "types": "./dist/protocol.d.ts",

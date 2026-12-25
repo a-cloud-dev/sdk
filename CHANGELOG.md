@@ -43,6 +43,7 @@ In a page test, `openPage` takes `saves` where it took `stores`.
 ### Added
 
 - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
+- `to` of `NavItem` also leads outside: `https:`, `mailto:`, `tel:` and `sms:`.
 - `onBack` and `back` of `AppHeader`: the way back to a list a page draws itself.
 - `onPress` and `pressed` of `NavItem`, and `onSettings` of `Page`.
 - `files::set_preview`: the picture Files shows of a file.

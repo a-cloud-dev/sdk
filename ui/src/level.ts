@@ -1,4 +1,5 @@
 import { ICONS } from './marks.ts'
+import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
 export const UI_LEVEL = 93
@@ -44,7 +45,6 @@ Object.assign(SINCE, { 'Page.unsaved': 87, 'Page.heading': 87, 'ListItem.below':
 SINCE['AppHeader.back'] = 90
 Object.assign(SINCE, { 'NavItem.press': 91, 'NavItem.pressed': 91, 'Page.onSettings': 91 })
 SINCE['NavItem.outside'] = 93
-const LEADS_OUT = /^(mailto:|tel:|sms:|https:)/i
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
@@ -97,7 +97,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
   nodes.forEach(([, type, props]) => {
-    if (OUTSIDE_SINCE.has(type) && LEADS_OUT.test(String(props.to))) names.push(`${type}.outside`)
+    if (OUTSIDE_SINCE.has(type) && isOutside(String(props.to))) names.push(`${type}.outside`)
     if (type === 'ListItem' && JSON.stringify([props.leading, props.trailing]).includes('"hideOnNarrow":')) names.push('ListItem.hideOnNarrow')
   })
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
