@@ -38,3 +38,9 @@ an `address-book`.
   people sign in with, and whom an address belongs to.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.
 - `bearer_signed` on a request.
+
+### Fixed
+
+`acloud-plugin migrate` counts the files in `migrations/` as well as
+`schema.json`, so a migration written by hand keeps its number. `check` refuses
+a number that is there twice.
