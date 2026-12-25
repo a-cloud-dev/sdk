@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 94
+export const UI_LEVEL = 95
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const UNTOLD_LEVEL = 13
