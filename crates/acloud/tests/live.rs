@@ -109,7 +109,7 @@ fn a_guarded_room_takes_its_rights_from_other_things() -> Result<()> {
 
     app.sign_in("ada", "Ada");
     app.run(|| {
-        Board::item(2).share(&Grantee::User("bo".into()), &["edit"])?;
+        Board::item(2).share(&Grantee::User("bo".into()), &["view", "edit"])?;
         Ok(())
     })?;
 
@@ -127,7 +127,7 @@ fn a_guard_tightens_before_the_change_and_loosens_after_it() -> Result<()> {
     app.run(|| {
         let bo = Grantee::User("bo".into());
         Draft::item(1).share(&bo, &["share"])?;
-        Board::item(2).share(&bo, &["edit"])?;
+        Board::item(2).share(&bo, &["view", "edit"])?;
         Ok(())
     })?;
 

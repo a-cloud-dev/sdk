@@ -53,7 +53,7 @@ fn another_person_in_a_second_session_sees_what_was_shared() -> Result<()> {
     app.run(|| {
         Board::item(1).register()?;
         Board::item(1)
-            .share(&Grantee::User("2".into()), &["edit"])
+            .share(&Grantee::User("2".into()), &["view", "edit"])
             .map(drop)
     })?;
     let session = app.session();

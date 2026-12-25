@@ -55,7 +55,7 @@ fn a_shared_thing_keeps_someone_who_may_share_it() -> Result<()> {
         Board::item(2).share(&user("1"), &["view"])
     });
     let emptied = app.run(|| {
-        Board::item(3).register_shared(&[(user("1"), &["share"])])?;
+        Board::item(3).register_shared(&[(user("1"), &["view", "share"])])?;
         let only = Board::item(3).shares()?.remove(0);
         sharing::revoke(only.id)
     });
@@ -116,6 +116,6 @@ fn a_share_names_some_actions_of_a_thing_with_a_short_id() -> Result<()> {
     assert_eq!(status(nothing), Some(422));
     assert_eq!(status(long), Some(422));
     assert_eq!(status(gone), Some(403));
-    assert_eq!(status(asked), Some(403));
+    assert_eq!(status(asked), Some(404));
     Ok(())
 }

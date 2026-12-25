@@ -65,7 +65,7 @@ fn a_thing_goes_when_the_caller_holds_all_that_was_shared() -> Result<()> {
         Page::item(1).share(&robin, &["view", "share"]).map(drop)
     })?;
     app.run(|| {
-        let shared = [(Grantee::User("2".into()), &["share"][..])];
+        let shared = [(Grantee::User("2".into()), &["view", "share"][..])];
         Page::item(2).register_shared(&shared)
     })?;
 

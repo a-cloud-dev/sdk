@@ -1,0 +1,11 @@
+error: say which action a person needs to see one: add "view", or name another of the actions with to_see = ".."
+ --> tests/ui/resource_unseen.rs:2:8
+  |
+2 | struct Unseen;
+  |        ^^^^^^
+
+error: "peek" is not an action of this resource: name one of "view", or add it to the list
+ --> tests/ui/resource_unseen.rs:4:37
+  |
+4 | #[acloud::resource("view", to_see = "peek")]
+  |                                     ^^^^^^

@@ -8,7 +8,7 @@ pub const ASKED: &[(&str, u16)] = &[
     ("the-last-who-may-share", 409),
     ("revoke-what-is-not-there", 403),
     ("shares-without-a-right", 403),
-    ("who-may-without-a-right", 403),
+    ("who-may-without-a-right", 404),
     ("who-may-do-the-unknown", 422),
     ("actions-of-an-unknown-kind", 422),
     ("a-title-of-301-bytes", 429),
