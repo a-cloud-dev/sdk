@@ -68,6 +68,33 @@ assert_eq!(app.run(weather)?, "sunny");
 assert_eq!(app.stand_ins().requests.len(), 1);
 ```
 
+## Settings of the administrator
+
+A field of `#[derive(Settings)]` is entered on the page of your plugin in the
+administration. Say there what it is, in `plugin.toml`:
+
+```toml
+[settings.harbour]
+name = { en = "Harbour", de = "Hafen" }
+hint = { en = "Tides are shown for this place.", de = "Die Gezeiten gelten für diesen Ort." }
+example = { en = "Hamburg" }
+required = true
+
+[settings.first_day]
+name = { en = "First day of the week", de = "Erster Tag der Woche" }
+choices = [
+    { value = "monday", name = { en = "Monday", de = "Montag" } },
+    { value = "sunday", name = { en = "Sunday", de = "Sonntag" } },
+]
+```
+
+- A `String` is a text or, with `choices`, a choice. An `i64` is a whole number,
+  a `bool` a switch.
+- As long as a required setting is empty, the administrator is told what your
+  plugin still needs. A field without a default that is no `Option` is always
+  required.
+- Passwords and keys are no settings: name them under `[secrets]`.
+
 ## A server of your own
 
 A server that runs beside a.cloud has no address you could write down. Say what

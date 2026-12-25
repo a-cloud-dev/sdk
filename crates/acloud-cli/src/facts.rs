@@ -22,6 +22,9 @@ pub struct Setting {
     #[serde(rename = "type")]
     pub kind: String,
     pub default: Option<String>,
+    /// Whether the code cannot do without a value.
+    #[serde(default)]
+    pub required: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

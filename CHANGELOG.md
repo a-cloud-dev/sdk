@@ -53,5 +53,7 @@ In a page test, `openPage` takes `saves` where it took `stores`.
   text still opens and can be shortened.
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.
+- `[settings.<name>]` in `plugin.toml`: name, hint, example and choices of a setting, and
+  whether it is required. The administrator enters it on the page of your plugin.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.
 - `bearer_signed` on a request.

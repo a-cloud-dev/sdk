@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::build::{self, Built};
 use crate::declared::{Dav, Declared, Serve, Server, Signing, Webhook};
+use crate::described::Described;
 use crate::events;
 use crate::facts::{Job, Published, Resource, Subscription};
 use crate::listing::{Change, Listing, Screenshot, Translated};
@@ -45,6 +46,8 @@ pub struct Field {
     pub kind: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default: Option<String>,
+    #[serde(flatten)]
+    pub described: Described,
 }
 
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -193,7 +196,7 @@ pub fn derive(
     project: &Project,
     built: &Built,
     listing: Listing,
-    declared: Declared,
+    mut declared: Declared,
     floor: Option<i64>,
 ) -> Manifest {
     let instance = built
@@ -201,9 +204,14 @@ pub fn derive(
         .settings
         .values()
         .map(|setting| {
+            let described = declared.settings.remove(&setting.name).unwrap_or_default();
             let field = Field {
                 kind: setting.kind.clone(),
                 default: setting.default.clone(),
+                described: Described {
+                    required: described.required || setting.required,
+                    ..described
+                },
             };
             (setting.name.clone(), field)
         })

@@ -114,7 +114,8 @@ deleted with it. For several fields, write
 ## Your own API
 
 Routes read values from the address, from the query and from a JSON body.
-`me()` is the person who asks. A setting can be changed by the administrator.
+`me()` is the person who asks. A setting can be changed by the administrator,
+who reads what you [write about it](outside.md#settings-of-the-administrator).
 
 ```rust file=notes/src/lib.rs
 use acloud::prelude::*;
