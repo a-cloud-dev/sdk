@@ -45,6 +45,8 @@ mod local {
     pub struct DeclaredResource {
         pub name: &'static str,
         pub actions: &'static [&'static str],
+        /// The action a person needs to be shown one.
+        pub sees: &'static str,
         pub live: Option<LiveRoom>,
     }
     #[derive(Clone, Copy)]

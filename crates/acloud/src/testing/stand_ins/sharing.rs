@@ -14,6 +14,13 @@ fn declared(kind: &str) -> BTreeSet<String> {
     actions.iter().map(|&action| action.to_owned()).collect()
 }
 
+/// Whether these actions on a thing of the kind show it to who holds them.
+fn shows(kind: &str, actions: &BTreeSet<String>) -> bool {
+    let mut all = inventory::iter::<DeclaredResource>.into_iter();
+    let found = all.find(|resource| resource.name == kind);
+    found.is_some_and(|resource| actions.contains(resource.sees))
+}
+
 /// The most shares of one thing.
 const SHARES: usize = 200;
 
@@ -56,7 +63,16 @@ impl Sharing {
         }
     }
 
+    /// What the person holds: nothing on what they may not see.
     fn actions(&self, person: &str, thing: &Thing) -> BTreeSet<String> {
+        let held = self.given(person, thing);
+        match shows(&thing.0, &held) {
+            true => held,
+            false => BTreeSet::new(),
+        }
+    }
+
+    fn given(&self, person: &str, thing: &Thing) -> BTreeSet<String> {
         if self.owners.get(thing).is_some_and(|owner| owner == person) {
             return declared(&thing.0);
         }
@@ -70,8 +86,8 @@ impl Sharing {
         !self.actions(person, &thing(kind, id)).is_empty()
     }
 
-    /// Everyone of `known`, the owner and whoever a share names, with what they may
-    /// do. In the order of their ids, as on the server.
+    /// Everyone of `known`, the owner and whoever a share names, who sees the thing,
+    /// with what they may do. In the order of their ids, as on the server.
     pub(in crate::testing) fn people_on(
         &self,
         kind: &str,
@@ -114,6 +130,18 @@ impl Sharing {
         }
     }
 
+    /// Sharing needs `share`; a kind without it is managed by its owner.
+    fn need_manage(&self, person: &str, thing: &Thing) -> Answer<()> {
+        if declared(&thing.0).contains("share") {
+            return self.need(person, thing, "share");
+        }
+        let owns = self.owners.get(thing).is_some_and(|owner| owner == person);
+        match owns && !self.actions(person, thing).is_empty() {
+            true => Ok(()),
+            false => Err(Fault::new(FaultKind::Denied, "")),
+        }
+    }
+
     pub(crate) fn register(&mut self, person: &str, kind: &str, id: &str) -> Answer<()> {
         let thing = thing(kind, id);
         if self.known(&thing) {
@@ -145,7 +173,7 @@ impl Sharing {
         if is_own && !current.is_empty() && wanted.iter().all(|a| current.contains(a)) {
             return Ok(());
         }
-        self.need(person, thing, "share")?;
+        self.need_manage(person, thing)?;
         let mut all = wanted.iter().chain(&current);
         all.try_for_each(|action| self.need(person, thing, action))
     }
@@ -217,7 +245,7 @@ impl Sharing {
 
     pub(crate) fn grants(&self, person: &str, kind: &str, id: &str) -> Answer<Vec<Share>> {
         let thing = thing(kind, id);
-        self.need(person, &thing, "share")?;
+        self.need_manage(person, &thing)?;
         let shares = self.shares.iter().filter(|(held, _)| held == &thing);
         Ok(shares.map(|(_, share)| share.clone()).collect())
     }
@@ -239,7 +267,7 @@ impl Sharing {
         if self.owners.get(&thing).is_none_or(|owner| owner != person) {
             return Err(Fault::new(FaultKind::Denied, ""));
         }
-        self.need(person, &thing, "share")?;
+        self.need_manage(person, &thing)?;
         self.owners.insert(thing, to.to_owned());
         Ok(())
     }
@@ -250,7 +278,7 @@ impl Sharing {
         if owner.is_some_and(|owner| owner != person) {
             return Err(Fault::new(FaultKind::Denied, ""));
         }
-        self.need(person, &thing, "share")?;
+        self.need_manage(person, &thing)?;
         let shared = self.shares.iter().filter(|(held, _)| held == &thing);
         for action in shared.flat_map(|(_, share)| &share.actions) {
             self.need(person, &thing, action)?;

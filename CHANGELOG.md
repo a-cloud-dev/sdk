@@ -4,6 +4,22 @@
 
 ### Breaking
 
+A kind of thing needs an action that means seeing it: `view`, or another of its
+actions named with `to_see`. A kind without either does not build:
+
+```rust,ignore
+// before
+#[acloud::resource("edit", "share")]
+// now
+#[acloud::resource("edit", "share", to_see = "edit")]
+```
+
+Whoever may not do it holds no action on the thing at all, the owner too:
+`check`, `my_actions`, `accessible`, `allowed`, `people`, the search,
+notifications, live rooms and sharing answer as if there were no share.
+`allowed` answers `not-found`, no longer `denied`, to a person who holds
+nothing. The stand-ins of the tests decide the same way.
+
 `secrets::set` takes two arguments and is only for keys under `[signing]`. A key
 for a server is kept with `set_for`, which takes the server itself or a host:
 

@@ -155,7 +155,7 @@ impl PostgresHost {
         let held = &stand_ins.sharing;
         if !stand_ins.background && !held.has_any(&caller, kind, id) {
             let message = "the caller needs a right on the thing";
-            return Err(Fault::new(FaultKind::Denied, message));
+            return Err(Fault::new(FaultKind::NotFound, message));
         }
         let may = people.iter();
         let may = may.filter(|person| held.may(person, kind, id, action));

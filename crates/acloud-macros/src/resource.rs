@@ -6,11 +6,13 @@ use syn::{DeriveInput, Error, Ident, LitStr, Result, Token, parenthesized};
 
 use crate::{note, table};
 
+const TO_SEE: &str = "say which action a person needs to see one: add \"view\", or name another of the actions with to_see = \"..\"";
 const LIVE: &str = "say who may do what in the live room: live(read = \"view\", write = \"edit\") or live(guarded)";
 
 pub(crate) struct Arguments {
     actions: Vec<LitStr>,
     live: Option<Live>,
+    to_see: Option<LitStr>,
 }
 
 enum Live {
@@ -23,10 +25,13 @@ impl Parse for Arguments {
         let mut found = Self {
             actions: Vec::new(),
             live: None,
+            to_see: None,
         };
         while !input.is_empty() {
             if input.peek(LitStr) {
                 found.actions.push(input.parse()?);
+            } else if input.peek2(Token![=]) {
+                found.to_see = Some(to_see(input)?);
             } else {
                 found.live = Some(live(input)?);
             }
@@ -36,6 +41,34 @@ impl Parse for Arguments {
         }
         Ok(found)
     }
+}
+
+fn to_see(input: ParseStream) -> Result<LitStr> {
+    let word: Ident = input.parse()?;
+    if word != "to_see" {
+        return Err(Error::new(word.span(), TO_SEE));
+    }
+    input.parse::<Token![=]>()?;
+    input.parse()
+}
+
+/// The action a person needs to be shown a thing of this kind.
+fn seeing(words: &[String], named: Option<&LitStr>, at: &Ident) -> Result<String> {
+    let Some(named) = named else {
+        return match words.iter().any(|word| word == "view") {
+            true => Ok("view".to_owned()),
+            false => Err(Error::new(at.span(), TO_SEE)),
+        };
+    };
+    if words.contains(&named.value()) {
+        return Ok(named.value());
+    }
+    let message = format!(
+        "\"{}\" is not an action of this resource: name one of \"{}\", or add it to the list",
+        named.value(),
+        words.join("\", \"")
+    );
+    Err(Error::new(named.span(), message))
 }
 
 fn live(input: ParseStream) -> Result<Live> {
@@ -135,11 +168,15 @@ pub(crate) fn expand(arguments: &Arguments, input: &DeriveInput) -> Result<Token
         let message = "name what can be done: #[acloud::resource(\"view\", \"edit\", \"share\")]";
         return Err(Error::new(called.span(), message));
     }
+    let sees = seeing(&words, arguments.to_see.as_ref(), called)?;
     let mut declared = serde_json::json!({
         "kind": "resource",
         "name": name,
         "actions": words,
     });
+    if let Some(named) = &arguments.to_see {
+        declared["to_see"] = named.value().into();
+    }
     let live = match &arguments.live {
         Some(live) => {
             let (said, built) = check_live(&words, live)?;
@@ -164,6 +201,7 @@ pub(crate) fn expand(arguments: &Arguments, input: &DeriveInput) -> Result<Token
             ::acloud::__private::DeclaredResource {
                 name: #name,
                 actions: &[#(#words),*],
+                sees: #sees,
                 live: #live,
             }
         }

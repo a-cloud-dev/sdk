@@ -91,8 +91,8 @@ impl StandIns {
                     self.sharing
                         .may(&self.acting, about.kind(), about.id(), action)
                 };
-                let writes = may(write);
-                Ok((writes || may(read), writes))
+                let reads = may(read);
+                Ok((reads, reads && may(write)))
             }
         }
     }

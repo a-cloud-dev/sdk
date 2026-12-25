@@ -401,7 +401,9 @@ What happens here:
   routes, jobs and events. Keep what belongs to a calling plugin under this name.
   In a test, `app.called_by("calendar")`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
-  is one note, to share it and to ask who may do what.
+  is one note, to share it and to ask who may do what. Whoever may not `view` a
+  note holds no other action on it either; a kind without that action names the one
+  that means seeing with `to_see = ".."`.
   `Note::item(id).people("view")` gives the ids of everyone who may see it, also in
   a job; `people_and_actions()` adds what each of them may do.
 - `live(read = "view", write = "edit")` gives each note a room several people
@@ -599,10 +601,10 @@ restriction. Its room cannot take that from shares of its own, so its kind says
 #[acloud::resource("view", "edit", "share")]
 struct Space;
 
-#[acloud::resource("edit", "share")]
+#[acloud::resource("edit", "share", to_see = "edit")]
 struct Restriction;
 
-#[acloud::resource("share", live(guarded))]
+#[acloud::resource("share", to_see = "share", live(guarded))]
 struct Draft;
 
 #[post("/drafts/{page}/guard/{space}")]

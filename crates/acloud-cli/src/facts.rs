@@ -85,6 +85,9 @@ pub struct Resource {
     #[serde(rename = "kind", alias = "name")]
     pub name: String,
     pub actions: Vec<String>,
+    /// The action a person needs to see one, where it is not `view`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_see: Option<String>,
     /// Who works on one of them at once with others.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub live: Option<LiveActions>,

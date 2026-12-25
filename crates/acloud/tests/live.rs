@@ -12,7 +12,7 @@ struct Board;
 #[acloud::resource("view")]
 struct Still;
 
-#[acloud::resource("share", live(guarded))]
+#[acloud::resource("share", to_see = "share", live(guarded))]
 struct Draft;
 
 #[test]
