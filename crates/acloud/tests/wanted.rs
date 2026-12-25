@@ -34,7 +34,10 @@ fn props(answer: Answer) -> Value {
     let Answer::Page(screen) = answer else {
         panic!("a page answers");
     };
-    from_str(&screen.props).unwrap()
+    match from_str(&screen.props) {
+        Ok(props) => props,
+        Err(error) => panic!("the page is no JSON: {error}"),
+    }
 }
 
 #[test]
