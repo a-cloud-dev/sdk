@@ -653,7 +653,8 @@ Jobs, `#[on(..)]` and `#[event]` work in any plugin, also one with no other plug
 An event tells other plugins that something happened.
 
 - **Send.** `contacts` declares it once, with a sentence others read:
-  `/// A note was added.` above `#[event] pub const NOTE_ADDED: Event<Note>;`.
+  `/// A note was added.` above `#[event] pub const NOTE_ADDED: Event<Note>;`,
+  or `#[event("A note was added.")]` in code without comments.
   `NOTE_ADDED.publish(&note)?` publishes it. The event carries which note, never
   its content.
 - **Find.** `acloud-plugin add contacts` writes `contacts::NOTE_ADDED` with that

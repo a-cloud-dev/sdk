@@ -25,6 +25,9 @@ pub struct Note {
 #[event]
 pub const NOTE_ADDED: Event<Note>;
 
+#[event("A note was removed.")]
+pub const NOTE_REMOVED: Event<Note>;
+
 /// Stands for what `acloud-plugin add projects` writes.
 mod projects {
     use acloud::events::{Elsewhere, Event};

@@ -1,0 +1,5 @@
+error: say in one sentence what happened: #[event("A work item was created or changed.")]
+ --> tests/ui/event_without_sentence.rs:9:11
+  |
+9 | pub const NOTE_ADDED: Event<Note>;
+  |           ^^^^^^^^^^

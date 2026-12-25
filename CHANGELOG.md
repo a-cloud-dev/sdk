@@ -47,3 +47,6 @@ a number that is there twice.
 
 An exported type named `Guest` is refused by name; it passed `cargo test` and
 failed in the server build.
+
+`#[event("A note was added.")]` takes the sentence in the attribute, so code
+without comments can declare events.
