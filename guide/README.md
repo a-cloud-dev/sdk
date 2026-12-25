@@ -576,6 +576,11 @@ the same while the other plugin is switched off or its functions have another
 shape than yours expects, so either of the two can be updated first. They find
 each other by themselves once that changes.
 
+To leave out a button that only works with the other plugin, ask
+`acloud::peer::is_installed("contacts")?`. It is true while the plugin is
+installed and switched on, and costs no call to it. It answers only for a plugin
+you call with `--optional` or whose events you hear.
+
 ## Rights that come from other things
 
 A wiki page may be edited by who may edit its space and is not locked out by a

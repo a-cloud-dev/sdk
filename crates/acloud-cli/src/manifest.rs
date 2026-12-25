@@ -16,7 +16,7 @@ use crate::{Result, messages, surfaces, tools};
 
 const PLATFORM: &str = "acloud:platform/";
 /// Interfaces of the platform that every plugin may use without approval.
-const FREE: [&str; 3] = ["log", "types", "transactions"];
+const FREE: [&str; 4] = ["log", "types", "transactions", "peers"];
 /// Time and randomness, which are not another plugin.
 const MACHINE: [&str; 2] = ["wasi:clocks/", "wasi:random/"];
 pub const ENTRY: &str = "component.wasm";

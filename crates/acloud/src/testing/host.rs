@@ -416,6 +416,12 @@ impl Host for PostgresHost {
         self.services.0.borrow().peers.get(name).cloned()
     }
 
+    fn is_installed(&mut self, plugin: &str) -> Answer<bool> {
+        let services = self.services.0.borrow();
+        let mut names = services.peers.keys();
+        Ok(names.any(|name| name.split("::").next() == Some(plugin)))
+    }
+
     fn actor(&mut self) -> Answer<Actor> {
         let actor = self.state.borrow().actor.clone();
         let account = self.services.0.borrow().account(&actor.id);

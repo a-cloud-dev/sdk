@@ -67,6 +67,11 @@ pub trait Host {
         None
     }
 
+    /// Whether a test put anything in place of a function of this plugin.
+    fn is_installed(&mut self, _plugin: &str) -> Answer<bool> {
+        Ok(false)
+    }
+
     fn register(&mut self, _kind: &str, _id: &str) -> Answer<()> {
         not_offered()
     }
@@ -269,6 +274,10 @@ pub(crate) fn people(ids: &[String]) -> Answer<Vec<Person>> {
 
 pub(crate) fn setting(name: &str) -> Answer<Option<SettingValue>> {
     with((name,), |host| host.setting(name))
+}
+
+pub(crate) fn is_installed(plugin: &str) -> Answer<bool> {
+    with((plugin,), |host| host.is_installed(plugin))
 }
 
 pub(crate) fn log(level: Level, message: &str, fields: &[(&str, &str)]) {
