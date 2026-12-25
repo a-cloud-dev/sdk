@@ -11,7 +11,7 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const folder = here('../.checks/guide/')
 
 const GENERATED = `export type Note = { id: number; title: string; done: boolean }
-export const post = (path: '/notes' | \`/cards/\${string}/move\`) => path
+export const post = (path: '/notes' | \`/cards/\${string}/move\` | \`/drafts/\${string}\` | \`/letters/\${string}/answer\`) => path
 export const remove = (path: \`/notes/\${string}\`) => path
 `
 
@@ -38,6 +38,11 @@ const OPENED: Record<string, Options> = {
   'narrow.tsx': { view: 'Backlog' },
   'passages.tsx': { view: 'Passages' },
   'blocks.tsx': { view: 'Blocks' },
+  'together.tsx': { view: 'Draft', data: { id: 1, text: null } },
+  'heading.tsx': { view: 'Berth' },
+  'wayback.tsx': { view: 'Talk', data: { name: 'Mira' } },
+  'stay.tsx': { view: 'Year', data: { year: 2027 } },
+  'unsaved.tsx': { view: 'Answer', data: { id: 1 } },
 }
 
 const guide = readFileSync(here('../../guide/pages.md'), 'utf8')

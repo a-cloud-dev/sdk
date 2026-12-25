@@ -1,7 +1,11 @@
+import { createElement, useState } from 'react'
 import { describe, expect, test } from 'vitest'
 import { safeParse } from 'valibot'
 import { contract } from '../src/contract.ts'
 import { applyCommit, emptyTree } from '../src/check.ts'
+import { NavItem, NavSection, Page } from '../src/components.ts'
+import { definePlugin } from '../src/runtime.ts'
+import { openPage } from '../src/testing.ts'
 import { missing } from '../src/level.ts'
 import type { Json } from '../src/protocol.ts'
 
@@ -16,6 +20,35 @@ describe('side bar', () => {
   test('an older server is told what it lacks', () => {
     expect(missing([[1, 'Page', { title: 'Chat', nav: 'strip' }, [], []]], 58)).toBe('Page.nav')
     expect(missing([[1, 'NavItem', { label: 'Calls', to: '/calls', icon: 'phone' }, [], []]], 58)).toBe('icon:phone')
+  })
+})
+
+describe('an entry that stays on the page', () => {
+  function Tides() {
+    const [on, setOn] = useState(false)
+    const [asking, setAsking] = useState(false)
+    return createElement(
+      Page,
+      { title: asking ? 'Asking' : 'Tides', onSettings: () => setAsking(true) },
+      createElement(NavSection, null, createElement(NavItem, { label: 'Low water', pressed: on, onPress: () => setOn(!on) })),
+    )
+  }
+  definePlugin({ views: { Tides } })
+
+  test('acts without an address, and so does the gear', async () => {
+    const page = await openPage({ view: 'Tides', server: 91 })
+    await page.fire(page.find('NavItem'), 'press', null)
+    expect(page.find('NavItem').props).toMatchObject({ label: 'Low water', pressed: true })
+    await page.fire(page.find('Page'), 'settings', null)
+    expect(page.find('Page').props.title).toBe('Asking')
+    page.close()
+  })
+
+  test('is named to a cloud before level 91', () => {
+    const entry: Parameters<typeof missing>[0] = [[1, 'NavItem', { label: 'Low water' }, ['press'], []]]
+    const gear: Parameters<typeof missing>[0] = [[1, 'Page', { title: 'Tides' }, ['settings'], []]]
+    expect([missing(entry, 90), missing(entry, 91)]).toEqual(['NavItem.press', null])
+    expect([missing(gear, 90), missing(gear, 91)]).toEqual(['Page.onSettings', null])
   })
 })
 

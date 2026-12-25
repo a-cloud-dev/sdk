@@ -1,7 +1,7 @@
 export * from './components.ts'
 export type { IconName, Mark, Signal, Tone } from './marks.ts'
 export type { DrawSurface, SurfaceArea, SurfaceMessage, SurfaceTheme } from './surface.ts'
-export { useCall, useForm, useLocale, useNarrow, useRemember, useShared, useSurface, useT, useVisit, type SurfaceHandle } from './hooks.ts'
+export { useCall, useEditor, useForm, useLocale, useNarrow, useRemember, useShared, useSurface, useT, useVisit, type EditorHandle, type SurfaceHandle } from './hooks.ts'
 export { definePlugin, type Answer, type Attach, type Plugin, type VisitOptions } from './runtime.ts'
 export type { Person } from './people.ts'
 export type { FileBarAction, FileBarCommand, FileBarItem, FileBarStatus, FileType } from './filebar.ts'

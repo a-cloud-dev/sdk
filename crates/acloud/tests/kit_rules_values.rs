@@ -5,6 +5,7 @@
 use std::path::Path;
 
 use acloud::blobs;
+use acloud::mail::{self, Address, Draft};
 use acloud::prelude::*;
 use acloud::testing::TestApp;
 
@@ -44,12 +45,12 @@ fn a_value_over_a_mib_is_refused_on_the_way_in() -> Result<()> {
     let text = "t".repeat(MIB);
 
     let refused = app.run(|| {
-        let room = acloud::chat::create(&acloud::chat::NewRoom {
-            name: text.clone(),
-            key: "k".to_owned(),
-            ..Default::default()
-        })?;
-        Ok(room)
+        let me = mail::identities()?.remove(0).address;
+        let mut draft = Draft::from(me);
+        draft
+            .recipients
+            .push(Address::named(text.clone(), "robin@example.org"));
+        draft.send("k")
     });
 
     assert_eq!(status(refused), Some(429));

@@ -1,7 +1,7 @@
 import { createElement, Fragment, useMemo, useRef, type ReactNode } from 'react'
 import type { ComponentName, Contract, Detail, PropsOf } from './contract.ts'
 import { apart, type FileBarTold } from './filebar.ts'
-import type { SurfaceHandle } from './hooks.ts'
+import type { EditorHandle, SurfaceHandle } from './hooks.ts'
 
 type Handlers<K extends ComponentName> = {
   [E in keyof Contract[K]['events'] as `on${Capitalize<E & string>}`]?: (detail: Detail<K, E>) => void
@@ -25,7 +25,8 @@ type PageProps = Omit<ComponentProps<'Page'>, 'onSearchchange'> & { onSearchChan
 export const Page = (props: PageProps): ReactNode => createElement<object>('Page', props)
 export const Section = tag('Section')
 export const List = tag('List')
-export const ListItem = tag('ListItem')
+/** `below` stands under the row and belongs to it, such as a question before deleting. */
+export const ListItem = ({ below, ...props }: Omit<ComponentProps<'ListItem'>, 'children'> & { below?: ReactNode }): ReactNode => createElement('ListItem', props, below)
 export const TextField = tag('TextField')
 export const Select = tag('Select')
 export const Checkbox = tag('Checkbox')
@@ -51,13 +52,20 @@ export const Avatar = tag('Avatar')
 export const StatusChip = tag('StatusChip')
 export const Tag = tag('Tag')
 export const ProgressBar = tag('ProgressBar')
-/** `actions` stand at the right edge of the header, the rest behind the title. */
+/**
+ * `actions` stand at the right edge of the header, the rest behind the title.
+ * `onBack` leads back to a list the page draws itself, and `back` is the name of that list.
+ */
 export const AppHeader = ({ actions, children, ...props }: ComponentProps<'AppHeader'> & { actions?: ReactNode }): ReactNode => {
   const edge = actions ? createElement(Fragment, null, createElement('Spacer'), actions) : null
   return createElement('AppHeader', props, children, edge)
 }
 export const Tabs = tag('Tabs')
 export const NavSection = tag('NavSection')
+/**
+ * `to` leads to a page. `onPress` acts instead and leaves the page as it is, so a `Surface` in it goes on;
+ * with both, a press acts and a new tab opens `to`.
+ */
 export const NavItem = tag('NavItem')
 export const NavAction = tag('NavAction')
 export const SidePanel = tag('SidePanel')
@@ -105,7 +113,7 @@ export const Toast = tag('Toast')
 export const Notice = tag('Notice')
 export const ListColumn = tag('ListColumn')
 export const CommandPicker = tag('CommandPicker')
-export const RichText = tag('RichText')
+export const RichText = ({ editor, ...props }: ComponentProps<'RichText'> & { editor?: EditorHandle }): ReactNode => createElement('RichText', { ...props, ref: editor?.attach })
 export const DropArea = tag('DropArea')
 export const Calendar = tag('Calendar')
 export const PeopleField = tag('PeopleField')
@@ -115,9 +123,7 @@ export const TitleField = tag('TitleField')
 export const Tree = tag('Tree')
 export const NameField = tag('NameField')
 export const Chart = tag('Chart')
-export const MailBody = tag('MailBody')
 export const FileActions = tag('FileActions')
-export const CallRoom = tag('CallRoom')
 export const Timeline = tag('Timeline')
 export const Graph = tag('Graph')
 export const Banner = tag('Banner')

@@ -23,21 +23,37 @@ Reports still waiting are dropped when you close, reopen or re-secret a webhook.
 `secrets::sign_jwt` signs only with a key under `[signing]`. A request to your
 own server takes `bearer_signed("token", &claims)` with either kind of key.
 
-Calendars left the platform; the calendar is a plugin of its own.
-`acloud::collections` holds address books only: `all()` and `create(&details)`
-take no kind, `Batch::apply` gives back the list of what was written, and
-`Kind`, `Role::Busy`, `between`, `quietly`, `masked`, `component`, `timezone`,
-`collections::scheduling` and `#[acloud::on_alarm]` are gone. A subject of the
-kind `calendar` is one your plugin declares itself. `collection.changed` is about
-an `address-book`.
+Calendars and address books left the platform; both are plugins of their own that
+keep their data and answer sync programs with `[[serves]]`.
+`acloud::collections`, `#[acloud::on_alarm]` and `platform::COLLECTION_CHANGED` are
+gone. A subject of the kind `calendar` or `address-book` is one your plugin
+declares itself.
+
+Chat and calls left the platform: `acloud::chat`, `acloud::calls`, the element
+`CallRoom`, `platform::CHAT_CHANGED` and `stand_ins().chat` are gone.
+
+Mail is only sent. `acloud::mail` keeps `identities`, `Draft`, `Sending`,
+`cancel` and `submissions`. Everything that reads or sorts mail is gone, with
+rules, the absence reply, the signature, saved drafts, `quoting`, `in_reply_to`,
+`forward`, `Sending::replaces`, the element `MailBody` and `platform::MAIL_CHANGED`.
+In a test, `stand_ins().mail.sent()` has the drafts that left.
+
+In a page test, `openPage` takes `saves` where it took `stores`.
 
 ### Added
 
-`acloud::caller()` says which plugin calls an exported function, so a plugin can
-keep something per calling plugin without trusting a name it is told.
-`app.called_by("calendar")` sets it in a test.
-
+- `acloud::caller()` says which plugin calls an exported function, so a plugin can
+  keep something per calling plugin without trusting a name it is told.
+  `app.called_by("calendar")` sets it in a test.
+- `onBack` and `back` of `AppHeader`: the way back to a list a page draws itself.
+- `onPress` and `pressed` of `NavItem`, and `onSettings` of `Page`.
+- `files::set_preview`: the picture Files shows of a file.
+- `people("edit")` and `people_and_actions()` of a thing: everyone who may use it, also
+  in a job.
+- `post = true` under `[[serves]]` names `POST` in the `Allow` header.
 - `live::changed_all`: many things are said changed in one call.
+- `pages::DOCUMENT_BYTES`: what one saved document of a `RichText` holds. A longer
+  text still opens and can be shortened.
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.

@@ -68,6 +68,9 @@ pub trait Services {
     ) -> Answer<Entry> {
         not_offered()
     }
+    fn file_set_preview(&mut self, _id: &str, _picture: &str, _version: &str) -> Answer<()> {
+        not_offered()
+    }
     fn publish(&mut self, _name: &str, _about: &Subject) -> Answer<()> {
         not_offered()
     }
@@ -209,6 +212,7 @@ forward! {
     file_create(folder: &str, name: &str, blob: &str) -> Entry;
     file_granted(after: Option<&str>, limit: u32) -> Grants;
     file_replace(id: &str, blob: &str, version: &str, keep: Keep) -> Entry;
+    file_set_preview(id: &str, picture: &str, version: &str) -> ();
     publish(name: &str, about: &Subject) -> ();
     enqueue(name: &str, input: &str, run_at: Option<Timestamp>, key: Option<&str>) -> ();
     cancel(name: &str, key: &str) -> bool;

@@ -31,11 +31,11 @@ const SAME: &[(At, At)] = &[
     ),
     (
         ("testing/stand_ins/limits.rs", "BLOB"),
-        ("core/src/capabilities/blobs.rs", "MAX_UPLOAD_BYTES"),
+        ("core/src/capabilities/staged.rs", "MAX_UPLOAD_BYTES"),
     ),
     (
         ("testing/stand_ins/limits.rs", "MEDIA_TYPE"),
-        ("core/src/capabilities/blobs.rs", "MAX_MEDIA_TYPE"),
+        ("core/src/capabilities/staged.rs", "MAX_MEDIA_TYPE"),
     ),
     (
         ("testing/stand_ins/limits.rs", "TITLE"),
@@ -94,12 +94,8 @@ const SAME: &[(At, At)] = &[
         ("core/src/capabilities/secrets.rs", "MAX_SECRETS"),
     ),
     (
-        ("testing/stand_ins/mail/serve.rs", "MAX_ATTACHED"),
-        ("core/src/capabilities/mail/drafts.rs", "MAX_ATTACHED"),
-    ),
-    (
-        ("testing/stand_ins/chat/serve.rs", "MAX_AVATAR"),
-        ("core/src/capabilities/chat/manage.rs", "MOST_AVATAR"),
+        ("testing/stand_ins/mail.rs", "MAX_ATTACHED"),
+        ("core/src/capabilities/outgoing/compose.rs", "MAX_ATTACHED"),
     ),
 ];
 

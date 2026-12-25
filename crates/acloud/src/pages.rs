@@ -15,6 +15,10 @@ use crate::http::{Method, Request};
 use crate::{Error, ErrorKind, Result, Subject, db};
 pub use text::{FormattedText, Picture, Shown};
 
+/// What one saved document of a `RichText` holds, in bytes of its JSON. The
+/// editor keeps to it, so a plugin that checks a document compares with this.
+pub const DOCUMENT_BYTES: usize = 230 * 1024;
+
 /// The properties of a view. `#[acloud::view]` implements it: the name of the
 /// struct is the name of the view in `definePlugin`.
 pub trait View: Serialize {

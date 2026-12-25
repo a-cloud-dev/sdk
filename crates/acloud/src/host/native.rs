@@ -7,10 +7,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 
 use super::measure;
-use super::{
-    Chatting, Collections, Fault, FaultKind, Level, Mailing, Rows, Services, SettingValue,
-};
-use crate::sharing::{Grantee, Held, Resource, Share};
+use super::{Fault, FaultKind, Level, Mailing, Rows, Services, SettingValue};
+use crate::sharing::{Grantee, Held, PersonActions, Resource, Share};
 use crate::{Actor, Person, Value};
 
 pub type Answer<T> = Result<T, Fault>;
@@ -51,14 +49,6 @@ pub trait Host {
     fn log(&mut self, level: Level, message: &str, fields: &[(&str, &str)]);
 
     fn services(&mut self) -> Option<&mut dyn Services> {
-        None
-    }
-
-    fn collections(&mut self) -> Option<&mut dyn Collections> {
-        None
-    }
-
-    fn chat(&mut self) -> Option<&mut dyn Chatting> {
         None
     }
 
@@ -129,6 +119,15 @@ pub trait Host {
         _action: &str,
         _people: &[String],
     ) -> Answer<Vec<String>> {
+        not_offered()
+    }
+    fn people_on(
+        &mut self,
+        _thing: &Resource,
+        _action: Option<&str>,
+        _after: Option<&str>,
+        _limit: u32,
+    ) -> Answer<(Vec<PersonActions>, Option<String>)> {
         not_offered()
     }
 }
@@ -346,6 +345,17 @@ pub(crate) fn allowed(
 ) -> Answer<Vec<String>> {
     with((kind, id, action, people), |host| {
         host.allowed(kind, id, action, people)
+    })
+}
+
+pub(crate) fn people_on(
+    thing: &Resource,
+    action: Option<&str>,
+    after: Option<&str>,
+    limit: u32,
+) -> Answer<(Vec<PersonActions>, Option<String>)> {
+    with((thing, action, after, limit), |host| {
+        host.people_on(thing, action, after, limit)
     })
 }
 

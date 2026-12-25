@@ -253,6 +253,26 @@ impl authorization::Host for Journal {
             .push(format!("allowed {kind} {id} {action} of {count}"));
         Ok(people)
     }
+
+    fn people(
+        &mut self,
+        kind: String,
+        id: String,
+        action: Option<String>,
+        after: Option<String>,
+        _: u32,
+    ) -> Result<authorization::PeoplePage, types::Error> {
+        let action = action.unwrap_or_default();
+        self.events.push(format!("people {kind} {id} {action}"));
+        let person = if after.is_none() { "1" } else { "2" };
+        Ok(authorization::PeoplePage {
+            people: vec![authorization::PersonActions {
+                person: person.to_owned(),
+                actions: vec![action],
+            }],
+            next: after.is_none().then(|| person.to_owned()),
+        })
+    }
 }
 
 impl wall_clock::Host for Journal {

@@ -2,8 +2,8 @@ import { createElement, createContext, Fragment, type ReactNode } from 'react'
 import { createRoot, instanceOf } from './reconciler.ts'
 import { handlerOf, resend, type Container } from './tree.ts'
 import { createStore, type Store } from './store.ts'
-import { missing, notOffered, UNTOLD_LEVEL, FOCUS_LEVEL, type Commit } from './level.ts'
-import type { Errors, GuestMessage, HostMessage, Json, Method } from './protocol.ts'
+import { missing, notOffered, UNTOLD_LEVEL, FLUSH_LEVEL, FOCUS_LEVEL, type Commit } from './level.ts'
+import { MESSAGE_CHARS, TOO_LARGE, type Errors, type GuestMessage, type HostMessage, type Json, type Method } from './protocol.ts'
 
 type View = { run(props: object): ReactNode }['run']
 type Messages = Record<string, Record<string, string>>
@@ -26,6 +26,7 @@ export type Session = {
   remember: (key: string, value: Json) => void
   toSurface: (node: number, type: string, data: Json) => void
   focusSurface: (node: number) => void
+  flush: (node: number) => Promise<Answer>
 }
 
 export const SessionContext = createContext<Session | null>(null)
@@ -75,8 +76,11 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
 
     const ask = (message: (id: number) => GuestMessage): Promise<Answer> =>
       new Promise((resolve) => {
-        pending.set(++lastVisit, resolve)
-        send(message(lastVisit))
+        const id = ++lastVisit
+        const asked = message(id)
+        if (JSON.stringify(asked).length > MESSAGE_CHARS) return resolve({ data: undefined, errors: TOO_LARGE })
+        pending.set(id, resolve)
+        send(asked)
       })
 
     const request = (method: Method, path: string, data: object | undefined, options: Attach) => ({
@@ -104,11 +108,13 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
       if (kit >= FOCUS_LEVEL) send({ t: 'surfaceFocus', i: instance, node })
     }
 
+    const flush: Session['flush'] = async (node) => (kit >= FLUSH_LEVEL ? ask((id) => ({ t: 'flush', i: instance, id, node })) : { data: null, errors: { flush: 'newer' } })
+
     const render = () => {
       if (!current) return
       const view = plugin.views[current.view]
       if (!view) return report(`unknown view ${current.view}`)
-      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, screen, ...asking(), remember, toSurface, focusSurface, remembered: (key) => remembered[key] }
+      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, screen, ...asking(), remember, toSurface, focusSurface, flush, remembered: (key) => remembered[key] }
       const data = typeof current.data === 'object' && current.data !== null ? current.data : {}
       const lasting: Session = { ...session, ...asking(true), remember: () => undefined, remembered: () => undefined }
       const windows = plugin.windows && createElement(SessionContext, { key: 'windows', value: lasting }, createElement('Windows', null, createElement(plugin.windows)))

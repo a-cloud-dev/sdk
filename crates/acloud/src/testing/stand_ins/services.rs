@@ -114,6 +114,10 @@ impl Services for Local {
         self.0.borrow_mut().replace_file(id, blob, (version, keep))
     }
 
+    fn file_set_preview(&mut self, id: &str, picture: &str, version: &str) -> Answer<()> {
+        self.0.borrow_mut().set_file_preview(id, picture, version)
+    }
+
     fn publish(&mut self, name: &str, about: &Subject) -> Answer<()> {
         limits::name(name)?;
         limits::subject(about)?;

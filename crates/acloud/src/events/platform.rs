@@ -34,16 +34,4 @@ platform_events! {
     /// A given folder is gone, was taken back or is no longer readable by who gave
     /// it.
     FOLDER_WITHDRAWN = "folder.withdrawn" of "folder";
-
-    /// Something changed in the mail of a person. The id is theirs. No handler can
-    /// read their mail: ask on their next request with `mail::changes`.
-    MAIL_CHANGED = "mail.changed" of "person";
-
-    /// Something changed in the rooms of a person. The id is theirs. No handler can
-    /// read their rooms: ask on their next request with `chat::changes`.
-    CHAT_CHANGED = "chat.changed" of "person";
-
-    /// Something in an address book changed, also from a phone. The
-    /// id is that of the collection.
-    COLLECTION_CHANGED = "collection.changed" of "address-book";
 }

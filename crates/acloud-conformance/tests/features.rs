@@ -101,6 +101,8 @@ fn shared_things_and_questions_about_people_reach_the_server() -> TestResult {
             "register shared note 4 with 1",
             "allowed note 4 view of 100",
             "allowed note 4 view of 50",
+            "people note 4 view",
+            "people note 4 view",
         ]
     );
     Ok(())
@@ -130,6 +132,7 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
             "write 2",
             "keep b1",
             "create a.txt from b1",
+            "preview f2 from b1",
             "begin",
             "publish noted note 4",
             "changed note 4",
@@ -147,18 +150,6 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
             "commit",
         ]
     );
-    Ok(())
-}
-
-#[test]
-fn address_books_are_asked_through_their_interface() -> TestResult {
-    let mut plugin = built()?;
-
-    let (answer, _) = plugin.request("POST", "/contacts", "")?;
-
-    assert_eq!(answer.status, 200, "{}", answer.body);
-    assert_eq!(answer.body, r#""Contacts a""#);
-    assert_eq!(plugin.journal.events, ["put n", "remove a", "move a to c2"]);
     Ok(())
 }
 
