@@ -24,6 +24,12 @@ impl Subject {
             id: id.to_string(),
         }
     }
+
+    /// One person. `live::changed` about them asks their pages for this
+    /// plugin's number again, and nobody else's.
+    pub fn person(id: impl fmt::Display) -> Self {
+        Self::new("person", id)
+    }
 }
 
 impl From<&Subject> for Subject {

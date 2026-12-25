@@ -52,8 +52,12 @@ In a page test, `openPage` takes `saves` where it took `stores`.
   `make_administrator("1")`.
 - `Notification::new("mentioned", &entry, path)`: a notification about a file, for the
   people named who may open it.
+- `pages::wants("labels")`: whether a visit with `only` asks for a property, so that a
+  handler does not read what is thrown away. In a test, `app.visit_only`.
 - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
 - `to` of `NavItem` also leads outside: `https:`, `mailto:`, `tel:` and `sms:`.
+- `Subject::person(id)`: `live::changed` about a person asks only that person's
+  pages for your number again.
 - `acloud::caller()` says which plugin calls an exported function, so a plugin can
   keep something per calling plugin without trusting a name it is told.
   `app.called_by("calendar")` sets it in a test.

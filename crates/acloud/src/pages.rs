@@ -128,6 +128,23 @@ impl Answer {
 
 thread_local! {
     static VISIT: RefCell<(Vec<Blob>, Option<String>)> = const { RefCell::new((Vec::new(), None)) };
+    static ONLY: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Whether the page gets this property. A visit with `only` and a change that
+/// was watched ask for some of them, and the others are thrown away, so ask
+/// before you read what takes long:
+///
+/// ```
+/// # use acloud::pages;
+/// # fn known_labels() -> acloud::Result<Vec<String>> { Ok(Vec::new()) }
+/// # fn list() -> acloud::Result<()> {
+/// let labels = if pages::wants("labels") { known_labels()? } else { Vec::new() };
+/// # Ok(())
+/// # }
+/// ```
+pub fn wants(property: &str) -> bool {
+    ONLY.with_borrow(|only| only.is_empty() || only.iter().any(|name| name == property))
 }
 
 /// The files the person sent with this request, already stored. Keep what
@@ -259,6 +276,7 @@ pub fn handle(visit: Visit, route: fn(&Request) -> Option<Answer>) -> Answer {
         upload: None,
     };
     VISIT.set((visit.files, visit.visitor));
+    ONLY.set(visit.only.clone());
     text::take_shown();
     match route(&request) {
         Some(Answer::Page(screen)) if !visit.only.is_empty() => Answer::Page(Screen {
