@@ -5,7 +5,7 @@ use crate::Failure;
 pub fn unreadable(problem: impl Display) -> Failure {
     Failure::with_fix(
         format!("plugin.toml cannot be read: {problem}"),
-        "It holds [fetch] hosts, [secrets], [notifications.<kind>], [[opens]] and [[creates]].",
+        "It holds [fetch] hosts, [settings.<name>], [secrets], [notifications.<kind>], [[opens]] and [[creates]].",
     )
 }
 
@@ -19,6 +19,10 @@ pub fn bad_entry(what: &str, name: &str) -> Failure {
     Failure::new(format!(
         "the {what} `{name}` in plugin.toml needs a name in small letters and a text"
     ))
+}
+
+pub fn setting(name: &str, fault: &str) -> Failure {
+    Failure::new(format!("[settings.{name}] in plugin.toml {fault}"))
 }
 
 pub fn no_english(kind: &str) -> Failure {

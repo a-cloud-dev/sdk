@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::described::{self, Described};
+use crate::facts::Setting;
 use crate::listing::Translated;
 use crate::messages::declared as messages;
 use crate::openers::{Creates, Opens};
@@ -105,6 +107,9 @@ pub struct Declared {
     pub dav: Option<Dav>,
     #[serde(default)]
     pub fetch: Fetch,
+    /// What an administrator reads beside each setting.
+    #[serde(default)]
+    pub settings: BTreeMap<String, Described>,
     /// Servers the administrator enters an address for.
     #[serde(default)]
     pub servers: BTreeMap<String, Server>,
@@ -166,6 +171,7 @@ impl Declared {
         if let Some(host) = self.fetch.hosts.iter().find(|host| !is_host(host)) {
             return Err(messages::bad_host(host));
         }
+        described::check(&self.settings)?;
         for (name, label) in &self.secrets {
             if !is_name(name) || label.trim().is_empty() {
                 return Err(messages::bad_entry("secret", name));
@@ -203,6 +209,11 @@ impl Declared {
             check_texts(kind, texts)?;
         }
         Ok(())
+    }
+
+    /// Compares the described settings with those the code declares.
+    pub fn compare_settings(&self, declared: &BTreeMap<String, Setting>) -> Result<()> {
+        described::compare(&self.settings, declared)
     }
 
     /// Compares the paths with whether the built plugin answers any.
@@ -354,6 +365,25 @@ mod tests {
             let found = problem(declared(text).map(drop));
             assert!(found.contains(expected), "{text}: {found}");
         }
+    }
+
+    #[test]
+    fn the_settings_of_the_guide_are_read_and_written() -> Result<()> {
+        let guide = include_str!("../../../guide/outside.md");
+        let section = guide.split("## Settings of the administrator").nth(1);
+        let text = section
+            .unwrap_or_default()
+            .split("```")
+            .nth(1)
+            .unwrap_or_default();
+        let found = declared(text.trim_start_matches("toml"))?;
+
+        assert!(found.settings["harbour"].required);
+        assert_eq!(found.settings["first_day"].choices[1].value, "sunday");
+        let written = toml::to_string(&found.settings).unwrap_or_default();
+        let again: BTreeMap<String, Described> = toml::from_str(&written).unwrap_or_default();
+        assert_eq!(again, found.settings);
+        Ok(())
     }
 
     #[test]

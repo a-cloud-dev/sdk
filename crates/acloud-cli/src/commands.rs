@@ -30,6 +30,7 @@ pub fn build_with(project: &Project, profile: Profile) -> Result<Output> {
     let built = build::compiled(project, profile)?;
     declared.compare(&built.imports)?;
     declared.compare_served(&build::exports(&built.component)?)?;
+    declared.compare_settings(&built.facts.settings)?;
     key_names::check(project, &declared)?;
     openers::check(project, &declared.opens, &declared.creates, &built.imports)?;
     let recorded = schema::require_recorded(project, &built.facts.tables)?;
@@ -120,6 +121,7 @@ pub fn test(project: &Project, arguments: &[String]) -> Result<()> {
     let built = build::compiled(project, Profile::Release)?;
     declared.compare(&built.imports)?;
     declared.compare_served(&build::exports(&built.component)?)?;
+    declared.compare_settings(&built.facts.settings)?;
     key_names::check(project, &declared)?;
     schema::require_recorded(project, &built.facts.tables)?;
     let mut cargo = Command::new("cargo");
