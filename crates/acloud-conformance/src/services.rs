@@ -334,4 +334,14 @@ impl directory::Host for Journal {
         self.note(format!("by-address {}", addresses.join(" ")));
         Ok(addresses.iter().map(|_| None).collect())
     }
+
+    fn members(
+        &mut self,
+        group: String,
+        after: Option<String>,
+        limit: u32,
+    ) -> Answer<Vec<directory::Party>> {
+        self.note(format!("members {group} {after:?} {limit}"));
+        Ok(Vec::new())
+    }
 }

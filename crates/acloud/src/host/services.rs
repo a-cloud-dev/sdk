@@ -172,6 +172,9 @@ pub trait Services {
     fn by_address(&mut self, _addresses: &[String]) -> Answer<Vec<Option<Party>>> {
         not_offered()
     }
+    fn members(&mut self, _group: &str, _after: Option<&str>, _limit: u32) -> Answer<Vec<Party>> {
+        not_offered()
+    }
     fn render(
         &mut self,
         _name: &str,
@@ -236,6 +239,7 @@ forward! {
     party_lookup(parties: &[Grantee]) -> Vec<Party>;
     accounts(people: &[String]) -> Vec<Option<String>>;
     by_address(addresses: &[String]) -> Vec<Option<Party>>;
+    members(group: &str, after: Option<&str>, limit: u32) -> Vec<Party>;
 }
 
 pub(crate) type UploadHandle = u64;

@@ -315,6 +315,43 @@ fn accounts_and_addresses_name_only_people_who_are_known() -> Result<()> {
     })
 }
 
+fn count(app: &mut TestApp, group: &str) -> std::result::Result<usize, u16> {
+    let found = app.run(|| directory::members(group, None, 10));
+    found
+        .map(|people| people.len())
+        .map_err(|error| error.kind().status())
+}
+
+#[test]
+fn the_people_in_a_group_come_in_pages_and_who_left_is_missing() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("10", "Grace Hopper");
+    app.stand_ins().add_person("9", "Rosa Falk");
+    app.stand_ins().add_group("4", "Pilots", &["10", "9", "1"]);
+    let mut ask = |group: &str, after: Option<&str>, limit| {
+        app.run(|| {
+            let found = directory::members(group, after, limit)?.into_iter();
+            Ok(found.map(|person| person.id).collect::<Vec<_>>())
+        })
+    };
+
+    assert_eq!(ask("4", None, 10)?, ["1", "9", "10"]);
+    assert_eq!(ask("4", None, 2)?, ["1", "9"]);
+    assert_eq!(ask("4", Some("9"), 2)?, ["10"]);
+
+    app.stand_ins().set_members("4", &["9"]);
+    assert_eq!(
+        (count(&mut app, "4"), count(&mut app, "5")),
+        (Err(403), Err(403))
+    );
+    app.stand_ins().make_administrator("1");
+    assert_eq!(
+        (count(&mut app, "4"), count(&mut app, "5")),
+        (Ok(1), Err(404))
+    );
+    Ok(())
+}
+
 #[test]
 fn a_visit_takes_twenty_files_and_only_one_that_sends() -> Result<()> {
     let mut app = app()?;

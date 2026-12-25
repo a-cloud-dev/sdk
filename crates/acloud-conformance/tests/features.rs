@@ -143,6 +143,7 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
             "lookup 1",
             "accounts 3",
             "by-address mailto:grace@example.org",
+            "members 5 Some(\"3\") 10",
             "log: r1 0 ",
             "enqueue count 5",
             "secret key",
