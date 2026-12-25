@@ -6,23 +6,29 @@
 //! Whatever needs them is a function marked `#[step]`, which runs like a request
 //! and is awaited.
 //!
+//! A function marked `#[worker]` runs without a connection, with [`News`] to wait
+//! for.
+//!
 //! [`connect`] opens a connection to another server and [`dns`] finds it.
 
 mod connection;
 pub mod dns;
 mod event;
 mod hall;
+mod news;
 mod outward;
 mod runner;
 mod step;
 mod tell;
 mod waiting;
+mod workers;
 
 pub use connection::{Connection, Heard, SignedIn};
 pub use event::PartEvent;
+pub use news::News;
 pub use outward::{Trust, connect, connect_secure};
 pub use step::{Answer, Step};
-pub use waiting::Waiting;
+pub use waiting::{Waiting, within};
 
 #[doc(hidden)]
 pub use outward::Failure;
@@ -32,6 +38,8 @@ pub use runner::{Open, Task, run};
 pub use step::{answer, own};
 #[doc(hidden)]
 pub use tell::tell;
+#[doc(hidden)]
+pub use workers::Worker;
 
 #[cfg(all(feature = "testing", not(target_family = "wasm")))]
 pub(crate) use runner::Runner;

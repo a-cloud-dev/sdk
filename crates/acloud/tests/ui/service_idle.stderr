@@ -1,0 +1,5 @@
+error: mark at least one function with #[port] or #[worker]
+ --> tests/ui/service_idle.rs:2:5
+  |
+2 | mod idle {
+  |     ^^^^

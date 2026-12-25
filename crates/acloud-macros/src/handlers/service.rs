@@ -69,6 +69,61 @@ fn port(attribute: &Attribute, function: &ItemFn) -> Result<Port> {
     })
 }
 
+const MOST_WORKERS: u16 = 64;
+
+/// How many of a worker run at once: `#[worker]` or `#[worker(8)]`.
+fn at_once(attribute: &Attribute) -> Result<u16> {
+    if matches!(attribute.meta, syn::Meta::Path(_)) {
+        return Ok(1);
+    }
+    let number: LitInt = attribute.parse_args()?;
+    let count: u16 = number.base10_parse()?;
+    if (1..=MOST_WORKERS).contains(&count) {
+        return Ok(count);
+    }
+    let message = format!("from 1 to {MOST_WORKERS} of a worker run at once");
+    Err(Error::new(number.span(), message))
+}
+
+struct Worker {
+    at_once: u16,
+    entry: TokenStream,
+    fact: TokenStream,
+}
+
+fn worker(attribute: &Attribute, function: &ItemFn) -> Result<Worker> {
+    let called = &function.sig.ident;
+    if function.sig.asyncness.is_none() || function.sig.inputs.len() != 1 {
+        let message = "write async fn name(news: News) -> Result<()>";
+        return Err(Error::new(called.span(), message));
+    }
+    let at_once = at_once(attribute)?;
+    let name = called.to_string().replace('_', "-");
+    let fact = serde_json::json!({ "kind": "worker", "name": name });
+    Ok(Worker {
+        at_once,
+        entry: quote!(::acloud::service::Worker {
+            name: #name,
+            at_once: #at_once,
+            begin: |news| ::std::boxed::Box::pin(#called(news)),
+        }),
+        fact: note::more(&fact),
+    })
+}
+
+fn workers(module: &mut ItemMod) -> Result<Vec<Worker>> {
+    let found = super::perhaps_marked(module, &["worker"])?
+        .iter()
+        .map(|(attribute, function)| worker(attribute, function))
+        .collect::<Result<Vec<_>>>()?;
+    let all: u32 = found.iter().map(|worker| u32::from(worker.at_once)).sum();
+    if all > u32::from(MOST_WORKERS) {
+        let message = format!("all workers together run up to {MOST_WORKERS} at once");
+        return Err(Error::new(module.ident.span(), message));
+    }
+    Ok(found)
+}
+
 /// Turns the function into one that hands its values to the server and is
 /// awaited. The body moves into the arm that the server calls.
 fn step(function: &mut ItemFn) -> Result<TokenStream> {
@@ -133,16 +188,24 @@ fn steps(module: &mut ItemMod) -> Result<Vec<TokenStream>> {
 
 pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
     let steps = steps(&mut module)?;
-    let ports = super::marked(&mut module, &["port"])?
+    let ports = super::perhaps_marked(&mut module, &["port"])?
         .iter()
         .map(|(attribute, function)| port(attribute, function))
         .collect::<Result<Vec<_>>>()?;
+    let workers = workers(&mut module)?;
+    if ports.is_empty() && workers.is_empty() {
+        return Err(super::unmarked(&module, &["port", "worker"]));
+    }
     let arms = ports.iter().map(|port| &port.arm);
     let entries = ports.iter().map(|port| &port.entry);
     let facts = ports.iter().map(|port| &port.fact);
+    let begun = workers.iter().map(|worker| &worker.entry);
+    let worker_facts = workers.iter().map(|worker| &worker.fact);
     let tell = tell(&module);
     let export = wit::module(&Export::Service, "service", export());
     let generated = quote! {
+        static ACLOUD_WORKERS: &[::acloud::service::Worker] = &[#(#begun),*];
+
         fn acloud_open(
             port: &str,
             connection: ::acloud::service::Connection,
@@ -175,11 +238,13 @@ pub(crate) fn expand(mut module: ItemMod) -> Result<TokenStream> {
             ::acloud::__private::ServiceHandler {
                 open: acloud_open,
                 ports: &[#(#entries),*],
+                workers: ACLOUD_WORKERS,
                 step: acloud_step,
             }
         }
 
         #(#facts)*
+        #(#worker_facts)*
     };
     super::append(module, generated)
 }
@@ -212,7 +277,7 @@ fn export() -> TokenStream {
     quote! {
         impl wit::Guest for Handler {
             fn run() {
-                ::acloud::service::run(super::acloud_open);
+                ::acloud::service::run(super::acloud_open, super::ACLOUD_WORKERS);
             }
         }
 

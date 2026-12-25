@@ -235,6 +235,16 @@ pub fn port(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     )
 }
 
+/// Marks a function in a module marked `#[acloud::service]` that runs without a
+/// connection: `#[worker]`, or `#[worker(8)]` for eight at the same time.
+#[proc_macro_attribute]
+pub fn worker(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    outside(
+        item,
+        "put this function into a module marked #[acloud::service]",
+    )
+}
+
 /// Marks a function of a module marked `#[acloud::service]` that runs like a
 /// request, with the database and everything else.
 #[proc_macro_attribute]

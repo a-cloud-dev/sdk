@@ -135,6 +135,17 @@ impl Network {
         self.events.push(PartEvent::Stopping(connection));
     }
 
+    /// Connections the plugin opened itself hear nothing, as on a real server, so
+    /// it can finish what it sends.
+    pub(in crate::testing) fn stop_all(&mut self) {
+        let mine = self
+            .wires
+            .iter()
+            .filter(|(_, wire)| wire.certificate.is_none());
+        let stopping = mine.map(|(line, _)| PartEvent::Stopping(*line));
+        self.events.extend(stopping);
+    }
+
     /// Tells the connections that listen to this name.
     pub(in crate::testing) fn tell(&mut self, name: &str, text: &str) {
         let listening = self
@@ -250,6 +261,13 @@ impl Connections for Local {
     }
 
     fn identified(&mut self, _connection: u64) {}
+
+    fn attend(&mut self) -> u64 {
+        let network = &mut self.0.borrow_mut().network;
+        let number = next_number();
+        network.lay(number, false, None);
+        number
+    }
 
     fn sign_in(&mut self, connection: u64, name: &str, password: &str) {
         let network = &mut self.0.borrow_mut().network;

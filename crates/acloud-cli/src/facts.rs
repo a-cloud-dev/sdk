@@ -60,6 +60,12 @@ pub struct Port {
     pub encryption: String,
 }
 
+/// Work of the running part that needs no connection.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Worker {
+    pub name: String,
+}
+
 /// What an assistant may do for a person.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Tool {
@@ -101,6 +107,7 @@ enum More {
     Subscription(Subscription),
     Job(Job),
     Port(Port),
+    Worker(Worker),
     Resource(Resource),
     Tool(Tool),
     Page(Route),
@@ -155,6 +162,7 @@ pub struct Facts {
     pub subscriptions: BTreeSet<Subscription>,
     pub jobs: BTreeMap<String, Job>,
     pub ports: BTreeMap<String, Port>,
+    pub workers: BTreeMap<String, Worker>,
     pub resources: BTreeMap<String, Resource>,
     pub tools: BTreeMap<String, Tool>,
     pub optional_peers: BTreeSet<String>,
@@ -223,6 +231,9 @@ fn read_more(module: &[u8], facts: &mut Facts) -> Result<()> {
                     return Err(messages::twice_the_same_port(found.port));
                 }
                 add(&mut facts.ports, "ports", found.name.clone(), found)?;
+            }
+            More::Worker(found) => {
+                add(&mut facts.workers, "workers", found.name.clone(), found)?;
             }
             More::Resource(found) => {
                 let name = found.name.clone();

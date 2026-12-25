@@ -40,6 +40,14 @@ impl<'a, T> Waiting<'a, T> {
     }
 }
 
+/// Gives several waits together at most this time.
+pub fn within<'a, T>(
+    longest: Duration,
+    work: impl Future<Output = Result<T>> + 'a,
+) -> Waiting<'a, T> {
+    Waiting::new(work).within(longest)
+}
+
 impl<T> Future for Waiting<'_, T> {
     type Output = Result<T>;
 

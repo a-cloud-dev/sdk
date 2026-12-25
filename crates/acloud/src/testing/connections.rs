@@ -58,7 +58,7 @@ impl RunningPart {
     fn work(&self) -> Result<()> {
         let handler = handler()?;
         let mut runner = self.runner.borrow_mut();
-        let runner = runner.get_or_insert_with(|| Runner::new(handler.open));
+        let runner = runner.get_or_insert_with(|| Runner::new(handler.open, handler.workers));
         loop {
             let events = self.stand_ins.borrow_mut().network.take_events();
             let is_idle = events.is_empty();
@@ -198,6 +198,17 @@ impl TestApp {
     /// after a lost network between the servers.
     pub fn news_were_missed(&mut self) -> Result<()> {
         self.stand_ins.borrow_mut().network.miss();
+        self.part.work()
+    }
+
+    /// Lets the workers start and go on until they wait.
+    pub fn run_workers(&mut self) -> Result<()> {
+        self.part.work()
+    }
+
+    /// Asks every connection and every worker to end, as before a stop or an update.
+    pub fn server_stops(&mut self) -> Result<()> {
+        self.stand_ins.borrow_mut().network.stop_all();
         self.part.work()
     }
 

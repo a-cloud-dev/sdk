@@ -97,6 +97,11 @@ pub(super) fn with<T>(connection: u64, look: impl FnOnce(&mut Line) -> T) -> T {
     })
 }
 
+/// Whether whatever belongs to this line has to end.
+pub(super) fn is_over(connection: u64) -> bool {
+    with(connection, |line| line.has_ended || line.is_leaving)
+}
+
 /// Looks at a connection and, while it is not ready, comes back at its next event.
 pub(super) fn poll<T>(
     connection: u64,

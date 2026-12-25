@@ -55,7 +55,7 @@ pub mod testing;
 pub use acloud_macros::{
     Fields, Settings, Table, agenda, badge, data, delete, event, events, export, get, job, jobs,
     on, pages, patch, port, post, put, resource, search_source, serve, service, shell, step, tools,
-    view, webhooks,
+    view, webhooks, worker,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, me, people};

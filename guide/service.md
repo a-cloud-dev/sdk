@@ -160,6 +160,100 @@ parts::tell("milk", "only two left")?;
 In a test, tell with a request or a step and read `client.line()`.
 `app.news_were_missed()` sends `Missed`.
 
+## Work without a connection
+
+A function marked `#[worker]` runs without anybody connecting, on every server and
+as long as your plugin is on. `#[worker(8)]` runs eight of it at the same time. A
+plugin with a worker needs no port. For something that happens at a fixed time and
+is done quickly, a job is simpler.
+
+This one delivers letters. The whole plugin is in `crates/acloud/tests/post`.
+A step hands its answer from one part of your plugin to the other, so a row it
+answers with also needs `#[derive(acloud::serde::Deserialize)]`.
+
+```rust,ignore
+    /// Takes one due letter. No other worker gets it until the claim is over.
+    #[step]
+    fn take_due() -> Result<Option<Letter>> {
+        db::statement(
+            r#"UPDATE "letter" SET "due" = $1, "tries" = "tries" + 1
+               WHERE "id" = (SELECT "id" FROM "letter"
+                             WHERE "state" = 'waiting' AND "due" <= $2
+                             ORDER BY "due" LIMIT 1 FOR UPDATE SKIP LOCKED)
+               RETURNING "id", "recipient", "text", "state", "due", "tries""#,
+        )
+        .bind(Timestamp::now().plus(CLAIM))
+        .bind(Timestamp::now())
+        .one()
+    }
+
+    #[step]
+    fn finish(id: i64, state: String) -> Result<()> {
+        db::statement(r#"UPDATE "letter" SET "state" = $1 WHERE "id" = $2"#)
+            .bind(state)
+            .bind(id)
+            .execute()
+            .map(|_| ())
+    }
+
+    #[step]
+    fn try_later(id: i64, tries: i64) -> Result<()> {
+        let pause = MINUTE * u32::try_from(tries * tries).unwrap_or(1);
+        db::statement(r#"UPDATE "letter" SET "due" = $1 WHERE "id" = $2"#)
+            .bind(Timestamp::now().plus(pause))
+            .bind(id)
+            .execute()
+            .map(|_| ())
+    }
+
+    #[worker(8)]
+    async fn delivery(mut news: News) -> Result<()> {
+        news.listen("outbox")?;
+        while news.next(MINUTE).await? {
+            while let Some(letter) = take_due().await? {
+                let id = letter.id.get();
+                match within(LONGEST, deliver(&letter, &news)).await {
+                    Ok(true) => finish(id, "sent".to_owned()).await?,
+                    Ok(false) => finish(id, "failed".to_owned()).await?,
+                    Err(_) if letter.tries < MOST_TRIES => try_later(id, letter.tries).await?,
+                    Err(_) => finish(id, "failed".to_owned()).await?,
+                }
+                if news.is_ending() {
+                    return Ok(());
+                }
+            }
+        }
+        Ok(())
+    }
+```
+
+- `next` answers at once the first time, then when a name was told or the time is
+  up. It answers `false` when the server stops or your plugin is updated. Then you
+  have 10 seconds.
+- A worker that returns an error begins again after 1 second, then after pauses that
+  double up to 5 minutes. The administrator sees the error on the health page until
+  the worker has run for a minute. One that returns `Ok` is done until the next
+  start.
+- All workers of a plugin together run up to 64 at once on each server.
+
+### Once, or twice
+
+Several workers and several servers look for work at the same time, so each takes
+its piece with a claim. `FOR UPDATE SKIP LOCKED` gives a piece to one of them, and
+the claim ends by itself: a piece of a server that failed comes back when its time
+is up. Make the claim longer than the work may take, here 10 against 5 minutes.
+
+A letter can go out twice. If the server fails after the other side took the letter
+and before `finish`, nobody knows that it was sent. After an update the steps of the
+old version are refused too. This keeps it rare:
+
+- Ask `is_ending` right before the last message that cannot be taken back.
+- Write down the result as the very next thing, with nothing in between.
+- Send something the other side recognises, such as the same id at every try.
+
+If the other side hangs up, `line()` answers `None`. That is no refusal, so try again
+later.
+
 ## Connect to other servers
 
 The running part also opens connections itself. `plugin.toml` says where to and
@@ -223,8 +317,8 @@ server.encrypt(Trust::Any).await?;
 `Ok(None)` is final: there is no such record. `Err` with `ErrorKind::Unavailable`
 means nobody could say, so try again later. Every answer has a `ttl`, for as long
 as you may keep it. `is_authentic` is always `false` for now, so do not build on a
-`tlsa` record yet. `txt` of a name inside the network of the server itself is
-`ErrorKind::Denied`.
+`tlsa` record yet. `txt` of a name that belongs to the private network of the
+server itself is `ErrorKind::Denied`.
 
 A domain without an `mx` may still take letters at its own address. That is your
 rule, for example:

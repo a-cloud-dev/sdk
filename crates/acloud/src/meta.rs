@@ -61,6 +61,7 @@ mod local {
     pub struct ServiceHandler {
         pub open: crate::service::Open,
         pub ports: &'static [(&'static str, u16, &'static str)],
+        pub workers: &'static [crate::service::Worker],
         pub step: fn(&str, &[u8]) -> Result<Vec<u8>, String>,
     }
     pub struct ServeHandler(pub fn(Served) -> Response);

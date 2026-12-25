@@ -8,6 +8,7 @@ use std::task::{Context, Poll, Wake, Waker};
 
 use super::connection::Connection;
 use super::step::log_later;
+use super::workers::{self, Worker};
 use super::{PartEvent, hall};
 use crate::{Error, Result, host, log};
 
@@ -63,12 +64,13 @@ pub(crate) struct Runner {
 }
 
 impl Runner {
-    pub(crate) fn new(open: Open) -> Self {
-        Self {
-            open,
-            tasks: BTreeMap::new(),
-            ready: Arc::default(),
-        }
+    pub(crate) fn new(open: Open, workers: &'static [Worker]) -> Self {
+        let ready = Arc::<Ready>::default();
+        // The server counts connections up from 1.
+        let numbers = (0..=u64::MAX).rev();
+        let tasks: BTreeMap<u64, Task> = numbers.zip(workers::tasks(workers)).collect();
+        tasks.keys().for_each(|number| ready.add(*number));
+        Self { open, tasks, ready }
     }
 
     /// Takes in what happened and lets every connection go on that can. Returns
@@ -120,25 +122,23 @@ impl Runner {
         if let Err(error) = outcome
             && !has_left
         {
-            note(&error);
+            note("a connection failed", "", &error);
         }
     }
 }
 
-fn note(error: &Error) {
+pub(super) fn note(what: &str, name: &str, error: &Error) {
     let detail = error.detail().unwrap_or(error.message());
-    log::write(
-        log::Level::Error,
-        "a connection failed",
-        &[("detail", detail)],
-    );
+    let fields = [("detail", detail), ("name", name)];
+    let count = if name.is_empty() { 1 } else { 2 };
+    log::write(log::Level::Error, what, &fields[..count]);
 }
 
 /// Keeps running until the server ends the part.
 #[doc(hidden)]
-pub fn run(open: Open) {
-    let mut runner = Runner::new(open);
-    let mut longest = None;
+pub fn run(open: Open, workers: &'static [Worker]) {
+    let mut runner = Runner::new(open, workers);
+    let mut longest = runner.turn(Vec::new());
     loop {
         longest = runner.turn(host::part_wait(longest));
     }

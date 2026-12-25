@@ -119,6 +119,14 @@ pub(crate) fn part_identified(connection: u64) {
     connections::identified(connection);
 }
 
+pub(crate) fn part_attend() -> u64 {
+    connections::attend()
+}
+
+pub(crate) fn part_trouble(worker: &str, text: Option<&str>) {
+    connections::trouble(worker, text);
+}
+
 pub(crate) fn part_sign_in(connection: u64, name: &str, password: &str) {
     connections::sign_in(connection, name, password);
 }

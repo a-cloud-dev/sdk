@@ -10,6 +10,7 @@ pub trait Connections {
     fn close(&mut self, connection: u64);
     fn listen(&mut self, connection: u64, name: &str) -> bool;
     fn identified(&mut self, connection: u64);
+    fn attend(&mut self) -> u64;
     fn sign_in(&mut self, connection: u64, name: &str, password: &str);
     fn step(&mut self, name: &str, input: &[u8], by: Option<u64>) -> u64;
     fn connect(&mut self, reach: &str, server: &str, port: u16, trust: Option<Trust>) -> u64;
@@ -51,6 +52,12 @@ pub(crate) fn part_listen(connection: u64, name: &str) -> bool {
 pub(crate) fn part_identified(connection: u64) {
     with(|part| part.identified(connection));
 }
+
+pub(crate) fn part_attend() -> u64 {
+    with(|part| part.attend())
+}
+
+pub(crate) fn part_trouble(_worker: &str, _text: Option<&str>) {}
 
 pub(crate) fn part_sign_in(connection: u64, name: &str, password: &str) {
     with(|part| part.sign_in(connection, name, password));

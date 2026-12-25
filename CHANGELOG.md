@@ -55,6 +55,8 @@ index of a catalog. Code stays as it is. Build a plugin that publishes events ag
   plugin and opens them on this computer only.
 - `tell(name, text)` of that part reaches its connections on every server, once
   the transaction is kept. `TestApp::news_were_missed()` tests a lost message.
+- `#[worker(8)]` in that part runs without a connection, eight at a time on each
+  server, and begins again after an error. `app.run_workers()` runs it in a test.
 - `connect` and `connect_secure` in that part open connections to other servers, and
   `service::dns` looks up `mx`, `addresses`, `txt`, `ptr` and `tlsa`. Name them under
   `[connects.<name>]` and `[lookups]` in `plugin.toml`. `TestApp::server` plays the

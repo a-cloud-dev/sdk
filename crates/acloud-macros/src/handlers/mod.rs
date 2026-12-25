@@ -36,7 +36,21 @@ fn take(function: &mut ItemFn, names: &[&str]) -> Option<Attribute> {
 
 /// The functions of a module that carry one of the attributes, without it.
 fn marked(module: &mut ItemMod, names: &[&str]) -> Result<Vec<(Attribute, ItemFn)>> {
-    let span = module.ident.span();
+    let found = perhaps_marked(module, names)?;
+    if found.is_empty() {
+        return Err(unmarked(module, names));
+    }
+    Ok(found)
+}
+
+fn unmarked(module: &ItemMod, names: &[&str]) -> Error {
+    let names: Vec<String> = names.iter().map(|name| format!("#[{name}]")).collect();
+    let message = format!("mark at least one function with {}", names.join(" or "));
+    Error::new(module.ident.span(), message)
+}
+
+/// The same, when a module may do without.
+fn perhaps_marked(module: &mut ItemMod, names: &[&str]) -> Result<Vec<(Attribute, ItemFn)>> {
     let mut found = Vec::new();
     for item in items(module)? {
         if let Item::Fn(function) = item
@@ -44,10 +58,6 @@ fn marked(module: &mut ItemMod, names: &[&str]) -> Result<Vec<(Attribute, ItemFn
         {
             found.push((attribute, function.clone()));
         }
-    }
-    if found.is_empty() {
-        let message = format!("mark at least one function with #[{}]", names[0]);
-        return Err(Error::new(span, message));
     }
     Ok(found)
 }

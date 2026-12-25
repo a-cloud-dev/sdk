@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::build::{self, Built};
 use crate::declared::{Dav, Declared, Serve, Server, Signing, Webhook};
 use crate::events;
-use crate::facts::{Job, Port, Published, Resource, Subscription};
+use crate::facts::{Job, Port, Published, Resource, Subscription, Worker};
 use crate::listing::{Change, Listing, Screenshot, Translated};
 use crate::openers::{Creates, Opens};
 use crate::outgoing::{Connects, Lookups};
@@ -94,6 +94,8 @@ pub struct Manifest {
     pub jobs: Vec<Job>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ports: Vec<Port>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub workers: Vec<Worker>,
     #[serde(default)]
     pub peers: Peers,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -248,6 +250,7 @@ pub fn derive(
         subscriptions: built.facts.subscriptions.iter().cloned().collect(),
         jobs: built.facts.jobs.values().cloned().collect(),
         ports: built.facts.ports.values().cloned().collect(),
+        workers: built.facts.workers.values().cloned().collect(),
         peers: Peers {
             optional: optional_peers(built),
             listens: listened(project, built),

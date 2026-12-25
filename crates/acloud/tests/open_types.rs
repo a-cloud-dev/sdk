@@ -33,6 +33,7 @@ const CLOSED_OR_BUILT_BY_PLUGINS: &[&str] = &[
     "service/dns.rs Mx",
     "service/dns.rs Tlsa",
     "service/outward.rs Trust",
+    "service/workers.rs Worker",
     "shell.rs AgendaEntry",
     "subject.rs Subject",
     "testing/stand_ins/outward.rs Certificate",
