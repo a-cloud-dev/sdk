@@ -49,6 +49,8 @@ In a page test, `openPage` takes `saves` where it took `stores`.
   people named who may open it.
 - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
 - `to` of `NavItem` also leads outside: `https:`, `mailto:`, `tel:` and `sms:`.
+- `Subject::person(id)`: `live::changed` about a person asks only that person's
+  pages for your number again.
 - `acloud::caller()` says which plugin calls an exported function, so a plugin can
   keep something per calling plugin without trusting a name it is told.
   `app.called_by("calendar")` sets it in a test.

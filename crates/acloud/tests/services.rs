@@ -344,6 +344,13 @@ fn events_and_search_reach_their_functions() -> Result<()> {
 }
 
 #[test]
+fn a_person_is_named_by_their_id() {
+    let named = acloud::Subject::person("7");
+
+    assert_eq!((named.kind.as_str(), named.id.as_str()), ("person", "7"));
+}
+
+#[test]
 fn a_function_learns_which_plugin_calls_it() -> Result<()> {
     let mut app = app()?;
     assert_eq!(app.run(acloud::caller)?, None);
