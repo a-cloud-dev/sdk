@@ -780,4 +780,10 @@ To try the folder on your own computer, publish with `--url http://127.0.0.1:809
 
 `acloud-plugin package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud-plugin publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a source. The address is only needed the first time.
 
+### Licences
+
+Your package contains the crates and npm packages you build on, and their licences ask that their texts come along. `package` and `publish` collect them into `THIRD-PARTY-LICENCES.txt`; administrators find it on the page of your plugin in the catalog, everybody who may open the plugin on the page "About a.cloud". Put your own `LICENSE`, and a `NOTICE` if you have one, beside `Cargo.toml`: they are packed too.
+
+If a package has no text, the command stops and names it: see [Licences of what you pack](licences.md).
+
 A published version never changes. For the next one raise the version in `Cargo.toml` and describe it in `listing.toml`. Migrations that were published stay as they are.

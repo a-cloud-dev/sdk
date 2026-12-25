@@ -16,6 +16,7 @@ path = "src/main.rs"
 [dependencies]
 acloud.workspace = true
 acloud-gate.workspace = true
+acloud-licences.workspace = true
 clap = { version = "4", features = ["derive", "env"] }
 ctrlc = { version = "3", features = ["termination"] }
 ed25519-dalek = "2.2"

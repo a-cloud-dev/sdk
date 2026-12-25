@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+`acloud-plugin package` and `publish` add `THIRD-PARTY-LICENCES.txt` to the package,
+the licence texts of every crate and npm package in it, and your own `LICENSE` and
+`NOTICE` if the plugin has them. A package without a text stops them; see
+`guide/licences.md`. The kit now carries its `LICENSE`.
+
 ### Breaking
 
 `secrets::set` takes two arguments and is only for keys under `[signing]`. A key
