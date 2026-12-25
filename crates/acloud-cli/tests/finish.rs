@@ -1,4 +1,5 @@
 mod common;
+mod drawing;
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -180,6 +181,45 @@ fn a_folder_of_someone_else_is_left_alone(workshop: &Workshop) -> TestResult {
     Ok(())
 }
 
+/// Whoever gets the package also gets the texts of everything in it.
+fn licences_are_packed(workshop: &Workshop) -> TestResult {
+    let folder = workshop.root.join(PLUGIN);
+    let package = folder.join(format!("target/acloud/{PLUGIN}-0.1.0.acpkg"));
+    let files = entries(&std::fs::read(package)?)?;
+    let texts = files.get("THIRD-PARTY-LICENCES.txt").ok_or("no texts")?;
+    let texts = String::from_utf8(texts.clone())?;
+    for wanted in [
+        "\nserde ",
+        "\nacloud ",
+        "\nRust standard library ",
+        "\nreact ",
+    ] {
+        assert!(texts.contains(wanted), "{wanted}");
+    }
+    Ok(())
+}
+
+/// A program somebody else compiled has to say where it comes from.
+fn a_program_without_a_source_is_refused(workshop: &Workshop) -> TestResult {
+    let folder = workshop.root.join(PLUGIN);
+    drawing::add(&folder)?;
+    std::fs::create_dir_all(folder.join("surface/assets"))?;
+    std::fs::write(folder.join("surface/assets/engine.wasm"), b"\0asm")?;
+    let refused = workshop.refuse(PLUGIN, &["package"]);
+    assert!(refused.contains("surface/assets/engine.wasm"), "{refused}");
+    drawing::write(
+        &folder,
+        "licences/list.toml",
+        "[[data]]\nname = \"Engine\"\nlicence = \"CC0-1.0\"\nsource = \"https://example.test\"\nfiles = [\"../surface/assets/engine.wasm\"]\n",
+    )?;
+    workshop.succeed(PLUGIN, &["package"]);
+    let package = std::fs::read(folder.join(format!("target/acloud/{PLUGIN}-0.1.5.acpkg")))?;
+    let files = entries(&package)?;
+    let texts = String::from_utf8(files["THIRD-PARTY-LICENCES.txt"].clone())?;
+    assert!(texts.contains("Engine (data, CC0-1.0)"));
+    Ok(())
+}
+
 /// The build read the addresses from the handlers and put the page into the package.
 fn the_page_is_built(workshop: &Workshop) -> TestResult {
     assert_eq!(
@@ -203,8 +243,10 @@ fn keys_packages_and_publishing() -> TestResult {
     keys_stay_private(&workshop)?;
     a_package_is_signed(&workshop)?;
     the_page_is_built(&workshop)?;
+    licences_are_packed(&workshop)?;
     first_publication(&workshop)?;
     a_published_version_never_changes(&workshop)?;
     a_published_change_to_tables_is_kept(&workshop)?;
-    a_folder_of_someone_else_is_left_alone(&workshop)
+    a_folder_of_someone_else_is_left_alone(&workshop)?;
+    a_program_without_a_source_is_refused(&workshop)
 }

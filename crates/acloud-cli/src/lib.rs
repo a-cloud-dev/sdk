@@ -15,6 +15,7 @@ pub mod failure;
 pub mod index;
 mod key_names;
 pub mod keys;
+mod licences;
 pub mod listing;
 pub mod manifest;
 pub mod messages;

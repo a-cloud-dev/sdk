@@ -775,4 +775,39 @@ To try the folder on your own computer, publish with `--url http://127.0.0.1:809
 
 `acloud-plugin package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud-plugin publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a source. The address is only needed the first time.
 
+### Licences
+
+Your package contains the crates and npm packages you build on, and their licences ask that their texts come along. `package` and `publish` collect them into `THIRD-PARTY-LICENCES.txt`; administrators find it on the page of your plugin in the App Store. Put your own `LICENSE`, and a `NOTICE` if you have one, beside `Cargo.toml`: they are packed too.
+
+If a package has no text, the command stops and names it. Take the text from its repository, never write one yourself, put it into `licences/` and name it in `licences/list.toml`. The same list names what no lock file knows, such as fonts, word lists or an engine you built elsewhere:
+
+```toml
+[[package]]
+name = "some-crate"
+kind = "rust"             # or "npm"
+texts = ["some-crate.txt"]
+why = "The package carries none; from LICENSE of its repository"
+
+[[data]]
+name = "Words for the spelling check"
+source = "https://example.com/words"
+licence = "CC-BY-SA-4.0"
+files = ["../surface/assets/words.dat"]
+text = "words.txt"
+
+[[data]]
+name = "Fonts inside a crate"
+package = "some-fonts"    # text and files are inside this crate
+source = "https://example.com/fonts"
+licence = "OFL-1.1"
+files = ["fonts/One.ttf"]
+text = "fonts/OFL.txt"
+
+[[built]]                 # a .wasm with a Cargo.lock of its own
+file = "../surface/assets/engine.wasm"
+from = "../engine"
+```
+
+Paths start at the list. Every `.wasm` in `surface/assets/` has to be named under `[[built]]` or in the `files` of a `[[data]]`; `package` stops otherwise.
+
 A published version never changes. For the next one raise the version in `Cargo.toml` and describe it in `listing.toml`. Migrations that were published stay as they are.

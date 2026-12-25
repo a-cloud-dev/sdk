@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::listing::Listing;
 use crate::manifest::{ENTRY, Manifest};
 use crate::project::Project;
-use crate::{Result, keys, messages, openers, schema, surfaces, tools};
+use crate::{Result, keys, licences, messages, openers, schema, surfaces, tools};
 
 const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
 
@@ -136,8 +136,24 @@ pub fn bytes(
     component: &[u8],
     listing: &Listing,
 ) -> Result<Vec<u8>> {
-    let files = contents(project, manifest, component, listing)?;
-    let bytes = archive(&files).map_err(|e| messages::file(&project.output(), e))?;
+    packed(project, &contents(project, manifest, component, listing)?)
+}
+
+/// The package that is handed out: with the licences of everything in it.
+pub fn released(
+    project: &Project,
+    manifest: &str,
+    component: &[u8],
+    listing: &Listing,
+) -> Result<Vec<u8>> {
+    let mut files = contents(project, manifest, component, listing)?;
+    let licences = licences::files(project, &surfaces::brought(project)?)?;
+    files.extend(licences);
+    packed(project, &files)
+}
+
+fn packed(project: &Project, files: &[(String, Vec<u8>)]) -> Result<Vec<u8>> {
+    let bytes = archive(files).map_err(|e| messages::file(&project.output(), e))?;
     if bytes.len() > MAX_PACKAGE_BYTES {
         return Err(messages::package_too_large(bytes.len(), MAX_PACKAGE_BYTES));
     }
@@ -181,7 +197,7 @@ pub fn write(
     component: &[u8],
     listing: &Listing,
 ) -> Result<PathBuf> {
-    let bytes = bytes(project, manifest, component, listing)?;
+    let bytes = released(project, manifest, component, listing)?;
     let name = file_name(&project.name, &project.version);
     let path = project.output().join(name);
     project.write(&path, &bytes)?;
