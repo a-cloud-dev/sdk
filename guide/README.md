@@ -782,7 +782,7 @@ To try the folder on your own computer, publish with `--url http://127.0.0.1:809
 
 ### Licences
 
-Your package contains the crates and npm packages you build on, and their licences ask that their texts come along. `package` and `publish` collect them into `THIRD-PARTY-LICENCES.txt`; administrators find it on the page of your plugin in the App Store, everybody who may open the plugin on the page "About a.cloud". Put your own `LICENSE`, and a `NOTICE` if you have one, beside `Cargo.toml`: they are packed too.
+Your package contains the crates and npm packages you build on, and their licences ask that their texts come along. `package` and `publish` collect them into `THIRD-PARTY-LICENCES.txt`; administrators find it on the page of your plugin in the catalog, everybody who may open the plugin on the page "About a.cloud". Put your own `LICENSE`, and a `NOTICE` if you have one, beside `Cargo.toml`: they are packed too.
 
 If a package has no text, the command stops and names it: see [Licences of what you pack](licences.md).
 
