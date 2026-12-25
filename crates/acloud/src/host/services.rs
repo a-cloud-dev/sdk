@@ -152,6 +152,12 @@ pub trait Services {
     fn secret_sign(&mut self, _name: &str, _claims: &str) -> Answer<String> {
         not_offered()
     }
+    fn secret_sign_bytes(&mut self, _name: &str, _content: &[u8]) -> Answer<Vec<u8>> {
+        not_offered()
+    }
+    fn secret_public_key(&mut self, _name: &str) -> Answer<String> {
+        not_offered()
+    }
     fn servers(&mut self, _name: &str) -> Answer<Vec<(String, u16)>> {
         not_offered()
     }
@@ -233,6 +239,8 @@ forward! {
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();
     secret_sign(name: &str, claims: &str) -> String;
+    secret_sign_bytes(name: &str, content: &[u8]) -> Vec<u8>;
+    secret_public_key(name: &str) -> String;
     servers(name: &str) -> Vec<(String, u16)>;
     hook_open(name: &str, about: &str) -> (String, String);
     hook_set_secret(name: &str, about: &str, secret: &str) -> ();

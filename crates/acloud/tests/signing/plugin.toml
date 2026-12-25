@@ -10,6 +10,10 @@ token = "Token of the other service"
 [signing.ticket]
 why = { en = "Signs a pass for your server" }
 
+[signing.letters]
+kind = "rsa-sha256"
+why = { en = "Signs the letters you send" }
+
 [webhooks.git]
 title = { en = "Hear about pushes" }
 signature = { scheme = "hmac-sha256", header = "X-Signature" }

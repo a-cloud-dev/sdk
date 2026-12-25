@@ -133,6 +133,50 @@ let ticket = secrets::sign_jwt("ticket_key", &claims)?;
   key counts.
 - Tokens of a test are not signed, so they can be read.
 
+## Sign with a key nobody sees
+
+Mail is signed so that the receiver can tell it comes from your domain (DKIM).
+a.cloud makes such a key and keeps it. Neither your plugin nor the
+administrator ever sees its private half.
+
+```toml
+[signing.mail-a]
+kind = "rsa-sha256"
+why = { en = "Signs the mail you send" }
+
+[signing.mail-b]
+kind = "rsa-sha256"
+why = { en = "Signs the mail you send" }
+```
+
+Do this in order:
+
+1. Ask for the public half, which makes the key:
+   `let public = secrets::public_key("mail-a")?;`
+2. Have it published: for DKIM, a TXT entry at `mail-a._domainkey.<domain>` with
+   `v=DKIM1; k=rsa; p=<public>`. Every domain publishes the same `p`.
+3. Check that DNS shows it, and give it time to reach everyone.
+4. Sign: `let signature = secrets::sign("mail-a", header.as_bytes())?;`
+5. To change the key, do 1 to 3 with `mail-b` and sign with it. Keep the old
+   entry in DNS until mail signed with it has been checked, a few days, then
+   remove it there and call `secrets::remove("mail-a")`. The name then gets a
+   new key at the next change.
+
+- `sign` never makes a key. Before step 1, and after a key is removed, it fails
+  with `ErrorKind::NotFound`: hold the mail back or send it unsigned, as your
+  app decides.
+- RSA with 2048 bits and SHA-256, at most 64 KiB at once. For DKIM that is the
+  header to sign, not the message.
+- A server signs 600 times a minute for one plugin; more fails with
+  `ErrorKind::Limit`.
+- Removing the key in use means a new one, and a new entry in DNS, before mail
+  is signed again.
+- The key stays through updates and going back to an older version. It is
+  deleted when the plugin's data is deleted. A backup holds it encrypted with
+  the key of your cloud; restoring an older backup can bring back an older key,
+  so compare `public_key` with DNS afterwards.
+- Signatures of a test are not real: they hold the public half and the bytes.
+
 ## Let a service report to you
 
 A forge, a payment service or a build server calls an address of yours. Name

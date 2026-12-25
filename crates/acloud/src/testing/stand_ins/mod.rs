@@ -94,6 +94,7 @@ pub struct StandIns {
     pub secrets: BTreeMap<String, String>,
     /// Open webhooks: name and what each is about, with its address and secret.
     pub webhooks: BTreeMap<(String, String), (String, String)>,
+    keys_made: u64,
     hooks_opened: u32,
     secret_servers: BTreeMap<String, String>,
     servers: BTreeMap<String, Vec<(String, u16)>>,

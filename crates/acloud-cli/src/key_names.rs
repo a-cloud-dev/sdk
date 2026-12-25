@@ -11,13 +11,16 @@ use crate::{Result, messages as general};
 #[derive(Clone, Copy)]
 enum Kind {
     Signing,
+    Own,
     Secret,
     Either,
 }
 
-const CALLS: [(&str, Kind); 6] = [
+const CALLS: [(&str, Kind); 8] = [
     ("secrets::set(", Kind::Signing),
     ("sign_jwt(", Kind::Signing),
+    ("secrets::sign(", Kind::Own),
+    ("secrets::public_key(", Kind::Own),
     ("set_for(", Kind::Secret),
     (".bearer(", Kind::Secret),
     ("bearer_signed(", Kind::Either),
@@ -35,10 +38,14 @@ fn named<'a>(code: &'a str, call: &'a str) -> impl Iterator<Item = &'a str> {
 fn check_code(declared: &Declared, code: &str) -> Result<()> {
     for (call, kind) in CALLS {
         for name in named(code, call) {
-            let signs = declared.signing.contains_key(name);
+            let key = declared.signing.get(name);
+            let signs = key.is_some();
+            let is_own = key.is_some_and(|key| key.kind.is_some());
             let keeps = declared.secrets.contains_key(name);
             match kind {
                 Kind::Signing if !signs => return Err(messages::not_signing(name)),
+                Kind::Signing if is_own => return Err(messages::made_here(name)),
+                Kind::Own if !is_own => return Err(messages::not_own(name)),
                 Kind::Secret if !keeps => {
                     return Err(messages::not_named(
                         "names a key",
@@ -85,7 +92,7 @@ mod tests {
     use super::*;
 
     fn declared() -> Result<Declared> {
-        let text = "[secrets]\napi_key = \"Key\"\n[signing.ticket_key]\nwhy = { en = \"Calls\" }";
+        let text = "[secrets]\napi_key = \"Key\"\n[signing.ticket_key]\nwhy = { en = \"Calls\" }\n[signing.letters]\nkind = \"rsa-sha256\"\nwhy = { en = \"Letters\" }";
         toml::from_str(text).map_err(|error| messages::unreadable(error.message()))
     }
 
@@ -103,6 +110,9 @@ mod tests {
             r#"fetch::get(url).bearer_signed("api_key", &claims)"#,
             r#"fetch::get(url).bearer_signed( "ticket_key", &claims)"#,
             r#"secrets::sign_jwt(&name, &claims)?"#,
+            r#"secrets::sign("letters", &bytes)?"#,
+            r#"secrets::public_key("letters")?"#,
+            r#"secrets::remove("letters")?"#,
         ] {
             assert_eq!(problem(code)?, "", "{code}");
         }
@@ -111,6 +121,18 @@ mod tests {
             token.contains("Declare [signing.api_key] in plugin.toml"),
             "{token}"
         );
+        for code in [
+            r#"secrets::sign("ticket_key", &bytes)?"#,
+            r#"secrets::public_key("other")?"#,
+        ] {
+            assert!(problem(code)?.contains("rsa-sha256"), "{code}");
+        }
+        for code in [
+            r#"secrets::set("letters", value)?"#,
+            r#"secrets::sign_jwt("letters", &claims)?"#,
+        ] {
+            assert!(problem(code)?.contains("a.cloud makes"), "{code}");
+        }
         for code in [
             r#"secrets::set_for("ticket_key", value, &server)?"#,
             r#".bearer("other")"#,

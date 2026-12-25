@@ -285,6 +285,15 @@ impl secrets::Host for Journal {
         self.note(format!("sign {name}"));
         Ok("a.b.c".to_owned())
     }
+
+    fn sign(&mut self, name: String, _: Vec<u8>) -> Answer<Vec<u8>> {
+        self.note(format!("sign bytes {name}"));
+        Ok(b"signature".to_vec())
+    }
+
+    fn public_key(&mut self, _: String) -> Answer<String> {
+        Ok("cHVibGlj".to_owned())
+    }
 }
 
 impl webhooks::Host for Journal {

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use acloud::prelude::*;
 use acloud::testing::TestApp;
-use acloud::{Timestamp, fetch, secrets};
+use acloud::{ErrorKind, Timestamp, fetch, secrets};
 use serde::Serialize;
 
 const ENTERED: &str = "tracker.example.org";
@@ -138,5 +138,59 @@ fn each_kind_of_key_is_set_in_its_own_way() -> Result<()> {
 
     assert!(bound.is_err(), "{bound:?}");
     assert!(unbound.is_err(), "{unbound:?}");
+    Ok(())
+}
+
+#[test]
+fn a_key_of_the_server_signs_after_its_public_half_was_asked_for() -> Result<()> {
+    let mut app = app()?;
+
+    let early = app.run(|| secrets::sign("letters", b"a letter"));
+    let public = app.run(|| secrets::public_key("letters"))?;
+    let one = app.run(|| secrets::sign("letters", b"a letter"))?;
+    let other = app.run(|| secrets::sign("letters", b"another letter"))?;
+
+    let early = early
+        .err()
+        .map(|error| (error.kind(), error.message().to_owned()));
+    let Some((kind, message)) = early else {
+        return Err(Error::internal("signed without a key"));
+    };
+    assert_eq!(kind, ErrorKind::NotFound);
+    assert!(message.contains("public_key"), "{message}");
+    assert_ne!(one, other);
+    assert_eq!(app.run(|| secrets::public_key("letters"))?, public);
+    assert!(app.run(|| secrets::is_set("letters"))?);
+    Ok(())
+}
+
+#[test]
+fn a_removed_key_signs_nothing_until_its_successor_is_asked_for() -> Result<()> {
+    let mut app = app()?;
+    let before = app.run(|| secrets::public_key("letters"))?;
+
+    app.run(|| secrets::remove("letters"))?;
+    let early = app.run(|| secrets::sign("letters", b"a letter"));
+
+    assert_eq!(status(early), Some(404));
+    assert_ne!(app.run(|| secrets::public_key("letters"))?, before);
+    Ok(())
+}
+
+#[test]
+fn a_key_of_the_server_is_not_typed_and_a_typed_one_signs_no_bytes() -> Result<()> {
+    let mut app = app()?;
+    app.run(|| secrets::set("ticket", KEY))?;
+    app.run(|| secrets::public_key("letters"))?;
+
+    let typed = app.run(|| secrets::set("letters", KEY));
+    let token = app.run(|| secrets::sign_jwt("letters", &claims(60)));
+    let bytes = app.run(|| secrets::sign("ticket", b"a letter"));
+    let much = app.run(|| secrets::sign("letters", &[b'a'; 64 * 1024 + 1]));
+
+    assert_eq!(status(typed), Some(422));
+    assert_eq!(status(token), Some(422));
+    assert_eq!(status(bytes), Some(422));
+    assert_eq!(status(much), Some(422));
     Ok(())
 }

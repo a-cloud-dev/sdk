@@ -21,7 +21,7 @@ pub const READING: &[(&str, &[&str])] = &[
     ("log", &["write"]),
     ("mail-submission", &["identities", "submissions"]),
     ("search", &["find"]),
-    ("secrets", &["is-set", "sign-jwt"]),
+    ("secrets", &["is-set", "sign", "sign-jwt"]),
     ("servers", &["list"]),
     ("sql", &["query"]),
     (
@@ -77,7 +77,7 @@ pub const CHANGING: &[(&str, &[&str])] = &[
     ("mail-submission", &["cancel", "send"]),
     ("notifications", &["send", "withdraw"]),
     ("search", &["put", "remove"]),
-    ("secrets", &["remove", "set"]),
+    ("secrets", &["public-key", "remove", "set"]),
     ("sql", &["execute"]),
     ("webhooks", &["close", "open", "set-secret"]),
 ];

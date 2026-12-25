@@ -63,3 +63,15 @@ pub fn not_signing(name: &str) -> Failure {
         "Declare [signing.{name}] in plugin.toml to get the token itself."
     ))
 }
+
+pub fn not_own(name: &str) -> Failure {
+    Failure::new(format!(
+        "Declare [signing.{name}] with kind = \"rsa-sha256\" in plugin.toml to sign with a key of your own."
+    ))
+}
+
+pub fn made_here(name: &str) -> Failure {
+    Failure::new(format!(
+        "[signing.{name}] is a key a.cloud makes: use it with sign and public_key."
+    ))
+}

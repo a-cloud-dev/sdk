@@ -84,8 +84,18 @@ pub struct Server {
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum OwnKey {
+    #[serde(rename = "rsa-sha256")]
+    RsaSha256,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Signing {
+    /// Set if a.cloud makes the key. Without it the administrator types one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<OwnKey>,
     /// What the passes it signs are for, one text per language.
     pub why: Translated,
 }
@@ -115,7 +125,7 @@ pub struct Declared {
     /// Name and the label an administrator sees.
     #[serde(default)]
     pub secrets: BTreeMap<String, String>,
-    /// Keys that sign tokens and are never sent.
+    /// Keys that sign and are never sent.
     #[serde(default)]
     pub signing: BTreeMap<String, Signing>,
     /// Kind and one text per language.
