@@ -90,3 +90,31 @@ pub fn files(project: &Project, brought: &[PathBuf]) -> Result<Vec<(String, Vec<
     files.push((FILE.to_owned(), texts.into_bytes()));
     Ok(files)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_example_of_the_guide_is_read() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let example = include_str!("../../../guide/licences.md")
+            .split_once("```toml\n")
+            .and_then(|(_, rest)| rest.split_once("```"))
+            .map_or("", |(block, _)| block);
+        let folder =
+            std::env::temp_dir().join(format!("acloud-guide-licences-{}", std::process::id()));
+        std::fs::create_dir_all(&folder)?;
+        let path = folder.join("list.toml");
+        std::fs::write(&path, example)?;
+
+        let read = List::shared().and_then(|list| list.with(&path));
+
+        std::fs::remove_dir_all(&folder)?;
+        let from = read.map_err(|problem| problem.to_string())?.built();
+        assert!(
+            from.iter()
+                .any(|built| built.file == "../surface/assets/engine.wasm")
+        );
+        Ok(())
+    }
+}
