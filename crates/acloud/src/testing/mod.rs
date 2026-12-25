@@ -95,6 +95,13 @@ impl TestApp {
         state.actor.language = None;
     }
 
+    /// Makes what runs next be called by this plugin, as
+    /// [`caller`](crate::caller) gives it. An empty name is no plugin.
+    pub fn called_by(&mut self, plugin: &str) {
+        let caller = Some(plugin.to_owned()).filter(|name| !name.is_empty());
+        self.state.borrow_mut().caller = caller;
+    }
+
     /// Sets the language the person reads in, such as `de`, as
     /// [`me`](crate::me) gives it. An empty one is not known.
     pub fn set_language(&mut self, code: &str) {

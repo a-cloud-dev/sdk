@@ -33,6 +33,10 @@ an `address-book`.
 
 ### Added
 
+`acloud::caller()` says which plugin calls an exported function, so a plugin can
+keep something per calling plugin without trusting a name it is told.
+`app.called_by("calendar")` sets it in a test.
+
 - `live::changed_all`: many things are said changed in one call.
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.

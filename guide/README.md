@@ -396,6 +396,10 @@ What happens here:
   `error!`.
 - `acloud::live::changed(&note)` makes open pages load again. For many things in
   one call there is `live::changed_all(&[..])`.
+- In an exported function, `acloud::caller()?` is the name of the plugin that
+  calls, said by the server and not by the plugin. It is `None` for your own
+  routes, jobs and events. Keep what belongs to a calling plugin under this name.
+  In a test, `app.called_by("calendar")`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what.
 - `live(read = "view", write = "edit")` gives each note a room several people

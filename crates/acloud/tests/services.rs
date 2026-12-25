@@ -323,6 +323,17 @@ fn events_and_search_reach_their_functions() -> Result<()> {
 }
 
 #[test]
+fn a_function_learns_which_plugin_calls_it() -> Result<()> {
+    let mut app = app()?;
+    assert_eq!(app.run(acloud::caller)?, None);
+
+    app.called_by("calendar");
+
+    assert_eq!(app.run(acloud::caller)?, Some("calendar".to_owned()));
+    Ok(())
+}
+
+#[test]
 fn a_declared_event_knows_its_name_and_what_it_is_about() -> Result<()> {
     let mut app = app()?;
 

@@ -75,6 +75,10 @@ pub(crate) fn actor() -> Answer<Actor> {
     })
 }
 
+pub(crate) fn caller() -> Answer<Option<String>> {
+    Ok(identity::caller()?)
+}
+
 pub(crate) fn people(ids: &[String]) -> Answer<Vec<Person>> {
     let found = identity::lookup(ids)?;
     Ok(found
