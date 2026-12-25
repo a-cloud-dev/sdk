@@ -45,6 +45,8 @@ In a page test, `openPage` takes `saves` where it took `stores`.
 - `directory::members`: the people in a group, and `platform::GROUP_CHANGED` when someone
   joins or leaves. In a test, `stand_ins().set_members("4", &["7"])` and
   `make_administrator("1")`.
+- `Notification::new("mentioned", &entry, path)`: a notification about a file, for the
+  people named who may open it.
 - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
 - `to` of `NavItem` also leads outside: `https:`, `mailto:`, `tel:` and `sms:`.
 - `acloud::caller()` says which plugin calls an exported function, so a plugin can
