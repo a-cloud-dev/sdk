@@ -233,15 +233,16 @@ mod tests {
     use super::{Session, may_pass};
 
     #[test]
-    fn a_server_that_breaks_off_is_tried_again() {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = format!("http://{}", listener.local_addr().unwrap());
+    fn a_server_that_breaks_off_is_tried_again() -> std::io::Result<()> {
+        let listener = TcpListener::bind("127.0.0.1:0")?;
+        let address = format!("http://{}", listener.local_addr()?);
         let dropping = std::thread::spawn(move || drop(listener.accept()));
 
         let broken_off = Session::new(&address, Default::default()).get("/up").err();
-        dropping.join().unwrap();
+        assert!(dropping.join().is_ok());
 
         assert!(broken_off.is_some_and(|failure| failure.passing));
+        Ok(())
     }
 
     #[test]
