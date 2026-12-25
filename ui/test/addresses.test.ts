@@ -24,7 +24,8 @@ test('anything else stays refused', () => {
     [1, 'ListItem', { title: 'x', to: 'javascript:alert(1)' }, [], []],
     [1, 'ListItem', { title: 'x', to: 'http://example.org' }, [], []],
     [1, 'ListItem', { title: 'x', copy: '//example.org' }, [], []],
-    [1, 'NavItem', { label: 'x', to: 'https://example.org' }, [], []],
+    [1, 'NavItem', { label: 'x', to: 'http://example.org' }, [], []],
+    [1, 'Tabs', { label: 'x', items: [{ id: 'a', label: 'x', to: 'https://example.org' }] }, [], []],
   ] satisfies WireNode[]) {
     expect(taken(wire)).toContain('link leaves the plugin')
   }
@@ -58,4 +59,11 @@ test('a cloud that would refuse them says it is too old', () => {
   const on = (type: string, props: Record<string, unknown>) => missing([[1, type, props, [], []]], 74)
   expect([on('Button', { to: '/a' }), on('IconButton', { to: 'tel:+4930' }), on('Tag', { to: 'mailto:a@example.org' }), on('StatusChip', { to: 'https://example.org' })]).toEqual(['Button.to', 'IconButton.outside', 'Tag.outside', 'StatusChip.outside'])
   expect([on('IconButton', { to: '/a' }), on('Tag', { to: '/a' })]).toEqual([null, null])
+})
+
+test('an entry of the side bar may lead outside, and a cloud before that says it is too old', () => {
+  const entry = (to: string): WireNode => [1, 'NavItem', { label: 'Tide tables', to }, [], []]
+  expect(['https://example.org/tides', 'mailto:pia@example.org', '/tides'].map((to) => taken(entry(to)))).toEqual(['taken', 'taken', 'taken'])
+  expect(['javascript:alert(1)', '//example.org'].map((to) => taken(entry(to)).includes('link leaves the plugin'))).toEqual([true, true])
+  expect([missing([entry('https://example.org')], 92), missing([entry('https://example.org')], 93), missing([entry('/tides')], 92)]).toEqual(['NavItem.outside', null, null])
 })

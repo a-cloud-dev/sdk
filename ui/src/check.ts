@@ -30,7 +30,7 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
 }
 
 const OUTSIDE = /^(mailto:|tel:|sms:|https:\/\/)/i
-const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip'])
+const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip', 'NavItem'])
 
 function addresses(value: unknown, outside: boolean): string[] {
   if (Array.isArray(value)) return value.flatMap((held) => addresses(held, outside))
