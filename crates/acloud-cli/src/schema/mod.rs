@@ -81,8 +81,47 @@ pub fn require_recorded(project: &Project, tables: &[Table]) -> Result<Recorded>
     }
 }
 
+/// The migrations in the folder with their numbers, lowest first.
+fn numbered(root: &Path) -> Result<Vec<(i64, String)>> {
+    let folder = directory(root);
+    if !folder.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(&folder).map_err(|e| messages::file(&folder, e))? {
+        let path = entry.map_err(|e| messages::file(&folder, e))?.path();
+        let name = path.file_name().and_then(|name| name.to_str());
+        let Some(name) = name.filter(|name| name.ends_with(".sql")) else {
+            continue;
+        };
+        if let Some(number) = name
+            .split('_')
+            .next()
+            .and_then(|digits| digits.parse().ok())
+        {
+            found.push((number, name.to_owned()));
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
+fn next_number(root: &Path, recorded: i64) -> Result<i64> {
+    let written = numbered(root)?.last().map_or(0, |(number, _)| *number);
+    Ok(recorded.max(written) + 1)
+}
+
+fn require_distinct(root: &Path) -> Result<()> {
+    let found = numbered(root)?;
+    match found.windows(2).find(|pair| pair[0].0 == pair[1].0) {
+        Some(pair) => Err(messages::migration_number_twice(&pair[0].1, &pair[1].1)),
+        None => Ok(()),
+    }
+}
+
 /// Every migration must be one the server runs.
 pub fn require_runnable(project: &Project) -> Result<()> {
+    require_distinct(&project.root)?;
     let folder = directory(&project.root);
     if !folder.is_dir() {
         return Ok(());
@@ -143,7 +182,7 @@ pub fn migrate(
     if !losses.is_empty() && !allow_data_loss {
         return Err(messages::data_would_be_lost(&losses));
     }
-    let number = recorded.migration + 1;
+    let number = next_number(&project.root, recorded.migration)?;
     let default = if number == 1 { "initial" } else { "change" };
     let name = name.unwrap_or(default);
     if !valid_migration_name(name) {

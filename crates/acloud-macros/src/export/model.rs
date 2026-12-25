@@ -39,16 +39,18 @@ pub(super) struct Api {
     pub(super) functions: Vec<Function>,
 }
 
-const RESERVED_TYPE: &str = "Failure";
+const RESERVED: [(&str, &str); 2] = [
+    ("Failure", "it is how errors reach other plugins"),
+    ("Guest", "the server's bindings need it"),
+];
 
 fn check_name(name: &Ident) -> Result<()> {
     let kebab = name.to_string().to_kebab_case();
     let is_fine = kebab
         .split('-')
         .all(|word| word.starts_with(|c: char| c.is_ascii_alphabetic()));
-    if name == RESERVED_TYPE {
-        let message = "the name `Failure` is taken: it is how errors reach other plugins; \
-                       call yours something else";
+    if let Some((taken, why)) = RESERVED.iter().find(|(taken, _)| name == taken) {
+        let message = format!("the name `{taken}` is taken: {why}; call yours something else");
         return Err(Error::new(name.span(), message));
     }
     if !is_fine {

@@ -13,8 +13,7 @@ pub struct News {
     pub title: String,
 }
 
-/// News was told.
-#[event(de = "Eine Nachricht wurde erzählt.")]
+#[event("News was told.", de = "Eine Nachricht wurde erzählt.")]
 pub const NEWS_TOLD: Event<News>;
 
 #[post("/news")]

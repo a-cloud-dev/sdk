@@ -202,6 +202,21 @@ fn another_plugin_is_stood_in_for() -> Result<()> {
 }
 
 #[test]
+fn a_plugin_is_installed_once_a_test_stands_in_for_it() -> Result<()> {
+    let mut app = app()?;
+    let mut ask = |plugin| app.run(|| acloud::peer::is_installed(plugin));
+    assert!(!ask("contacts")?);
+
+    app.stand_ins()
+        .peer("contacts::notify", |_: (Vec<i64>,)| Ok(1_u32));
+
+    let mut ask = |plugin| app.run(|| acloud::peer::is_installed(plugin));
+    assert!(ask("contacts")?);
+    assert!(!ask("contact")?);
+    Ok(())
+}
+
+#[test]
 fn pages_take_files_show_them_and_watch() -> Result<()> {
     let mut app = app()?;
     app.stand_ins().visitor = Some("v1".to_owned());

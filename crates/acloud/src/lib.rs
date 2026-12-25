@@ -58,7 +58,7 @@ pub use acloud_macros::{
     view, webhooks, worker,
 };
 pub use error::{Error, ErrorKind, Result};
-pub use identity::{Actor, Person, me, people};
+pub use identity::{Actor, Person, caller, me, people};
 pub use subject::Subject;
 pub use time::Timestamp;
 pub use uuid::Uuid;

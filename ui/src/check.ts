@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { contract, isComponentName, type ComponentName, type PropsOf } from './contract.ts'
 import type { WireNode } from './protocol.ts'
+import { isOutside } from './outside.ts'
 
 export const TREE_NODES = 5000
 
@@ -29,15 +30,14 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
   throw new Refused(`${type}: ${v.safeParse(schema, raw).issues?.[0].message ?? 'not valid'}`)
 }
 
-const OUTSIDE = /^(mailto:|tel:|sms:|https:\/\/)/i
-const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip'])
+const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip', 'NavItem'])
 
 function addresses(value: unknown, outside: boolean): string[] {
   if (Array.isArray(value)) return value.flatMap((held) => addresses(held, outside))
   if (!isRecord(value)) return []
   return Object.entries(value).flatMap(([key, held]) => {
     if (typeof held !== 'string') return addresses(held, outside)
-    if (key === 'to') return (outside || typeof value.kind === 'string') && OUTSIDE.test(held) ? [] : [held]
+    if (key === 'to') return (outside || typeof value.kind === 'string') && isOutside(held) ? [] : [held]
     return key === 'copy' && held.startsWith('/') ? [held] : []
   })
 }

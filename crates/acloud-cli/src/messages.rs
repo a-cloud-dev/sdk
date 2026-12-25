@@ -219,6 +219,13 @@ pub fn circular_tables(names: &[String]) -> Failure {
     )
 }
 
+pub fn migration_number_twice(first: &str, second: &str) -> Failure {
+    Failure::with_fix(
+        format!("two migrations have the same number: {first} and {second}"),
+        "Give the newer one the next free number. A published migration keeps its own.",
+    )
+}
+
 pub fn bad_migration_name(name: &str) -> Failure {
     Failure::with_fix(
         format!("`{name}` cannot name a migration"),

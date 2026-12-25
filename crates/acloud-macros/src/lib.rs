@@ -115,15 +115,18 @@ pub fn export(arguments: TokenStream, item: TokenStream) -> TokenStream {
 /// pub const ITEM_CHANGED: Event<Item>;
 /// ```
 ///
+/// The sentence can also be written in the attribute, for code without
+/// comments: `#[event("A work item was created or changed.")]`.
+///
 /// `ITEM_CHANGED.publish(&item)` publishes it. Its name for others is
 /// `item-changed`, and it is about the table in `Event<..>`. The sentence is
 /// English; other languages go into the attribute:
 /// `#[event(de = "Eine Aufgabe wurde angelegt oder geändert.")]`.
 #[proc_macro_attribute]
 pub fn event(arguments: TokenStream, item: TokenStream) -> TokenStream {
-    let translations = parse_macro_input!(arguments as event::Translations);
+    let said = parse_macro_input!(arguments as event::Said);
     let declared = parse_macro_input!(item as event::Declared);
-    output(event::expand(translations, &declared))
+    output(event::expand(said, &declared))
 }
 
 /// Functions that hear events. Mark each with the event it hears:

@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "acloud"
-version = "0.91.0"
+version = "0.93.1"
 dependencies = [
  "acloud",
  "acloud-gate",
@@ -22,7 +22,7 @@ dependencies = [
 
 [[package]]
 name = "acloud-cli"
-version = "0.91.0"
+version = "0.93.1"
 dependencies = [
  "acloud",
  "acloud-conformance",
@@ -52,7 +52,7 @@ dependencies = [
 
 [[package]]
 name = "acloud-conformance"
-version = "0.91.0"
+version = "0.93.1"
 dependencies = [
  "wasmtime",
  "wit-component 0.247.0",
@@ -61,7 +61,7 @@ dependencies = [
 
 [[package]]
 name = "acloud-gate"
-version = "0.91.0"
+version = "0.93.1"
 dependencies = [
  "serde",
  "sqlparser",
@@ -70,7 +70,7 @@ dependencies = [
 
 [[package]]
 name = "acloud-macros"
-version = "0.91.0"
+version = "0.93.1"
 dependencies = [
  "heck",
  "proc-macro2",

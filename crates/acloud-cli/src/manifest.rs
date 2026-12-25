@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::build::{self, Built};
 use crate::declared::{Dav, Declared, Serve, Server, Signing, Webhook};
+use crate::described::Described;
 use crate::events;
 use crate::facts::{Job, Port, Published, Resource, Subscription, Worker};
 use crate::listing::{Change, Listing, Screenshot, Translated};
@@ -19,7 +20,7 @@ const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.
 const SERVICE: &str = "acloud:service/";
 /// Interfaces of the platform that every plugin may use without approval.
-const FREE: [&str; 3] = ["log", "types", "transactions"];
+const FREE: [&str; 4] = ["log", "types", "transactions", "peers"];
 /// Time and randomness, which are not another plugin.
 const MACHINE: [&str; 2] = ["wasi:clocks/", "wasi:random/"];
 pub const ENTRY: &str = "component.wasm";
@@ -48,6 +49,8 @@ pub struct Field {
     pub kind: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub default: Option<String>,
+    #[serde(flatten)]
+    pub described: Described,
 }
 
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -204,7 +207,7 @@ pub fn derive(
     project: &Project,
     built: &Built,
     listing: Listing,
-    declared: Declared,
+    mut declared: Declared,
     floor: Option<i64>,
 ) -> Manifest {
     let instance = built
@@ -212,9 +215,14 @@ pub fn derive(
         .settings
         .values()
         .map(|setting| {
+            let described = declared.settings.remove(&setting.name).unwrap_or_default();
             let field = Field {
                 kind: setting.kind.clone(),
                 default: setting.default.clone(),
+                described: Described {
+                    required: described.required || setting.required,
+                    ..described
+                },
             };
             (setting.name.clone(), field)
         })

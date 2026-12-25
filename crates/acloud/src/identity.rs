@@ -37,6 +37,15 @@ pub fn me() -> Result<Actor> {
     host::actor().map_err(|fault| Error::from_fault(fault, location))
 }
 
+/// The plugin whose call is being answered, by its name. None when a person
+/// or the server calls: a page, a route, a job or an event. The server says it,
+/// the caller cannot choose it.
+#[track_caller]
+pub fn caller() -> Result<Option<String>> {
+    let location = Location::caller();
+    host::caller().map_err(|fault| Error::from_fault(fault, location))
+}
+
 /// Names of people by their ids. Ids the caller may not see are left out.
 #[track_caller]
 pub fn people(ids: &[String]) -> Result<Vec<Person>> {

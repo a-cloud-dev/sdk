@@ -61,7 +61,13 @@ index of a catalog. Code stays as it is. Build a plugin that publishes events ag
   `service::dns` looks up `mx`, `addresses`, `txt`, `ptr` and `tlsa`. Name them under
   `[connects.<name>]` and `[lookups]` in `plugin.toml`. `TestApp::server` plays the
   other server in a test.
+- `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
+- `to` of `NavItem` also leads outside: `https:`, `mailto:`, `tel:` and `sms:`.
+- `acloud::caller()` says which plugin calls an exported function, so a plugin can
+  keep something per calling plugin without trusting a name it is told.
+  `app.called_by("calendar")` sets it in a test.
 - `onBack` and `back` of `AppHeader`: the way back to a list a page draws itself.
+- `onPress` and `pressed` of `NavItem`, and `onSettings` of `Page`.
 - `files::set_preview`: the picture Files shows of a file.
 - `people("edit")` and `people_and_actions()` of a thing: everyone who may use it, also
   in a job.
@@ -71,5 +77,19 @@ index of a catalog. Code stays as it is. Build a plugin that publishes events ag
   text still opens and can be shortened.
 - `directory::accounts`, `directory::by_address` and `account` of `me()`: the names
   people sign in with, and whom an address belongs to.
+- `[settings.<name>]` in `plugin.toml`: name, hint, example and choices of a setting, and
+  whether it is required. The administrator enters it on the page of your plugin.
 - `[signing.<name>]` in `plugin.toml`, keys that sign tokens and are never sent.
 - `bearer_signed` on a request.
+
+### Fixed
+
+`acloud-plugin migrate` counts the files in `migrations/` as well as
+`schema.json`, so a migration written by hand keeps its number. `check` refuses
+a number that is there twice.
+
+An exported type named `Guest` is refused by name; it passed `cargo test` and
+failed in the server build.
+
+`#[event("A note was added.")]` takes the sentence in the attribute, so code
+without comments can declare events.

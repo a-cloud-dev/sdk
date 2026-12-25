@@ -104,6 +104,7 @@ pub(crate) fn expand(input: &DeriveInput) -> Result<TokenStream> {
             "name": text,
             "type": setting.kind,
             "default": setting.default.as_ref().map(written),
+            "required": setting.default.is_none() && types::optional(ty).is_none(),
         })));
     }
     Ok(quote! {

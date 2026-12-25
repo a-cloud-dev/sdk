@@ -32,6 +32,7 @@ pub(super) struct State {
     transaction: Transaction,
     savepoints: u32,
     pub(super) actor: Actor,
+    pub(super) caller: Option<String>,
     pub(super) settings: BTreeMap<String, SettingValue>,
     pub(super) log: Vec<String>,
     pub(super) calls: Calls,
@@ -46,6 +47,7 @@ impl State {
             transaction: Transaction::None,
             savepoints: 0,
             actor,
+            caller: None,
             settings: BTreeMap::new(),
             log: Vec::new(),
             calls: Calls::default(),
@@ -431,6 +433,12 @@ impl Host for PostgresHost {
         self.services.0.borrow().peers.get(name).cloned()
     }
 
+    fn is_installed(&mut self, plugin: &str) -> Answer<bool> {
+        let services = self.services.0.borrow();
+        let mut names = services.peers.keys();
+        Ok(names.any(|name| name.split("::").next() == Some(plugin)))
+    }
+
     fn actor(&mut self) -> Answer<Actor> {
         let actor = self.state.borrow().actor.clone();
         let account = self.services.0.borrow().account(&actor.id);
@@ -438,6 +446,10 @@ impl Host for PostgresHost {
             account: (!actor.is_service && !actor.is_anonymous).then_some(account),
             ..actor
         })
+    }
+
+    fn caller(&mut self) -> Answer<Option<String>> {
+        Ok(self.state.borrow().caller.clone())
     }
 
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>> {

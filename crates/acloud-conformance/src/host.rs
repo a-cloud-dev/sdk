@@ -8,7 +8,9 @@ pub mod bindings {
     });
 }
 
-use bindings::acloud::platform::{authorization, config, identity, log, sql, transactions, types};
+use bindings::acloud::platform::{
+    authorization, config, identity, log, peers, sql, transactions, types,
+};
 use bindings::wasi::clocks::wall_clock;
 use bindings::wasi::random::random;
 
@@ -129,11 +131,21 @@ impl identity::Host for Journal {
     fn lookup(&mut self, _: Vec<String>) -> Result<Vec<identity::Person>, types::Error> {
         Ok(Vec::new())
     }
+
+    fn caller(&mut self) -> Result<Option<String>, types::Error> {
+        Ok(None)
+    }
 }
 
 impl config::Host for Journal {
     fn get(&mut self, name: String) -> Result<Option<config::Value>, types::Error> {
         Ok(self.settings.get(&name).cloned().map(config::Value::Text))
+    }
+}
+
+impl peers::Host for Journal {
+    fn is_installed(&mut self, _: String) -> Result<bool, types::Error> {
+        Ok(false)
     }
 }
 

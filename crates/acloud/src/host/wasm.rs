@@ -18,7 +18,7 @@ mod mail;
 mod part;
 mod services;
 
-use bindings::acloud::platform::{config, identity, log as sink, sql, transactions};
+use bindings::acloud::platform::{config, identity, log as sink, peers, sql, transactions};
 use bindings::wasi::clocks::wall_clock;
 use bindings::wasi::random::random;
 
@@ -73,6 +73,10 @@ pub(crate) fn actor() -> Answer<Actor> {
     })
 }
 
+pub(crate) fn caller() -> Answer<Option<String>> {
+    Ok(identity::caller()?)
+}
+
 pub(crate) fn people(ids: &[String]) -> Answer<Vec<Person>> {
     let found = identity::lookup(ids)?;
     Ok(found
@@ -90,6 +94,10 @@ pub(crate) fn setting(name: &str) -> Answer<Option<SettingValue>> {
         config::Value::Integer(number) => SettingValue::Integer(number),
         config::Value::Boolean(flag) => SettingValue::Boolean(flag),
     }))
+}
+
+pub(crate) fn is_installed(plugin: &str) -> Answer<bool> {
+    Ok(peers::is_installed(plugin)?)
 }
 
 pub(crate) fn log(level: Level, message: &str, fields: &[(&str, &str)]) {

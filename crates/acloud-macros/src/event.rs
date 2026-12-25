@@ -1,4 +1,4 @@
-//! `#[event(de = "...")] pub const ITEM_CHANGED: Event<Item>;`
+//! `#[event("A work item changed.", de = "...")] pub const ITEM_CHANGED: Event<Item>;`
 
 use std::collections::BTreeMap;
 
@@ -15,8 +15,12 @@ use crate::note;
 /// The most a server takes, in bytes.
 const MAX_TEXT: usize = 500;
 
-/// The sentence in other languages: `de = "..."`.
-pub(crate) struct Translations(BTreeMap<String, String>);
+/// What the attribute says: the English sentence, which a comment above the
+/// event can say instead, then other languages: `de = "..."`.
+pub(crate) struct Said {
+    english: Option<String>,
+    translations: BTreeMap<String, String>,
+}
 
 struct Translation(Ident, LitStr);
 
@@ -28,15 +32,25 @@ impl Parse for Translation {
     }
 }
 
-impl Parse for Translations {
+impl Parse for Said {
     fn parse(input: ParseStream) -> Result<Self> {
+        let english = if input.peek(LitStr) {
+            let said: LitStr = input.parse()?;
+            if !input.is_empty() {
+                input.parse::<Token![,]>()?;
+            }
+            Some(said.value())
+        } else {
+            None
+        };
         let mut found = BTreeMap::new();
         for Translation(language, text) in
             Punctuated::<Translation, Token![,]>::parse_terminated(input)?
         {
             let code = language.to_string();
             if code == "en" {
-                let message = "write the English sentence above the event: /// A note was added.";
+                let message = "the English sentence comes first and has no name: \
+                               #[event(\"A note was added.\")]";
                 return Err(Error::new(language.span(), message));
             }
             if code.len() != 2 {
@@ -54,7 +68,10 @@ impl Parse for Translations {
                 ));
             }
         }
-        Ok(Self(found))
+        Ok(Self {
+            english,
+            translations: found,
+        })
     }
 }
 
@@ -111,12 +128,15 @@ fn line(attribute: &Attribute) -> Option<String> {
     }
 }
 
-fn sentence(declared: &Declared) -> Result<String> {
-    let lines: Vec<String> = declared.attributes.iter().filter_map(line).collect();
+fn sentence(said: Option<String>, declared: &Declared) -> Result<String> {
+    let lines = said.map_or_else(
+        || declared.attributes.iter().filter_map(line).collect(),
+        |said| vec![said],
+    );
     let words: Vec<&str> = lines.iter().flat_map(|l| l.split_whitespace()).collect();
     if words.is_empty() {
         let message = "say in one sentence what happened: \
-                       /// A work item was created or changed.";
+                       #[event(\"A work item was created or changed.\")]";
         return Err(Error::new(declared.name.span(), message));
     }
     let sentence = words.join(" ");
@@ -137,9 +157,9 @@ fn event_name(name: &Ident) -> Result<String> {
     Ok(text.to_ascii_lowercase().replace('_', "-"))
 }
 
-pub(crate) fn expand(translations: Translations, declared: &Declared) -> Result<TokenStream> {
-    let english = ("en".to_owned(), sentence(declared)?);
-    let texts: BTreeMap<String, String> = translations.0.into_iter().chain([english]).collect();
+pub(crate) fn expand(said: Said, declared: &Declared) -> Result<TokenStream> {
+    let english = ("en".to_owned(), sentence(said.english, declared)?);
+    let texts: BTreeMap<String, String> = said.translations.into_iter().chain([english]).collect();
     let text = serde_json::json!(texts);
     let name = event_name(&declared.name)?;
     let Declared {

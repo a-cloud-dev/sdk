@@ -114,7 +114,8 @@ deleted with it. For several fields, write
 ## Your own API
 
 Routes read values from the address, from the query and from a JSON body.
-`me()` is the person who asks. A setting can be changed by the administrator.
+`me()` is the person who asks. A setting can be changed by the administrator,
+who reads what you [write about it](outside.md#settings-of-the-administrator).
 
 ```rust file=notes/src/lib.rs
 use acloud::prelude::*;
@@ -395,6 +396,10 @@ What happens here:
   `error!`.
 - `acloud::live::changed(&note)` makes open pages load again. For many things in
   one call there is `live::changed_all(&[..])`.
+- In an exported function, `acloud::caller()?` is the name of the plugin that
+  calls, said by the server and not by the plugin. It is `None` for your own
+  routes, jobs and events. Keep what belongs to a calling plugin under this name.
+  In a test, `app.called_by("calendar")`.
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what.
   `Note::item(id).people("view")` gives the ids of everyone who may see it, also in
@@ -578,6 +583,11 @@ the same while the other plugin is switched off or its functions have another
 shape than yours expects, so either of the two can be updated first. They find
 each other by themselves once that changes.
 
+To leave out a button that only works with the other plugin, ask
+`acloud::peer::is_installed("contacts")?`. It is true while the plugin is
+installed and switched on, and costs no call to it. It answers only for a plugin
+you call with `--optional` or whose events you hear.
+
 ## Rights that come from other things
 
 A wiki page may be edited by who may edit its space and is not locked out by a
@@ -654,10 +664,12 @@ Jobs, `#[on(..)]` and `#[event]` work in any plugin, also one with no other plug
 An event tells other plugins that something happened.
 
 - **Send.** `contacts` declares it once, with a sentence others read:
-  `/// A note was added.` above `#[event] pub const NOTE_ADDED: Event<Note>;`.
+  `/// A note was added.` above `#[event] pub const NOTE_ADDED: Event<Note>;`,
+  or `#[event("A note was added.")]` in code without comments.
   `NOTE_ADDED.publish(&note)?` publishes it. The event carries which note, never
   its content. The sentence is English; add others with
-  `#[event(de = "Eine Notiz wurde angelegt.")]`.
+  `#[event(de = "Eine Notiz wurde angelegt.")]`, after the English one if that is
+  in the attribute too.
 - **Find.** `acloud-plugin add contacts` writes `contacts::NOTE_ADDED` with that
   sentence, so your editor offers and explains it. This also works for a plugin
   that offers no functions. The catalog lists the events of every plugin.

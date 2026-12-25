@@ -40,6 +40,10 @@ pub trait Host {
         not_offered()
     }
     fn actor(&mut self) -> Answer<Actor>;
+    /// The plugin that calls, if a plugin does.
+    fn caller(&mut self) -> Answer<Option<String>> {
+        Ok(None)
+    }
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>>;
     fn setting(&mut self, name: &str) -> Answer<Option<SettingValue>>;
     fn log(&mut self, level: Level, message: &str, fields: &[(&str, &str)]);
@@ -69,6 +73,11 @@ pub trait Host {
     /// The function a test put in place of one of another plugin.
     fn peer(&mut self, _name: &str) -> Option<Rc<dyn Any>> {
         None
+    }
+
+    /// Whether a test put anything in place of a function of this plugin.
+    fn is_installed(&mut self, _plugin: &str) -> Answer<bool> {
+        Ok(false)
     }
 
     fn register(&mut self, _kind: &str, _id: &str) -> Answer<()> {
@@ -267,12 +276,20 @@ pub(crate) fn actor() -> Answer<Actor> {
     with((), |host| host.actor())
 }
 
+pub(crate) fn caller() -> Answer<Option<String>> {
+    with((), |host| host.caller())
+}
+
 pub(crate) fn people(ids: &[String]) -> Answer<Vec<Person>> {
     with((ids,), |host| host.people(ids))
 }
 
 pub(crate) fn setting(name: &str) -> Answer<Option<SettingValue>> {
     with((name,), |host| host.setting(name))
+}
+
+pub(crate) fn is_installed(plugin: &str) -> Answer<bool> {
+    with((plugin,), |host| host.is_installed(plugin))
 }
 
 pub(crate) fn log(level: Level, message: &str, fields: &[(&str, &str)]) {

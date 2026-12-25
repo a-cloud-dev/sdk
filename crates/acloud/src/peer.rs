@@ -2,9 +2,7 @@
 
 use std::panic::Location;
 
-#[cfg(not(target_family = "wasm"))]
-use crate::host;
-use crate::{Error, ErrorKind, Result, db, log};
+use crate::{Error, ErrorKind, Result, db, host, log};
 
 /// An expected failure as it travels between plugins.
 #[derive(Debug)]
@@ -44,6 +42,21 @@ impl Failure {
             ErrorKind::Unavailable | ErrorKind::Internal => Self::Unavailable,
         }
     }
+}
+
+/// Whether another plugin is installed and switched on, without calling it. Ask
+/// before you offer something only that plugin can do.
+///
+/// It answers for plugins this one was built with, after `acloud-plugin add` with
+/// `--optional`, or whose events it hears. For any other plugin it is an error.
+///
+/// A plugin that is there can still answer `Unavailable`, for example when its
+/// functions have another shape. In a test, a plugin is there as soon as
+/// `stand_ins().peer` stands in for one of its functions.
+#[track_caller]
+pub fn is_installed(plugin: &str) -> Result<bool> {
+    let location = Location::caller();
+    host::is_installed(plugin).map_err(|fault| Error::from_fault(fault, location))
 }
 
 /// Runs a function other plugins call, with the same transaction rules as a route.
