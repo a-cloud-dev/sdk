@@ -44,3 +44,6 @@ an `address-book`.
 `acloud-plugin migrate` counts the files in `migrations/` as well as
 `schema.json`, so a migration written by hand keeps its number. `check` refuses
 a number that is there twice.
+
+An exported type named `Guest` is refused by name; it passed `cargo test` and
+failed in the server build.
