@@ -83,6 +83,37 @@ fn a_tool_that_reads_is_refused_every_change() {
 }
 
 #[test]
+fn the_lines_of_the_home_page_are_refused_every_change() {
+    let at = acloud::Timestamp::now();
+    let mut open = Vec::new();
+    for (interface, function) in named(list::CHANGING) {
+        let name = format!("{interface}.{function}");
+        let upload = uploads::started();
+        let answer = acloud::shell::agenda(at, at, 1, |_, _, _| {
+            let refused = calls::call(&name, upload).err();
+            Ok(match refused.map(|error| error.kind().status()) {
+                Some(403 | 500) => Vec::new(),
+                _ => vec![left_open(at)?],
+            })
+        });
+        if !answer.is_ok_and(|lines| lines.is_empty()) {
+            open.push(name);
+        }
+    }
+    assert!(open.is_empty(), "not refused: {open:?}");
+}
+
+fn left_open(at: acloud::Timestamp) -> Result<acloud::shell::AgendaEntry> {
+    Ok(acloud::shell::AgendaEntry {
+        about: acloud::Subject::new("note", 1),
+        title: String::new(),
+        detail: String::new(),
+        path: String::new(),
+        starts_at: Some(at),
+    })
+}
+
+#[test]
 fn a_tool_that_reads_may_only_get_from_outside() {
     let get = status(true, || calls::fetch(acloud::fetch::get("https://a.test")));
     let post = status(true, || calls::fetch(acloud::fetch::post("https://a.test")));

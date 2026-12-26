@@ -30,5 +30,7 @@ pub fn agenda(
     limit: u32,
     entries: impl FnOnce(Timestamp, Timestamp, u32) -> Result<Vec<AgendaEntry>>,
 ) -> std::result::Result<Vec<AgendaEntry>, String> {
+    #[cfg(not(target_family = "wasm"))]
+    let _reading = crate::host::reading_tool(true);
     db::run(true, || entries(start, end, limit)).map_err(handler::failed)
 }

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+`acloud::testing` refuses changes of the platform while `app.agenda()` runs, as the
+server does for the lines of the home page. A test may now fail where the server
+already refused the call.
+
 `acloud-plugin package` and `publish` add `THIRD-PARTY-LICENCES.txt` to the package,
 the licence texts of every crate and npm package in it, and your own `LICENSE` and
 `NOTICE` if the plugin has them. A package without a text stops them; see
