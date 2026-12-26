@@ -4,7 +4,7 @@ mod running;
 use std::time::Instant;
 
 use common::{TestResult, Workshop};
-use running::{Developing, PATIENCE, signed_in};
+use running::{Developing, PATIENCE, program, signed_in};
 use serde_json::{Value, json};
 
 #[path = "../../acloud/tests/refusals/table.rs"]
@@ -13,7 +13,7 @@ mod table;
 const PLUGIN: &str = include_str!("../../acloud/tests/refusals/plugin.rs");
 
 #[test]
-#[ignore = "needs ACLOUD_TEST_SERVER_BINARY, _HOME and an empty _DATABASE"]
+#[ignore = "needs a.cloud: its program in ACLOUD_BINARY or a built checkout in ACLOUD_SOURCE"]
 fn a_running_server_refuses_what_the_local_one_refuses() -> TestResult {
     let workshop = Workshop::new("refusals")?;
     let folder = workshop.plugin("notes", PLUGIN)?;
@@ -22,7 +22,7 @@ fn a_running_server_refuses_what_the_local_one_refuses() -> TestResult {
         "[fetch]\nhosts = [\"example.org\"]\n\n[notifications.note]\nen = \"A note\"\nde = \"Eine Notiz\"\n",
     )?;
     workshop.succeed("notes", &["migrate"]);
-    let program = std::env::var("ACLOUD_TEST_SERVER_BINARY")?;
+    let program = program()?;
     let developing = Developing::start(&workshop, "notes", &["dev", "--binary", &program])?;
     developing.until("Running after")?;
     let password = std::fs::read_to_string(workshop.config().join("dev/notes/password"))?;

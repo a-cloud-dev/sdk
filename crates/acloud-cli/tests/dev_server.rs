@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use acloud_cli::dev::session::Session;
 use common::{TestResult, Workshop};
-use running::{Developing, PATIENCE, SERVER, Stopped, signed_in};
+use running::{Developing, PATIENCE, SERVER, Stopped, program, signed_in};
 use serde_json::{Value, json};
 
 const GREETING: &str = include_str!("guests/greeting.rs");
@@ -20,7 +20,7 @@ fn environment(name: &str) -> Result<String, std::env::VarError> {
 }
 
 fn server(data: &Path) -> Result<Stopped, Box<dyn std::error::Error>> {
-    let child = Command::new(environment("ACLOUD_TEST_SERVER_BINARY")?)
+    let child = Command::new(program()?)
         .arg("serve")
         .env("DATABASE_URL", environment("ACLOUD_TEST_SERVER_DATABASE")?)
         .env("APP_BASE_PATH", environment("ACLOUD_TEST_SERVER_HOME")?)
@@ -127,9 +127,18 @@ fn subscribe(session: &mut Session, public: &str) -> TestResult {
         "publicKeyEd25519": public,
     });
     let added = session.post("/admin/store/registries", &body)?;
-    assert_eq!(added.body["pluginCount"], 1, "{}", added.body);
-    assert!(added.body["syncError"].is_null(), "{}", added.body);
-    let id = added.body["id"].as_str().ok_or("no source id")?.to_owned();
+    assert!(added.is_done(), "{}", added.reason());
+    let store = session.props("/admin/store")?;
+    let sources = store["store"]["registries"]
+        .as_array()
+        .ok_or("no sources")?;
+    let source = sources
+        .iter()
+        .find(|source| source["name"] == "Published")
+        .ok_or("the source is not listed")?;
+    assert_eq!(source["pluginCount"], 1, "{source}");
+    assert!(source["syncError"].is_null(), "{source}");
+    let id = source["id"].as_str().ok_or("no source id")?;
     let trust = format!("/admin/store/registries/{id}/component-trust");
     assert!(session.put(&trust, &json!({ "trusted": true }))?.is_done());
     Ok(())
@@ -196,11 +205,11 @@ fn publish_and_subscribe(session: &mut Session, password: &str, workshop: &Works
 }
 
 #[test]
-#[ignore = "needs ACLOUD_TEST_SERVER_BINARY, _HOME and an empty _DATABASE"]
+#[ignore = "needs a.cloud: its program in ACLOUD_BINARY or a built checkout in ACLOUD_SOURCE, ACLOUD_TEST_SERVER_HOME and an empty _DATABASE"]
 fn a_change_shows_in_a_running_server_and_a_folder_can_be_subscribed() -> TestResult {
     let workshop = Workshop::new("server")?;
     plugin_without_platform_services(&workshop)?;
-    let program = std::env::var("ACLOUD_TEST_SERVER_BINARY")?;
+    let program = program()?;
 
     let started = Instant::now();
     let developing = Developing::start(&workshop, "notes", &["dev", "--binary", &program])?;
