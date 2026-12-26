@@ -3,6 +3,7 @@ mod folder;
 
 use std::path::{Path, PathBuf};
 
+use crate::build::Bench;
 use crate::commands;
 use crate::compat::{self, Snapshot};
 use crate::index;
@@ -20,7 +21,7 @@ struct Release {
 }
 
 fn prepare(project: &Project) -> Result<Release> {
-    let output = commands::check(project)?;
+    let output = commands::check(project, &mut Bench::release())?;
     let listed = listing::load(project)?;
     commands::compile_tests(project)?;
     let manifest = project.read(&project.output().join("manifest.toml"))?;
@@ -71,7 +72,8 @@ fn add(
     let place = format!("{}/{}", project.name, project.version);
     let file = package::file_name(&project.name, &project.version);
     let download = format!("{base}{place}/{file}");
-    let entry = index::entry(&release.bytes, signer, &download, &author(project)?)?;
+    let files = package::unpack(&release.bytes)?;
+    let entry = index::entry(&release.bytes, &files, signer, &download, &author(project)?)?;
     let target = folder.root().join(&place);
     for art in &entry.artwork {
         project.write(&target.join(&art.path), &art.bytes)?;

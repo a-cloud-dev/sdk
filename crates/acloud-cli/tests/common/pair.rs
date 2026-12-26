@@ -14,7 +14,7 @@ const DEPENDENCIES: &str = "[dependencies]\n\
 pub fn build_both(workshop: &Workshop) -> TestResult {
     let plain = workshop.plugin("plain", PLAIN)?;
     workshop.succeed("plain", &["migrate"]);
-    workshop.succeed("plain", &["build"]);
+    workshop.succeed("plain", &["package"]);
     drop(plain);
 
     let hand = workshop.plugin("handwritten", "")?;
@@ -27,7 +27,7 @@ pub fn build_both(workshop: &Workshop) -> TestResult {
     let profile = tail.split_once("[profile.release]").ok_or("no profile")?.1;
     let manifest = format!("{head}{DEPENDENCIES}[profile.release]{profile}");
     std::fs::write(hand.join("Cargo.toml"), manifest)?;
-    workshop.succeed("handwritten", &["build"]);
+    workshop.succeed("handwritten", &["package"]);
     Ok(())
 }
 

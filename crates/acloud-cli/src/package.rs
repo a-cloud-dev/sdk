@@ -96,7 +96,8 @@ fn templates(manifest: &str) -> Result<BTreeSet<String>> {
         .collect())
 }
 
-fn contents(
+/// Every file of the package, the manifest first.
+pub fn contents(
     project: &Project,
     manifest: &str,
     component: &[u8],
@@ -130,15 +131,6 @@ fn contents(
     Ok(files)
 }
 
-pub fn bytes(
-    project: &Project,
-    manifest: &str,
-    component: &[u8],
-    listing: &Listing,
-) -> Result<Vec<u8>> {
-    packed(project, &contents(project, manifest, component, listing)?)
-}
-
 /// The package that is handed out: with the licences of everything in it.
 pub fn released(
     project: &Project,
@@ -152,7 +144,7 @@ pub fn released(
     packed(project, &files)
 }
 
-fn packed(project: &Project, files: &[(String, Vec<u8>)]) -> Result<Vec<u8>> {
+pub fn packed(project: &Project, files: &[(String, Vec<u8>)]) -> Result<Vec<u8>> {
     let bytes = archive(files).map_err(|e| messages::file(&project.output(), e))?;
     if bytes.len() > MAX_PACKAGE_BYTES {
         return Err(messages::package_too_large(bytes.len(), MAX_PACKAGE_BYTES));

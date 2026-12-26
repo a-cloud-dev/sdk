@@ -11,6 +11,15 @@ the licence texts of every crate and npm package in it, and your own `LICENSE` a
 `NOTICE` if the plugin has them. A package without a text stops them; see
 `guide/licences.md`. The kit now carries its `LICENSE`.
 
+`acloud-plugin dev` shows a change sooner: code is compiled without any link time
+optimisation, the program that bundles the page stays between two builds, and the
+plugin is offered and installed once per change. With an a.cloud that tells its pages
+of new editions, the open page shows the change by itself.
+
+`build`, `check`, `test` and `migrate` compile like `dev`. Only `package` and `publish`
+use the release profile. A plugin that is over 8 MiB in the quick build is compiled
+again with the release profile, and that size decides.
+
 ### Breaking
 
 A kind of thing needs an action that means seeing it: `view`, or another of its

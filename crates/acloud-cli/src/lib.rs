@@ -23,6 +23,7 @@ pub mod new;
 pub mod openers;
 pub mod outgoing;
 pub mod package;
+mod page;
 pub mod project;
 pub mod publish;
 pub mod schema;

@@ -1,16 +1,18 @@
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::OnceLock;
 
 use wit_component::{ComponentEncoder, DecodedWasm, decode};
 use wit_parser::{Resolve, WorldItem, WorldKey};
 
 use crate::facts::{self, Facts};
 use crate::project::Project;
-use crate::{Result, api, available, events, manifest, messages, surfaces, tools};
+use crate::{Result, api, available, events, manifest, messages, page, surfaces, tools};
 
-mod page;
+mod bench;
+mod report;
 
-pub(crate) use page::node_missing;
+pub use bench::Bench;
 
 const TARGET: &str = "wasm32-unknown-unknown";
 pub const MAX_PLUGIN_BYTES: usize = 8 * 1024 * 1024;
@@ -18,8 +20,8 @@ pub const MAX_PLUGIN_BYTES: usize = 8 * 1024 * 1024;
 const QUICK: &str = "acloud-dev";
 const QUICK_SETTINGS: [&str; 5] = [
     "inherits=\"release\"",
-    "lto=false",
-    "codegen-units=16",
+    "lto=\"off\"",
+    "codegen-units=64",
     "incremental=true",
     "opt-level=2",
 ];
@@ -70,32 +72,32 @@ fn target_directory(project: &Project) -> PathBuf {
 }
 
 fn has_target() -> bool {
-    Command::new("rustc")
-        .args(["--print", "target-libdir", "--target", TARGET])
-        .output()
-        .ok()
-        .and_then(|out| String::from_utf8(out.stdout).ok())
-        .is_some_and(|path| PathBuf::from(path.trim()).is_dir())
+    static FOUND: OnceLock<bool> = OnceLock::new();
+    *FOUND.get_or_init(|| {
+        Command::new("rustc")
+            .args(["--print", "target-libdir", "--target", TARGET])
+            .output()
+            .ok()
+            .and_then(|out| String::from_utf8(out.stdout).ok())
+            .is_some_and(|path| PathBuf::from(path.trim()).is_dir())
+    })
 }
 
-fn compile(project: &Project, profile: Profile) -> Result<Vec<u8>> {
+fn compile(project: &Project, profile: Profile, bench: &Bench) -> Result<Vec<u8>> {
     if !has_target() {
         return Err(messages::no_compiler_target());
     }
     let target = target_directory(project);
-    let status = Command::new("cargo")
+    let mut cargo = Command::new("cargo");
+    cargo
         .args(["build", "--lib", "--target", TARGET])
         .args(profile.arguments())
         .arg("--target-dir")
         .arg(&target)
         .current_dir(&project.root)
         .env_remove("RUSTFLAGS")
-        .env_remove("CARGO_ENCODED_RUSTFLAGS")
-        .status()
-        .map_err(|error| messages::cannot_run("cargo", error))?;
-    if !status.success() {
-        return Err(messages::compile_failed());
-    }
+        .env_remove("CARGO_ENCODED_RUSTFLAGS");
+    bench.cargo(&mut cargo)?;
     let file = format!("{}.wasm", project.name.replace('-', "_"));
     let path = target.join(TARGET).join(profile.folder()).join(file);
     std::fs::read(&path).map_err(|error| messages::file(&path, error))
@@ -151,12 +153,33 @@ fn answers_requests(component: &[u8]) -> Result<bool> {
         .any(|name| name.starts_with("acloud:http/handler@")))
 }
 
-fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
-    let component = componentize(module)?;
-    if component.len() > MAX_PLUGIN_BYTES {
-        return Err(messages::too_large(component.len(), MAX_PLUGIN_BYTES));
+struct Compiled {
+    module: Vec<u8>,
+    component: Vec<u8>,
+}
+
+/// Quick code is larger. Whether the plugin fits is judged by the code that is
+/// handed out, which is compiled as soon as the quick code is over the limit.
+fn compiled_to_fit(project: &Project, bench: &Bench) -> Result<Compiled> {
+    let mut size = 0;
+    let profiles: &[Profile] = match bench.profile {
+        Profile::Quick => &[Profile::Quick, Profile::Release],
+        Profile::Release => &[Profile::Release],
+    };
+    for profile in profiles {
+        let module = compile(project, *profile, bench)?;
+        let component = componentize(&module)?;
+        size = component.len();
+        if size <= MAX_PLUGIN_BYTES {
+            return Ok(Compiled { module, component });
+        }
     }
-    let facts = facts::read(module)?;
+    Err(messages::too_large(size, MAX_PLUGIN_BYTES))
+}
+
+fn inspect(project: &Project, compiled: Compiled) -> Result<Built> {
+    let Compiled { module, component } = compiled;
+    let facts = facts::read(&module)?;
     if !facts.routes.is_empty() && !answers_requests(&component)? {
         return Err(messages::routes_unreachable());
     }
@@ -178,10 +201,10 @@ fn inspect(project: &Project, module: &[u8]) -> Result<Built> {
 
 /// Compiles the plugin and reads what it needs. A plugin with a `page` folder also
 /// gets `page/generated.ts` and the bundled page in `target/acloud`.
-pub fn compiled(project: &Project, profile: Profile) -> Result<Built> {
-    let module = compile(project, profile)?;
-    let built = inspect(project, &module)?;
-    page::build(project, &built.facts)?;
+pub fn compiled(project: &Project, bench: &mut Bench) -> Result<Built> {
+    page::begin(project, &mut bench.page)?;
+    let built = inspect(project, compiled_to_fit(project, bench)?)?;
+    page::finish(project, &built.facts, &mut bench.page)?;
     tools::write(project, &built.facts)?;
     let draws = surfaces::are_drawn(project)?;
     Ok(Built { draws, ..built })
@@ -201,7 +224,7 @@ mod tests {
         let arguments = Profile::Quick.arguments();
 
         assert_eq!(arguments[..2], ["--profile", "acloud-dev"]);
-        for setting in ["inherits=\"release\"", "lto=false", "incremental=true"] {
+        for setting in ["inherits=\"release\"", "lto=\"off\"", "incremental=true"] {
             assert!(arguments.contains(&format!("profile.acloud-dev.{setting}")));
         }
     }

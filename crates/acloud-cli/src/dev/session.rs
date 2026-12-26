@@ -204,8 +204,17 @@ impl Session {
     /// What the server put into a page for the browser to draw, `null` for
     /// anything that is no page.
     pub fn props(&mut self, path: &str) -> Result<Value> {
-        let (_, html) = self.open(path)?;
-        Ok(props_in(&html))
+        let (status, html) = self.open(path)?;
+        let answer = Answer {
+            status,
+            location: String::new(),
+            body: props_in(&html),
+        };
+        if answer.is_busy() {
+            let refused = messages::server_refused("show its page", &answer.reason());
+            return Err(refused.passing(true));
+        }
+        Ok(answer.body)
     }
 
     /// Sends bytes with headers of their own, as an upload does.

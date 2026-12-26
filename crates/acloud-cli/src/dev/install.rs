@@ -41,14 +41,16 @@ pub fn register(session: &mut Session, plugin: &str, url: &str, key: &str) -> Re
     Ok(Source { id })
 }
 
-const OFFER_CHANGED: &str = "the offer has changed";
-
-/// A conflict that brings no offer: the server's reason, or else what it usually means.
-fn without_offer(plugin: &str, answer: &Answer) -> crate::Failure {
-    match answer.body["message"].as_str() {
-        Some(OFFER_CHANGED) | None => messages::installed_from_elsewhere(plugin),
-        Some(_) => refused("install the plugin", answer),
+/// The offer of exactly this edition, if the store makes it.
+fn offer_of(app: &Value, plugin: &str, sha256: &str) -> Result<Value> {
+    let offer = &app["offer"];
+    if let Some(reason) = offer["blocked"].as_str() {
+        return Err(messages::server_refused("take the plugin", reason));
     }
+    if offer["sha256"] != sha256 {
+        return Err(messages::installed_from_elsewhere(plugin));
+    }
+    Ok(offer.clone())
 }
 
 fn connections(offer: &Value) -> Vec<Value> {
@@ -124,43 +126,39 @@ impl Source {
         self.sync(session)
     }
 
+    fn accepted(&self, offer: &Value) -> Result<Value> {
+        Ok(json!({
+            "registryId": self.id,
+            "sha256": offer["sha256"],
+            "expectedRevision": offer["revision"],
+            "permissions": permissions(offer),
+            "connections": connections(offer),
+            "subscriptions": subscriptions(offer),
+            "choices": choices(offer)?,
+            "turnOn": true,
+        }))
+    }
+
+    /// Accepts what the store offers. A conflict means that the apps changed
+    /// since the offer was made, so it is asked for again.
     pub fn install(&self, session: &mut Session, plugin: &str, sha256: &str) -> Result<()> {
         self.sync(session)?;
-        let mut body = json!({
-            "registryId": self.id,
-            "sha256": sha256,
-            "expectedRevision": 0,
-            "permissions": [],
-            "connections": [],
-            "subscriptions": [],
-            "turnOn": true,
-        });
+        let page = format!("/store/apps/{plugin}?install=1");
         let path = format!("/store/apps/{plugin}/install");
-        let mut last = None;
+        let mut reason = String::new();
         for _ in 0..ATTEMPTS {
-            let answer = session.post(&path, &body)?;
+            let shown = session.props(&page)?;
+            let offer = offer_of(&shown["app"], plugin, sha256)?;
+            announce(&offer);
+            let answer = session.post(&path, &self.accepted(&offer)?)?;
             if answer.is_done() {
                 return Ok(());
             }
-            let offer = &answer.body;
             if answer.status != 409 {
                 return Err(refused("install the plugin", &answer));
             }
-            if offer["revision"].is_null() {
-                return Err(without_offer(plugin, &answer));
-            }
-            announce(offer);
-            body["expectedRevision"] = offer["revision"].clone();
-            body["permissions"] = Value::Array(permissions(offer));
-            body["connections"] = Value::Array(connections(offer));
-            body["subscriptions"] = Value::Array(subscriptions(offer));
-            let picked = choices(offer)?;
-            if !picked.is_empty() {
-                body["choices"] = Value::Array(picked);
-            }
-            last = Some(answer);
+            reason = answer.reason();
         }
-        let reason = last.map_or_else(String::new, |answer| answer.reason());
         Err(messages::server_refused("install the plugin", &reason))
     }
 }
@@ -169,15 +167,7 @@ impl Source {
 mod tests {
     use serde_json::json;
 
-    use super::{Answer, source_at, subscriptions, without_offer};
-
-    fn conflict(message: &str) -> Answer {
-        Answer {
-            status: 409,
-            location: String::new(),
-            body: json!({ "message": message }),
-        }
-    }
+    use super::{offer_of, source_at, subscriptions};
 
     #[test]
     fn the_source_is_found_by_its_address() {
@@ -193,12 +183,21 @@ mod tests {
     }
 
     #[test]
-    fn a_refusal_without_an_offer_keeps_the_reason_of_the_server() {
-        let said = without_offer("notes", &conflict("the data is newer")).to_string();
-        let changed = without_offer("notes", &conflict("the offer has changed")).to_string();
+    fn only_the_offer_of_this_edition_is_accepted() {
+        let app = json!({ "offer": { "sha256": "abc", "blocked": null } });
+        let words = |sha256| offer_of(&app, "notes", sha256).map_err(|e| e.to_string());
 
-        assert!(said.contains("the data is newer"), "{said}");
-        assert!(changed.contains("from another source"), "{changed}");
+        assert_eq!(words("abc"), Ok(app["offer"].clone()));
+        assert!(words("def").is_err_and(|said| said.contains("from another source")));
+    }
+
+    #[test]
+    fn what_the_server_does_not_take_is_said_in_its_words() {
+        let app = json!({ "offer": { "sha256": "abc", "blocked": "the data is newer" } });
+
+        let said = offer_of(&app, "notes", "abc").map_err(|e| e.to_string());
+
+        assert!(said.is_err_and(|said| said.contains("the data is newer")));
     }
 
     #[test]

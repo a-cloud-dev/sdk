@@ -21,10 +21,12 @@ cd notes
 acloud-plugin dev
 ```
 
-`acloud-plugin dev` starts an a.cloud and its database for this plugin, reachable only from your computer, and installs the plugin in it. It prints the address, and the file that holds the password of its administrator `admin`. Every time you save, the plugin is built again and replaced within a few seconds. If it does not build, you see the first mistake and the last working version keeps running.
+`acloud-plugin dev` starts an a.cloud and its database for this plugin, reachable only from your computer, and installs the plugin in it. It prints the address, and the file that holds the password of its administrator `admin`. Every time you save, the plugin is built again and replaced within a few seconds. If it does not build, you see the first mistake with its file and line, and the last working version keeps running.
 
-`dev` compiles incrementally and without link time optimisation; `build`, `package` and
-`publish` use the release profile of your `Cargo.toml`.
+Keep the page of your plugin open in a browser: it starts anew with every change by itself, so there is nothing to reload. Text you typed there and did not send is gone then.
+
+`dev`, `build`, `check` and `test` compile for speed: incrementally and without link time
+optimisation. `package` and `publish` use the release profile of your `Cargo.toml`.
 
 The first start builds everything your plugin uses, which takes a minute or two. After that a change shows within seconds, and `dev` says when: `Running after 2.3 s`. If you changed a table, it asks you to run `acloud-plugin migrate` first.
 

@@ -2,8 +2,15 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-const IGNORED: [&str; 5] = ["target", "released", "node_modules", "dist", "Cargo.lock"];
-const SETTLE: Duration = Duration::from_millis(100);
+const IGNORED: [&str; 6] = [
+    "target",
+    "released",
+    "node_modules",
+    "dist",
+    "Cargo.lock",
+    "generated.ts",
+];
+const SETTLE: Duration = Duration::from_millis(40);
 
 pub type Snapshot = BTreeMap<PathBuf, (SystemTime, u64)>;
 
