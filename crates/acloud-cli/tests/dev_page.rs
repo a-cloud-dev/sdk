@@ -6,7 +6,7 @@ mod running;
 
 use acloud_cli::dev::session::Session;
 use common::{TestResult, Workshop};
-use running::{Developing, signed_in};
+use running::{Developing, program, signed_in};
 use serde_json::Value;
 
 const CONTENT: &str = "A plan that was made up for this test.";
@@ -43,13 +43,13 @@ fn attach(session: &mut Session, file: &str) -> TestResult {
 }
 
 #[test]
-#[ignore = "needs ACLOUD_TEST_SERVER_BINARY, _HOME and an empty _DATABASE"]
+#[ignore = "needs a.cloud: its program in ACLOUD_BINARY or a built checkout in ACLOUD_SOURCE"]
 fn a_new_plugin_with_files_shows_its_page_and_takes_a_file() -> TestResult {
     let workshop = Workshop::new("page")?;
     workshop.succeed("", &["new", "papers", "--files"]);
     workshop.succeed("papers", &["test"]);
     workshop.succeed("papers", &["build"]);
-    let program = std::env::var("ACLOUD_TEST_SERVER_BINARY")?;
+    let program = program()?;
 
     let developing = Developing::start(&workshop, "papers", &["dev", "--binary", &program])?;
     developing.until("Running after")?;

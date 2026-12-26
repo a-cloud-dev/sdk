@@ -65,3 +65,10 @@ pub fn needs_choice(interface: &str) -> Failure {
 pub fn cannot_listen(problem: impl Display) -> Failure {
     Failure::new(format!("cannot listen on this computer: {problem}"))
 }
+
+pub fn source_not_listed(address: &str) -> Failure {
+    Failure::with_fix(
+        format!("the development source {address} was added, but the server does not list it"),
+        "Sign in with an administrator account and look at the sources in the administration.",
+    )
+}

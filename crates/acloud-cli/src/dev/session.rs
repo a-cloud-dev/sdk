@@ -81,6 +81,13 @@ fn may_pass(error: &ureq::Error) -> bool {
     }
 }
 
+fn props_in(html: &str) -> Value {
+    html.split_once("type=\"application/json\">")
+        .and_then(|(_, rest)| rest.split_once("</script>"))
+        .and_then(|(data, _)| serde_json::from_str::<Value>(data).ok())
+        .map_or(Value::Null, |mut page| page["props"].take())
+}
+
 impl Session {
     pub fn new(server: &str, cookies: Cookies) -> Self {
         let agent = ureq::Agent::config_builder()
@@ -194,6 +201,13 @@ impl Session {
         self.text(sent)
     }
 
+    /// What the server put into a page for the browser to draw, `null` for
+    /// anything that is no page.
+    pub fn props(&mut self, path: &str) -> Result<Value> {
+        let (_, html) = self.open(path)?;
+        Ok(props_in(&html))
+    }
+
     /// Sends bytes with headers of their own, as an upload does.
     pub fn send_bytes(
         &mut self,
@@ -230,7 +244,15 @@ mod tests {
     use std::io::ErrorKind;
     use std::net::TcpListener;
 
-    use super::{Session, may_pass};
+    use super::{Session, may_pass, props_in};
+
+    #[test]
+    fn a_page_says_what_it_draws_and_anything_else_says_nothing() {
+        let page = r#"<p></p><script type="application/json">{"props":{"at":1}}</script>"#;
+
+        assert_eq!(props_in(page)["at"], 1);
+        assert!(props_in("<p>Not found</p>").is_null());
+    }
 
     #[test]
     fn a_server_that_breaks_off_is_tried_again() -> std::io::Result<()> {

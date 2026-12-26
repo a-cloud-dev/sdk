@@ -6,7 +6,7 @@ mod drawing;
 mod running;
 
 use common::{TestResult, Workshop};
-use running::{Developing, signed_in};
+use running::{Developing, SERVER, program, signed_in};
 use serde_json::Value;
 
 fn data(html: &str) -> Result<Value, Box<dyn std::error::Error>> {
@@ -17,14 +17,21 @@ fn data(html: &str) -> Result<Value, Box<dyn std::error::Error>> {
     Ok(serde_json::from_str(data)?)
 }
 
+/// Where the frame loads the script and everything beside it from.
+fn sealed(frame: &str) -> Option<String> {
+    let (_, rest) = frame.split_once("data-entry=\"")?;
+    let entry = rest.split_once('"')?.0.strip_prefix(SERVER)?;
+    Some(entry.strip_suffix("/editor.js")?.to_owned())
+}
+
 #[test]
-#[ignore = "needs ACLOUD_TEST_SERVER_BINARY, _HOME and an empty _DATABASE"]
+#[ignore = "needs a.cloud: its program in ACLOUD_BINARY or a built checkout in ACLOUD_SOURCE"]
 fn a_real_server_shows_the_surface_and_follows_its_changes() -> TestResult {
     let workshop = Workshop::new("surface-server")?;
     workshop.succeed("", &["new", "drawing"]);
     let folder = workshop.root.join("drawing");
     drawing::add(&folder)?;
-    let program = std::env::var("ACLOUD_TEST_SERVER_BINARY")?;
+    let program = program()?;
 
     let developing = Developing::start(&workshop, "drawing", &["dev", "--binary", &program])?;
     developing.until("Running after")?;
@@ -39,14 +46,13 @@ fn a_real_server_shows_the_surface_and_follows_its_changes() -> TestResult {
             .ok_or("no assets")?;
         let (status, frame) = session.open(&format!("/plugin-surface/drawing/{digest}/editor"))?;
         assert_eq!(status, 200, "{frame}");
-        assert!(frame.contains("/sealed/editor.js"), "{frame}");
+        let folder = sealed(&frame).ok_or("the frame names no script")?;
         for (file, part) in [
             ("editor.js", "editor.css"),
             ("editor.css", "url(./fonts/hand.woff2)"),
             ("fonts/hand.woff2", "font"),
         ] {
-            let path = format!("/plugin-assets/drawing/{digest}/sealed/{file}");
-            let (status, text) = session.open(&path)?;
+            let (status, text) = session.open(&format!("{folder}/{file}"))?;
             assert_eq!(status, 200, "{file}");
             assert!(text.contains(part), "{file}: {text}");
         }

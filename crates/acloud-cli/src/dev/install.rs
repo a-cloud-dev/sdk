@@ -14,6 +14,13 @@ fn refused(step: &str, answer: &Answer) -> crate::Failure {
     messages::server_refused(step, &answer.reason()).passing(answer.is_busy())
 }
 
+/// The source the store lists for this address.
+fn source_at(store: &Value, url: &str) -> Option<String> {
+    let listed = store["store"]["registries"].as_array()?;
+    let ours = listed.iter().find(|source| source["url"] == url)?;
+    Some(ours["id"].as_str()?.to_owned())
+}
+
 pub fn register(session: &mut Session, plugin: &str, url: &str, key: &str) -> Result<Source> {
     let body = json!({
         "name": format!("Development {plugin}"),
@@ -21,9 +28,11 @@ pub fn register(session: &mut Session, plugin: &str, url: &str, key: &str) -> Re
         "publicKeyEd25519": key,
     });
     let added = session.post("/admin/store/registries", &body)?;
-    let Some(id) = added.body["id"].as_str().map(str::to_owned) else {
+    if !added.is_done() {
         return Err(refused("add the development source", &added));
-    };
+    }
+    let store = session.props("/admin/store")?;
+    let id = source_at(&store, url).ok_or_else(|| messages::source_not_listed(url))?;
     let path = format!("/admin/store/registries/{id}/component-trust");
     let trusted = session.put(&path, &json!({ "trusted": true }))?;
     if !trusted.is_done() {
@@ -160,7 +169,7 @@ impl Source {
 mod tests {
     use serde_json::json;
 
-    use super::{Answer, subscriptions, without_offer};
+    use super::{Answer, source_at, subscriptions, without_offer};
 
     fn conflict(message: &str) -> Answer {
         Answer {
@@ -168,6 +177,19 @@ mod tests {
             location: String::new(),
             body: json!({ "message": message }),
         }
+    }
+
+    #[test]
+    fn the_source_is_found_by_its_address() {
+        let store = json!({ "store": { "registries": [
+            { "id": "main", "url": "https://apps.example/index.json" },
+            { "id": "development-notes", "url": "http://127.0.0.1:7/index.json" },
+        ] } });
+
+        let ours = source_at(&store, "http://127.0.0.1:7/index.json");
+
+        assert_eq!(ours.as_deref(), Some("development-notes"));
+        assert_eq!(source_at(&store, "http://127.0.0.1:8/index.json"), None);
     }
 
     #[test]

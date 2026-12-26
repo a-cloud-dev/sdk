@@ -49,6 +49,19 @@ pub fn signed_in(password: &str) -> Result<Session, Box<dyn std::error::Error>> 
     Ok(session)
 }
 
+/// Passes a variable of the tests on, if it is set.
+fn given(name: &'static str, from: &str) -> Option<(&'static str, String)> {
+    Some((name, std::env::var(from).ok()?))
+}
+
+/// The a.cloud named by ACLOUD_BINARY, or the one built in ACLOUD_SOURCE.
+pub fn program() -> Result<String, std::env::VarError> {
+    std::env::var("ACLOUD_BINARY").or_else(|_| {
+        let source = std::env::var("ACLOUD_SOURCE")?;
+        Ok(format!("{source}/target/debug/acloud"))
+    })
+}
+
 pub struct Developing {
     process: Stopped,
     lines: Receiver<String>,
@@ -75,14 +88,8 @@ impl Developing {
             .env("ACLOUD_CONFIG_DIR", workshop.config())
             .env("ACLOUD_DEV_PREFIX", "acloud-dev-test-")
             .env("ACLOUD_DEV_PORT", "4040")
-            .env(
-                "DATABASE_URL",
-                std::env::var("ACLOUD_TEST_SERVER_DATABASE").unwrap_or_default(),
-            )
-            .env(
-                "APP_BASE_PATH",
-                std::env::var("ACLOUD_TEST_SERVER_HOME").unwrap_or_default(),
-            )
+            .envs(given("DATABASE_URL", "ACLOUD_TEST_SERVER_DATABASE"))
+            .envs(given("APP_BASE_PATH", "ACLOUD_TEST_SERVER_HOME"))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -116,10 +123,14 @@ impl Developing {
         }
     }
 
+    /// Stops it as Ctrl-C does, which is no mistake to tell of.
     pub fn interrupt(mut self) -> TestResult {
+        while self.lines.try_recv().is_ok() {}
         let id = self.process.0.id().to_string();
         Command::new("kill").args(["-INT", &id]).status()?;
-        self.until("Stopped.")?;
+        let said = self.until("Stopped.")?;
+        let is_mistake = |line: &String| line.starts_with("error");
+        assert!(!said.iter().any(is_mistake), "{said:#?}");
         assert!(self.process.0.wait()?.success());
         Ok(())
     }
