@@ -115,7 +115,7 @@ fn shared(name: &str) -> Result<()> {
         }
         "share-more-than-held" => {
             page.register_shared(&[(mine, &["view", "share"])])?;
-            page.share(&Grantee::Everyone, &["edit"]).map(drop)
+            page.share(&Grantee::Everyone, &["view", "edit"]).map(drop)
         }
         "shared-by-nobody" => page.register_shared(&[(Grantee::Everyone, &["view"])]),
         "the-last-who-may-share" => {

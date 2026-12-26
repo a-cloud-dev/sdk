@@ -29,11 +29,11 @@ fn nobody_gives_or_takes_what_they_do_not_hold() -> Result<()> {
     let edit = app.run(|| {
         Board::item(1).register()?;
         Board::item(1).share(&user("2"), &["view", "share"])?;
-        Board::item(1).share(&user("3"), &["edit"])
+        Board::item(1).share(&user("3"), &["view", "edit"])
     })?;
 
     app.sign_in("2", "Robin");
-    let given = app.run(|| Board::item(1).share(&user("4"), &["edit"]));
+    let given = app.run(|| Board::item(1).share(&user("4"), &["view", "edit"]));
     let taken = app.run(|| sharing::revoke(edit.id));
     let held = app.run(|| Board::item(1).share(&user("4"), &["view"]));
     let moved = app.run(|| Board::item(1).transfer("2"));
