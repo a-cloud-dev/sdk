@@ -32,3 +32,13 @@ from = "../engine"
 ```
 
 Paths start at the list. Every `.wasm` in `surface/assets/` has to be named under `[[built]]` or in the `files` of a `[[data]]`; `package` stops otherwise.
+
+## A list that names other lists
+
+A kit that several plugins build from keeps its own list. Name it instead of copying it:
+
+```toml
+include = ["../../../kit/office/licences/data.toml"]
+```
+
+The paths in a named list start at that list. It lies in the repository of the plugin and names no further list. A list that is missing and an entry that stands twice stop the command. The last part of a file name under `files` may hold `*`.

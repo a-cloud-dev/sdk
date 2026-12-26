@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
-use crate::{Kind, Package, Problem, Result, texts};
+use crate::{Kind, Package, Problem, Result, include, texts};
 
 const SHARED: &str = include_str!("../data/list.toml");
 const NEEDS_NO_TEXT: &str = "CC0-1.0";
@@ -55,10 +55,10 @@ const TEXTS: &[(&str, &str)] = &[
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Exception {
-    name: String,
-    kind: Kind,
-    version: Option<String>,
+pub(crate) struct Exception {
+    pub(crate) name: String,
+    pub(crate) kind: Kind,
+    pub(crate) version: Option<String>,
     licence: Option<String>,
     source: Option<String>,
     #[serde(default)]
@@ -76,10 +76,10 @@ struct Exception {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Data {
-    name: String,
+pub(crate) struct Data {
+    pub(crate) name: String,
     version: Option<String>,
-    package: Option<String>,
+    pub(crate) package: Option<String>,
     licence: String,
     source: String,
     #[serde(default)]
@@ -108,18 +108,20 @@ fn wasm() -> String {
 
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(crate) struct File {
     #[serde(default)]
-    package: Vec<Exception>,
+    pub(crate) include: Vec<String>,
     #[serde(default)]
-    data: Vec<Data>,
+    pub(crate) package: Vec<Exception>,
     #[serde(default)]
-    built: Vec<Built>,
+    pub(crate) data: Vec<Data>,
+    #[serde(default)]
+    pub(crate) built: Vec<Built>,
 }
 
-struct Part {
-    file: File,
-    folder: Option<PathBuf>,
+pub(crate) struct Part {
+    pub(crate) file: File,
+    pub(crate) folder: Option<PathBuf>,
 }
 
 pub struct List {
@@ -132,7 +134,7 @@ pub struct Open {
     pub what: String,
 }
 
-fn parse(text: &str, place: &str) -> Result<File> {
+pub(crate) fn parse(text: &str, place: &str) -> Result<File> {
     let file: File = toml::from_str(text).map_err(|error| Problem(format!("{place}: {error}")))?;
     match file.package.iter().find(|one| one.why.trim().is_empty()) {
         Some(one) => Err(Problem(format!("{place}: {} does not say why", one.name))),
@@ -160,13 +162,7 @@ impl List {
     }
 
     pub fn with(mut self, path: &Path) -> Result<Self> {
-        let folder = path.parent().unwrap_or(Path::new(".")).to_path_buf();
-        let mut file = parse(&texts::read(path)?, &path.display().to_string())?;
-        for built in &mut file.built {
-            built.from = folder.join(&built.from);
-        }
-        let folder = Some(folder);
-        self.parts.insert(0, Part { file, folder });
+        self.parts.splice(0..0, include::read(path)?);
         Ok(self)
     }
 
@@ -190,10 +186,10 @@ impl List {
             let Some(folder) = &part.folder else {
                 return false;
             };
-            built.chain(data).any(|name| {
-                let place = folder.join(name).canonicalize();
-                place.is_ok_and(|place| place == wanted)
-            })
+            let mut places = built
+                .chain(data)
+                .flat_map(|name| include::matching(folder, name));
+            places.any(|place| place.canonicalize().is_ok_and(|place| place == wanted))
         })
     }
 
@@ -342,7 +338,7 @@ fn comes_with(
 fn described(data: &Data, folder: Option<&Path>) -> Result<Package> {
     if let (Some(folder), None) = (folder, &data.package) {
         for file in &data.files {
-            if !folder.join(file).exists() {
+            if include::matching(folder, file).is_empty() {
                 return Err(Problem(format!(
                     "{} names the file {file}, which does not exist",
                     data.name

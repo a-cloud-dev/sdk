@@ -27,6 +27,9 @@ nothing. So does `who_may` when the caller holds nothing on the thing: code
 that catches only `ErrorKind::Denied` there must catch `NotFound` too.
 The stand-ins of the tests decide the same way.
 
+`licences/list.toml` may name other lists with `include = [...]`, such as the
+one of a kit in the same repository, and `files` may hold `*` in a file name.
+
 `secrets::set` takes two arguments and is only for keys under `[signing]`. A key
 for a server is kept with `set_for`, which takes the server itself or a host:
 
