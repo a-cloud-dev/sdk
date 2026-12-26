@@ -119,3 +119,21 @@ fn a_share_names_some_actions_of_a_thing_with_a_short_id() -> Result<()> {
     assert_eq!(status(asked), Some(404));
     Ok(())
 }
+
+#[test]
+fn who_may_answers_only_with_people_there_are() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("10", "Edith");
+    app.run(|| {
+        Board::item(1).register()?;
+        Board::item(1)
+            .share(&Grantee::Everyone, &["view"])
+            .map(drop)
+    })?;
+    let asked = ["10", "999", "1"].map(str::to_owned);
+
+    let may = app.run(|| Board::item(1).who_may("view", &asked))?;
+
+    assert_eq!(may, ["10", "1"]);
+    Ok(())
+}
