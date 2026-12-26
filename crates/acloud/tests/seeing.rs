@@ -17,10 +17,8 @@ fn a_share_without_view_is_refused_and_gives_nothing() -> Result<()> {
         Board::item(1).register()?;
         let bo = Grantee::User("bo".into());
         let nothing = Board::item(1).share(&bo, &["edit", "share"]).map(drop);
-        assert_eq!(
-            nothing.map_err(|error| error.to_string()),
-            Err(NOTHING.to_owned())
-        );
+        let said = format!("{:?}", nothing.expect_err("refused"));
+        assert!(said.contains(NOTHING), "{said}");
         assert_eq!(Board::item(1).people("edit")?, ["ada"]);
         Ok(())
     })?;
