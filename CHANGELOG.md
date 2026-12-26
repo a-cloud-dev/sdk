@@ -23,7 +23,9 @@ Whoever may not do it holds no action on the thing at all, the owner too:
 `check`, `my_actions`, `accessible`, `allowed`, `people`, the search,
 notifications, live rooms and sharing answer as if there were no share.
 `allowed` answers `not-found`, no longer `denied`, to a person who holds
-nothing. The stand-ins of the tests decide the same way.
+nothing. So does `who_may` when the caller holds nothing on the thing: code
+that catches only `ErrorKind::Denied` there must catch `NotFound` too.
+The stand-ins of the tests decide the same way.
 
 `secrets::set` takes two arguments and is only for keys under `[signing]`. A key
 for a server is kept with `set_for`, which takes the server itself or a host:

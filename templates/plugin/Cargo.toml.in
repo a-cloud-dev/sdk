@@ -24,3 +24,6 @@ strip = "debuginfo"
 opt-level = "s"
 
 [workspace]
+
+[lints.clippy]
+duplicated_attributes = "allow"

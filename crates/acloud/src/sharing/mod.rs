@@ -124,7 +124,8 @@ impl Resource {
         }
     }
 
-    /// Which of `people` may do `action`. The caller needs a right on the thing.
+    /// Which of `people` may do `action`. The caller needs a right on the thing:
+    /// one who holds nothing on it gets `not-found`, not `denied`.
     /// To get everyone who may, ask [`people`](Self::people).
     #[track_caller]
     pub fn who_may(&self, action: &str, people: &[String]) -> Result<Vec<String>> {
