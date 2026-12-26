@@ -278,6 +278,7 @@ impl Services for Local {
 
     fn secret_set(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
+        self.declared(|declared| declared.typed_key(name))?;
         self.declared(|declared| declared.kept(name, server))?;
         if !server.is_empty() {
             let entered = self.0.borrow().entered_addresses();
@@ -307,7 +308,18 @@ impl Services for Local {
 
     fn secret_sign(&mut self, name: &str, claims: &str) -> Answer<String> {
         self.declared(|declared| declared.secret(name))?;
+        self.declared(|declared| declared.typed_key(name))?;
         self.0.borrow().signed(name, claims)
+    }
+
+    fn secret_sign_bytes(&mut self, name: &str, content: &[u8]) -> Answer<Vec<u8>> {
+        self.declared(|declared| declared.own_key(name))?;
+        self.0.borrow().sign_bytes(name, content)
+    }
+
+    fn secret_public_key(&mut self, name: &str) -> Answer<String> {
+        self.declared(|declared| declared.own_key(name))?;
+        self.with(|held| held.own_key(name))
     }
 
     fn servers(&mut self, name: &str) -> Answer<Vec<(String, u16)>> {

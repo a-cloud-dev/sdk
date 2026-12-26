@@ -46,6 +46,12 @@ fn fits(pattern: &str, host: &str) -> bool {
     }
 }
 
+#[derive(Deserialize)]
+struct SigningKey {
+    /// Set if a.cloud makes the key.
+    kind: Option<serde::de::IgnoredAny>,
+}
+
 #[derive(Default, Deserialize)]
 pub(super) struct Declared {
     #[serde(default)]
@@ -53,7 +59,7 @@ pub(super) struct Declared {
     #[serde(default)]
     secrets: BTreeMap<String, String>,
     #[serde(default)]
-    signing: BTreeMap<String, serde::de::IgnoredAny>,
+    signing: BTreeMap<String, SigningKey>,
     #[serde(default)]
     notifications: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default)]
@@ -71,6 +77,10 @@ fn refused<T>(message: String) -> Answer<T> {
 
 pub(super) fn undeclared(name: &str) -> String {
     format!("Declare [signing.{name}] in plugin.toml to get the token itself.")
+}
+
+fn made_here(name: &str) -> String {
+    format!("[signing.{name}] is a key a.cloud makes: use it with sign and public_key.")
 }
 
 fn gaps(text: &str) -> impl Iterator<Item = &str> {
@@ -121,6 +131,27 @@ impl Declared {
 
     pub(super) fn signs(&self, name: &str) -> bool {
         self.signing.contains_key(name)
+    }
+
+    fn is_own(&self, name: &str) -> bool {
+        let key = self.signing.get(name);
+        key.is_some_and(|key| key.kind.is_some())
+    }
+
+    pub(super) fn own_key(&self, name: &str) -> Answer<()> {
+        if self.is_own(name) {
+            return Ok(());
+        }
+        refused(format!(
+            "Declare [signing.{name}] with kind = \"rsa-sha256\" in plugin.toml to sign with a key of your own."
+        ))
+    }
+
+    pub(super) fn typed_key(&self, name: &str) -> Answer<()> {
+        if self.is_own(name) {
+            return refused(made_here(name));
+        }
+        Ok(())
     }
 
     /// A key is kept without a server exactly when `[signing]` names it.

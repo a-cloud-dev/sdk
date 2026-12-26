@@ -1,7 +1,7 @@
 //! Keys for other services. They can be set and used, never read back.
 //! A key under `[secrets]` is set for the one server it may be sent to, and
 //! [`fetch`](crate::fetch) sends it without the plugin seeing it. A key under
-//! `[signing]` is never sent: it signs tokens.
+//! `[signing]` is never sent: it signs tokens, or bytes if a.cloud makes it.
 
 use std::borrow::Cow;
 use std::panic::Location;
@@ -9,7 +9,7 @@ use std::panic::Location;
 use serde::Serialize;
 
 use crate::servers::Server;
-use crate::{Error, Result, db, error::at, host};
+use crate::{Error, ErrorKind, Result, db, error::at, host};
 
 /// Keeps a key you name under `[signing]`. It is never sent anywhere.
 #[track_caller]
@@ -76,4 +76,35 @@ pub fn sign_jwt(name: &str, claims: &impl Serialize) -> Result<String> {
     let location = Location::caller();
     let claims = serde_json::to_string(claims).map_err(Error::internal)?;
     at(host::secret_sign(name, &claims), location)
+}
+
+/// Signs bytes with RSA-2048 and SHA-256 (PKCS #1 v1.5) with a key a.cloud
+/// made and never shows: what DKIM calls `rsa-sha256`. The key is named under
+/// `[signing]` with `kind = "rsa-sha256"`. At most 64 KiB at once.
+///
+/// Fails with [`ErrorKind::NotFound`](crate::ErrorKind::NotFound) until
+/// [`public_key`] was asked for: a signature nobody can check yet is refused by
+/// whoever receives it.
+#[track_caller]
+pub fn sign(name: &str, content: &[u8]) -> Result<Vec<u8>> {
+    let signed = at(host::secret_sign_bytes(name, content), Location::caller());
+    signed.map_err(|error| {
+        if error.kind() != ErrorKind::NotFound {
+            return error;
+        }
+        let message = format!(
+            "There is no key \"{name}\" yet: call secrets::public_key first and publish it."
+        );
+        Error::new(ErrorKind::NotFound, message)
+    })
+}
+
+/// The public half of the key [`sign`] uses, as Base64 of its X.509 form
+/// (`SubjectPublicKeyInfo`), for others to check signatures with. The first
+/// call makes the key.
+#[track_caller]
+pub fn public_key(name: &str) -> Result<String> {
+    let location = Location::caller();
+    db::changing(location)?;
+    at(host::secret_public_key(name), location)
 }

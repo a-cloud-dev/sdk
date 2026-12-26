@@ -289,6 +289,14 @@ pub(crate) fn secret_sign(name: &str, claims: &str) -> Answer<String> {
     Ok(wit_secrets::sign_jwt(name, claims)?)
 }
 
+pub(crate) fn secret_sign_bytes(name: &str, content: &[u8]) -> Answer<Vec<u8>> {
+    Ok(wit_secrets::sign(name, content)?)
+}
+
+pub(crate) fn secret_public_key(name: &str) -> Answer<String> {
+    Ok(wit_secrets::public_key(name)?)
+}
+
 pub(crate) fn servers(name: &str) -> Answer<Vec<(String, u16)>> {
     let found = wit_servers::list(name)?;
     Ok(found

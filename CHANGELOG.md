@@ -67,6 +67,9 @@ index of a catalog. Code stays as it is. Build a plugin that publishes events ag
 
 ### Added
 
+- `secrets::sign` signs bytes with a key a.cloud makes and never shows, and
+  `secrets::public_key` makes it and gives the half others check signatures with.
+  Name the key under `[signing]` with `kind = "rsa-sha256"`.
 - `#[event(de = "...")]` says what happened in another language.
 - `#[acloud::service]`, a part of your plugin that keeps running, with
   `#[port(7500, secure)]` for connections and `#[step]` for everything with data.

@@ -12,6 +12,7 @@ type Answer<T> = Result<T, Fault>;
 
 const MAX_NAME: usize = 64;
 const MAX_TOKEN_SECONDS: i64 = 6 * 60 * 60;
+const MOST_SIGNED: usize = 64 * 1024;
 const MIN_SIGNING_KEY: usize = 32;
 const MAX_VALUE: usize = 4096;
 const MAX_SECRETS: usize = 200;
@@ -96,6 +97,30 @@ impl StandIns {
             Some(_) => {}
         }
         self.token(name, claims)
+    }
+
+    /// The key of a.cloud, made when it is first asked for. A test needs only
+    /// that it stays the same until it is removed.
+    pub(super) fn own_key(&mut self, name: &str) -> String {
+        if let Some(public) = self.secrets.get(name) {
+            return public.clone();
+        }
+        self.keys_made += 1;
+        let made = format!("public-{name}-{}", self.keys_made);
+        self.secrets.insert(name.to_owned(), made.clone());
+        self.secret_servers.insert(name.to_owned(), String::new());
+        made
+    }
+
+    /// A signature a test can read: the key and the bytes, not signed.
+    pub(super) fn sign_bytes(&self, name: &str, content: &[u8]) -> Answer<Vec<u8>> {
+        if content.len() > MOST_SIGNED {
+            return fault(FaultKind::Invalid, "64 KiB are signed at most");
+        }
+        let Some(public) = self.secrets.get(name) else {
+            return fault(FaultKind::NotFound, "");
+        };
+        Ok([format!("stand-in.{public}.").as_bytes(), content].concat())
     }
 
     fn token(&self, name: &str, claims: &str) -> Answer<String> {
