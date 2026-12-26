@@ -52,6 +52,11 @@ impl Sharing {
         self.known(&thing(kind, id))
     }
 
+    pub(super) fn is_given(&self, group: &str) -> bool {
+        let mut shares = self.shares.iter();
+        shares.any(|(_, share)| matches!(&share.grantee, Grantee::Group(id) if id == group))
+    }
+
     pub(super) fn holds(&self, person: &str, grantee: &Grantee) -> bool {
         match grantee {
             Grantee::Everyone => true,

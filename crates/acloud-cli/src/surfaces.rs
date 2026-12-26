@@ -169,6 +169,16 @@ pub fn assets(project: &Project, listed: &[&str]) -> Result<Vec<Asset>> {
     Ok(found)
 }
 
+/// The files a plugin brings in `surface/assets/`, which no build made.
+pub fn brought(project: &Project) -> Result<Vec<PathBuf>> {
+    let folder = project.root.join(SOURCE).join("assets");
+    let mut found = Vec::new();
+    if folder.is_dir() && are_drawn(project)? {
+        walk(&folder, "assets", &mut found)?;
+    }
+    Ok(found.into_iter().map(|asset| asset.source).collect())
+}
+
 /// Checks the types of the scripts, with `surface/tsconfig.json` if there is one.
 pub fn check_types(project: &Project) -> Result<()> {
     if !are_drawn(project)? {

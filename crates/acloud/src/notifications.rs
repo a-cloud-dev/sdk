@@ -11,7 +11,7 @@ use crate::{Result, Subject, db, error::at, host};
 pub struct Notification {
     pub kind: String,
     /// Who may not see every one of these is left out. Each is a kind with
-    /// `#[acloud::resource]`.
+    /// `#[acloud::resource]` or a file the plugin may read.
     pub about: Vec<Subject>,
     /// The page of the plugin it opens.
     pub path: String,
@@ -57,7 +57,7 @@ impl Notification {
     }
 
     /// Sends it to every person who may see what it is about. Fails with status
-    /// 429 past 5,000 people.
+    /// 429 past 5,000 people. A file is not told to everyone.
     #[track_caller]
     pub fn send_to_everyone(&self) -> Result<u32> {
         self.send(&[EVERYONE.to_owned()])

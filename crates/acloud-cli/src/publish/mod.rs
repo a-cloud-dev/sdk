@@ -24,7 +24,7 @@ fn prepare(project: &Project) -> Result<Release> {
     let listed = listing::load(project)?;
     commands::compile_tests(project)?;
     let manifest = project.read(&project.output().join("manifest.toml"))?;
-    let bytes = package::bytes(project, &manifest, &output.built.component, &listed)?;
+    let bytes = package::released(project, &manifest, &output.built.component, &listed)?;
     Ok(Release {
         bytes,
         api: output.built.api,

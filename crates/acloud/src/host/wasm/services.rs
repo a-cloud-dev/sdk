@@ -354,6 +354,11 @@ pub(crate) fn by_address(addresses: &[String]) -> Answer<Vec<Option<Party>>> {
     Ok(found.into_iter().map(|one| one.map(party)).collect())
 }
 
+pub(crate) fn members(group: &str, after: Option<&str>, limit: u32) -> Answer<Vec<Party>> {
+    let found = wit_directory::members(group, after, limit)?;
+    Ok(found.into_iter().map(party).collect())
+}
+
 impl From<types::Error> for Fault {
     fn from(error: types::Error) -> Self {
         use types::Error as E;

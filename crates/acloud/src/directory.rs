@@ -69,6 +69,40 @@ pub fn by_address(addresses: &[&str]) -> Result<Vec<Option<Party>>> {
     in_chunks(addresses, host::by_address, Location::caller())
 }
 
+/// The people in a group, in pages in the order of their ids: up to `limit`, at
+/// most 200, after the person with the id `after`. A page shorter than you asked
+/// for is the last one.
+///
+/// ```no_run
+/// # fn tell(_: &[String]) -> acloud::Result<()> { Ok(()) }
+/// # fn all(group: &str) -> acloud::Result<()> {
+/// let mut after: Option<String> = None;
+/// loop {
+///     let page = acloud::directory::members(group, after.as_deref(), 200)?;
+///     let ids: Vec<String> = page.into_iter().map(|person| person.id).collect();
+///     tell(&ids)?;
+///     if ids.len() < 200 {
+///         return Ok(());
+///     }
+///     after = ids.last().cloned();
+/// }
+/// # }
+/// ```
+///
+/// Whoever left the group is missing at once. If you keep the people of a group
+/// yourself, listen to [`GROUP_CHANGED`](crate::events::platform::GROUP_CHANGED)
+/// and read them again.
+///
+/// A person reads the groups they are in, an administrator reads all of them.
+/// Everybody else gets `Denied`, also for a group that does not exist, although
+/// [`find`] gives its name. A job and an event handler have no person: they read
+/// the groups that something of this plugin is shared with. Use such a list to
+/// tell people something, and do not show it to others.
+#[track_caller]
+pub fn members(group: &str, after: Option<&str>, limit: u32) -> Result<Vec<Party>> {
+    at(host::members(group, after, limit), Location::caller())
+}
+
 fn in_chunks<T, Ask>(
     asked: &[&str],
     ask: Ask,

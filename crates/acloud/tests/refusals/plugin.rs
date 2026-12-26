@@ -100,6 +100,7 @@ fn run(name: &str) -> Result<()> {
         "job-reads-shares" => page.shares().map(drop),
         "job-searches" => search::find("harbour", None, 10).map(drop),
         "job-finds-people" => directory::find("a", 10).map(drop),
+        "job-reads-a-group" => directory::members("4", None, 10).map(drop),
         _ => shared(name),
     }
 }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+`acloud-plugin package` and `publish` add `THIRD-PARTY-LICENCES.txt` to the package,
+the licence texts of every crate and npm package in it, and your own `LICENSE` and
+`NOTICE` if the plugin has them. A package without a text stops them; see
+`guide/licences.md`. The kit now carries its `LICENSE`.
+
 ### Breaking
 
 A kind of thing needs an action that means seeing it: `view`, or another of its
@@ -77,8 +82,17 @@ index of a catalog. Code stays as it is. Build a plugin that publishes events ag
   `service::dns` looks up `mx`, `addresses`, `txt`, `ptr` and `tlsa`. Name them under
   `[connects.<name>]` and `[lookups]` in `plugin.toml`. `TestApp::server` plays the
   other server in a test.
+- `directory::members`: the people in a group, and `platform::GROUP_CHANGED` when someone
+  joins or leaves. In a test, `stand_ins().set_members("4", &["7"])` and
+  `make_administrator("1")`.
+- `Notification::new("mentioned", &entry, path)`: a notification about a file, for the
+  people named who may open it.
+- `pages::wants("labels")`: whether a visit with `only` asks for a property, so that a
+  handler does not read what is thrown away. In a test, `app.visit_only`.
 - `peer::is_installed("contacts")`: whether another plugin is there, without calling it.
 - `to` of `NavItem` also leads outside: `https:`, `mailto:`, `tel:` and `sms:`.
+- `Subject::person(id)`: `live::changed` about a person asks only that person's
+  pages for your number again.
 - `acloud::caller()` says which plugin calls an exported function, so a plugin can
   keep something per calling plugin without trusting a name it is told.
   `app.called_by("calendar")` sets it in a test.

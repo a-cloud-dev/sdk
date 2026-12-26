@@ -30,5 +30,6 @@ pub const QUEUED: &[(&str, u16)] = &[
     ("job-reads-shares", 403),
     ("job-searches", 403),
     ("job-finds-people", 403),
+    ("job-reads-a-group", 403),
     ("job-enters-a-room", 403),
 ];

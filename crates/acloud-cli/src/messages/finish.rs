@@ -110,3 +110,10 @@ pub fn published_file_missing(path: &Path) -> Failure {
         "Restore the folder as it was published.",
     )
 }
+
+pub fn licences_incomplete(problem: impl Display) -> Failure {
+    Failure::with_fix(
+        format!("The licences of what your plugin brings along are not complete: {problem}"),
+        "Install all packages first. For one without a text, put the text from its repository into licences/ and name it in licences/list.toml, as the guide shows.",
+    )
+}

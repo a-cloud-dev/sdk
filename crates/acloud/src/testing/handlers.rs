@@ -129,6 +129,21 @@ impl TestApp {
 
     /// Visits a page the way the browser does.
     pub fn visit(&mut self, method: Method, address: &str, input: &impl Serialize) -> Answer {
+        self.asked(method, address, input, &[])
+    }
+
+    /// Loads some properties of a page again, as a visit with `only` does.
+    pub fn visit_only(&mut self, address: &str, only: &[&str]) -> Answer {
+        self.asked(Method::Get, address, &(), only)
+    }
+
+    fn asked(
+        &mut self,
+        method: Method,
+        address: &str,
+        input: &impl Serialize,
+        only: &[&str],
+    ) -> Answer {
         let (path, query) = address.split_once('?').unwrap_or((address, ""));
         let (files, visitor) = {
             let mut held = self.stand_ins.borrow_mut();
@@ -155,7 +170,7 @@ impl TestApp {
                 query: query.to_owned(),
                 input: serde_json::to_string(input).ok()?,
                 files,
-                only: Vec::new(),
+                only: only.iter().map(|name| (*name).to_owned()).collect(),
                 visitor,
             })
         };
