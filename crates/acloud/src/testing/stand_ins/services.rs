@@ -360,6 +360,10 @@ impl Services for Local {
         self.with(|held| addresses.iter().map(|one| held.at_address(one)).collect())
     }
 
+    fn members(&mut self, group: &str, after: Option<&str>, limit: u32) -> Answer<Vec<Party>> {
+        self.0.borrow().members_of(group, after, limit)
+    }
+
     fn render(
         &mut self,
         name: &str,

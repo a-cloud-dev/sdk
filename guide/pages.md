@@ -18,7 +18,10 @@ A page handler in Rust answers each visit. It does one of these.
 | not found, denied, failed | the page a.cloud shows for that |
 
 To load only some properties again, name them:
-`visit('get', '/', undefined, { only: ['notes'] })`.
+`visit('get', '/', undefined, { only: ['notes'] })`. The handler still runs as a
+whole, and what was not named is thrown away. Ask before you read what takes
+long: `if pages::wants("labels") { known_labels()? } else { Vec::new() }`. The
+same goes for the properties of `watch`. In a test, `app.visit_only("/", &["notes"])`.
 
 You need Node 22.18 or newer. Until `@a-cloud/ui` is published, run
 `pnpm install` once in the `ui` folder of the SDK; `acloud-plugin build` tells you if

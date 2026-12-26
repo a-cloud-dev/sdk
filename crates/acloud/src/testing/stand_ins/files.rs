@@ -157,6 +157,11 @@ impl StandIns {
         found
     }
 
+    pub(super) fn opens(&self, person: &str, id: &str) -> bool {
+        let file = self.stored_file(id);
+        file.is_some_and(|file| self.rights(person, file).is_some())
+    }
+
     fn reach(&self, file: &StoredFile) -> Option<Reach<'_>> {
         let mut found = None;
         for given in &self.given {

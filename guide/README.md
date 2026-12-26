@@ -431,6 +431,9 @@ id. `directory::accounts(&["7", "9"])` gives the names they sign in with, and
 guest of a meeting or the sender of a message. Both answer in the order you asked,
 with `None` for nobody and for people the person who asks may not see; you cannot
 tell the two apart. Only confirmed email addresses count.
+`directory::members("4", None, 200)` gives the people in a group, page by page, to
+whoever is in it and to administrators; who left is missing at once. A job reads the
+groups that something of yours is shared with, to tell people, never to show the list.
 
 There are more: `acloud::blobs` for content and `acloud::search` to be findable. `search::find` searches your own
 entries, as far as the person who asks may see them. To open something to all,
@@ -441,6 +444,11 @@ and `Response::blob(..)` sends one back. A page gets the files a person sends wi
 one with `.file(..)`. A module marked
 `#[acloud::shell]` gives the frame a number (`#[badge]`) and lines for the home
 page (`#[agenda]`).
+
+The number is asked when a page loads, and again for one person when your plugin
+sends them a notification or withdraws one. If their number changed without that,
+for example because they read something, name them:
+`acloud::live::changed(&Subject::person(&id))?`. Only their pages ask again.
 
 The files a person has in Files are reached through [`acloud::files`](files.md).
 
@@ -677,7 +685,7 @@ An event tells other plugins that something happened.
   The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
   name does not build. Listening does not need the other plugin to be installed.
 
-The platform has `platform::PERSON_REMOVED` and `platform::GROUP_REMOVED` in `acloud::events`. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
+The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and `platform::GROUP_CHANGED` in `acloud::events`; after the last one read the group again if you keep its people. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
 event as if it was published. Write `pub mod contacts;` to name it there.
 
 Removing an event, or changing what it is about, needs a new major version.

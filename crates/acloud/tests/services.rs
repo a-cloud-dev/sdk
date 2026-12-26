@@ -133,6 +133,13 @@ mod listening {
     fn group_removed(delivery: Delivery) -> Result<()> {
         note(format!("{} {}", delivery.source, delivery.subject.kind))
     }
+
+    #[on(platform::GROUP_CHANGED)]
+    fn group_changed(group: String) -> Result<()> {
+        let people = acloud::directory::members(&group, None, 200)?;
+        let names: Vec<String> = people.into_iter().map(|person| person.name).collect();
+        note(names.join(" and "))
+    }
 }
 
 #[acloud::search_source]
@@ -294,6 +301,29 @@ fn a_later_job_waits_and_can_be_cancelled() -> Result<()> {
 }
 
 #[test]
+fn a_changed_group_is_read_again_if_something_is_shared_with_it() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("7", "Pia Nord");
+    app.stand_ins().add_person("8", "Tom Reed");
+    app.stand_ins().add_group("4", "Pilots", &["7"]);
+    app.stand_ins().add_group("5", "Crane drivers", &["7"]);
+    app.run(|| {
+        Note::item(1).register()?;
+        Note::item(1).share(&Grantee::Group("4".to_owned()), &["view"])
+    })?;
+
+    app.stand_ins().set_members("4", &["7", "8"]);
+    app.deliver(platform::GROUP_CHANGED, "4")?;
+    let other = app.deliver(platform::GROUP_CHANGED, "5");
+
+    let entries = app.search_entries(None, 10)?.entries;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].title, "Pia Nord and Tom Reed");
+    assert!(other.is_err(), "nothing is shared with this group");
+    Ok(())
+}
+
+#[test]
 fn events_and_search_reach_their_functions() -> Result<()> {
     let mut app = app()?;
 
@@ -311,6 +341,13 @@ fn events_and_search_reach_their_functions() -> Result<()> {
     assert!(app.deliver(projects::ITEM_GONE, 4).is_err());
     assert!(app.deliver(projects::ITEM_CHANGED, "four").is_err());
     Ok(())
+}
+
+#[test]
+fn a_person_is_named_by_their_id() {
+    let named = acloud::Subject::person("7");
+
+    assert_eq!((named.kind.as_str(), named.id.as_str()), ("person", "7"));
 }
 
 #[test]

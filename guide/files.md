@@ -101,6 +101,21 @@ fn main() {}
 - An event can arrive twice and a little later, up to a minute for a lost right.
   A handler cannot write files.
 
+## Tell somebody about a file
+
+A notification can be about a file. Only the people you name hear of it, and only
+if they may open the file, so its name reaches nobody else:
+
+```rust,ignore
+let plan = files::get(&id)?;
+Notification::new("mentioned", &plan, format!("/edit/{id}"))
+    .argument("name", &plan.name)
+    .send(&[person])?;
+```
+
+The answer says how many of them that were. Not to be combined with
+`send_to_everyone`.
+
 ## Test it
 
 ```rust,ignore

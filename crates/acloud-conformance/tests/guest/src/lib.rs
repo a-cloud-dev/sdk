@@ -59,6 +59,7 @@ fn everything() -> Result<Json<String>> {
     acloud::directory::lookup(&[Grantee::User("3".to_owned())])?;
     acloud::directory::accounts(&["3"])?;
     acloud::directory::by_address(&["mailto:grace@example.org"])?;
+    acloud::directory::members("5", Some("3"), 10)?;
     acloud::log::info!("{} {changed}", shown.id);
     work::COUNT.key("k").enqueue(&5)?;
     acloud::secrets::set_for("key", "value", "api.example.org")?;

@@ -22,6 +22,11 @@ platform_events! {
     /// A group was removed. The id is its own.
     GROUP_REMOVED = "group.removed" of "group";
 
+    /// Someone joined or left a group, or was switched off or on again. The id is
+    /// the group's own. Many changes in a short time arrive once. Read who is in it
+    /// now with [`directory::members`](crate::directory::members).
+    GROUP_CHANGED = "group.changed" of "group";
+
     /// A given file, or one inside a given folder, is new or has other content.
     /// Take a [`Node`](crate::files::Node): very many changes arrive as one change
     /// of the folder.
