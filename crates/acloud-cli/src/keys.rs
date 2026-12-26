@@ -90,3 +90,22 @@ pub fn obtain() -> Result<(Signer, bool)> {
     user::create_private(&path, hex(&seed).as_bytes())?;
     Ok((Signer(SigningKey::from_bytes(&seed)), true))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SEED: [u8; 32] = [7; 32];
+    const PACKAGE: &[u8] = include_bytes!("../tests/signed-before/notes-0.1.0.acpkg");
+    const PUBLIC: &str = "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c";
+    const SIGNATURE: &str = "a2fa31b2100fb202f74e192562e06df67a88a3b75839dad513a4ea5a3d3a01812f8139a26520b49c9930f563de477aae419013bf97ee3065aa70452378e17808";
+
+    #[test]
+    fn a_package_signed_by_an_earlier_release_still_verifies() {
+        let signer = Signer(SigningKey::from_bytes(&SEED));
+        assert_eq!(signer.public(), PUBLIC);
+        assert!(signer.signed(PACKAGE, SIGNATURE));
+        assert_eq!(signer.sign(PACKAGE), SIGNATURE);
+        assert!(!signer.signed(b"another package", SIGNATURE));
+    }
+}
