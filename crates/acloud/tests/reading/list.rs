@@ -1,4 +1,4 @@
-//! As in `crates/platform/src/reading.rs` of the server and its test.
+//! As in `crates/platform/src/reading/tests.rs` of the server.
 
 pub const READING: &[(&str, &[&str])] = &[
     (
