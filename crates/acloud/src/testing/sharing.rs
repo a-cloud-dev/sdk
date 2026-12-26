@@ -20,13 +20,30 @@ fn reference(kind: &str, id: &str) -> Answer<()> {
     limits::id(id)
 }
 
-/// A share names at least one action and at most sixteen.
+/// A share names at least one action and at most sixteen, and among them the
+/// one that means seeing.
 fn shareable(kind: &str, actions: &[&str]) -> Answer<()> {
     if !(1..=MAX_ACTIONS).contains(&actions.len()) {
         let message = "1 to 16 actions that the plugin declares for this kind";
         return Err(Fault::new(FaultKind::Invalid, message));
     }
-    declared(kind, actions)
+    declared(kind, actions)?;
+    gives_something(kind, actions)
+}
+
+fn gives_something(kind: &str, actions: &[&str]) -> Answer<()> {
+    let mut all = inventory::iter::<DeclaredResource>.into_iter();
+    let Some(found) = all.find(|resource| resource.name == kind) else {
+        return Ok(());
+    };
+    let sees = found.sees;
+    if actions.contains(&sees) {
+        return Ok(());
+    }
+    let named = actions.join("`, `");
+    let message =
+        format!("`{named}` without `{sees}` on kind `{kind}` gives nothing: share `{sees}` too");
+    Err(Fault::new(FaultKind::Invalid, message))
 }
 
 /// The server knows no kind and no action that the plugin does not declare.

@@ -403,7 +403,8 @@ What happens here:
 - `#[acloud::resource(..)]` says what can be done with a note. `Note::item(id)`
   is one note, to share it and to ask who may do what. Whoever may not `view` a
   note holds no other action on it either; a kind without that action names the one
-  that means seeing with `to_see = ".."`.
+  that means seeing with `to_see = ".."`. So every share names that action: one
+  without it gives nothing and is refused as invalid.
   `Note::item(id).people("view")` gives the ids of everyone who may see it, also in
   a job; `people_and_actions()` adds what each of them may do.
 - `live(read = "view", write = "edit")` gives each note a room several people
