@@ -476,6 +476,8 @@ A test needs no server. `app.stand_ins()` shows what your plugin asked for and
 holds sharing and people. `app.run_jobs()`,
 `app.deliver(..)`, `app.visit(..)`, `app.badge()` and `app.agenda(..)` call your
 handlers. The server decides rights and limits more strictly than the test does.
+The stand-ins know no rules of an administrator: on a server a rule can take
+away an action that a share or ownership would give.
 
 ```sh
 cd contacts

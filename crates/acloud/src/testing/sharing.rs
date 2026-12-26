@@ -1,7 +1,7 @@
 //! The part of the local server that answers about sharing.
 
 use super::host::PostgresHost;
-use super::stand_ins::{Sharing, asked_people, limits};
+use super::stand_ins::{Sharing, StandIns, asked_people, limits};
 use crate::__private::DeclaredResource;
 use crate::directory::PartyKind;
 use crate::host::{Fault, FaultKind};
@@ -60,6 +60,13 @@ fn declared(kind: &str, actions: &[&str]) -> Answer<()> {
         let message = format!("{kind} has no action {action} in its #[acloud::resource]");
         Err(Fault::new(FaultKind::Invalid, message))
     })
+}
+
+/// Everyone the test has named as a person, and the one asking.
+fn users(stand_ins: &StandIns, caller: String) -> impl Iterator<Item = String> {
+    let parties = stand_ins.people.iter();
+    let users = parties.filter(|one| one.kind == PartyKind::User);
+    users.map(|one| one.id.clone()).chain([caller])
 }
 
 impl PostgresHost {
@@ -174,8 +181,11 @@ impl PostgresHost {
             let message = "the caller needs a right on the thing";
             return Err(Fault::new(FaultKind::NotFound, message));
         }
-        let may = people.iter();
-        let may = may.filter(|person| held.may(person, kind, id, action));
+        let holders = held.people_on(kind, id, users(&stand_ins, caller));
+        let may = people.iter().filter(|person| {
+            let mut found = holders.iter().filter(|one| one.person == **person);
+            found.any(|one| one.actions.iter().any(|may| may == action))
+        });
         Ok(may.cloned().collect())
     }
 
@@ -196,10 +206,7 @@ impl PostgresHost {
         if is_hidden || !held.is_registered(kind, id) {
             return Err(Fault::new(FaultKind::NotFound, "not found"));
         }
-        let users = stand_ins.people.iter();
-        let users = users.filter(|one| one.kind == PartyKind::User);
-        let known = users.map(|one| one.id.clone()).chain([caller]);
-        let mut people = held.people_on(kind, id, known);
+        let mut people = held.people_on(kind, id, users(&stand_ins, caller));
         people
             .retain(|one| action.is_none_or(|action| one.actions.iter().any(|may| may == action)));
         let start = after.map_or(0, |after| {
