@@ -11,7 +11,7 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.107.0 at level 106. **Changed:** `surface.dialog` answers `{ values, changed }`
+The kit is 0.107.1 at level 106. **Changed:** `surface.dialog` answers `{ values, changed }`
 in place of the values alone; `changed` names what the person touched. New in it: `tabs`,
 `section(title, fields)` and `columns: 2`, a `number` with `unit`, `least`, `most` and `step`,
 a `text` with `suggestions`, `colour`, and `value: null` for a mixed selection. A `number`
