@@ -6,7 +6,12 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.105.0 at level 105. An action of a `Notice` may have `to`: pressing it
+The kit is 0.106.0 at level 106. An entry of a menu may have a `signal`, a dot in that
+colour, and `items`, further entries one level deep. `search.hits` of a `Page` shows what
+the page found without filtering it again. The rows of a `List` are one stop of Tab with
+arrow keys between them, and a `SidePanel` that a person opens takes the keyboard.
+
+Since 0.105.0 an action of a `Notice` may have `to`: pressing it
 opens that address, and `onAction` is told as before. The entry of a `Calendar` that
 gets the keyboard is told with `onSelect`, also when somebody came to it with Tab.
 

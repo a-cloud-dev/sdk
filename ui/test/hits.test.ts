@@ -1,0 +1,28 @@
+import { safeParse } from 'valibot'
+import { expect, test } from 'vitest'
+import { contract } from '../src/contract.ts'
+import { missing } from '../src/level.ts'
+import type { WireNode } from '../src/protocol.ts'
+
+const menu = (items: object[]): WireNode[] => [[1, 'Menu', { label: 'More', items }, ['choose'], []]]
+const page = (search: object): WireNode[] => [[1, 'Page', { title: 'Inbox', search: { placeholder: 'Search', ...search } }, [], []]]
+
+test('an entry of a menu shows a colour and may open further entries', () => {
+  const colours = [{ id: 'colour', label: 'Colour', items: [{ id: 'red', label: 'Red', signal: 'red', checked: true }] }]
+  const accepts = (items: object[]) => safeParse(contract.Menu.props, { label: 'More', items }).success
+
+  expect(accepts(colours)).toBe(true)
+  expect(accepts([{ id: 'work', label: 'Copy to Work', signal: 'blue', signalLabel: 'Work' }])).toBe(true)
+  expect(accepts([{ id: 'red', label: 'Red', signal: '#ff0000' }])).toBe(false)
+  expect(accepts([{ id: 'a', label: 'A', items: [{ id: 'b', label: 'B', items: [] }] }])).toBe(false)
+  expect([missing(menu(colours), 105), missing(menu([{ id: 'red', label: 'Red', signal: 'red' }]), 105), missing(menu(colours), 106)]).toEqual(['Menu.entries', 'Menu.signal', null])
+  expect(missing(menu([{ id: 'red', label: 'Red' }]), 105)).toBeNull()
+})
+
+test('a search hands over what it found, and an older cloud says that it cannot show it', () => {
+  const hits = [{ id: 'hit:1', label: 'Lunch', note: 'Friday, with Ben', icon: 'calendar', signal: 'green' }]
+
+  expect(safeParse(contract.Page.props, { title: 'Inbox', search: { placeholder: 'Search', hits } }).success).toBe(true)
+  expect(safeParse(contract.Page.props, { title: 'Inbox', search: { placeholder: 'Search', hits: Array.from({ length: 21 }, () => hits[0]) } }).success).toBe(false)
+  expect([missing(page({ hits }), 105), missing(page({ hits }), 106), missing(page({}), 105)]).toEqual(['Page.hits', null, null])
+})

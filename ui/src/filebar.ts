@@ -3,7 +3,7 @@ import { ICONS, SIGNALS } from './marks.ts'
 
 export const FILE_TYPES = ['document', 'spreadsheet', 'presentation', 'pdf', 'picture', 'file'] as const
 
-export const FILE_BAR_LIMITS = { start: 6, end: 12, items: 60, commands: 300, values: 500 }
+export const FILE_BAR_LIMITS = { start: 6, end: 12, items: 60, commands: 300, values: 500, hits: 20 }
 
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(100))
 const label = v.pipe(v.string(), v.maxLength(200))
@@ -23,7 +23,9 @@ const value = v.strictObject({ disabled: flag, pressed: flag, count: v.optional(
 
 const search = { placeholder: label, commands: upTo(command, FILE_BAR_LIMITS.commands) }
 
-export const pageSearch = v.strictObject({ ...search, value: v.optional(text), filter: v.optional(label) })
+const hit = v.strictObject({ id, label: text, note: v.optional(text), icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)) })
+
+export const pageSearch = v.strictObject({ ...search, hits: upTo(hit, FILE_BAR_LIMITS.hits), value: v.optional(text), filter: v.optional(label) })
 
 export const fileBarProps = {
   icon: v.union([v.picklist(FILE_TYPES), v.strictObject({ asset })]),

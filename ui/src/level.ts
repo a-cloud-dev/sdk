@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 105
+export const UI_LEVEL = 106
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -52,6 +52,7 @@ Object.assign(SINCE, { 'TimeField.clock': 101, 'TimeField.compact': 101, 'Chart.
 Object.assign(SINCE, { Print: 102, 'Calendar.year': 102, 'Calendar.counts': 102, 'Calendar.sideBySide': 102, 'Calendar.menu': 102, 'Calendar.edit': 102 })
 Object.assign(SINCE, { 'Calendar.end': 103, 'FileLink.variant': 103 })
 SINCE['Notice.to'] = 105
+Object.assign(SINCE, { 'Menu.entries': 106, 'Menu.signal': 106, 'Page.hits': 106 })
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
@@ -110,6 +111,10 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, , events]) => type === 'Calendar' && ['edit', 'choose', 'month'].some((event) => events.includes(event)))) names.push('Calendar.edit')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && events.includes('end'))) names.push('Calendar.end')
   if (nodes.some(([, type, props]) => type === 'Notice' && /"to":/.test(JSON.stringify(props.actions ?? [])))) names.push('Notice.to')
+  const menus = nodes.flatMap(([, type, props]) => (type === 'Menu' ? [props.items] : [props.menu ?? []]))
+  if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')
+  if (menus.some((items) => JSON.stringify(items).includes('"signal":'))) names.push('Menu.signal')
+  if (nodes.some(([, type, props]) => type === 'Page' && JSON.stringify(props.search ?? {}).includes('"hits":'))) names.push('Page.hits')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
   nodes.forEach(([, type, props]) => {
