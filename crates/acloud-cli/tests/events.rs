@@ -40,14 +40,14 @@ fn listener_needs_no_function_and_no_install(workshop: &Workshop) -> TestResult 
     let folder = workshop.plugin("notes", LISTENER)?;
     let added = workshop.succeed("notes", &["add", "projects"]);
     assert!(added.contains("ITEM_CHANGED"), "{added}");
-    let written = workshop.file("notes/src/projects.rs")?;
-    contains_all(
-        &written,
-        &[
-            "/// A work item was created or changed.",
-            "pub const ITEM_CHANGED",
-        ],
+    assert!(added.contains("acloud::app!(projects);"), "{added}");
+    assert!(
+        added.contains("#[acloud::on(projects::ITEM_CHANGED)]"),
+        "{added}"
     );
+    let library = workshop.file("notes/src/lib.rs")?;
+    assert!(library.contains("acloud::app!(projects);"), "{library}");
+    assert!(!folder.join("src/projects.rs").exists());
 
     workshop.succeed("notes", &["check"]);
 
@@ -79,15 +79,12 @@ fn a_wrong_name_does_not_build(workshop: &Workshop, folder: &Path) -> TestResult
     assert!(refused.contains("ITEM_CHANGD"), "{refused}");
     std::fs::write(&library, &right)?;
 
-    let module = folder.join("src/projects.rs");
-    let written = std::fs::read_to_string(&module)?;
-    std::fs::write(
-        &module,
-        written.replace("\"item-changed\"", "\"item-gone\""),
-    )?;
+    let pinned = folder.join("deps/projects.events.toml");
+    let before = std::fs::read_to_string(&pinned)?;
+    std::fs::write(&pinned, before.replace("item-changed", "item-gone"))?;
     let refused = workshop.refuse("notes", &["build"]);
-    assert!(refused.contains("does not publish"), "{refused}");
-    std::fs::write(&module, written)?;
+    assert!(refused.contains("ITEM_CHANGED"), "{refused}");
+    std::fs::write(&pinned, before)?;
     Ok(())
 }
 

@@ -6,6 +6,7 @@ mod export;
 mod fields;
 mod handlers;
 mod note;
+mod peer;
 mod resource;
 mod route;
 mod settings;
@@ -61,6 +62,16 @@ route_attribute!(
 pub fn table(item: TokenStream) -> TokenStream {
     let input = parse_macro_input!(item as syn::DeriveInput);
     output(table::expand(&input))
+}
+
+/// Calls another plugin: `acloud::app!(calendar);` is the module `calendar`
+/// with its functions and events, as pinned in `deps/` by
+/// `acloud-plugin add calendar`. With `acloud::app!(contacts, optional)` the
+/// plugin also works without the other one.
+#[proc_macro]
+pub fn app(item: TokenStream) -> TokenStream {
+    let arguments = parse_macro_input!(item as peer::Arguments);
+    output(peer::expand(&arguments))
 }
 
 /// Declares a kind of thing that can be shared, and what can be done with it:

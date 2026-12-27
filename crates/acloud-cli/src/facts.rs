@@ -4,7 +4,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::listing::Translated;
 use crate::schema::Table;
 use crate::{Result, messages};
 
@@ -34,15 +33,7 @@ pub struct Subscription {
     pub name: String,
 }
 
-/// An event the plugin publishes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Published {
-    pub name: String,
-    /// The kind of thing it is about.
-    pub subject: String,
-    /// One sentence about what happened, for each language.
-    pub text: Translated,
-}
+pub use acloud_peers::Published;
 
 /// Work of the plugin, and when it runs without being queued.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

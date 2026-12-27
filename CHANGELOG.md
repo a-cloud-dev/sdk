@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+The kit is 0.100.0 at level 100. A surface asks the cloud for a menu and a dialog:
+`surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
+drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
 The kit is 0.99.0 at level 99. `Calendar` fills its entries with their signal and
 draws what is over more quietly. New: `also`, `check` with `onCheck` and the state
 `unanswered` of an entry, `days`, `phoneDays`, `pager`, `clock`, and hours per weekday.
@@ -93,6 +97,11 @@ The description of a plugin names what an event is about in every language:
 index of a catalog. Code stays as it is. Build a plugin that publishes events again.
 
 ### Added
+
+- `acloud-dav`, a crate beside `acloud` for WebDAV, CalDAV and CardDAV servers,
+  with the line format of iCalendar and vCard. See `guide/dav.md`.
+- `TestApp::platform_calls`: the statements, files and notifications of the last
+  request.
 
 - `secrets::sign` signs bytes with a key a.cloud makes and never shows, and
   `secrets::public_key` makes it and gives the half others check signatures with.

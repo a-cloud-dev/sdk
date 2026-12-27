@@ -1002,7 +1002,46 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `open(address)` | opens a `https:`, `mailto:` or `tel:` address; only right after a click or a key press in the surface |
 | `download(name, blob?)` | saves one of `files` to the device of the person, or with `blob` what the surface made itself, under `name`; only right after a click or a key press in the surface |
 | `onFocus(fn)` | the page put the keyboard here: focus your own field then |
+| `menu(entries, { at, label })` | opens a menu of a.cloud at `at`, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
+| `dialog({ title, confirm, fields })` | asks with a dialog of a.cloud, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `live.join(kind, id, handlers)` | a channel several people work in at once, see [Live rooms](#live-rooms) |
+
+### Menus and dialogs of a surface
+
+Do not draw your own. Ask a.cloud: the menu and the dialog look and work like
+those of the pages, and on a phone as they do there. The answer has the type of
+what you asked.
+
+```ts
+import { checkbox, select, text, type SurfaceArea } from '@a-cloud/ui/surface'
+
+export default function draw(surface: SurfaceArea): void {
+  document.body.addEventListener('contextmenu', async (event) => {
+    event.preventDefault()
+    const picked = await surface.menu(
+      [{ id: 'new', label: 'New appointment' }, { id: 'today', label: 'Today' }],
+      { at: event, label: 'Calendar' },
+    )
+    if (picked !== 'new') return
+    const made = await surface.dialog({
+      title: 'New appointment',
+      confirm: 'Save',
+      fields: { title: text('Title', { required: true }), allDay: checkbox('All day'), colour: select('Colour', { green: 'Green', red: 'Red' }) },
+    })
+    if (made) surface.send('new', made)
+  })
+}
+```
+
+`at` is the event of the click or key, the element it belongs to, or a point.
+An entry has `id`, `label` and like on `Menu` `icon`, `checked`, `disabled`,
+`danger` and `separator`. The fields are `text`, `textarea`, `number`, `select`,
+`checkbox`, `date` and `time`. a.cloud checks `required` and `maxLength`; for
+more, ask again with `value` in the fields and `errors`.
+
+Both answer `null` when left without a choice. They open only right after a
+click or key press in the surface, one at a time: a second answers the first
+with `null`. While a dialog of a.cloud is open they answer `null` at once.
 
 | Limit | |
 | --- | --- |

@@ -10,16 +10,7 @@ pub struct Project {
     pub version: String,
 }
 
-pub fn valid_name(name: &str) -> bool {
-    name.len() <= 40
-        && name.starts_with(|c: char| c.is_ascii_lowercase())
-        && name.split('-').all(|word| {
-            word.starts_with(|c: char| c.is_ascii_lowercase())
-                && word
-                    .bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-        })
-}
+pub use acloud_peers::valid_name;
 
 fn field(package: &toml::Table, name: &str) -> Result<String> {
     package

@@ -135,6 +135,8 @@ fn run(arguments: Arguments) -> Result<()> {
             let added = add(&project()?, &plugin, from.as_deref())?;
             let offered = [added.functions, added.events].concat();
             println!("Added {plugin} {}: {}", added.version, offered.join(", "));
+            println!("Wrote in src/lib.rs: {}", added.line);
+            println!("Call it like this: {}", added.example);
         }
         Command::Package => {
             let path = commands::package(&project()?)?;

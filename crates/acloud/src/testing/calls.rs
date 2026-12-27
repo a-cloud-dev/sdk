@@ -13,6 +13,10 @@ pub(super) struct Calls {
 }
 
 impl Calls {
+    pub(super) fn platform_count(&self) -> u32 {
+        self.platform
+    }
+
     /// Why the request has to fail, once a limit was passed.
     pub(super) fn exceeded(&self) -> Option<&'static str> {
         self.exceeded
