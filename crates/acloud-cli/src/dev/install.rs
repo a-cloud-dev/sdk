@@ -14,6 +14,52 @@ fn refused(step: &str, answer: &Answer) -> crate::Failure {
     messages::server_refused(step, &answer.reason()).passing(answer.is_busy())
 }
 
+fn name_of(plugin: &str) -> String {
+    format!("Development {plugin}")
+}
+
+pub fn address(host: &str, port: u16) -> String {
+    format!("http://{host}:{port}/index.json")
+}
+
+/// The source an earlier run added for this plugin.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Kept {
+    pub id: String,
+    pub port: u16,
+}
+
+fn kept_in(store: &Value, plugin: &str, key: &str, host: &str) -> Result<Option<Kept>> {
+    let name = name_of(plugin);
+    let listed = store["store"]["registries"].as_array();
+    let Some(found) = listed
+        .into_iter()
+        .flatten()
+        .find(|source| source["name"] == name.as_str())
+    else {
+        return Ok(None);
+    };
+    if found["publicKeyEd25519"] != key {
+        return Err(messages::source_of_another_key(&name));
+    }
+    let url = found["url"].as_str().unwrap_or_default();
+    let port = url
+        .strip_prefix(&format!("http://{host}:"))
+        .and_then(|rest| rest.strip_suffix("/index.json"))
+        .and_then(|port| port.parse().ok());
+    match (found["id"].as_str(), port) {
+        (Some(id), Some(port)) => Ok(Some(Kept {
+            id: id.to_owned(),
+            port,
+        })),
+        _ => Err(messages::source_elsewhere(&name, url)),
+    }
+}
+
+pub fn kept(session: &mut Session, plugin: &str, key: &str, host: &str) -> Result<Option<Kept>> {
+    kept_in(&session.props("/admin/store")?, plugin, key, host)
+}
+
 /// The source the store lists for this address.
 fn source_at(store: &Value, url: &str) -> Option<String> {
     let listed = store["store"]["registries"].as_array()?;
@@ -21,9 +67,9 @@ fn source_at(store: &Value, url: &str) -> Option<String> {
     Some(ours["id"].as_str()?.to_owned())
 }
 
-pub fn register(session: &mut Session, plugin: &str, url: &str, key: &str) -> Result<Source> {
+fn add(session: &mut Session, plugin: &str, url: &str, key: &str) -> Result<String> {
     let body = json!({
-        "name": format!("Development {plugin}"),
+        "name": name_of(plugin),
         "url": url,
         "publicKeyEd25519": key,
     });
@@ -32,7 +78,20 @@ pub fn register(session: &mut Session, plugin: &str, url: &str, key: &str) -> Re
         return Err(refused("add the development source", &added));
     }
     let store = session.props("/admin/store")?;
-    let id = source_at(&store, url).ok_or_else(|| messages::source_not_listed(url))?;
+    source_at(&store, url).ok_or_else(|| messages::source_not_listed(url))
+}
+
+/// Goes on with the source of an earlier run, or adds one.
+pub fn register(
+    session: &mut Session,
+    plugin: &str,
+    (kept, url): (Option<&str>, &str),
+    key: &str,
+) -> Result<Source> {
+    let id = match kept {
+        Some(id) => id.to_owned(),
+        None => add(session, plugin, url, key)?,
+    };
     let path = format!("/admin/store/registries/{id}/component-trust");
     let trusted = session.put(&path, &json!({ "trusted": true }))?;
     if !trusted.is_done() {
@@ -167,7 +226,50 @@ impl Source {
 mod tests {
     use serde_json::json;
 
-    use super::{offer_of, source_at, subscriptions};
+    use super::{Kept, kept_in, offer_of, source_at, subscriptions};
+
+    const HOST: &str = "host.docker.internal";
+
+    fn store_with(url: &str) -> serde_json::Value {
+        json!({ "store": { "registries": [
+            { "id": "main", "name": "Main", "url": "https://apps.example/index.json", "publicKeyEd25519": "ab" },
+            { "id": "development-notes", "name": "Development notes", "url": url, "publicKeyEd25519": "ab" },
+        ] } })
+    }
+
+    #[test]
+    fn the_source_of_an_earlier_run_is_gone_on_with() {
+        let store = store_with("http://host.docker.internal:7/index.json");
+
+        let ours = Kept {
+            id: "development-notes".to_owned(),
+            port: 7,
+        };
+        assert_eq!(kept_in(&store, "notes", "ab", HOST), Ok(Some(ours)));
+        assert_eq!(kept_in(&store, "tasks", "ab", HOST), Ok(None));
+    }
+
+    #[test]
+    fn a_source_with_another_key_or_at_another_place_is_never_taken_over() {
+        let said = |url: &str, key: &str| {
+            let found = kept_in(&store_with(url), "notes", key, HOST);
+            found
+                .err()
+                .map(|failure| failure.problem)
+                .unwrap_or_default()
+        };
+
+        let ours = "http://host.docker.internal:7/index.json";
+        assert!(said(ours, "cd").contains("another signing key"));
+        for elsewhere in [
+            "https://apps.example/index.json",
+            "http://127.0.0.1:7/index.json",
+            "http://host.docker.internal:7/other/index.json",
+            "http://host.docker.internal:7@apps.example/index.json",
+        ] {
+            assert!(said(elsewhere, "ab").contains(elsewhere));
+        }
+    }
 
     #[test]
     fn the_source_is_found_by_its_address() {

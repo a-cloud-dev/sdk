@@ -37,7 +37,11 @@ impl Drop for Stopped {
 }
 
 pub fn signed_in(password: &str) -> Result<Session, Box<dyn std::error::Error>> {
-    let mut session = Session::new(SERVER, Cookies::new());
+    signed_in_at(SERVER, password)
+}
+
+pub fn signed_in_at(server: &str, password: &str) -> Result<Session, Box<dyn std::error::Error>> {
+    let mut session = Session::new(server, Cookies::new());
     let started = Instant::now();
     while session.get("/up").is_err() {
         if started.elapsed() > PATIENCE {
@@ -83,6 +87,15 @@ fn forward(source: impl std::io::Read + Send + 'static, to: std::sync::mpsc::Sen
 
 impl Developing {
     pub fn start(workshop: &Workshop, plugin: &str, arguments: &[&str]) -> std::io::Result<Self> {
+        Self::start_with(workshop, plugin, arguments, &[("ACLOUD_DEV_PORT", "4040")])
+    }
+
+    pub fn start_with(
+        workshop: &Workshop,
+        plugin: &str,
+        arguments: &[&str],
+        variables: &[(&str, &str)],
+    ) -> std::io::Result<Self> {
         let mut child = Command::new(env!("CARGO_BIN_EXE_acloud-plugin"))
             .args(arguments)
             .current_dir(workshop.root.join(plugin))
@@ -90,7 +103,7 @@ impl Developing {
             .env("CARGO_BUILD_JOBS", "2")
             .env("ACLOUD_CONFIG_DIR", workshop.config())
             .env("ACLOUD_DEV_PREFIX", "acloud-dev-test-")
-            .env("ACLOUD_DEV_PORT", "4040")
+            .envs(variables.iter().copied())
             .envs(given("DATABASE_URL", "ACLOUD_TEST_SERVER_DATABASE"))
             .envs(given("APP_BASE_PATH", "ACLOUD_TEST_SERVER_HOME"))
             .stdin(Stdio::null())

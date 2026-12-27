@@ -3,6 +3,8 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
+use super::install::{self, Kept};
+use super::lock::Lock;
 use super::session::Session;
 use super::shelf::Shelf;
 use super::signin;
@@ -14,6 +16,8 @@ use crate::{Result, messages as general};
 const PORTS_HOST: &str = "PLUGIN_PORTS_HOST";
 const PORTS_CERTIFICATE: &str = "PLUGIN_TLS_CERT";
 const PORTS_KEY: &str = "PLUGIN_TLS_KEY";
+
+const HERE: &str = "127.0.0.1";
 
 pub enum Choice<'a> {
     Server(&'a str),
@@ -50,9 +54,11 @@ impl Drop for Owned {
 pub struct Backend {
     pub session: Session,
     pub shelf: Shelf,
-    pub address_of_shelf: String,
+    pub host: String,
+    pub kept: Option<Kept>,
     owned: Owned,
     secrets: Option<Secrets>,
+    _lock: Option<Lock>,
 }
 
 impl Backend {
@@ -185,11 +191,12 @@ fn forget(plugin: &str, with_containers: bool) -> Result<()> {
     Ok(())
 }
 
-fn own(choice: &Choice, plugin: &str, fresh: bool) -> Result<Backend> {
+fn own(choice: &Choice, plugin: &str, key: &str, fresh: bool) -> Result<Backend> {
     let is_program = matches!(choice, Choice::Binary(_));
     if fresh && is_program && std::env::var_os("DATABASE_URL").is_some() {
         return Err(messages::outside_database());
     }
+    let lock = Lock::take(plugin)?;
     if fresh {
         let uses_docker = matches!(choice, Choice::Containers) || Stack::new(plugin).is_ok();
         forget(plugin, uses_docker)?;
@@ -198,7 +205,7 @@ fn own(choice: &Choice, plugin: &str, fresh: bool) -> Result<Backend> {
     let port = secrets::port(&secrets)?;
     let (owned, bind, host) = if let Choice::Binary(path) = choice {
         let owned = program(path, plugin, &secrets, port)?;
-        (owned, "127.0.0.1".to_owned(), "127.0.0.1".to_owned())
+        (owned, HERE.to_owned(), HERE.to_owned())
     } else {
         let stack = Stack::new(plugin)?;
         let reach = stack.reach()?;
@@ -206,33 +213,37 @@ fn own(choice: &Choice, plugin: &str, fresh: bool) -> Result<Backend> {
         (containers(stack, &secrets, port)?, reach.bind, reach.host)
     };
     let address = format!("http://127.0.0.1:{port}");
-    let session = signin::connect_own(&address, &secrets)?;
+    let mut session = signin::connect_own(&address, &secrets)?;
     println!("Your a.cloud: {address}");
     println!(
         "Sign in there as `admin` with the password in {}",
         secrets.folder.join("password").display()
     );
-    let shelf = Shelf::open(&bind)?;
+    let kept = install::kept(&mut session, plugin, key, &host)?;
     Ok(Backend {
-        address_of_shelf: format!("http://{host}:{}", shelf.port),
+        shelf: Shelf::open(&bind, kept.as_ref().map(|kept| kept.port))?,
         session,
-        shelf,
+        host,
+        kept,
         owned,
         secrets: Some(secrets),
+        _lock: Some(lock),
     })
 }
 
-pub fn start(choice: &Choice, plugin: &str, fresh: bool) -> Result<Backend> {
+pub fn start(choice: &Choice, plugin: &str, key: &str, fresh: bool) -> Result<Backend> {
     let Choice::Server(given) = choice else {
-        return own(choice, plugin, fresh);
+        return own(choice, plugin, key, fresh);
     };
-    let session = signin::connect(given)?;
-    let shelf = Shelf::open("127.0.0.1")?;
+    let mut session = signin::connect(given)?;
+    let kept = install::kept(&mut session, plugin, key, HERE)?;
     Ok(Backend {
-        address_of_shelf: format!("http://127.0.0.1:{}", shelf.port),
+        shelf: Shelf::open(HERE, kept.as_ref().map(|kept| kept.port))?,
         session,
-        shelf,
+        host: HERE.to_owned(),
+        kept,
         owned: Owned::Nothing,
         secrets: None,
+        _lock: None,
     })
 }

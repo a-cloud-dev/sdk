@@ -1,4 +1,4 @@
-use std::fs::{DirBuilder, OpenOptions};
+use std::fs::{DirBuilder, File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -61,6 +61,14 @@ pub fn create_private(path: &Path, bytes: &[u8]) -> Result<()> {
         .create_new(true)
         .open(path)
         .and_then(|mut file| file.write_all(bytes))
+        .map_err(|e| general::file(path, e))
+}
+
+pub fn open_private(path: &Path) -> Result<File> {
+    owner_only()
+        .create(true)
+        .truncate(false)
+        .open(path)
         .map_err(|e| general::file(path, e))
 }
 

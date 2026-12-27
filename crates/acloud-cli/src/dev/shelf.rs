@@ -50,11 +50,17 @@ fn answer(mut stream: TcpStream, files: &Files) -> std::io::Result<()> {
 }
 
 impl Shelf {
-    pub fn open(bind: &str) -> Result<Self> {
-        let listener = TcpListener::bind((bind, 0)).map_err(messages::cannot_listen)?;
+    /// Opens on `kept`, the port an earlier run told the server, or on a free one.
+    pub fn open(bind: &str, kept: Option<u16>) -> Result<Self> {
+        let listener = TcpListener::bind((bind, kept.unwrap_or(0))).map_err(|problem| {
+            kept.map_or_else(
+                || messages::cannot_listen(&problem),
+                |port| messages::source_port_taken(port, &problem),
+            )
+        })?;
         let port = listener
             .local_addr()
-            .map_err(messages::cannot_listen)?
+            .map_err(|e| messages::cannot_listen(&e))?
             .port();
         let files = Files::default();
         let shared = Arc::clone(&files);
@@ -69,5 +75,28 @@ impl Shelf {
 
     pub fn replace(&self, files: HashMap<String, Vec<u8>>) {
         *self.files.write().unwrap_or_else(PoisonError::into_inner) = files;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::TcpListener;
+
+    use super::Shelf;
+
+    #[test]
+    fn a_taken_port_is_named_and_no_other_one_is_used() -> std::io::Result<()> {
+        let other = TcpListener::bind("127.0.0.1:0")?;
+        let port = other.local_addr()?.port();
+
+        let refused = Shelf::open("127.0.0.1", Some(port)).map(|shelf| shelf.port);
+
+        let said = refused.map_err(|failure| failure.to_string());
+        assert!(
+            said.is_err_and(
+                |said| said.contains(&format!("Stop the program that uses port {port}"))
+            )
+        );
+        Ok(())
     }
 }

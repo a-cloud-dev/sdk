@@ -1,6 +1,7 @@
 mod backend;
 mod cycle;
 mod install;
+mod lock;
 mod patience;
 pub mod session;
 mod shelf;
@@ -26,7 +27,7 @@ struct Running {
     bench: Bench,
     signer: Signer,
     backend: Backend,
-    source: Option<Source>,
+    source: Source,
     fingerprint: String,
 }
 
@@ -41,32 +42,19 @@ fn address(server: &str, project: &Project) -> String {
 }
 
 impl Running {
-    fn publish(&mut self, plugin: &str, digest: &str) -> Result<()> {
-        let source = match self.source.take() {
-            Some(source) => source,
-            None => {
-                let url = format!("{}/index.json", self.backend.address_of_shelf);
-                let key = self.signer.public();
-                install::register(&mut self.backend.session, plugin, &url, &key)?
-            }
-        };
-        let installed = source.install(&mut self.backend.session, plugin, digest);
-        self.source = Some(source);
-        installed
-    }
-
     fn update(&mut self, since: Instant) -> Result<()> {
         self.project = Project::open(&self.project.root)?;
-        let base = &self.backend.address_of_shelf;
-        let candidate = cycle::candidate(&self.project, &mut self.bench, &self.signer, base)?;
+        let base = format!("http://{}:{}", self.backend.host, self.backend.shelf.port);
+        let candidate = cycle::candidate(&self.project, &mut self.bench, &self.signer, &base)?;
         if candidate.fingerprint == self.fingerprint {
             println!("Nothing changed in what the plugin does.");
             return Ok(());
         }
         self.backend.stay_signed_in()?;
         self.backend.shelf.replace(candidate.files);
-        let plugin = self.project.name.clone();
-        self.publish(&plugin, &candidate.digest)?;
+        let session = &mut self.backend.session;
+        self.source
+            .install(session, &self.project.name, &candidate.digest)?;
         self.fingerprint = candidate.fingerprint;
         if candidate.has_ports && self.backend.hides_ports() {
             println!("The ports of your plugin open only with --binary.");
@@ -80,15 +68,7 @@ impl Running {
     }
 
     fn attempt(&mut self, since: Instant) {
-        let outcome = patience::until_it_answers(
-            || self.update(since),
-            |pause| {
-                let seconds = pause.as_secs();
-                eprintln!("Your a.cloud is busy, trying again in {seconds} s ...");
-                std::thread::sleep(pause);
-                !stop::requested()
-            },
-        );
+        let outcome = patience::until_it_answers(|| self.update(since), wait);
         if let Err(failure) = outcome
             && !stop::requested()
         {
@@ -104,12 +84,9 @@ impl Running {
     }
 
     fn withdraw(&mut self) -> Result<()> {
-        let Some(source) = self.source.take() else {
-            return Ok(());
-        };
         self.backend.shelf.replace(cycle::nothing(&self.signer)?);
         self.backend.stay_signed_in()?;
-        source.withdraw(&mut self.backend.session)
+        self.source.withdraw(&mut self.backend.session)
     }
 
     fn watch(&mut self) {
@@ -128,6 +105,27 @@ impl Running {
     }
 }
 
+fn wait(pause: Duration) -> bool {
+    let seconds = pause.as_secs();
+    eprintln!("Your a.cloud is busy, trying again in {seconds} s ...");
+    std::thread::sleep(pause);
+    !stop::requested()
+}
+
+/// The source is there before the first build, so what the server refuses for
+/// good ends the command instead of coming back with every save.
+fn registered(backend: &mut Backend, plugin: &str, signer: &Signer) -> Result<Source> {
+    backend.shelf.replace(cycle::nothing(signer)?);
+    let url = install::address(&backend.host, backend.shelf.port);
+    let kept = backend.kept.as_ref().map(|kept| kept.id.as_str());
+    let key = signer.public();
+    let session = &mut backend.session;
+    patience::until_it_answers(
+        || install::register(session, plugin, (kept, &url), &key),
+        wait,
+    )
+}
+
 fn start(project: &Project, choice: &Choice, fresh: bool) -> Result<Running> {
     let (signer, is_new) = keys::obtain()?;
     if is_new {
@@ -136,12 +134,14 @@ fn start(project: &Project, choice: &Choice, fresh: bool) -> Result<Running> {
             keys::path()?.display()
         );
     }
+    let mut backend = backend::start(choice, &project.name, &signer.public(), fresh)?;
+    let source = registered(&mut backend, &project.name, &signer)?;
     Ok(Running {
         project: project.clone(),
         bench: Bench::developing(),
         signer,
-        backend: backend::start(choice, &project.name, fresh)?,
-        source: None,
+        backend,
+        source,
         fingerprint: String::new(),
     })
 }

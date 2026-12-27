@@ -62,8 +62,40 @@ pub fn needs_choice(interface: &str) -> Failure {
     )
 }
 
-pub fn cannot_listen(problem: impl Display) -> Failure {
+pub fn cannot_listen(problem: &impl Display) -> Failure {
     Failure::new(format!("cannot listen on this computer: {problem}"))
+}
+
+pub fn already_runs(plugin: &str) -> Failure {
+    Failure::with_fix(
+        format!("acloud-plugin dev already runs for {plugin}"),
+        "Go on in that window, or stop it there with Ctrl-C first.",
+    )
+}
+
+pub fn source_port_taken(port: u16, problem: &impl Display) -> Failure {
+    Failure::with_fix(
+        format!(
+            "port {port}, from which your a.cloud reads this plugin, cannot be opened: {problem}"
+        ),
+        format!(
+            "Stop the program that uses port {port}, most likely another acloud-plugin dev of this plugin."
+        ),
+    )
+}
+
+pub fn source_of_another_key(name: &str) -> Failure {
+    Failure::with_fix(
+        format!("this a.cloud already has a source `{name}` with another signing key"),
+        "Use the key it was added with, or another a.cloud. Your own one starts empty with: acloud-plugin dev --fresh",
+    )
+}
+
+pub fn source_elsewhere(name: &str, address: &str) -> Failure {
+    Failure::with_fix(
+        format!("this a.cloud reads the source `{name}` from {address}, not from this command"),
+        "Use another a.cloud. Your own one starts empty with: acloud-plugin dev --fresh",
+    )
 }
 
 pub fn source_not_listed(address: &str) -> Failure {

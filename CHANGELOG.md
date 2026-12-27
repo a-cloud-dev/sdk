@@ -44,6 +44,10 @@ the licence texts of every crate and npm package in it, and your own `LICENSE` a
 `NOTICE` if the plugin has them. A package without a text stops them; see
 `guide/licences.md`. The kit now carries its `LICENSE`.
 
+`acloud-plugin dev` can be started again with a.cloud 0.7.1: it goes on with the
+development source it added before, on the same port. A second `dev` of the same
+plugin, a taken port and a source with another key are refused at the start.
+
 `acloud-plugin dev` shows a change sooner: code is compiled without any link time
 optimisation, the program that bundles the page stays between two builds, and the
 plugin is offered and installed once per change. With an a.cloud that tells its pages
