@@ -7,7 +7,7 @@ import { definedPlugin, servePlugin } from './runtime.ts'
 
 const QUIET_ROUNDS = 3
 
-export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; call?: boolean }
+export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; download?: string; call?: boolean }
 export type Reply = { view?: string; data?: Json; errors?: Errors; value?: Json }
 export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean; saves?: () => boolean }
 
@@ -92,6 +92,7 @@ export async function openPage(options: Options) {
           ...(message.only && { only: message.only }),
           ...(message.files && { files: message.files }),
           ...(message.t === 'visit' && message.background && { background: true }),
+          ...(message.t === 'visit' && message.download !== undefined && { download: message.download }),
           ...(message.t === 'call' && { call: true }),
         })
       }

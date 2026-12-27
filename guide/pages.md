@@ -200,6 +200,11 @@ document. These are the parts.
 - **Show.** `page.file(&id, &blob, Presentation::Download)` gives it to the page,
   and `<FileLink file={id} />` or `<Image file={id} />` uses it. The address is
   for this person only and works for an hour.
+- **Save at once.** `await visit('get', '/export', undefined, { download: 'export' })`
+  saves the file `export` of the page that answers, and the address stays. It needs
+  a click or a key press on one of your elements, serves one file for each, and waits
+  five seconds. If it was not saved, the errors have `download`: `late` when the
+  file is there, so show a `FileLink` for it; anything else when there is none.
 
 A large file, such as a table of some megabytes to import, is read in pieces.
 `file.reader()` is a `std::io::BufRead` that never holds more than 256 KiB of it,

@@ -6,7 +6,10 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.103.0 at level 103. A `Calendar` tells `onEnd` when the end of its `list`
+The kit is 0.104.0 at level 104. `useVisit` takes `download`, the key of a file in the
+answer: one click of the person saves one file, without a link in between.
+
+Since 0.103.0 a `Calendar` tells `onEnd` when the end of its `list`
 comes into view, and a `MonthPicker` may stand in a `NavSection`,
 and a `FileLink` may be `filled`.
 
