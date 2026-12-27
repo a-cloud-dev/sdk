@@ -68,6 +68,7 @@ fn content(function: &str) -> Result<()> {
     match function {
         "create" => files::create("f", "a.txt", &blob).map(drop),
         "replace" => files::replace("1", &blob, "v").map(drop),
+        "replace-end" => files::replace_end("1", 1, &blob, "v").map(drop),
         "set-preview" => files::set_preview("1", &blob, "v"),
         "changed" => live::changed(&thing()),
         "changed-all" => live::changed_all(&[&thing()]),
