@@ -68,6 +68,8 @@ export const NavSection = tag('NavSection')
  */
 export const NavItem = tag('NavItem')
 export const NavAction = tag('NavAction')
+/** A small month to press a day in, for a `NavSection` or a `SidePanel`. */
+export const MonthPicker = tag('MonthPicker')
 export const SidePanel = tag('SidePanel')
 export const DockWindow = tag('DockWindow')
 
