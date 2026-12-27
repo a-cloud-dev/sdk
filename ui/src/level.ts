@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 101
+export const UI_LEVEL = 102
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const UNTOLD_LEVEL = 13
@@ -48,6 +48,7 @@ SINCE['NavItem.outside'] = 93
 Object.assign(SINCE, { 'Calendar.days': 97, 'Calendar.phoneDays': 97, 'Calendar.pager': 97, 'Calendar.clock': 97, 'Calendar.looks': 97, MonthPicker: 97, 'NavItem.signal': 97, 'NavItem.menu': 97 })
 Object.assign(SINCE, { 'Calendar.hourHeight': 99, 'Calendar.linked': 99, 'NavItem.problem': 99 })
 Object.assign(SINCE, { 'TimeField.clock': 101, 'TimeField.compact': 101, 'Chart.whole': 101, 'Hotkey.edits': 101, 'RichText.variant': 101, 'SidePanel.primary': 101, 'SidePanel.menu': 101, 'Button.quiet': 101, 'Button.expanded': 101 })
+Object.assign(SINCE, { Print: 102, 'Calendar.year': 102, 'Calendar.counts': 102, 'Calendar.sideBySide': 102, 'Calendar.menu': 102, 'Calendar.edit': 102 })
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
@@ -101,6 +102,9 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, , events]) => type === 'NavItem' && events.includes('press'))) names.push('NavItem.press')
   if (nodes.some(([, type, , events]) => type === 'Page' && events.includes('settings'))) names.push('Page.onSettings')
   if (nodes.some(([, type, props, events]) => type === 'Calendar' && (events.includes('check') || Array.isArray(props.workHours) || /"(also|check)":|"state":"unanswered"/.test(JSON.stringify(props.entries))))) names.push('Calendar.looks')
+  if (nodes.some(([, type, props]) => type === 'Calendar' && props.view === 'year')) names.push('Calendar.year')
+  if (nodes.some(([, type, props]) => type === 'Calendar' && /"(lanes|note)":/.test(JSON.stringify([props.entries, props.lanes])))) names.push('Calendar.sideBySide')
+  if (nodes.some(([, type, , events]) => type === 'Calendar' && ['edit', 'choose', 'month'].some((event) => events.includes(event)))) names.push('Calendar.edit')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
   nodes.forEach(([, type, props]) => {

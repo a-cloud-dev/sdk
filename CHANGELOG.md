@@ -6,7 +6,11 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.101.0 at level 101. `Calendar` fills its entries with their signal and
+The kit is 0.102.0 at level 102. `Print` puts its children on paper. A `Calendar`
+has the view `year` with `counts`, people `sideBySide` in a day, a `menu` for the
+selected entry and `onEdit` for a double click.
+
+Since 0.101.0 `Calendar` fills its entries with their signal and
 draws what is over more quietly. New: `also`, `check` with `onCheck` and the state
 `unanswered` of an entry, `days`, `phoneDays`, `pager`, `clock`, and hours per weekday.
 `MonthPicker` is a small month for the side bar, and a `NavItem` may be a tick with a

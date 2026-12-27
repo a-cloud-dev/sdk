@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { day, isDay } from './day.ts'
 import { SIGNALS } from './marks.ts'
 
-export const CALENDAR_LIMITS = { entries: 2000, lanes: 50, spans: 500 }
+export const CALENDAR_LIMITS = { entries: 2000, lanes: 50, spans: 500, counts: 366 }
 const HOUR_HEIGHTS = { least: 24, most: 120 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
@@ -54,6 +54,7 @@ const entry = v.strictObject({
   detail: v.optional(short),
   also: v.optional(v.pipe(v.array(signal), v.maxLength(10))),
   check: v.optional(v.picklist(['open', 'done'])),
+  lanes: v.optional(v.pipe(v.array(id), v.maxLength(CALENDAR_LIMITS.lanes))),
 })
 
 const soundEntry = v.pipe(entry, v.check((input: v.InferOutput<typeof entry>) => holds(input), (issue) => `entry "${issue.input.id}": ${fault(issue.input)}`))
@@ -65,6 +66,7 @@ const open = v.pipe(v.strictObject(moment), v.check(holds, (issue) => `open time
 const lane = v.strictObject({
   id,
   name: short,
+  note: v.optional(short),
   signal: v.optional(signal),
   busy: v.pipe(v.array(busy), v.maxLength(CALENDAR_LIMITS.spans)),
   open: v.optional(v.pipe(v.array(open), v.maxLength(CALENDAR_LIMITS.spans))),
@@ -74,15 +76,19 @@ const shownDays = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(7))
 const hourHeight = v.pipe(v.number(), v.integer(), v.minValue(HOUR_HEIGHTS.least), v.maxValue(HOUR_HEIGHTS.most))
 const hours = v.strictObject({ from: minute, to: minute, weekdays: v.pipe(v.array(weekday), v.maxLength(7)) })
 
+const counts = v.pipe(v.record(shownDay, v.pipe(v.number(), v.integer(), v.minValue(0))), v.check((days: Record<string, number>) => Object.keys(days).length <= CALENDAR_LIMITS.counts, `counts are for ${CALENDAR_LIMITS.counts} days at most`))
+
 export const calendarProps = {
   label: short,
-  view: v.picklist(['day', 'week', 'month', 'list']),
+  view: v.picklist(['day', 'week', 'month', 'list', 'year']),
   date: shownDay,
   entries: v.pipe(v.array(soundEntry), v.maxLength(CALENDAR_LIMITS.entries)),
   selected: v.optional(id),
   draft: v.optional(v.pipe(draft, v.check((input: v.InferOutput<typeof draft>) => holds(input), (issue) => `draft: ${fault(issue.input)}`))),
   suggestion: v.optional(v.pipe(suggestion, v.check((input: v.InferOutput<typeof suggestion>) => holds(input), (issue) => `suggestion: ${fault(issue.input)}`))),
   lanes: v.optional(v.pipe(v.array(lane), v.maxLength(CALENDAR_LIMITS.lanes))),
+  sideBySide: v.optional(v.boolean()),
+  counts: v.optional(counts),
   newSignal: v.optional(signal),
   timeZone: v.optional(zone),
   secondTimeZone: v.optional(zone),
@@ -107,6 +113,9 @@ export const calendarEvents = {
   check: id,
   date: day,
   day: day,
+  month: day,
+  edit: id,
+  choose: v.strictObject({ id, item: id }),
   zoom: hourHeight,
   close: v.null(),
 }

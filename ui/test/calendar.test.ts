@@ -1,6 +1,8 @@
 import { safeParse } from 'valibot'
 import { describe, expect, test } from 'vitest'
 import { contract } from '../src/contract.ts'
+import { missing } from '../src/level.ts'
+import type { WireNode } from '../src/protocol.ts'
 
 const entry = { id: 'survey', title: 'Survey', start: '2026-06-17T08:00:00Z', end: '2026-06-17T11:00:00+02:00' }
 const day = { id: 'week', title: 'Dock', start: '2026-06-16', end: '2026-06-20', allDay: true }
@@ -33,6 +35,28 @@ describe('what a calendar is given', () => {
     expect(calendar({ view: 'list', days: 42 }).success).toBe(true)
     expect(calendar({ days: 367 }).success).toBe(false)
     expect(calendar({ workHours: { from: 540, to: 1020, weekdays: [1] } }).success).toBe(true)
+  })
+
+  test('shows a year with how much there is on a day, and people side by side', () => {
+    expect(calendar({ view: 'year', counts: { '2026-06-17': 3 } }).success).toBe(true)
+    expect(calendar({ counts: { '2026-13-17': 3 } }).success).toBe(false)
+    expect(calendar({ counts: { '2026-06-17': -1 } }).success).toBe(false)
+    expect(calendar({ view: 'day', sideBySide: true, lanes: [{ id: 'mia', name: 'Mia', note: 'Unknown', busy: [] }], entries: [{ ...entry, lanes: ['mia'] }] }).success).toBe(true)
+  })
+
+  test('has a menu for the selected entry, and what it draws can be printed', () => {
+    expect(calendar({ selected: 'survey', menu: [{ id: 'edit', label: 'Edit' }] }).success).toBe(true)
+    expect(safeParse(contract.Print.props, { title: 'June 2026' }).success).toBe(true)
+  })
+
+  test.each([
+    ['Print', [2, 'Print', { title: 'June' }, ['close'], []]],
+    ['Calendar.year', [2, 'Calendar', { view: 'year' }, [], []]],
+    ['Calendar.menu', [2, 'Calendar', { menu: [] }, [], []]],
+    ['Calendar.sideBySide', [2, 'Calendar', { entries: [{ lanes: ['mia'] }] }, [], []]],
+    ['Calendar.edit', [2, 'Calendar', {}, ['edit'], []]],
+  ] satisfies Array<[string, WireNode]>)('a server without %s is told so', (name, wire) => {
+    expect([missing([wire], 101), missing([wire], 102)]).toEqual([name, null])
   })
 
   test('has an hour as tall as asked, within bounds', () => {
