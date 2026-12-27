@@ -1,5 +1,5 @@
 export * from './components.ts'
-export type { IconName, LeadMark, Mark, Signal, Tone } from './marks.ts'
+export type { IconName, LeadMark, Mark, Signal, Tone, TrailMark } from './marks.ts'
 export type { DrawSurface, SurfaceArea, SurfaceMessage, SurfaceTheme } from './surface.ts'
 export { useAct, type Act, type ActOptions } from './act.ts'
 export { useCall, useEditor, useForm, useFormat, useFound, useLocale, useNarrow, useRemember, useShared, useSurface, useT, useVisit, type EditorHandle, type Format, type SurfaceHandle } from './hooks.ts'

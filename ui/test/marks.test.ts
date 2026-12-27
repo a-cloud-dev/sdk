@@ -65,6 +65,14 @@ test('a cloud before level 116 says that it lacks the line of tiles and what sta
   expect(missing(row({ leading: [{ kind: 'sign', icon: 'upload' }], pick: {} }), 116)).toBe(null)
 })
 
+test('the place of a file stands behind a row, and a cloud before level 117 lacks it', () => {
+  const trailing = [{ kind: 'place', file: '41', hideOnNarrow: true }]
+  expect(apply({ trailing }).nodes.size).toBe(3)
+  expect(() => apply({ leading: trailing })).toThrow(Refused)
+  expect(() => apply({ trailing: [{ kind: 'place', file: '../41' }] })).toThrow(Refused)
+  expect([missing(row({ trailing }), 116), missing(row({ trailing }), 117)]).toEqual(['mark:place', null])
+})
+
 const elements = (nodes: WireNode[]) => applyCommit(emptyTree, { nodes: [[1, 'Page', { title: 'x' }, [], [2]], ...nodes], roots: [1] }, local, 'strict')
 
 test.each<[string, WireNode[]]>([

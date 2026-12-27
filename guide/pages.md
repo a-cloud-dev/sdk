@@ -479,7 +479,7 @@ function Start({ recent }: { recent: Recent[] }) {
     <Page title="Documents">
       <List label="Recent" tiles empty="Nothing opened yet">
         {recent.map(({ file, version, name, seen }) => (
-          <ListItem key={file} title={name} to={`/edit/${file}`} leading={[{ kind: 'preview', file, version }]} trailing={[{ kind: 'date', value: seen, show: 'relative' }]} />
+          <ListItem key={file} title={name} to={`/edit/${file}`} leading={[{ kind: 'preview', file, version }]} trailing={[{ kind: 'place', file }, { kind: 'date', value: seen, show: 'relative' }]} />
         ))}
       </List>
     </Page>
@@ -495,6 +495,10 @@ file, or when there is no picture, gets the icon of its type, taken from the end
 the `title` without it. Give `name` when your title leaves the ending out. A tile draws title,
 `description`, `leading`, `trailing`, `actions` as a menu, and its link or press; it is not dragged
 or ticked.
+
+`{ kind: 'place', file }` in `trailing` says where the file lies, as "Projects / 2026", in rows and on
+tiles. a.cloud asks for it with the session of the person: your plugin does not learn the names of
+the folders, nor that there is no answer. Whoever may not see the file sees nothing there.
 
 Two more kinds stand large on a tile. `picture` names a picture of your package below
 `surface/assets/`, for a template; it fills the tile from its top, with `whole` all of it shows.
