@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+`acloud-plugin dev` stops at once with Ctrl-C, also while it builds or your a.cloud is still installing.
+
 `acloud-plugin sign <file>.acpkg` signs a package that is already built, without its plugin.
 
 `acloud-plugin package`, `publish` and `dev` stop at once when a file that `licences/list.toml`
