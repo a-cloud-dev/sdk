@@ -10,6 +10,8 @@ const role = v.strictObject({ value: short, label: short, description: v.optiona
 
 export const accessProps = {
   label: v.optional(short),
+  autoFocus: flag,
+  first: v.optional(short),
   roles: v.optional(v.pipe(v.array(role), v.maxLength(ACCESS_LIMITS.roles))),
   owner: v.optional(v.strictObject(who)),
   entries: v.pipe(v.array(v.strictObject({ ...who, role: v.optional(short) })), v.maxLength(ACCESS_LIMITS.entries)),
