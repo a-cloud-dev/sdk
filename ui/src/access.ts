@@ -13,6 +13,7 @@ export const accessProps = {
   roles: v.optional(v.pipe(v.array(role), v.maxLength(ACCESS_LIMITS.roles))),
   owner: v.optional(v.strictObject(who)),
   entries: v.pipe(v.array(v.strictObject({ ...who, role: v.optional(short) })), v.maxLength(ACCESS_LIMITS.entries)),
+  total: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
   empty: v.optional(short),
   found: v.optional(v.strictObject({ query: short, people: v.pipe(v.array(v.strictObject(who)), v.maxLength(ACCESS_LIMITS.suggestions)) })),
   disabled: flag,

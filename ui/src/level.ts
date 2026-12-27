@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 110
+export const UI_LEVEL = 111
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -56,6 +56,7 @@ Object.assign(SINCE, { 'Menu.entries': 106, 'Menu.signal': 106, 'Page.hits': 106
 Object.assign(SINCE, { 'Dialog.confirm': 107, 'Hotkey.told': 107, 'Hotkey.group': 107, 'Menu.keys': 107 })
 SINCE.SelectionBar = 109
 SINCE.Access = 110
+SINCE['Access.total'] = 111
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)

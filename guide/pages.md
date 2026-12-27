@@ -510,7 +510,10 @@ change, `onRemove` the id. A change shows when your new `entries` arrive, never 
 Without `roles` there is only in or out. An entry without a `role` can be removed but not
 changed. `owner` stands first and stays. `label` is the heading in place of "People with
 access", for a page with more than one such list, and `empty` says who has access while
-nobody is named. A person takes `title`, `description` and `file` as in `PeopleField`,
+nobody is named. The first 200 entries are shown and the number of the others below them, so put
+first whom people look for; with `total` you say the number yourself and need not send them all.
+Somebody not among those shown can be found and added again, and your app then changes the role.
+A person takes `title`, `description` and `file` as in `PeopleField`,
 and `group: true` when it is several.
 
 ```tsx file=access.tsx
@@ -1167,6 +1170,8 @@ export default ({ send }: SurfaceArea) => {
 | `ac-checkbox` | `Checkbox` | on `<input type="checkbox">`, also `indeterminate` |
 | `ac-row` | `ListItem` | `aria-selected="true"` or `aria-current="true"` for a chosen one; a line stands between two that follow each other |
 | `ac-field` | `TextField` | on `input` and `textarea`, `aria-invalid="true"`, `disabled` |
+| `ac-opens` | the arrow of a button that opens a menu | with `ac-button` |
+| `ac-warn` | the red letters of an action that deletes | with `ac-button ac-text` |
 | `ac-scroll` | | a narrow scroll bar for a part that scrolls by itself |
 
 - For your own parts take the values of a.cloud and no numbers:
@@ -1180,6 +1185,51 @@ export default ({ send }: SurfaceArea) => {
 - `icon(name, { size, filled })` draws the icon that a page has under that name.
   A surface with React takes `<Icon name="star" />` from `@a-cloud/ui/surface-react`.
   The icons add about 8 KB, sent once for each version.
+
+### Chosen things in a surface
+
+`selectionBar(surface, element, bar)` draws the bar that pages have as `SelectionBar`, with
+the words of a.cloud, in an empty element above your list. It stays at the edge while the
+list scrolls, and actions without room fold into the three dots, from the last one on.
+`update(bar)` says what is chosen now; with `count: 0` the bar is gone.
+
+```ts file=chosen.ts
+import '@a-cloud/ui/surface.css'
+import { selectionBar, type SurfaceArea, type SurfaceBar } from '@a-cloud/ui/surface'
+
+export default (surface: SurfaceArea) => {
+  const chosen = new Set<string>(['1', '2'])
+  const all = ['1', '2', '3']
+  const place = document.createElement('div')
+  document.body.append(place)
+
+  const now = (): SurfaceBar => ({
+    count: chosen.size,
+    total: all.length,
+    actions: [
+      { id: 'star', label: 'Star', icon: 'star' },
+      { id: 'move', label: 'Move', items: [{ id: 'harbour', label: 'Harbour' }, { id: 'ropes', label: 'Ropes' }] },
+      { id: 'delete', label: 'Delete', danger: true },
+    ],
+    onPress: (id) => surface.send(id, [...chosen]),
+    onAll: () => choose(all),
+    onClear: () => choose([]),
+  })
+  const bar = selectionBar(surface, place, now())
+
+  function choose(ids: string[]) {
+    chosen.clear()
+    for (const id of ids) chosen.add(id)
+    bar.update(now())
+  }
+}
+```
+
+An action has `id` and `label`, and like on a page `icon`, `danger`, `pressed`, `disabled`,
+`keys` and `items` for a menu of its own. `more` always stands behind the three dots.
+`onPress` hears the id of an action and of an entry alike. With React:
+`<SelectionBar surface={surface} count={2} actions={actions} onPress={press} />` from
+`@a-cloud/ui/surface-react`.
 
 ### Menus and dialogs of a surface
 

@@ -1,4 +1,5 @@
 import type { Json, WireNode } from './protocol.ts'
+import { shownOf } from './shown.ts'
 
 export type Instance = {
   id: number
@@ -17,10 +18,10 @@ export type Container = { roots: Child[]; dirty: Set<Instance>; publish: (nodes:
 
 const isHandler = ([key, value]: [string, unknown]): boolean => key.startsWith('on') && typeof value === 'function'
 
-export function describe(props: object): { wire: Record<string, unknown>; events: string[] } {
+export function describe(type: string, props: object): { wire: Record<string, unknown>; events: string[] } {
   const entries = Object.entries(props).filter(([key, value]) => key !== 'children' && key !== 'ref' && value !== undefined)
   return {
-    wire: Object.fromEntries(entries.filter((entry) => !isHandler(entry))),
+    wire: shownOf(type, Object.fromEntries(entries.filter((entry) => !isHandler(entry)))),
     events: entries.filter(isHandler).map(([key]) => key.slice(2).toLowerCase()),
   }
 }
