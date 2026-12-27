@@ -11,6 +11,9 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
+Since 0.114.0 at level 111: `<Reactions>` on pages, what people answered with a sign, and
+`surface.emoji({ at })` in a surface. Both open the one emoji picker of the cloud.
+
 Since 0.113.0 at level 110, for pages: `<Access>`, who may do what with a thing: people and
 groups with their roles, as in the dialog Files shares with.
 

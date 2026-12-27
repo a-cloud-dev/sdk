@@ -68,6 +68,11 @@ export type SurfaceArea<Data extends Json = Json> = {
   /** The menu of the cloud at `at`; answers the chosen id, or `null`. Only right after a click or key press here. */
   readonly menu: <const Entries extends readonly SurfaceEntry[]>(entries: Entries, options: { at: SurfaceAnchor; label: string }) => Promise<Entries[number]['id'] | null>
   /**
+   * The emoji picker of the cloud at `at`, with its search; answers the sign, or `null`. Only right after a click or key press here.
+   * Not on a cloud below level 111, where it is `undefined`.
+   */
+  readonly emoji: (options: { at: SurfaceAnchor }) => Promise<string | null>
+  /**
    * Tells of a finger or pen held on `element` for half a second, once it is lifted: `surface.menu` may open then.
    * Meanwhile the element has `data-held` for you to style, and no click follows. Gives what ends it.
    */

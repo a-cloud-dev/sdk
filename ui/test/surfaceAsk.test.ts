@@ -28,6 +28,12 @@ export async function typed(surface: SurfaceArea) {
   return [menuTyped, dialogTyped, changedTyped]
 }
 
+export async function typedEmoji(surface: SurfaceArea, event: MouseEvent) {
+  const sign = await surface.emoji({ at: event })
+  const emojiTyped: Same<typeof sign, string | null> = true
+  return emojiTyped
+}
+
 export function typedHold(surface: SurfaceArea, row: Element) {
   const entries = [{ id: 'reply', label: 'Reply', keys: 'r' }, { id: 'copy', label: 'Copy', keys: 'mod+c' }] as const
   const stop: () => void = surface.onHold(row, (event) => void surface.menu(entries, { at: event, label: 'Message' }))
