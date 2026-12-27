@@ -1729,7 +1729,11 @@ person, fits small screens and works with the keyboard and a screen reader.
 - Anything that needs the browser window: `document`, `window`, `localStorage`.
 - Requests to other servers. A page only talks to its own plugin.
 - Drawing areas and editors.
-- More than 5000 elements, 2000 cards, 20 columns or 500 choices.
+- More than 5000 elements, 2000 cards, 20 columns or 500 choices. Content from outside does not stop a page:
+  a text that is only shown is cut with "…", a link of more than 2,000 characters is left out and its text
+  stays, a long list shows its first ones and says how many there are. What a person can type and what names
+  something (`value`, `id`, `key`) is not cut: there the page stops. `openPage` in your tests refuses
+  everything over a limit, and `acloud-plugin dev` names it in the console of the browser.
 - More than 20 sends in 10 seconds.
 
 If a building block is missing, it is added to a.cloud for every plugin.

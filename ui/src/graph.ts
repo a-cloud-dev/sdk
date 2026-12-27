@@ -1,9 +1,10 @@
 import * as v from 'valibot'
+import { several, shown } from './limits.ts'
 import { SIGNALS } from './marks.ts'
 
 export const GRAPH_LIMITS = { nodes: 200, edges: 500, place: 100_000 }
 
-const short = v.pipe(v.string(), v.maxLength(500))
+const short = shown(500)
 const id = v.pipe(v.string(), v.maxLength(200))
 const place = v.pipe(v.number(), v.finite(), v.minValue(-GRAPH_LIMITS.place), v.maxValue(GRAPH_LIMITS.place))
 
@@ -12,8 +13,8 @@ const edge = v.strictObject({ source: id, target: id, label: v.optional(short) }
 
 export const graphProps = {
   label: short,
-  nodes: v.pipe(v.array(node), v.maxLength(GRAPH_LIMITS.nodes)),
-  edges: v.pipe(v.array(edge), v.maxLength(GRAPH_LIMITS.edges)),
+  nodes: several(node, GRAPH_LIMITS.nodes),
+  edges: several(edge, GRAPH_LIMITS.edges),
   empty: v.optional(short),
 }
 

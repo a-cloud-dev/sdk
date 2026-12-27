@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { link, several, shown } from './limits.ts'
 import { PLUGIN_ICONS } from './manifest.ts'
 
 export const SIGNALS = ['gray', 'amber', 'indigo', 'green', 'blue', 'red', 'violet', 'orange', 'teal', 'pink'] as const
@@ -143,9 +144,9 @@ export const ICONS = [
 
 export const MARK_LIMITS = { marks: 12, text: 200, label: 100, dots: 999 }
 
-const text = v.pipe(v.string(), v.maxLength(MARK_LIMITS.text))
-const label = v.pipe(v.string(), v.maxLength(MARK_LIMITS.label))
-const address = v.pipe(v.string(), v.maxLength(2000))
+const text = shown(MARK_LIMITS.text)
+const label = shown(MARK_LIMITS.label)
+const address = link
 const flag = v.optional(v.boolean())
 const signal = v.optional(v.picklist(SIGNALS))
 const icon = v.picklist(ICONS)
@@ -179,13 +180,13 @@ const markOf = <E extends v.ObjectEntries>(extra: E) =>
 
 export const mark = markOf({})
 
-export const marks = v.pipe(v.array(mark), v.maxLength(MARK_LIMITS.marks))
+export const marks = several(mark, MARK_LIMITS.marks, 'marks')
 
 const fileId = v.pipe(v.string(), v.regex(/^\d{1,15}$/))
 
 const place = v.strictObject({ kind: v.literal('place'), file: fileId, hideOnNarrow: flag })
 
-export const trailMarks = v.pipe(v.array(v.variant('kind', [markOf({ hideOnNarrow: flag }), place])), v.maxLength(MARK_LIMITS.marks))
+export const trailMarks = several(v.variant('kind', [markOf({ hideOnNarrow: flag }), place]), MARK_LIMITS.marks, 'marks')
 
 const preview = v.strictObject({ kind: v.literal('preview'), file: fileId, version: v.pipe(v.string(), v.maxLength(200)), name: v.optional(label) })
 
@@ -196,7 +197,7 @@ export const asset = v.pipe(v.string(), v.maxLength(200), v.regex(/^[\w-][\w.-]*
 const picture = v.strictObject({ kind: v.literal('picture'), asset, whole: flag })
 const sign = v.strictObject({ kind: v.literal('sign'), icon, signal })
 
-export const leadMarks = v.pipe(v.array(v.variant('kind', [markOf({ hideOnNarrow: flag }), preview, picture, sign])), v.maxLength(MARK_LIMITS.marks))
+export const leadMarks = several(v.variant('kind', [markOf({ hideOnNarrow: flag }), preview, picture, sign]), MARK_LIMITS.marks, 'marks')
 
 export type Mark = v.InferOutput<typeof mark>
 export type PreviewMark = v.InferOutput<typeof preview>

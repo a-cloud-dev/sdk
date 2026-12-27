@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { link, several, shown } from './limits.ts'
 import { asset, ICONS, SIGNALS } from './marks.ts'
 
 export const FILE_TYPES = ['document', 'spreadsheet', 'presentation', 'pdf', 'picture', 'file'] as const
@@ -6,11 +7,12 @@ export const FILE_TYPES = ['document', 'spreadsheet', 'presentation', 'pdf', 'pi
 export const FILE_BAR_LIMITS = { start: 6, end: 12, items: 60, commands: 300, values: 500, hits: 20 }
 
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(100))
-const label = v.pipe(v.string(), v.maxLength(200))
-const text = v.pipe(v.string(), v.maxLength(500))
+const label = shown(200)
+const text = shown(500)
+const exact = v.pipe(v.string(), v.maxLength(500))
 const flag = v.optional(v.boolean())
 const icon = v.picklist(ICONS)
-const upTo = <T extends v.GenericSchema>(entry: T, most: number) => v.optional(v.pipe(v.array(entry), v.maxLength(most)))
+const upTo = <T extends v.GenericSchema>(entry: T, most: number) => v.optional(several(entry, most))
 const keys = v.pipe(v.string(), v.regex(/^(mod\+)?(shift\+)?(alt\+)?([a-z0-9]|[,.;'/\\[\]=-]|enter|escape|delete|f([1-9]|1[0-2]))$/))
 
 const press = { id, label, keys: v.optional(keys), cloud: v.optional(v.picklist(['share', 'versions', 'rename', 'download'])) }
@@ -24,12 +26,12 @@ const search = { placeholder: label, commands: upTo(command, FILE_BAR_LIMITS.com
 
 const hit = v.strictObject({ id, label: text, note: v.optional(text), icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)) })
 
-export const pageSearch = v.strictObject({ ...search, hits: upTo(hit, FILE_BAR_LIMITS.hits), value: v.optional(text), filter: v.optional(label) })
+export const pageSearch = v.strictObject({ ...search, hits: upTo(hit, FILE_BAR_LIMITS.hits), value: v.optional(exact), filter: v.optional(label) })
 
 export const fileBarProps = {
   icon: v.union([v.picklist(FILE_TYPES), v.strictObject({ asset })]),
   node: v.optional(v.pipe(v.string(), v.regex(/^\d{1,15}$/))),
-  back: v.optional(v.strictObject({ label, to: v.optional(v.pipe(v.string(), v.maxLength(2000))) })),
+  back: v.optional(v.strictObject({ label, to: v.optional(link) })),
   start: upTo(action, FILE_BAR_LIMITS.start),
   end: v.optional(
     v.pipe(
@@ -40,9 +42,9 @@ export const fileBarProps = {
   ),
   search: v.optional(v.strictObject(search)),
 }
-export const fileBarEvents = { back: v.null(), action: id, title: v.null(), rename: text, search: text }
+export const fileBarEvents = { back: v.null(), action: id, title: v.null(), rename: exact, search: exact }
 export const fileBarStateProps = {
-  title: text,
+  title: exact,
   status: v.optional(v.strictObject({ text: label, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)) })),
   values: v.optional(v.pipe(v.record(id, value), v.check((values) => Object.keys(values).length <= FILE_BAR_LIMITS.values, 'too many values'))),
 }

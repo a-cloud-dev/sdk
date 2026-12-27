@@ -1,16 +1,22 @@
 import * as v from 'valibot'
-import { contract, isComponentName, PRESSED_KEYS, type ComponentName, type PropsOf } from './contract.ts'
+import { contract, isComponentName, LIMITS, PRESSED_KEYS, type ComponentName, type PropsOf } from './contract.ts'
 import type { WireNode } from './protocol.ts'
+import { fit, type Cut } from './fit.ts'
 import { isOutside } from './outside.ts'
 
 export const TREE_NODES = 5000
+const LONGER = 10
 
 export class Refused extends Error {}
 
 type Parsed<K extends ComponentName> = { type: K; props: PropsOf<K> }
 type Body = { [K in ComponentName]: Parsed<K> }[ComponentName]
 
-export type TreeNode = Body & { id: number; events: readonly string[]; children: readonly (number | string)[] }
+/** `more`: a list was longer than what a page may show, and its first ones stand. */
+export type More = { shown: number; all: number }
+export type OverLimit = Cut & { type: string }
+
+export type TreeNode = Body & { more?: More; id: number; events: readonly string[]; children: readonly (number | string)[] }
 export type Tree = { nodes: ReadonlyMap<number, TreeNode>; roots: readonly number[] }
 
 export type Placement = 'strict' | 'lenient'
@@ -40,6 +46,22 @@ function addresses(value: unknown, outside: boolean): string[] {
     if (key === 'to') return (outside || typeof value.kind === 'string') && isOutside(held) ? [] : [held]
     return key === 'copy' && held.startsWith('/') ? [held] : []
   })
+}
+
+type Told = (over: OverLimit) => void
+type Drawn = { wire: WireNode; more: More | undefined }
+
+function fitted(wire: WireNode, tell: Told): Drawn {
+  const [id, type, raw, events, children] = wire
+  if (!isComponentName(type)) return { wire, more: undefined }
+  const cuts: Cut[] = []
+  const props = fit(contract[type].props, raw, '', (cut) => cuts.push(cut))
+  const isLong = type === 'List' && children.length > LIMITS.rows
+  if (isLong) cuts.push({ prop: 'children', length: children.length, limit: LIMITS.rows, is: 'list' })
+  if (cuts.length === 0) return { wire, more: undefined }
+  cuts.forEach((cut) => tell({ type, ...cut }))
+  const lists = cuts.filter(({ prop, is }) => is === 'list' && /^\w+$/.test(prop)).sort((one, other) => other.length - one.length)
+  return { wire: [id, type, isRecord(props) ? props : raw, events, isLong ? children.slice(0, LIMITS.rows) : children], more: lists[0] && { shown: lists[0].limit, all: lists[0].length } }
 }
 
 function forgiven(wire: WireNode): WireNode {
@@ -79,10 +101,13 @@ function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   return (parent.type === 'List') !== (child.type === 'ListItem')
 }
 
-export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; roots: readonly number[] }, allow: (path: string) => boolean, placement: Placement = 'lenient'): Tree {
-  if (commit.nodes.length > TREE_NODES) throw new Refused('too many nodes')
+export function applyCommit(tree: Tree, commit: { nodes: readonly WireNode[]; roots: readonly number[] }, allow: (path: string) => boolean, placement: Placement = 'lenient', tell: Told = () => undefined): Tree {
+  if (commit.nodes.length > (placement === 'strict' ? 1 : LONGER) * TREE_NODES) throw new Refused('too many nodes')
   const known = new Map<number, TreeNode>(tree.nodes)
-  commit.nodes.forEach((wire) => known.set(wire[0], parse(placement === 'strict' ? wire : forgiven(wire), allow)))
+  for (const wire of commit.nodes) {
+    const { wire: drawn, more } = placement === 'strict' ? { wire, more: undefined } : fitted(forgiven(wire), tell)
+    known.set(wire[0], { ...parse(drawn, allow), ...(more && { more }) })
+  }
   if (commit.roots.length > 1 && (commit.roots.length > 2 || commit.roots.filter((id) => known.get(id)?.type === 'Windows').length !== 1)) throw new Refused('more than one root')
   const reached = new Map<number, TreeNode>()
   const pending: [number, TreeNode | null][] = commit.roots.map((id) => [id, null])

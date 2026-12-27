@@ -1,11 +1,12 @@
 import * as v from 'valibot'
 import { day, isDay } from './day.ts'
+import { several, shown } from './limits.ts'
 import { SIGNALS } from './marks.ts'
 
 export const CALENDAR_LIMITS = { entries: 2000, lanes: 50, spans: 500, counts: 366 }
 const HOUR_HEIGHTS = { least: 24, most: 120 }
 
-const short = v.pipe(v.string(), v.maxLength(500))
+const short = shown(500)
 const id = v.pipe(v.string(), v.maxLength(200))
 const YEARS = { first: '1900', last: '2200' }
 const INSTANT = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,9})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/
@@ -52,7 +53,7 @@ const entry = v.strictObject({
   editable: v.optional(v.boolean()),
   declined: v.optional(v.boolean()),
   detail: v.optional(short),
-  also: v.optional(v.pipe(v.array(signal), v.maxLength(10))),
+  also: v.optional(several(signal, 10)),
   check: v.optional(v.picklist(['open', 'done'])),
   lanes: v.optional(v.pipe(v.array(id), v.maxLength(CALENDAR_LIMITS.lanes))),
 })
@@ -68,8 +69,8 @@ const lane = v.strictObject({
   name: short,
   note: v.optional(short),
   signal: v.optional(signal),
-  busy: v.pipe(v.array(busy), v.maxLength(CALENDAR_LIMITS.spans)),
-  open: v.optional(v.pipe(v.array(open), v.maxLength(CALENDAR_LIMITS.spans))),
+  busy: several(busy, CALENDAR_LIMITS.spans),
+  open: v.optional(several(open, CALENDAR_LIMITS.spans)),
 })
 
 const shownDays = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(7))
@@ -82,11 +83,11 @@ export const calendarProps = {
   label: short,
   view: v.picklist(['day', 'week', 'month', 'list', 'year']),
   date: shownDay,
-  entries: v.pipe(v.array(soundEntry), v.maxLength(CALENDAR_LIMITS.entries)),
+  entries: several(soundEntry, CALENDAR_LIMITS.entries),
   selected: v.optional(id),
   draft: v.optional(v.pipe(draft, v.check((input: v.InferOutput<typeof draft>) => holds(input), (issue) => `draft: ${fault(issue.input)}`))),
   suggestion: v.optional(v.pipe(suggestion, v.check((input: v.InferOutput<typeof suggestion>) => holds(input), (issue) => `suggestion: ${fault(issue.input)}`))),
-  lanes: v.optional(v.pipe(v.array(lane), v.maxLength(CALENDAR_LIMITS.lanes))),
+  lanes: v.optional(several(lane, CALENDAR_LIMITS.lanes)),
   sideBySide: v.optional(v.boolean()),
   counts: v.optional(counts),
   newSignal: v.optional(signal),
