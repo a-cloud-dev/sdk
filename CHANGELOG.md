@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+The kit is 0.111.0 at level 108. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+one button for an app that makes several kinds of things.
+
 A live room of a surface has `last(more)`: what should still go out if the page ends now.
 
 `acloud-plugin dev` starts a.cloud 0.7.1. Until now it asked for 0.6.0, and it refused
