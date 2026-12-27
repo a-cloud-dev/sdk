@@ -23,7 +23,7 @@ acloud-plugin dev
 
 `acloud-plugin dev` starts an a.cloud and its database for this plugin, reachable only from your computer, and installs the plugin in it. It prints the address, and the file that holds the password of its administrator `admin`. Every time you save, the plugin is built again and replaced within a few seconds. If it does not build, you see the first mistake with its file and line, and the last working version keeps running.
 
-Keep the page of your plugin open in a browser: it starts anew with every change by itself, so there is nothing to reload. Text you typed there and did not send is gone then.
+Keep the page of your plugin open in a browser: it starts anew with every change by itself, so there is nothing to reload (with a.cloud 0.7.0 you still reload it yourself). Text you typed there and did not send is gone then.
 
 `dev`, `build`, `check` and `test` compile for speed: incrementally and without link time
 optimisation. `package` and `publish` use the release profile of your `Cargo.toml`.
