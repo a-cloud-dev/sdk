@@ -8,7 +8,9 @@ drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
 The kit is 0.102.0 at level 102. `Print` puts its children on paper. A `Calendar`
 has the view `year` with `counts`, people `sideBySide` in a day, a `menu` for the
-selected entry and `onEdit` for a double click.
+selected entry and `onEdit` for a double click. An action of a row with `text` is a
+button that always stands there, the others go into the menu of the row, and a `List`
+that is `loading` shows the shape of its rows.
 
 Since 0.101.0 `Calendar` fills its entries with their signal and
 draws what is over more quietly. New: `also`, `check` with `onCheck` and the state

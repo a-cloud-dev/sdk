@@ -33,7 +33,7 @@ const options = v.pipe(v.array(option), v.maxLength(LIMITS.options))
 const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
 const chosen = v.pipe(v.array(short), v.maxLength(LIMITS.chosen))
 const menuItem = v.strictObject({ id: key, label: short, icon: v.optional(icon), danger: flag, checked: flag, disabled: flag, separator: flag, copy: v.optional(address) })
-const action = v.strictObject({ id: key, icon, label: short, pressed: flag, disabled: flag, danger: flag })
+const action = v.strictObject({ id: key, icon, label: short, text: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(40))), pressed: flag, disabled: flag, danger: flag })
 const hit = v.strictObject({ id: nodeId, label: short, text: short })
 const found = v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short, hits: v.pipe(v.array(hit), v.maxLength(LIMITS.hits)) })
 const picture = v.strictObject({ src: address, file: key })
@@ -103,7 +103,7 @@ export const contract = {
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
     'nodes',
-    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag },
+    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag, loading: flag },
     { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: short },
   ),
   ListItem: component(
