@@ -28,6 +28,7 @@ dependencies = [
  "acloud-conformance",
  "acloud-gate",
  "acloud-licences",
+ "acloud-peers",
  "clap",
  "ctrlc",
  "ed25519-dalek",
@@ -92,11 +93,22 @@ dependencies = [
 name = "acloud-macros"
 version = "0.96.0"
 dependencies = [
+ "acloud-peers",
  "heck",
  "proc-macro2",
  "quote",
  "serde_json",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "acloud-peers"
+version = "0.96.0"
+dependencies = [
+ "heck",
+ "serde",
+ "toml 0.9.12+spec-1.1.0",
+ "wit-parser 0.247.0",
 ]
 
 [[package]]

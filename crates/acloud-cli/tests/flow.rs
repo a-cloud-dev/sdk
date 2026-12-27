@@ -19,8 +19,41 @@ fn built(workshop: &Workshop) -> TestResult {
     workshop.succeed("contacts", &["build"]);
     let added = workshop.run("notes", &["add", "contacts"])?;
     assert!(added.status.success(), "{added:?}");
+    said_what_it_wrote(&String::from_utf8_lossy(&added.stdout));
     workshop.succeed("notes", &["migrate"]);
     workshop.succeed("notes", &["build"]);
+    Ok(())
+}
+
+fn said_what_it_wrote(told: &str) {
+    let last: Vec<&str> = told.lines().rev().take(2).collect();
+    assert_eq!(
+        last,
+        [
+            "Call it like this: contacts::notify(notes, user)?;",
+            "Wrote in src/lib.rs: acloud::app!(contacts);",
+        ],
+        "{told}"
+    );
+}
+
+/// The description is read while the plugin is built.
+fn a_broken_description_is_named(workshop: &Workshop) -> TestResult {
+    let pinned = "notes/deps/contacts.wit";
+    let right = workshop.file(pinned)?;
+    let line = 1 + right
+        .lines()
+        .position(|line| line.contains("notify: func"))
+        .ok_or("no function")?;
+    let wrong = right.replace("notify: func", "notify: fnuc");
+    std::fs::write(workshop.root.join(pinned), wrong)?;
+    let refused = workshop.refuse("notes", &["build"]);
+    assert!(
+        refused.contains(&format!("deps/contacts.wit:{line}:")),
+        "{refused}"
+    );
+    assert!(refused.contains("src/lib.rs"), "{refused}");
+    std::fs::write(workshop.root.join(pinned), right)?;
     Ok(())
 }
 
@@ -189,6 +222,7 @@ fn two_plugins_work_together() -> TestResult {
     let workshop = Workshop::new("flow")?;
     built(&workshop)?;
 
+    a_broken_description_is_named(&workshop)?;
     calls_reach_the_other_plugin(&workshop)?;
     a_call_with_unsaved_changes_is_refused(&workshop)?;
     refusals_and_values_cross(&workshop)?;

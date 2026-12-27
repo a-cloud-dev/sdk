@@ -4,41 +4,15 @@
 use std::path::Path;
 
 use acloud::events::platform;
-use serde::{Deserialize, Serialize};
+pub use acloud_peers::Description;
 
 use crate::facts::{Facts, Published, Subscription};
 use crate::messages::events as messages;
-use crate::project::{Project, valid_name};
+use crate::project::Project;
 use crate::{Result, messages as general};
 
 pub const FILE: &str = "events.toml";
 pub const PLATFORM: &str = "platform";
-
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Description {
-    pub plugin: String,
-    pub version: String,
-    #[serde(default)]
-    pub events: Vec<Published>,
-}
-
-fn is_word(text: &str, others: &str) -> bool {
-    text.starts_with(|c: char| c.is_ascii_lowercase())
-        && text
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || others.contains(c))
-}
-
-/// The description comes from another author and ends up in code.
-fn is_sound(event: &Published) -> bool {
-    is_word(&event.name, "-")
-        && is_word(&event.subject, "-_")
-        && event.text.contains_key("en")
-        && !event
-            .text
-            .values()
-            .any(|text| text.chars().any(char::is_control))
-}
 
 /// What the plugin publishes, if anything, as the text of [`FILE`].
 pub fn describe(project: &Project, facts: &Facts) -> Result<Option<String>> {
@@ -56,16 +30,7 @@ pub fn describe(project: &Project, facts: &Facts) -> Result<Option<String>> {
 }
 
 pub fn parse(text: &str, plugin: &str) -> Result<Description> {
-    let found: Description = toml::from_str(text).map_err(|_| messages::unreadable(plugin))?;
-    let sound = found.plugin == plugin
-        && valid_name(plugin)
-        && !found.version.chars().any(char::is_control)
-        && found.events.iter().all(is_sound);
-    if sound {
-        Ok(found)
-    } else {
-        Err(messages::unreadable(plugin))
-    }
+    acloud_peers::description(text, plugin).ok_or_else(|| messages::unreadable(plugin))
 }
 
 /// Where `acloud-plugin add` keeps the description of a dependency.

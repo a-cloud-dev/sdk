@@ -489,11 +489,13 @@ cd ../notes
 acloud-plugin add contacts
 ```
 
-`acloud-plugin add` wrote `src/contacts.rs`. It added `mod contacts;` to your code.
-`contacts::notify` now works like your own function. Put this in `src/lib.rs` of `notes`.
+`acloud-plugin add` pinned in `deps/` what contacts offers and wrote one line in
+`src/lib.rs`: `acloud::app!(contacts);`. With it `contacts::notify` works like
+your own function. Run the command again when contacts offers something new. Put
+this in `src/lib.rs` of `notes`.
 
 ```rust file=notes/src/lib.rs
-mod contacts;
+acloud::app!(contacts);
 
 use acloud::prelude::*;
 
@@ -593,7 +595,7 @@ tuple:
 `app.stand_ins().peer("contacts::notify", |_: (Vec<i64>, String)| Ok(()));`
 
 If your plugin also works without it, use `acloud-plugin add --optional contacts`. The
-call then answers that the plugin is not there, and you can go on. It answers
+line then reads `acloud::app!(contacts, optional);`. The call answers that the plugin is not there, and you can go on. It answers
 the same while the other plugin is switched off or its functions have another
 shape than yours expects, so either of the two can be updated first. They find
 each other by themselves once that changes.
@@ -685,15 +687,15 @@ An event tells other plugins that something happened.
   its content. The sentence is English; add others with
   `#[event(de = "Eine Notiz wurde angelegt.")]`, after the English one if that is
   in the attribute too.
-- **Find.** `acloud-plugin add contacts` writes `contacts::NOTE_ADDED` with that
-  sentence, so your editor offers and explains it. This also works for a plugin
+- **Find.** After `acloud-plugin add contacts` there is
+  `contacts::NOTE_ADDED` with that sentence, so your editor offers and explains it. This also works for a plugin
   that offers no functions. The catalog lists the events of every plugin.
 - **Listen.** `#[on(contacts::NOTE_ADDED)]` in a module marked `#[acloud::events]`.
   The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
   name does not build. Listening does not need the other plugin to be installed.
 
 The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and `platform::GROUP_CHANGED` in `acloud::events`; after the last one read the group again if you keep its people. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
-event as if it was published. Write `pub mod contacts;` to name it there.
+event as if it was published.
 
 Removing an event, or changing what it is about, needs a new major version.
 

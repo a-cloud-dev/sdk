@@ -60,8 +60,10 @@ fn sentences(tokens: TokenStream, out: &mut Vec<String>) {
     }
 }
 
+/// `deps/<plugin>.wit` is a file an author sees, so its name may be said.
 fn hidden_words(text: &str) -> Vec<String> {
-    text.split(|c: char| !c.is_alphanumeric() && c != '_')
+    text.replace("}.wit", "}")
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
         .map(str::to_lowercase)
         .filter(|word| HIDDEN.contains(&word.as_str()))
         .collect()
@@ -75,7 +77,12 @@ fn is_generated_code(sentence: &str) -> bool {
 #[test]
 fn no_message_uses_a_word_of_the_platform() -> Result<(), Box<dyn std::error::Error>> {
     let mut sources = Vec::new();
-    for folder in ["acloud/src", "acloud-macros/src", "acloud-cli/src"] {
+    for folder in [
+        "acloud/src",
+        "acloud-macros/src",
+        "acloud-peers/src",
+        "acloud-cli/src",
+    ] {
         files(&root().join("crates").join(folder), &mut sources)?;
     }
     let mut found = Vec::new();
