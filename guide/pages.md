@@ -375,6 +375,7 @@ definePlugin({ views: { Tasks } })
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]`, `+` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`), `mod+z` and `mod+shift+z` to undo and redo, which a text field keeps for itself, and `mod+p` to print. Two keys with one label share a row in the list behind `?`, and `group` puts keys under a heading there. Without `onPress` the key is only told in that list, for one that a `Surface` hears itself; it may then be any, such as `alt+n`, `mod+shift+x`, `f2` or `arrows` |
 | `Popover` | a small panel at its button |
+| `SelectionBar` | what can be done with the chosen rows, see [Chosen rows](#chosen-rows) |
 | `Board` | cards in columns and lanes: marks, a `signal` colour, work limits, a `+` or with `onQuickadd` an entry line per column, opening and moving |
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
 | `Graph` | a workflow: states as boxes and transitions as arrows, with pan and zoom; states are moved, linked and unlinked by dragging or with the keys |
@@ -454,6 +455,48 @@ definePlugin({ views: { Release } })
 
 `AppHeader`, `SidePanel`, `NavSection` and `NavAction` stand directly in
 `Page`. `settings` on `Page` is where the gear of the app leads.
+
+### Chosen rows
+
+`SelectionBar` stands over a list or table as long as rows are chosen, and stays in sight
+while the page scrolls. It draws the cross, the number and, with `total` and `onAll`,
+"Select all 1,200"; `count={0}` draws nothing. The actions are its children, the most
+important first: `IconButton`, `Button` and `Menu`. What finds no room, as on a phone, moves
+from the end into the menu with the three dots, together with the entries of your own
+`Menu` with `icon="more"`, where rare actions and deleting belong. Anything else inside,
+such as a `Popover`, always stays. Put the bar where your filters stand, so that the list
+does not jump.
+
+```tsx file=chosen.tsx
+import { AppHeader, definePlugin, IconButton, List, ListItem, Menu, Page, SearchField, SelectionBar, useState, useVisit } from '@a-cloud/ui'
+
+type Letter = { id: string; subject: string }
+
+function Letters({ rows, ids }: { rows: Letter[]; ids: string[] }) {
+  const visit = useVisit()
+  const [chosen, setChosen] = useState<string[]>([])
+  const [words, setWords] = useState('')
+  const act = (action: string) => void visit('post', '/letters', { action, ids: chosen })
+  return (
+    <Page title="Letters">
+      <AppHeader title="Letters" />
+      {chosen.length === 0 ? <SearchField label="Find a letter" value={words} onChange={setWords} /> : null}
+      <SelectionBar count={chosen.length} total={ids.length} onAll={() => setChosen(ids)} onClear={() => setChosen([])}>
+        <IconButton icon="archive" label="Archive" onPress={() => act('archive')} />
+        <IconButton icon="star" label="Star" onPress={() => act('star')} />
+        <Menu label="More" icon="more" items={[{ id: 'delete', label: 'Delete', icon: 'trash', danger: true }]} onChoose={act} />
+      </SelectionBar>
+      <List label="Letters" selectable selected={chosen} onSelect={setChosen}>
+        {rows.map((row) => (
+          <ListItem key={row.id} id={row.id} title={row.subject} />
+        ))}
+      </List>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Letters } })
+```
 
 A link in the side bar opens its page anew: state is gone, and a `Surface`
 starts again. Give the entry an `onPress` to stay where you are. `useVisit`
