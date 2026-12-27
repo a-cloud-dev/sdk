@@ -52,6 +52,19 @@ test('a cloud before level 114 says that it lacks the picture and the tiles', ()
   expect(missing([[2, 'List', { tiles: true }, [], []]], 113)).toBe('List.tiles')
 })
 
+test('a picture of the package lies below its assets, and a sign has a colour of the cloud', () => {
+  const taken = (mark: object) => apply({ leading: [mark] }).nodes.size
+  expect([taken({ kind: 'picture', asset: 'letters/pitch.webp', whole: true }), taken({ kind: 'sign', icon: 'upload', signal: 'red' })]).toEqual([3, 3])
+  for (const asset of ['../page.js', '/files/1', 'https://example.com/a.png', 'a//b.png', 'a?b']) expect(() => taken({ kind: 'picture', asset })).toThrow(Refused)
+  expect(() => taken({ kind: 'sign', icon: 'upload', signal: '#ff0000' })).toThrow(Refused)
+})
+
+test('a cloud before level 116 says that it lacks the line of tiles and what stands on them', () => {
+  const before = (nodes: WireNode[]) => missing(nodes, 115)
+  expect([before(row({ leading: [{ kind: 'picture', asset: 'a.webp' }] })), before(row({ leading: [{ kind: 'sign', icon: 'upload' }] })), before(row({ pick: {} })), before([[2, 'List', { tiles: 'row' }, [], []]])]).toEqual(['mark:cover', 'mark:cover', 'ListItem.pick', 'List.row'])
+  expect(missing(row({ leading: [{ kind: 'sign', icon: 'upload' }], pick: {} }), 116)).toBe(null)
+})
+
 const elements = (nodes: WireNode[]) => applyCommit(emptyTree, { nodes: [[1, 'Page', { title: 'x' }, [], [2]], ...nodes], roots: [1] }, local, 'strict')
 
 test.each<[string, WireNode[]]>([

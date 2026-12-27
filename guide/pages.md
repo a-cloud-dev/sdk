@@ -496,6 +496,41 @@ the `title` without it. Give `name` when your title leaves the ending out. A til
 `description`, `leading`, `trailing`, `actions` as a menu, and its link or press; it is not dragged
 or ticked.
 
+Two more kinds stand large on a tile. `picture` names a picture of your package below
+`surface/assets/`, for a template; it fills the tile from its top, with `whole` all of it shows.
+`sign` is an icon with a colour, for a way to begin. `tiles="row"` draws one line that scrolls
+sideways, `tiles` alone fills the width and goes on below. Arrow keys, Home and End walk through
+both, and Tab leaves them.
+
+A row with `pick` opens the file chooser of the device, and `onPick` gets what was uploaded.
+
+```tsx file=begin.tsx
+import { definePlugin, List, ListItem, Page, Section, useState, useVisit } from '@a-cloud/ui'
+
+const TEMPLATES = [{ id: 'letter', name: 'Letter' }, { id: 'pitch', name: 'Pitch', whole: true }]
+
+function Begin() {
+  const visit = useVisit()
+  const [all, setAll] = useState(false)
+  const create = (template: string) => void visit('post', '/new', { template })
+  return (
+    <Page title="Documents">
+      <Section title="New" actions={[{ id: 'all', label: all ? 'Fewer templates' : 'All templates' }]} onAction={() => setAll(!all)}>
+        <List label="New" tiles={all ? true : 'row'}>
+          <ListItem title="Blank" leading={[{ kind: 'sign', icon: 'document' }]} onPress={() => create('blank')} />
+          <ListItem title="From this device" leading={[{ kind: 'sign', icon: 'upload', signal: 'blue' }]} pick={{ accept: '.docx' }} onPick={(files) => void visit('post', '/bring', {}, { files: files.map(({ id }) => id) })} />
+          {TEMPLATES.map(({ id, name, whole }) => (
+            <ListItem key={id} title={name} leading={[{ kind: 'picture', asset: `${id}.webp`, whole }]} onPress={() => create(id)} />
+          ))}
+        </List>
+      </Section>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Begin } })
+```
+
 ### Chosen rows
 
 `SelectionBar` stands over a list or table as long as rows are chosen, and stays in sight

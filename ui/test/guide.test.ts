@@ -23,6 +23,7 @@ const OPENED: Record<string, Options> = {
   'board.tsx': { view: 'Tasks', data: { cards: [{ id: '1', column: 'todo', title: 'Milk' }] } },
   'links.tsx': { view: 'Start' },
   'marks.tsx': { view: 'Release' },
+  'begin.tsx': { view: 'Begin', data: {} },
   'start.tsx': { view: 'Start', data: { recent: [{ file: '4', version: 'a1', name: 'Plan.docx', seen: '2026-03-02' }] } },
   'shell.tsx': { view: 'Project' },
   'sprint.tsx': { view: 'Sprint' },

@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 115
+export const UI_LEVEL = 116
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -60,6 +60,7 @@ SINCE.Access = 110
 SINCE['Access.total'] = 111
 SINCE.Reactions = 112
 Object.assign(SINCE, { 'List.tiles': 114, 'mark:preview': 114, 'Menu.file': 114, 'icon:sheets': 114 })
+Object.assign(SINCE, { 'List.row': 116, 'ListItem.pick': 116, 'mark:cover': 116 })
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
@@ -132,6 +133,8 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   nodes.forEach(([, type, props]) => {
     if (OUTSIDE_SINCE.has(type) && isOutside(String(props.to))) names.push(`${type}.outside`)
     if (type === 'ListItem' && JSON.stringify(props.leading ?? []).includes('"kind":"preview"')) names.push('mark:preview')
+    if (type === 'ListItem' && /"kind":"(picture|sign)"/.test(JSON.stringify(props.leading ?? []))) names.push('mark:cover')
+    if (type === 'List' && props.tiles === 'row') names.push('List.row')
     if (type === 'ListItem' && JSON.stringify([props.leading, props.trailing]).includes('"hideOnNarrow":')) names.push('ListItem.hideOnNarrow')
   })
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
