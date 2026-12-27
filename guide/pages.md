@@ -1309,6 +1309,29 @@ export async function format(surface: SurfaceArea, selected: { font: string | nu
 }
 ```
 
+A field that counts only for one choice stands behind `when`:
+
+```ts file=surface/split.ts
+import { number, select, when, type SurfaceArea } from '@a-cloud/ui/surface'
+
+export default async (surface: SurfaceArea) => {
+  const answer = await surface.dialog({
+    title: 'Split the document',
+    confirm: 'Split',
+    fields: {
+      how: select('Split', { count: 'After a number of pages', size: 'By size' }),
+      pages: when({ field: 'how', is: 'count' }, number('Pages per file', { least: 1, value: 1, required: true })),
+      megabytes: when({ field: 'how', is: 'size' }, number('Largest size', { least: 1, unit: 'MB', required: true })),
+    },
+  })
+  if (answer) surface.send('split', answer.values)
+}
+```
+
+While it is hidden it is not checked, and it is missing in `values` and `changed`, as its type
+says. `is` is one value or a list of them, also `true` for a checkbox. A whole `section` can
+stand behind `when` too, and a hidden field hides what depends on it.
+
 `at` is the event of the click or key, the element it belongs to, or a point.
 An entry has `id`, `label` and like on `Menu` `icon`, `checked`, `disabled`,
 `danger` and `separator`, and `keys` for the key beside it, written as for `Hotkey`:

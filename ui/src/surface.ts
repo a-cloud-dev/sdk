@@ -5,8 +5,8 @@ export { avatarLook, type AvatarLook } from './avatar.ts'
 export { selectionBar, type SurfaceBar, type SurfaceBarAction, type SurfaceBarHandle } from './surfaceBar.ts'
 export { icon, type IconLook, type IconName } from './icon.ts'
 export {
-  checkbox, colour, date, number, section, select, text, textarea, time,
-  type SurfaceAnchor, type SurfaceAnswer, type SurfaceDialog, type SurfaceEntry, type SurfaceField, type SurfaceFields, type SurfaceSection, type SurfaceTab, type SurfaceTabDialog, type SurfaceTabValues, type SurfaceValues,
+  checkbox, colour, date, number, section, select, text, textarea, time, when,
+  type SurfaceAnchor, type SurfaceAnswer, type SurfaceDialog, type SurfaceEntry, type SurfaceField, type SurfaceFields, type SurfaceSection, type SurfaceTab, type SurfaceTabDialog, type SurfaceTabValues, type SurfaceValues, type SurfaceWhen,
 } from './surfaceAsk.ts'
 
 export type SurfaceTheme = { dark: boolean; locale: string; tokens: Record<string, string>; words?: Record<string, string> }

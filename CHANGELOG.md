@@ -11,6 +11,10 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
+Since 0.117.0 at level 113 a field or section of `surface.dialog` can belong to a choice:
+`when({ field: 'how', is: 'count' }, number('Pages per file'))`. While hidden it is not checked
+and not in `values`. A long word in a dialog breaks and no longer runs over its edge.
+
 Since 0.115.0 at level 112: `<Reactions>` on pages, what people answered with a sign, and
 `surface.emoji({ at })` in a surface. Both open the one emoji picker of the cloud.
 

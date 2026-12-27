@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { checkbox, colour, date, number, section, select, text, textarea, time, type SurfaceArea } from '../src/surface.ts'
+import { checkbox, colour, date, number, section, select, text, textarea, time, when, type SurfaceArea } from '../src/surface.ts'
 
 type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 
@@ -26,6 +26,17 @@ export async function typed(surface: SurfaceArea) {
   const dialogTyped: Same<NonNullable<typeof got>['values'], Wanted> = true
   const changedTyped: Same<NonNullable<typeof got>['changed'][number], keyof Wanted> = true
   return [menuTyped, dialogTyped, changedTyped]
+}
+
+export async function typedByChoice(surface: SurfaceArea) {
+  const fields = {
+    how: select('Split', { count: 'After a number of pages', size: 'By size' }),
+    pages: when({ field: 'how', is: 'count' }, number('Pages per file', { required: true })),
+    limit: when({ field: 'how', is: ['size'] }, section('Size', { most: number('Largest size', { required: true }) })),
+  }
+  const got = await surface.dialog({ title: 'Split', confirm: 'Split', fields })
+  const choiceTyped: Same<NonNullable<typeof got>['values'], { how: 'count' | 'size'; pages?: number; most?: number }> = true
+  return choiceTyped
 }
 
 export async function typedEmoji(surface: SurfaceArea, event: MouseEvent) {
