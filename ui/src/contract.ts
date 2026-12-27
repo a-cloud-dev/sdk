@@ -149,7 +149,7 @@ export const contract = {
   Menu: component('none', { label: short, icon: v.optional(icon), items: v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries)) }, { choose: key }),
   Switch: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Empty: component('nodes', { title: short, body: v.optional(short), icon: v.optional(icon) }, {}),
-  Toast: component('none', { message: short, action: v.optional(short) }, { action: v.null() }),
+  Toast: component('none', { message: short, action: v.optional(short), second: v.optional(short) }, { action: v.null(), second: v.null() }),
   RichText: component(
     'none',
     { label: short, value: v.nullable(doc), placeholder: v.optional(short), variant: v.optional(v.picklist(['field'])), readOnly: flag, autoFocus: flag, blocks: v.optional(v.pipe(v.array(appBlock), v.maxLength(LIMITS.entries))), session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(v.pipe(v.array(passage), v.maxLength(LIMITS.entries))), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
