@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { checkbox, colour, date, number, section, select, text, textarea, time, when, type SurfaceArea } from '../src/surface.ts'
+import { checkbox, colour, date, fact, number, password, section, select, text, textarea, time, when, type SurfaceArea } from '../src/surface.ts'
 
 type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 
@@ -39,6 +39,15 @@ export async function typedByChoice(surface: SurfaceArea) {
   const got = await surface.dialog({ title: 'Split', confirm: 'Split', fields })
   const choiceTyped: Same<NonNullable<typeof got>['values'], { how: 'count' | 'size'; pages?: number; most?: number }> = true
   return choiceTyped
+}
+
+export async function typedWithFacts(surface: SurfaceArea) {
+  const fields = { pages: fact('Pages', '12'), key: password('Password', { required: true, example: 'As you got it' }), more: section('More', { size: fact('Size', '3 MB'), scale: number('Scale', { between: true, example: '1.5' }) }) }
+  const got = await surface.dialog({ title: 'Open', confirm: 'Open', fields, error: 'The file could not be opened' })
+  const factsTyped: Same<NonNullable<typeof got>['values'], { key: string; scale: number | null }> = true
+  // @ts-expect-error a password has no value to start with
+  password('Password', { value: 'secret' })
+  return factsTyped
 }
 
 export async function typedEmoji(surface: SurfaceArea, event: MouseEvent) {
@@ -102,6 +111,8 @@ test('a field is plain data the cloud can draw', () => {
   })
   expect(number('Width', { unit: 'mm', least: 1, most: 500, value: null })).toEqual({ kind: 'number', label: 'Width', unit: 'mm', least: 1, most: 500, value: null })
   expect(colour('Fill', { none: 'No fill' })).toEqual({ kind: 'colour', label: 'Fill', none: 'No fill' })
+  expect(password('Password', { required: true })).toEqual({ kind: 'password', label: 'Password', required: true })
+  expect(fact('Pages', '12')).toEqual({ kind: 'fact', label: 'Pages', value: '12' })
   expect(section('Size', { font: text('Font', { suggestions: ['Carlito'] }) })).toEqual({
     kind: 'section',
     title: 'Size',

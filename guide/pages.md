@@ -1429,11 +1429,13 @@ used twice is an error. `columns: 2` puts two fields side by side where there is
 | --- | --- | --- |
 | `text(label)` | text | `suggestions` are offered, any other text is as good |
 | `textarea(label)` | text | |
-| `number(label)` | a number, or `null` when empty and not `required` | `least`, `most`, `step`, `unit` |
+| `password(label)` | text | never named in `changed`; the browser fills nothing in. Never ask for the password of a.cloud |
+| `number(label)` | a number, or `null` when empty and not `required` | `least`, `most`, `step`, `between`, `unit` |
 | `select(label, choices)` | the key of the choice | the first is chosen without `value` |
 | `checkbox(label)` | `true` or `false` | |
 | `date(label)`, `time(label)` | `2026-12-27`, `14:30`, or empty | |
 | `colour(label)` | `#1a73e8`, or empty | `none` is the word for no colour and offers it |
+| `fact(label, value)` | nothing | a name and its value, only to read |
 
 - `value: null` says that what is selected differs. The field says so, and answers
   `null` until it is touched: change only what stands in `changed`.
@@ -1441,10 +1443,17 @@ used twice is an error. `columns: 2` puts two fields side by side where there is
   or `pt` a person may type any of the four, and a comma or a point as in their
   language. Another `unit`, such as `%`, is only shown.
 - `step` is how far an arrow key goes, 1 when left out. Without a unit of length a
-  number between two steps is refused, so allow halves with `step: 0.5`.
+  number between two steps is refused, so allow halves with `step: 0.5`, or any number
+  with `between: true`: then `step` is only for the arrow keys.
+- `example` shows in an empty `text`, `textarea`, `password` or `number` what an answer
+  looks like. It is no answer.
 - a.cloud checks `required`, `maxLength`, `least` and `most` and brings the first
   wrong field to the front, also from another tab. For more, ask again with `value`
-  in the fields and `errors`.
+  in the fields and `errors`, or with `error` for what is wrong with the whole dialog.
+  A password starts empty again.
+
+What this section says of `password`, `fact`, `example`, `error` and `between` needs level 118.
+A cloud below it refuses such a dialog.
 
 Both answer `null` when left without a choice. They open only right after a
 click or key press in the surface, one at a time: a second answers the first

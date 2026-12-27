@@ -23,7 +23,7 @@ type Chosen = string | number | boolean
 export type SurfaceWhen = { readonly field: string; readonly is: Chosen | readonly Chosen[] }
 
 export type SurfaceField<Answer> = {
-  readonly kind: 'text' | 'textarea' | 'number' | 'select' | 'checkbox' | 'date' | 'time' | 'colour'
+  readonly kind: 'text' | 'textarea' | 'password' | 'number' | 'select' | 'checkbox' | 'date' | 'time' | 'colour'
   readonly label: string
   readonly value?: string | number | boolean | null
   readonly required?: boolean
@@ -34,17 +34,22 @@ export type SurfaceField<Answer> = {
   readonly least?: number
   readonly most?: number
   readonly step?: number
+  readonly between?: boolean
+  readonly example?: string
   readonly none?: string
   readonly when?: SurfaceWhen
   /** Only for the type of the answer; never set. */
   readonly answer?: Answer
 }
 
-type SectionFields = { readonly [key: string]: SurfaceField<unknown> }
+/** A name and its value, only to read. It has no answer. */
+export type SurfaceFact = { readonly kind: 'fact'; readonly label: string; readonly value: string; readonly when?: SurfaceWhen }
+
+type SectionFields = { readonly [key: string]: SurfaceField<unknown> | SurfaceFact }
 
 export type SurfaceSection<Fields extends SectionFields = SectionFields> = { readonly kind: 'section'; readonly title: string; readonly fields: Fields; readonly when?: SurfaceWhen }
 
-export type SurfaceFields = { readonly [key: string]: SurfaceField<unknown> | SurfaceSection }
+export type SurfaceFields = { readonly [key: string]: SurfaceField<unknown> | SurfaceFact | SurfaceSection }
 
 export type SurfaceTab<Fields extends SurfaceFields = SurfaceFields> = { readonly title: string; readonly fields: Fields }
 
@@ -73,6 +78,8 @@ type Asked<Answers> = {
   readonly danger?: boolean
   /** Two fields side by side where there is room. */
   readonly columns?: 2
+  /** What went wrong with the dialog as a whole, when you ask again. */
+  readonly error?: string
   /** What to say under a field, when you ask again. */
   readonly errors?: { readonly [Key in keyof Answers]?: string }
 }
@@ -86,14 +93,20 @@ export type AskDialog = {
 }
 
 type Started<Value> = { value?: Value; required?: boolean }
-type Written = Started<string> & { maxLength?: number }
-type Measured = {
+type Example = {
+  /** What such an answer looks like, shown while the field is empty. It is no answer. */
+  example?: string
+}
+type Written = Started<string> & Example & { maxLength?: number }
+type Measured = Example & {
   /** The unit of `value` and of the answer. `mm`, `cm`, `in` and `pt` are converted into each other as the person types them. */
   unit?: string
   least?: number
   most?: number
-  /** How far an arrow key goes, 1 when left out. Without a unit of length nothing between two steps is taken. */
+  /** How far an arrow key goes, 1 when left out. Without a unit of length nothing between two steps is taken, unless `between` says so. */
   step?: number
+  /** Takes any number between two steps too, so that `step` is only for the arrow keys. */
+  between?: boolean
 }
 
 /** `value: null` says that what is selected differs: the field stays empty, says so, and answers `null` until it is touched. */
@@ -114,6 +127,15 @@ export function textarea(label: string, more: Mixed<Written>): SurfaceField<stri
 export function textarea(label: string, more: object = {}): SurfaceField<string | null> {
   return { kind: 'textarea', label, ...more }
 }
+
+/**
+ * A password. It stands only in `values`: `changed` does not name it, and it has no `value` to start with.
+ * The browser fills nothing in: what it knows for this address is the password of the cloud, which is none of yours.
+ */
+export const password = (label: string, more: { required?: boolean; maxLength?: number } & Example = {}): SurfaceField<string> => ({ kind: 'password', label, ...more })
+
+/** A name and its value, only to read, such as `fact('Pages', '12')`. */
+export const fact = (label: string, value: string): SurfaceFact => ({ kind: 'fact', label, value })
 
 /** Without `required` an empty field answers `null`. */
 export function number(label: string, more: Measured & Started<number> & { required: true }): SurfaceField<number>
@@ -164,4 +186,4 @@ export const section = <Fields extends SectionFields>(title: string, fields: Fie
  * Shows `part` only while the field `field` has the value `is`, or one of several:
  * `when({ field: 'how', is: 'count' }, number('Pages per file'))`. While hidden it is not checked and not in `values`.
  */
-export const when = <Part extends SurfaceField<unknown> | SurfaceSection>(condition: SurfaceWhen, part: Part): Part & Conditional => ({ ...part, when: condition })
+export const when = <Part extends SurfaceField<unknown> | SurfaceFact | SurfaceSection>(condition: SurfaceWhen, part: Part): Part & Conditional => ({ ...part, when: condition })
