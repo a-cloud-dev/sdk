@@ -21,6 +21,12 @@ test('a notice asks for an answer with up to four actions', () => {
   expect([safeParse(contract.Notice.props, { title: 'x', actions: five }).success, safeParse(contract.Notice.props, {}).success]).toEqual([false, false])
 })
 
+test('an answer may be an address, an older cloud says that it cannot open it', () => {
+  const join = { title: 'Harbour', actions: [{ id: 'join', label: 'Join', to: 'https://call.example.test/a' }] }
+  expect(safeParse(contract.Notice.props, join).success).toBe(true)
+  expect([missing([[1, 'Notice', join, [], []]], 104), missing([[1, 'Notice', call, [], []]], 104)]).toEqual(['Notice.to', null])
+})
+
 test('a cloud without notices says so', () => {
   expect(missing([[1, 'Notice', call, [], []]], 65)).toBe('Notice')
 })
