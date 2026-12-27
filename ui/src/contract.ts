@@ -12,7 +12,7 @@ import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, ti
 import type { Json } from './protocol.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
-import { avatarProps, chipProps, colour, iconProps, ICONS, mark, marks, rowMarks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
+import { avatarProps, chipProps, colour, iconProps, ICONS, leadMarks, mark, marks, rowMarks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
 
 export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
 
@@ -41,6 +41,9 @@ const chosen = v.pipe(v.array(short), v.maxLength(LIMITS.chosen))
 export const toldKeys = v.pipe(v.string(), v.regex(/^((mod\+)?((alt\+)?(shift\+)?|shift\+alt\+)(enter|escape|tab|space|delete|arrows|up|down|left|right|f\d{1,2}|[^\s+])|\+)( [a-z0-9])?$/, 'not a key'))
 const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: v.optional(address) }
 const menuItem = v.strictObject({ ...menuEntry, items: v.optional(v.pipe(v.array(v.strictObject(menuEntry)), v.maxLength(LIMITS.entries))) })
+const choosing = { ...menuEntry, file: v.optional(v.strictObject({ accept: v.optional(short), multiple: flag })) }
+const choice = v.strictObject({ ...choosing, items: v.optional(v.pipe(v.array(v.strictObject(choosing)), v.maxLength(LIMITS.entries))) })
+const picked = v.strictObject({ id: key, files: v.pipe(v.array(upload), v.minLength(1), v.maxLength(LIMITS.files)) })
 const action = v.strictObject({ id: key, icon, label: short, text: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(40))), pressed: flag, disabled: flag, danger: flag })
 const hit = v.strictObject({ id: nodeId, label: short, text: short })
 const found = v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short, hits: v.pipe(v.array(hit), v.maxLength(LIMITS.hits)) })
@@ -99,7 +102,7 @@ export const contract = {
   NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
   NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, count: v.optional(count), strong: flag, signal: v.optional(v.picklist(SIGNALS)), menu: v.optional(v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries))), problem: v.optional(v.strictObject({ text: short, action: v.optional(short) })) }, { press: v.null(), choose: key, problem: v.null() }),
   MonthPicker: component('none', { label: short, value: shownDay, weekStart: v.optional(weekday), weekNumbers: flag }, { change: shownDay }),
-  NavAction: component('none', { label: short, icon: v.optional(icon), items: v.optional(v.pipe(v.array(menuItem), v.minLength(1), v.maxLength(LIMITS.entries))) }, { press: v.null(), choose: key }),
+  NavAction: component('none', { label: short, icon: v.optional(icon), items: v.optional(v.pipe(v.array(choice), v.minLength(1), v.maxLength(LIMITS.entries))) }, { press: v.null(), choose: key, file: picked }),
   SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions, menu: v.optional(v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries))) }, { close: v.null(), action: key, choose: key }),
   Windows: component('nodes', {}, {}),
   Ribbon: component('nodes', ribbonProps, ribbonEvents),
@@ -111,12 +114,12 @@ export const contract = {
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
     'nodes',
-    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag, loading: flag },
+    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag, loading: flag, tiles: flag },
     { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: short },
   ),
   ListItem: component(
     'nodes',
-    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(rowMarks), trailing: v.optional(rowMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(v.pipe(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(100))), v.maxLength(20))), meta: v.optional(short), to: v.optional(short), file: v.optional(key), leading: v.optional(leadMarks), trailing: v.optional(rowMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(v.pipe(v.array(action), v.maxLength(LIMITS.actions))) },
     { press: v.null(), action: key, check: v.boolean() },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
@@ -154,7 +157,7 @@ export const contract = {
   SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag, wide: flag }, { change: long, submit: long }),
   ToggleChip: component('none', { label: short, pressed: v.boolean(), mark: v.optional(mark) }, { change: v.boolean() }),
   Spacer: component('none', {}, {}),
-  Menu: component('none', { label: short, icon: v.optional(icon), items: v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries)) }, { choose: key }),
+  Menu: component('none', { label: short, icon: v.optional(icon), items: v.pipe(v.array(choice), v.maxLength(LIMITS.entries)) }, { choose: key, file: picked }),
   Switch: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Empty: component('nodes', { title: short, body: v.optional(short), icon: v.optional(icon) }, {}),
   Toast: component('none', { message: short, action: v.optional(short), second: v.optional(short) }, { action: v.null(), second: v.null() }),

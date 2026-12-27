@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { applyCommit, emptyTree, Refused } from '../src/check.ts'
+import { missing } from '../src/level.ts'
 import type { WireNode } from '../src/protocol.ts'
 
 const local = (path: string) => path.startsWith('/') && !path.startsWith('//')
@@ -32,9 +33,23 @@ test.each([
   ['an unknown property', [{ kind: 'text', text: 'x', className: 'fixed' }]],
   ['an unknown kind', [{ kind: 'html', html: '<b>x</b>' }]],
   ['a text over its limit', [{ kind: 'text', text: 'x'.repeat(201) }]],
+  ['a preview of something that is no file id', [{ kind: 'preview', file: '../admin', version: 'a' }]],
+  ['a preview without the version of the file', [{ kind: 'preview', file: '4' }]],
   ['more marks than the limit', Array.from({ length: 13 }, () => ({ kind: 'text', text: 'x' }))],
 ])('%s is refused', (_, leading) => {
   expect(() => apply({ leading })).toThrow(Refused)
+})
+
+test('the picture of a file stands before a row, and nowhere else', () => {
+  const picture = [{ kind: 'preview', file: '41', version: 'a1' }]
+  expect(apply({ leading: picture }).nodes.size).toBe(3)
+  expect(() => apply({ trailing: picture })).toThrow(Refused)
+})
+
+test('a cloud before level 114 says that it lacks the picture and the tiles', () => {
+  const nodes = row({ leading: [{ kind: 'preview', file: '41', version: 'a1' }] })
+  expect([missing(nodes, 113), missing(nodes, 114)]).toEqual(['mark:preview', null])
+  expect(missing([[2, 'List', { tiles: true }, [], []]], 113)).toBe('List.tiles')
 })
 
 const elements = (nodes: WireNode[]) => applyCommit(emptyTree, { nodes: [[1, 'Page', { title: 'x' }, [], [2]], ...nodes], roots: [1] }, local, 'strict')

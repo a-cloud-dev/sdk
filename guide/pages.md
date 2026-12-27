@@ -315,7 +315,7 @@ definePlugin({ views: { Tasks } })
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | an entry in a `NavSection`: a link with `to`, to a page of the plugin or outside (`https:` opens a tab of its own, `mailto:`, `tel:`, `sms:`), or something that acts with `onPress`, such as a filter or a calendar shown and hidden (`pressed` says it is on); `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot); with `signal` it is a tick in that colour, on while `pressed`; `menu` puts a menu at its end and `onChoose` tells the choice; `problem` (`text`, `action`) puts a warning sign beside the name that tells the text on a press, with a button that tells `onProblem` |
 | `MonthPicker` | a small month to press a day in, for the side bar, also in a `NavSection`: `value` is the day marked, `weekStart` and `weekNumbers` as in `Calendar`; `onChange` gets the day pressed; walking with the arrow keys tells nothing until Enter or Space |
-| `NavAction` | the main action of your app: the button above the side bar, on a phone the round button at the lower right. With `items` (as of a `Menu`) it opens them and `onChoose` tells the choice, for an app that makes several kinds of things. Nothing to do for that; lists keep room below their last row |
+| `NavAction` | the main action of your app: the button above the side bar, on a phone the round button at the lower right. With `items` (as of a `Menu`) it opens them and `onChoose` tells the choice, for an app that makes several kinds of things; an entry with `file` opens the file chooser, as in a `Menu`. Nothing to do for that; lists keep room below their last row |
 | `ListColumn` | a list between the side bar and the content, directly in the page, as wide as the person drags it: `label`, `actions` (as of a `Section`, told with `onAction`), any elements as children, mostly `List`s of rows. On a phone only one of the two is shown: the column, or with `open` the content with a way back (`onBack`) |
 | `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words; `actions` (as of a `Section`) are buttons in its head, told with `onAction`; one of them may be `primary`, such as "Save"; `menu` (entries as of a `Menu`) holds the rest, told with `onChoose`. A panel that a person opens by a press takes the keyboard, unless a field in it wants it, and gives it back when it closes; one that opens by itself, with the page, or while somebody types leaves the keyboard where it is |
 | `Ribbon` | the ribbon of an editor, directly in the page: `label`, `tabs` (data: tabs, groups, controls; see below), `file` (word of a first tab), and apart from the structure `values` (by command id: `pressed`, `value`, `mixed`, `disabled`, `hidden`, `label`, `off`: entries of its menu that are greyed), `shown` (ids of tabs for a chosen thing), `tab`. `onCommand({ id, value })`, `onPreview({ id, value })` while a choice is under the pointer (`null` on leaving), `onFile`, `onTab`. Call `focus()` of your surface in `onCommand`. A group shrinks by its `shrink` (lowest first) down to one button. The structure is sent once, values as they change. A `menu` or `split` holds `menu` entries (with `icon`, a text `sample`, a `swatch`, under `group` headings, `grid` for cells), `colours` and a `squares` field for a table (value `3x4`). A `select` with `free` takes a typed value, a `stepper` has a `unit` and fractional `step`. A full example: `ui/test/wordHome.ts` |
@@ -361,7 +361,7 @@ definePlugin({ views: { Tasks } })
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
 | `ToggleChip` | a filter that is on or off; `mark` shows a face, an icon or a tag in place of the words, which then name it, as for people to filter by |
 | `Spacer` | pushes what follows to the end of a `Row` |
-| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is. `signal` puts a dot of that colour before an entry, with `signalLabel` for its name where the entry does not say it, and `items` makes an entry open further ones, one level deep. `keys` shows the key that does the same, written as for `Hotkey`, which listens for it; `onChoose` gets the `id` of the entry that was pressed |
+| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is. `signal` puts a dot of that colour before an entry, with `signalLabel` for its name where the entry does not say it, and `items` makes an entry open further ones, one level deep. `keys` shows the key that does the same, written as for `Hotkey`, which listens for it; `onChoose` gets the `id` of the entry that was pressed. An entry with `file` (`accept`, `multiple`, both may be left out) opens the file chooser of the device instead: a.cloud uploads what was picked and shows how far it is, then `onFile({ id, files })` gets the uploads as `onChange` of a `FileField` does. Send their ids with `visit('post', path, { files: files.map((file) => file.id) })` |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words; `variant="field"` with `onChange` is a field of a form, with its label above and a small toolbar, for a description or a note: keep the document you were told, as with every field |
@@ -462,6 +462,39 @@ definePlugin({ views: { Release } })
 
 `AppHeader`, `SidePanel`, `NavSection` and `NavAction` stand directly in
 `Page`. `settings` on `Page` is where the gear of the app leads.
+
+### Pictures of files
+
+A row shows the picture of a file of the person with a `preview` in its `leading`. `file` is the
+id of the file and `version` its version, both as `files` gives them. With `tiles` a `List` draws
+its rows as tiles, the picture large on top, as on a start page.
+
+```tsx file=start.tsx
+import { definePlugin, List, ListItem, Page } from '@a-cloud/ui'
+
+type Recent = { file: string; version: string; name: string; seen: string }
+
+function Start({ recent }: { recent: Recent[] }) {
+  return (
+    <Page title="Documents">
+      <List label="Recent" tiles empty="Nothing opened yet">
+        {recent.map(({ file, version, name, seen }) => (
+          <ListItem key={file} title={name} to={`/edit/${file}`} leading={[{ kind: 'preview', file, version }]} trailing={[{ kind: 'date', value: seen, show: 'relative' }]} />
+        ))}
+      </List>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Start } })
+```
+
+a.cloud loads the picture itself, with the session of the person and once it comes into sight.
+Your plugin never gets its bytes and does not hear whether there is one. Whoever may not see the
+file, or when there is no picture, gets the icon of its type, taken from the ending of `name`, or of
+the `title` without it. Give `name` when your title leaves the ending out. A tile draws title,
+`description`, `leading`, `trailing`, `actions` as a menu, and its link or press; it is not dragged
+or ticked.
 
 ### Chosen rows
 
@@ -1173,6 +1206,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `open(address)` | opens a `https:`, `mailto:` or `tel:` address; only right after a click or a key press in the surface |
 | `download(name, blob?)` | saves one of `files` to the device of the person, or with `blob` what the surface made itself, under `name`; only right after a click or a key press in the surface |
 | `onFocus(fn)` | the page put the keyboard here: focus your own field then |
+| `onStay(fn)` | somebody was asked whether to leave with something unsaved, by the browser or by a.cloud, and stayed: save at once. Told once for each question, about half a second after the browser asked. After "leave" it is not told, unless the next page takes longer than that to answer, so only save in it |
 | `menu(entries, { at, label })` | opens a menu of a.cloud at `at`, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `onHold(element, fn)` | a finger or pen held on `element` for half a second and lifted, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `dialog({ title, confirm, fields })`, or `tabs` | asks with a dialog of a.cloud, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |

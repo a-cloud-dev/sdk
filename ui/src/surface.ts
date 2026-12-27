@@ -62,6 +62,11 @@ export type SurfaceArea<Data extends Json = Json> = {
   readonly print: () => void
   /** Hears that the page put the keyboard here; focus your own field then. */
   readonly onFocus: Listen<null>
+  /**
+   * Hears that somebody was asked whether to leave the page with something unsaved, and stayed: save now.
+   * Not on a cloud below level 115, where it is `undefined`.
+   */
+  readonly onStay: Listen<null>
   /** Opens a `https:`, `mailto:`, `tel:` or `sms:` address. Only right after a click or key press here. */
   readonly open: (address: string) => Promise<void>
   /** Saves one of `files` to the person's device. Only right after a click or key press here. */

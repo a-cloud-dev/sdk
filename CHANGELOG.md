@@ -12,7 +12,7 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.117.2. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.119.1. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -26,6 +26,15 @@ the image of a release for the `v` in front of its version.
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
+Since 0.119.0 at level 115 a surface hears with `surface.onStay(run)` that somebody was asked
+whether to leave the page with something unsaved, and stayed.
+
+Since 0.118.0 at level 114 a row can show the picture of a file, `{ kind: 'preview', file, version }`
+in the `leading` of a `ListItem`, and `<List tiles>` draws its rows as tiles with that picture on top.
+a.cloud draws it with the session of the person; the app never gets the bytes.
+An entry of a `Menu` or `NavAction` with `file: { accept, multiple }` opens the file chooser of the device,
+and `onFile({ id, files })` gets the uploads. New icons: `combine` and `recognise`.
 
 Since 0.117.0 at level 113 a field or section of `surface.dialog` can belong to a choice:
 `when({ field: 'how', is: 'count' }, number('Pages per file'))`. While hidden it is not checked

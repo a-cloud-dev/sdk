@@ -28,6 +28,17 @@ test('the main action of an app may offer a choice, and an older cloud says that
   expect([missing(action({ items: kinds }), 107), missing(action({ items: kinds }), 108), missing(action({}), 107)]).toEqual(['NavAction.items', null, null])
 })
 
+test('an entry of a menu may ask for a file of the device, and an older cloud says that it cannot', () => {
+  const items = [{ id: 'add', label: 'Add pages', file: { accept: '.pdf', multiple: true } }]
+  const files = [{ id: 'u1', name: 'a.pdf', size: 3 }]
+  const nodes: WireNode[] = [[1, 'Menu', { label: 'New', items }, ['file'], []]]
+
+  expect(safeParse(contract.Menu.props, { label: 'New', items }).success).toBe(true)
+  expect(safeParse(contract.NavAction.events.file, { id: 'add', files }).success).toBe(true)
+  expect(safeParse(contract.NavItem.props, { label: 'New', menu: items }).success).toBe(false)
+  expect([missing(nodes, 113), missing(nodes, 114)]).toEqual(['Menu.file', null])
+})
+
 test('a search hands over what it found, and an older cloud says that it cannot show it', () => {
   const hits = [{ id: 'hit:1', label: 'Lunch', note: 'Friday, with Ben', icon: 'calendar', signal: 'green' }]
 

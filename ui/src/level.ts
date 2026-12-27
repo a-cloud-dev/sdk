@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 113
+export const UI_LEVEL = 115
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -59,12 +59,14 @@ SINCE.SelectionBar = 109
 SINCE.Access = 110
 SINCE['Access.total'] = 111
 SINCE.Reactions = 112
+Object.assign(SINCE, { 'List.tiles': 114, 'mark:preview': 114, 'Menu.file': 114, 'icon:sheets': 114 })
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
 const RIBBON_ICON = iconUsed(ICONS.slice(ICONS.indexOf('bold'), ICONS.indexOf('archive')))
 const ACTION_ICON = iconUsed(ICONS.slice(ICONS.indexOf('archive'), ICONS.indexOf('undo')))
 const FILE_ICON = iconUsed(ICONS.slice(ICONS.indexOf('undo'), ICONS.indexOf('restore')))
+const SHEET_ICON = iconUsed(['combine', 'recognise'])
 const TYPE_ICON = iconUsed(ICONS.slice(ICONS.indexOf('document')))
 
 export type Commit = { nodes: WireNode[]; roots: number[] }
@@ -123,10 +125,13 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (menus.some((items) => JSON.stringify(items).includes('"signal":'))) names.push('Menu.signal')
   if (menus.some((items) => JSON.stringify(items).includes('"keys":'))) names.push('Menu.keys')
   if (nodes.some(([, type, props]) => type === 'Page' && JSON.stringify(props.search ?? {}).includes('"hits":'))) names.push('Page.hits')
+  if (nodes.some(([, type, props]) => (type === 'Menu' || type === 'NavAction') && JSON.stringify(props.items ?? []).includes('"file":{'))) names.push('Menu.file')
+  if (nodes.some(([, , props]) => SHEET_ICON.test(JSON.stringify(props)))) names.push('icon:sheets')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
   nodes.forEach(([, type, props]) => {
     if (OUTSIDE_SINCE.has(type) && isOutside(String(props.to))) names.push(`${type}.outside`)
+    if (type === 'ListItem' && JSON.stringify(props.leading ?? []).includes('"kind":"preview"')) names.push('mark:preview')
     if (type === 'ListItem' && JSON.stringify([props.leading, props.trailing]).includes('"hideOnNarrow":')) names.push('ListItem.hideOnNarrow')
   })
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null

@@ -28,6 +28,8 @@ export async function typed(surface: SurfaceArea) {
   return [menuTyped, dialogTyped, changedTyped]
 }
 
+export const typedStay = (surface: SurfaceArea): (() => void) => surface.onStay(() => surface.send('save'))
+
 export async function typedByChoice(surface: SurfaceArea) {
   const fields = {
     how: select('Split', { count: 'After a number of pages', size: 'By size' }),
