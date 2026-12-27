@@ -1,8 +1,11 @@
 import type { Json } from './protocol.ts'
-import type { SurfaceAnchor, SurfaceAnswers, SurfaceDialog, SurfaceEntry, SurfaceField } from './surfaceAsk.ts'
+import type { AskDialog, SurfaceAnchor, SurfaceEntry } from './surfaceAsk.ts'
 
 export { avatarLook, type AvatarLook } from './avatar.ts'
-export { checkbox, date, number, select, text, textarea, time, type SurfaceAnchor, type SurfaceAnswers, type SurfaceDialog, type SurfaceEntry, type SurfaceField } from './surfaceAsk.ts'
+export {
+  checkbox, colour, date, number, section, select, text, textarea, time,
+  type SurfaceAnchor, type SurfaceAnswer, type SurfaceDialog, type SurfaceEntry, type SurfaceField, type SurfaceFields, type SurfaceSection, type SurfaceTab, type SurfaceTabDialog, type SurfaceTabValues, type SurfaceValues,
+} from './surfaceAsk.ts'
 
 export type SurfaceTheme = { dark: boolean; locale: string; tokens: Record<string, string> }
 export type SurfaceMessage = { type: string; data: Json }
@@ -63,8 +66,11 @@ export type SurfaceArea<Data extends Json = Json> = {
   readonly download: (name: string, blob?: Blob) => Promise<void>
   /** The menu of the cloud at `at`; answers the chosen id, or `null`. Only right after a click or key press here. */
   readonly menu: <const Entries extends readonly SurfaceEntry[]>(entries: Entries, options: { at: SurfaceAnchor; label: string }) => Promise<Entries[number]['id'] | null>
-  /** A dialog of the cloud with fields; answers their values, or `null` when cancelled. Only right after a click or key press here. */
-  readonly dialog: <Fields extends Readonly<Record<string, SurfaceField<unknown>>>>(dialog: SurfaceDialog<Fields>) => Promise<SurfaceAnswers<Fields> | null>
+  /**
+   * A dialog of the cloud with `fields` or `tabs`; answers `{ values, changed }`, or `null` when cancelled.
+   * The same key twice is an error. Only right after a click or key press here.
+   */
+  readonly dialog: AskDialog
   /** Channels in which several people work on one subject at once. */
   readonly live: { readonly join: (kind: string, id: string, handlers: LiveHandlers) => Promise<LiveRoom> }
 }

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { checkbox, date, number, select, text, textarea, time, type SurfaceArea } from '../src/surface.ts'
+import { checkbox, colour, date, number, section, select, text, textarea, time, type SurfaceArea } from '../src/surface.ts'
 
 type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 
@@ -23,8 +23,47 @@ export async function typed(surface: SurfaceArea) {
     errors: { title: 'Already taken' },
   })
   type Wanted = { title: string; note: string; guests: number | null; seats: number; allDay: boolean; day: string; at: string; colour: 'red' | 'green' }
-  const dialogTyped: Same<NonNullable<typeof got>, Wanted> = true
-  return [menuTyped, dialogTyped]
+  const dialogTyped: Same<NonNullable<typeof got>['values'], Wanted> = true
+  const changedTyped: Same<NonNullable<typeof got>['changed'][number], keyof Wanted> = true
+  return [menuTyped, dialogTyped, changedTyped]
+}
+
+export async function typedAsSelected(surface: SurfaceArea, selected: { font: string | null; bold: boolean | null; size: number | null }) {
+  const fields = { font: text('Font', { value: selected.font }), bold: checkbox('Bold', { value: selected.bold }), size: number('Size', { value: selected.size }) }
+  const got = await surface.dialog({ title: 'Font', confirm: 'Apply', fields })
+  const selectedTyped: Same<NonNullable<typeof got>['values'], typeof selected> = true
+  return selectedTyped
+}
+
+export async function typedInParts(surface: SurfaceArea) {
+  const sizes = { width: number('Width', { unit: 'mm', least: 1, most: 500, step: 0.5, required: true }), height: number('Height', { unit: 'mm', value: null }) }
+  const got = await surface.dialog({
+    title: 'Paragraph',
+    confirm: 'Apply',
+    columns: 2,
+    fields: { size: section('Size', sizes), look: section('Look', { fill: colour('Fill', { value: '#1a73e8', none: 'No fill' }) }), font: text('Font', { value: null, suggestions: ['Carlito'] }) },
+    errors: { width: 'Too wide' },
+  })
+  type Wanted = { width: number; height: number | null; fill: string; font: string | null }
+  const sectionsTyped: Same<NonNullable<typeof got>['values'], Wanted> = true
+
+  const tabbed = await surface.dialog({
+    title: 'Page',
+    confirm: 'Apply',
+    tabs: [
+      { title: 'Paper', fields: { size: section('Size', sizes), way: select('Way', { up: 'Upright', across: 'Across' }, { value: null }) } },
+      { title: 'More', fields: { even: checkbox('Even pages', { value: null }) } },
+    ],
+    errors: { even: 'Not with one page' },
+  })
+  type Tabbed = { width: number; height: number | null; way: 'up' | 'across' | null; even: boolean | null }
+  const tabsTyped: Same<NonNullable<typeof tabbed>['values'], Tabbed> = true
+
+  // @ts-expect-error either fields or tabs
+  await surface.dialog({ title: 'x', confirm: 'x', fields: {}, tabs: [] })
+  // @ts-expect-error an error for a field that is not there
+  await surface.dialog({ title: 'x', confirm: 'x', fields: { a: text('A') }, errors: { b: 'x' } })
+  return [sectionsTyped, tabsTyped]
 }
 
 test('a field is plain data the cloud can draw', () => {
@@ -35,5 +74,12 @@ test('a field is plain data the cloud can draw', () => {
     label: 'Colour',
     options: [{ value: 'red', label: 'Red' }, { value: 'green', label: 'Green' }],
     value: 'green',
+  })
+  expect(number('Width', { unit: 'mm', least: 1, most: 500, value: null })).toEqual({ kind: 'number', label: 'Width', unit: 'mm', least: 1, most: 500, value: null })
+  expect(colour('Fill', { none: 'No fill' })).toEqual({ kind: 'colour', label: 'Fill', none: 'No fill' })
+  expect(section('Size', { font: text('Font', { suggestions: ['Carlito'] }) })).toEqual({
+    kind: 'section',
+    title: 'Size',
+    fields: { font: { kind: 'text', label: 'Font', suggestions: ['Carlito'] } },
   })
 })
