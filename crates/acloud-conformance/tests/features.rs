@@ -133,6 +133,7 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
             "keep b1",
             "create a.txt from b1",
             "preview f2 from b1",
+            "replace f2 after 1 with b1",
             "begin",
             "publish noted note 4",
             "changed note 4",

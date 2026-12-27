@@ -131,6 +131,18 @@ impl files::Host for Journal {
     ) -> Answer<files::Entry> {
         Ok(entry(&id))
     }
+
+    fn replace_end(
+        &mut self,
+        id: String,
+        kept: u64,
+        end: String,
+        _: String,
+        _: files::Keep,
+    ) -> Answer<files::Entry> {
+        self.note(format!("replace {id} after {kept} with {end}"));
+        Ok(entry(&id))
+    }
 }
 
 impl events::Host for Journal {
