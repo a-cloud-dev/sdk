@@ -375,6 +375,7 @@ definePlugin({ views: { Tasks } })
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]`, `+` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`), `mod+z` and `mod+shift+z` to undo and redo, which a text field keeps for itself, and `mod+p` to print. Two keys with one label share a row in the list behind `?`, and `group` puts keys under a heading there. Without `onPress` the key is only told in that list, for one that a `Surface` hears itself; it may then be any, such as `alt+n`, `mod+shift+x`, `f2` or `arrows` |
 | `Popover` | a small panel at its button |
+| `Reactions` | what people answered with a sign, see [Reactions](#reactions) |
 | `Access` | who may do what with a thing, see [Who has access](#who-has-access) |
 | `SelectionBar` | what can be done with the chosen rows, see [Chosen rows](#chosen-rows) |
 | `Board` | cards in columns and lanes: marks, a `signal` colour, work limits, a `+` or with `onQuickadd` an entry line per column, opening and moving |
@@ -498,6 +499,36 @@ function Letters({ rows, ids }: { rows: Letter[]; ids: string[] }) {
 
 definePlugin({ views: { Letters } })
 ```
+
+### Reactions
+
+`Reactions` shows what people answered with a sign, each with its number, and a button that
+opens the emoji picker of a.cloud with its search. `onReact` says `{ sign, given }`: whether
+this person now gives that sign or takes it back. The number changes with your new `given`.
+`people` are names for the tooltip. Without `onReact` it is only to read. Any sign may come,
+so let your app take any short text and not only a few of its own.
+
+```tsx file=reactions.tsx
+import { definePlugin, Page, Reactions, Stack, Text, useAct } from '@a-cloud/ui'
+
+type Given = { sign: string; count: number; mine: boolean; people: string[] }
+
+function Notice({ given, may }: { given: Given[]; may: boolean }) {
+  const act = useAct()
+  return (
+    <Page title="Notice">
+      <Stack>
+        <Text>The north quay is closed until Friday.</Text>
+        <Reactions given={given} onReact={may ? (reaction) => void act.run('put', '/reaction', reaction) : undefined} />
+      </Stack>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Notice } })
+```
+
+In a surface the same picker is `await surface.emoji({ at: event })`; it answers the sign or `null`.
 
 ### Who has access
 

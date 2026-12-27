@@ -11,6 +11,9 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
+Since 0.115.0 at level 112: `<Reactions>` on pages, what people answered with a sign, and
+`surface.emoji({ at })` in a surface. Both open the one emoji picker of the cloud.
+
 Since 0.114.1 at level 111: `selectionBar(surface, element, bar)` draws the bar for chosen things
 in a surface, `<SelectionBar>` of `@a-cloud/ui/surface-react` the same for React. `Access` shows the
 first 200 `entries` and says how many more there are, in place of a page that is refused.
