@@ -14,7 +14,7 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.123.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.124.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -28,6 +28,11 @@ the image of a release for the `v` in front of its version.
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
+Since 0.124.0 at level 120 a `RichText` takes `tools="below"`: its tools stand under the text, and in a
+`DockWindow` at the foot, right over the last `Row`. Without a change in an app, the last `Row` of a `DockWindow`
+stands at its foot whatever is in it, the `RichText` before it fills the window, a `FileField` in that row is a paper
+clip, and the tools of every `RichText` are one row.
 
 Since 0.123.0 at level 119 a column of a `Table` may have `grow: 'small'`: it takes the room as `grow` does
 and needs 160 pixels instead of 256. `Access` has `autoFocus`, and `first`, the role a new person starts with.

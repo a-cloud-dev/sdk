@@ -165,7 +165,7 @@ export const contract = {
   Toast: component('none', { message: short, action: v.optional(short), second: v.optional(short) }, { action: v.null(), second: v.null() }),
   RichText: component(
     'none',
-    { label: short, value: v.nullable(doc), placeholder: v.optional(short), variant: v.optional(v.picklist(['field'])), readOnly: flag, autoFocus: flag, blocks: v.optional(v.pipe(v.array(appBlock), v.maxLength(LIMITS.entries))), session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(v.pipe(v.array(passage), v.maxLength(LIMITS.entries))), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
+    { label: short, value: v.nullable(doc), placeholder: v.optional(short), variant: v.optional(v.picklist(['field'])), tools: v.optional(v.picklist(['below'])), readOnly: flag, autoFocus: flag, blocks: v.optional(v.pipe(v.array(appBlock), v.maxLength(LIMITS.entries))), session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(v.pipe(v.array(passage), v.maxLength(LIMITS.entries))), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
     { save: v.nullable(doc), change: v.nullable(doc), check: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short }), comment: v.strictObject({ quote: long, block: v.nullable(short) }), passage: passageId, pagesearch: short, upload },
   ),
   CommandPicker: component(
