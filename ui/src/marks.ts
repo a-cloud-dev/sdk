@@ -137,6 +137,7 @@ export const ICONS = [
   'database', 'archive', 'reply', 'reply-all', 'forward', 'send', 'spam', 'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'refresh', 'pin',
   'undo', 'redo', 'share', 'warning', 'offline',
   'restore',
+  'combine', 'recognise',
   'document', 'spreadsheet', 'presentation', 'pdf',
 ] as const
 
@@ -182,8 +183,14 @@ export const marks = v.pipe(v.array(mark), v.maxLength(MARK_LIMITS.marks))
 
 export const rowMarks = v.pipe(v.array(markOf({ hideOnNarrow: flag })), v.maxLength(MARK_LIMITS.marks))
 
+const preview = v.strictObject({ kind: v.literal('preview'), file: v.pipe(v.string(), v.regex(/^\d{1,15}$/)), version: v.pipe(v.string(), v.maxLength(200)), name: v.optional(label) })
+
+export const leadMarks = v.pipe(v.array(v.variant('kind', [markOf({ hideOnNarrow: flag }), preview])), v.maxLength(MARK_LIMITS.marks))
+
 export type Mark = v.InferOutput<typeof mark>
 export type RowMark = v.InferOutput<typeof rowMarks>[number]
+export type PreviewMark = v.InferOutput<typeof preview>
+export type LeadMark = v.InferOutput<typeof leadMarks>[number]
 export type Signal = (typeof SIGNALS)[number]
 export type IconName = (typeof ICONS)[number]
 export type Tone = (typeof tones)[number]

@@ -24,6 +24,12 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
+Since 0.118.0 at level 114 a row can show the picture of a file, `{ kind: 'preview', file, version }`
+in the `leading` of a `ListItem`, and `<List tiles>` draws its rows as tiles with that picture on top.
+a.cloud draws it with the session of the person; the app never gets the bytes.
+An entry of a `Menu` or `NavAction` with `file: { accept, multiple }` opens the file chooser of the device,
+and `onFile({ id, files })` gets the uploads. New icons: `combine` and `recognise`.
+
 Since 0.117.0 at level 113 a field or section of `surface.dialog` can belong to a choice:
 `when({ field: 'how', is: 'count' }, number('Pages per file'))`. While hidden it is not checked
 and not in `values`. A long word in a dialog breaks and no longer runs over its edge.
