@@ -1206,6 +1206,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `open(address)` | opens a `https:`, `mailto:` or `tel:` address; only right after a click or a key press in the surface |
 | `download(name, blob?)` | saves one of `files` to the device of the person, or with `blob` what the surface made itself, under `name`; only right after a click or a key press in the surface |
 | `onFocus(fn)` | the page put the keyboard here: focus your own field then |
+| `onStay(fn)` | somebody was asked whether to leave with something unsaved, by the browser or by a.cloud, and stayed: save at once. Told once for each question, about half a second after the browser asked. After "leave" it is not told, unless the next page takes longer than that to answer, so only save in it |
 | `menu(entries, { at, label })` | opens a menu of a.cloud at `at`, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `onHold(element, fn)` | a finger or pen held on `element` for half a second and lifted, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `dialog({ title, confirm, fields })`, or `tabs` | asks with a dialog of a.cloud, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |

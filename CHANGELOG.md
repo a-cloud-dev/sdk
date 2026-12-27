@@ -24,6 +24,9 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
+Since 0.119.0 at level 115 a surface hears with `surface.onStay(run)` that somebody was asked
+whether to leave the page with something unsaved, and stayed.
+
 Since 0.118.0 at level 114 a row can show the picture of a file, `{ kind: 'preview', file, version }`
 in the `leading` of a `ListItem`, and `<List tiles>` draws its rows as tiles with that picture on top.
 a.cloud draws it with the session of the person; the app never gets the bytes.
