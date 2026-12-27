@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
 
 A live room of a surface has `last(more)`: what should still go out if the page ends now.
 

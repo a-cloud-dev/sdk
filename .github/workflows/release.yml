@@ -1,0 +1,159 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  release:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      any: ${{ steps.release.outputs.releases_created }}
+      sdk: ${{ steps.release.outputs.release_created }}
+      sdk_tag: ${{ steps.release.outputs.tag_name }}
+      kit: ${{ steps.release.outputs['ui--release_created'] }}
+      kit_tag: ${{ steps.release.outputs['ui--tag_name'] }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - name: Sync Cargo.lock files on release PR
+        if: ${{ steps.release.outputs.pr != '' }}
+        uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+      - name: Install Rust toolchain for lockfile sync
+        if: ${{ steps.release.outputs.pr != '' }}
+        run: |
+          rustup toolchain install 1.99 --profile minimal
+          rustup default 1.99
+      - name: Update workspace lockfiles
+        if: ${{ steps.release.outputs.pr != '' }}
+        env:
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr || '{}').headBranchName }}
+        run: |
+          cargo update --workspace
+          if ! git diff --quiet Cargo.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock
+            git commit -m "chore: sync Cargo.lock for release"
+            git push origin "HEAD:$BRANCH"
+          fi
+
+  test:
+    needs: release
+    if: ${{ needs.release.outputs.any == 'true' }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: postgres://acloud@127.0.0.1:5499/acloud
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - name: Start PostgreSQL
+        run: |
+          docker run --detach --name acloud-ci-db --publish 127.0.0.1:5499:5432 \
+            --env POSTGRES_USER=acloud --env POSTGRES_DB=acloud --env POSTGRES_HOST_AUTH_METHOD=trust \
+            postgres:17
+          for i in $(seq 1 60); do
+            docker exec acloud-ci-db pg_isready -q -h 127.0.0.1 -U acloud -d acloud && exit 0
+            sleep 1
+          done
+          docker logs acloud-ci-db
+          exit 1
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.99 --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+          rustup default 1.99
+      - name: Select Node
+        run: |
+          NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1)
+          echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
+      - name: Test the kit
+        working-directory: ui
+        run: |
+          npx --yes pnpm@10.6.3 install --frozen-lockfile
+          npx --yes pnpm@10.6.3 run typecheck
+          npx --yes pnpm@10.6.3 test
+      - name: Test the crates
+        run: cargo test --locked --no-fail-fast
+
+  cli:
+    needs: [release, test]
+    if: ${{ needs.release.outputs.sdk == 'true' }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: blacksmith-4vcpu-ubuntu-2404
+          - arch: arm64
+            runner: blacksmith-4vcpu-ubuntu-2404-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.99 --profile minimal
+          rustup default 1.99
+      - name: Build and attach acloud-plugin
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release.outputs.sdk_tag }}
+          NAME: acloud-plugin-${{ needs.release.outputs.sdk_tag }}-linux-${{ matrix.arch }}.tar.gz
+        run: |
+          cargo build --locked --release -p acloud-cli
+          strip target/release/acloud-plugin
+          tar -C target/release -czf "$NAME" acloud-plugin
+          sha256sum "$NAME" > "$NAME.sha256"
+          gh release upload "$TAG" "$NAME" "$NAME.sha256" --clobber
+
+  kit:
+    needs: [release, test]
+    if: ${{ needs.release.outputs.kit == 'true' }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - name: Select Node
+        run: |
+          NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1)
+          echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
+      - name: Pack and attach the kit
+        working-directory: ui
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release.outputs.kit_tag }}
+        run: |
+          npx --yes pnpm@10.6.3 install --frozen-lockfile
+          npx --yes pnpm@10.6.3 pack --pack-destination "$RUNNER_TEMP/kit"
+          gh release upload "$TAG" "$RUNNER_TEMP"/kit/*.tgz --clobber
