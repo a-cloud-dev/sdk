@@ -2,13 +2,14 @@ import type { Json } from './protocol.ts'
 import type { AskDialog, SurfaceAnchor, SurfaceEntry } from './surfaceAsk.ts'
 
 export { avatarLook, type AvatarLook } from './avatar.ts'
+export { selectionBar, type SurfaceBar, type SurfaceBarAction, type SurfaceBarHandle } from './surfaceBar.ts'
 export { icon, type IconLook, type IconName } from './icon.ts'
 export {
-  checkbox, colour, date, number, section, select, text, textarea, time,
-  type SurfaceAnchor, type SurfaceAnswer, type SurfaceDialog, type SurfaceEntry, type SurfaceField, type SurfaceFields, type SurfaceSection, type SurfaceTab, type SurfaceTabDialog, type SurfaceTabValues, type SurfaceValues,
+  checkbox, colour, date, number, section, select, text, textarea, time, when,
+  type SurfaceAnchor, type SurfaceAnswer, type SurfaceDialog, type SurfaceEntry, type SurfaceField, type SurfaceFields, type SurfaceSection, type SurfaceTab, type SurfaceTabDialog, type SurfaceTabValues, type SurfaceValues, type SurfaceWhen,
 } from './surfaceAsk.ts'
 
-export type SurfaceTheme = { dark: boolean; locale: string; tokens: Record<string, string> }
+export type SurfaceTheme = { dark: boolean; locale: string; tokens: Record<string, string>; words?: Record<string, string> }
 export type SurfaceMessage = { type: string; data: Json }
 
 type Listen<Value> = (listener: (value: Value) => void) => () => void
@@ -67,6 +68,11 @@ export type SurfaceArea<Data extends Json = Json> = {
   readonly download: (name: string, blob?: Blob) => Promise<void>
   /** The menu of the cloud at `at`; answers the chosen id, or `null`. Only right after a click or key press here. */
   readonly menu: <const Entries extends readonly SurfaceEntry[]>(entries: Entries, options: { at: SurfaceAnchor; label: string }) => Promise<Entries[number]['id'] | null>
+  /**
+   * The emoji picker of the cloud at `at`, with its search; answers the sign, or `null`. Only right after a click or key press here.
+   * Not on a cloud below level 112, where it is `undefined`.
+   */
+  readonly emoji: (options: { at: SurfaceAnchor }) => Promise<string | null>
   /**
    * Tells of a finger or pen held on `element` for half a second, once it is lifted: `surface.menu` may open then.
    * Meanwhile the element has `data-held` for you to style, and no click follows. Gives what ends it.

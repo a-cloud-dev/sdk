@@ -1,3 +1,5 @@
+import { accessEvents, accessProps } from './access.ts'
+import { reactionEvents, reactionProps } from './reactions.ts'
 import { calendarEvents, calendarProps, clock, shownDay, weekday } from './calendar.ts'
 import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
@@ -248,6 +250,8 @@ export const contract = {
   Calendar: component('nodes', { ...calendarProps, menu: v.optional(v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries))) }, calendarEvents),
   Print: component('nodes', { title: short }, { close: v.null() }),
   PeopleField: component('none', peopleProps, peopleEvents),
+  Reactions: component('none', reactionProps, reactionEvents),
+  Access: component('none', accessProps, accessEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
   NameField: component('none', { label: short, initial: v.optional(short), placeholder: v.optional(short), problem: v.optional(short) }, { save: short, cancel: v.null() }),
 }

@@ -380,6 +380,8 @@ definePlugin({ views: { Tasks } })
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]`, `+` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`), `mod+z` and `mod+shift+z` to undo and redo, which a text field keeps for itself, and `mod+p` to print. Two keys with one label share a row in the list behind `?`, and `group` puts keys under a heading there. Without `onPress` the key is only told in that list, for one that a `Surface` hears itself; it may then be any, such as `alt+n`, `mod+shift+x`, `f2` or `arrows` |
 | `Popover` | a small panel at its button |
+| `Reactions` | what people answered with a sign, see [Reactions](#reactions) |
+| `Access` | who may do what with a thing, see [Who has access](#who-has-access) |
 | `SelectionBar` | what can be done with the chosen rows, see [Chosen rows](#chosen-rows) |
 | `Board` | cards in columns and lanes: marks, a `signal` colour, work limits, a `+` or with `onQuickadd` an entry line per column, opening and moving |
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
@@ -501,6 +503,95 @@ function Letters({ rows, ids }: { rows: Letter[]; ids: string[] }) {
 }
 
 definePlugin({ views: { Letters } })
+```
+
+### Reactions
+
+`Reactions` shows what people answered with a sign, each with its number, and a button that
+opens the emoji picker of a.cloud with its search. `onReact` says `{ sign, given }`: whether
+this person now gives that sign or takes it back. The number changes with your new `given`.
+`people` are names for the tooltip. Without `onReact` it is only to read. Any sign may come,
+so let your app take any short text and not only a few of its own.
+
+```tsx file=reactions.tsx
+import { definePlugin, Page, Reactions, Stack, Text, useAct } from '@a-cloud/ui'
+
+type Given = { sign: string; count: number; mine: boolean; people: string[] }
+
+function Notice({ given, may }: { given: Given[]; may: boolean }) {
+  const act = useAct()
+  return (
+    <Page title="Notice">
+      <Stack>
+        <Text>The north quay is closed until Friday.</Text>
+        <Reactions given={given} onReact={may ? (reaction) => void act.run('put', '/reaction', reaction) : undefined} />
+      </Stack>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Notice } })
+```
+
+In a surface the same picker is `await surface.emoji({ at: event })`; it answers the sign or `null`.
+
+### Who has access
+
+`Access` is the list Files shares with, to stand in a `Dialog` or on a page: a field that
+finds people and groups, then everybody who has access, with their role and the way to take
+it away. `onSearch` and `found` work as those of `PeopleField`, so `useFound` fits; whoever is
+in the list already is not offered. `onAdd` says `{ id, role }`, `onRole` the same for a
+change, `onRemove` the id. A change shows when your new `entries` arrive, never before.
+
+Without `roles` there is only in or out. An entry without a `role` can be removed but not
+changed. `owner` stands first and stays. `label` is the heading in place of "People with
+access", for a page with more than one such list, and `empty` says who has access while
+nobody is named. The first 200 entries are shown and the number of the others below them, so put
+first whom people look for; with `total` you say the number yourself and need not send them all.
+Somebody not among those shown can be found and added again, and your app then changes the role.
+A person takes `title`, `description` and `file` as in `PeopleField`,
+and `group: true` when it is several.
+
+```tsx file=access.tsx
+import { Access, Callout, definePlugin, Dialog, Page, useAct, useCall, useFound, useState } from '@a-cloud/ui'
+
+type Who = { id: string; title: string; group?: boolean }
+type Entry = Who & { role: string }
+
+const ROLES = [
+  { value: 'read', label: 'Can read' },
+  { value: 'write', label: 'Can change' },
+]
+
+function Harbour({ owner, entries }: { owner: Who; entries: Entry[] }) {
+  const call = useCall()
+  const act = useAct()
+  const [isOpen, setOpen] = useState(true)
+  const { found, onSearch } = useFound(async (query: string) => {
+    const { data } = await call('get', `/people?q=${encodeURIComponent(query)}`)
+    return { query, people: (data as Who[] | undefined) ?? [] }
+  })
+  return (
+    <Page title="Harbour">
+      <Dialog title="Share the harbour" open={isOpen} onClose={() => setOpen(false)}>
+        {act.message ? <Callout tone="danger">{act.message}</Callout> : null}
+        <Access
+          roles={ROLES}
+          owner={owner}
+          entries={entries}
+          found={found}
+          disabled={act.busy}
+          onSearch={onSearch}
+          onAdd={({ id, role }) => void act.run('post', '/access', { id, role })}
+          onRole={({ id, role }) => void act.run('put', '/access', { id, role })}
+          onRemove={(id) => void act.run('delete', '/access', { id })}
+        />
+      </Dialog>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Harbour } })
 ```
 
 A link in the side bar opens its page anew: state is gone, and a `Surface`
@@ -1115,6 +1206,8 @@ export default ({ send }: SurfaceArea) => {
 | `ac-checkbox` | `Checkbox` | on `<input type="checkbox">`, also `indeterminate` |
 | `ac-row` | `ListItem` | `aria-selected="true"` or `aria-current="true"` for a chosen one; a line stands between two that follow each other |
 | `ac-field` | `TextField` | on `input` and `textarea`, `aria-invalid="true"`, `disabled` |
+| `ac-opens` | the arrow of a button that opens a menu | with `ac-button` |
+| `ac-warn` | the red letters of an action that deletes | with `ac-button ac-text` |
 | `ac-scroll` | | a narrow scroll bar for a part that scrolls by itself |
 
 - For your own parts take the values of a.cloud and no numbers:
@@ -1128,6 +1221,51 @@ export default ({ send }: SurfaceArea) => {
 - `icon(name, { size, filled })` draws the icon that a page has under that name.
   A surface with React takes `<Icon name="star" />` from `@a-cloud/ui/surface-react`.
   The icons add about 8 KB, sent once for each version.
+
+### Chosen things in a surface
+
+`selectionBar(surface, element, bar)` draws the bar that pages have as `SelectionBar`, with
+the words of a.cloud, in an empty element above your list. It stays at the edge while the
+list scrolls, and actions without room fold into the three dots, from the last one on.
+`update(bar)` says what is chosen now; with `count: 0` the bar is gone.
+
+```ts file=chosen.ts
+import '@a-cloud/ui/surface.css'
+import { selectionBar, type SurfaceArea, type SurfaceBar } from '@a-cloud/ui/surface'
+
+export default (surface: SurfaceArea) => {
+  const chosen = new Set<string>(['1', '2'])
+  const all = ['1', '2', '3']
+  const place = document.createElement('div')
+  document.body.append(place)
+
+  const now = (): SurfaceBar => ({
+    count: chosen.size,
+    total: all.length,
+    actions: [
+      { id: 'star', label: 'Star', icon: 'star' },
+      { id: 'move', label: 'Move', items: [{ id: 'harbour', label: 'Harbour' }, { id: 'ropes', label: 'Ropes' }] },
+      { id: 'delete', label: 'Delete', danger: true },
+    ],
+    onPress: (id) => surface.send(id, [...chosen]),
+    onAll: () => choose(all),
+    onClear: () => choose([]),
+  })
+  const bar = selectionBar(surface, place, now())
+
+  function choose(ids: string[]) {
+    chosen.clear()
+    for (const id of ids) chosen.add(id)
+    bar.update(now())
+  }
+}
+```
+
+An action has `id` and `label`, and like on a page `icon`, `danger`, `pressed`, `disabled`,
+`keys` and `items` for a menu of its own. `more` always stands behind the three dots.
+`onPress` hears the id of an action and of an entry alike. With React:
+`<SelectionBar surface={surface} count={2} actions={actions} onPress={press} />` from
+`@a-cloud/ui/surface-react`.
 
 ### Menus and dialogs of a surface
 
@@ -1175,6 +1313,29 @@ export async function format(surface: SurfaceArea, selected: { font: string | nu
   if (answer?.changed.includes('indent')) surface.send('indent', answer.values.indent)
 }
 ```
+
+A field that counts only for one choice stands behind `when`:
+
+```ts file=surface/split.ts
+import { number, select, when, type SurfaceArea } from '@a-cloud/ui/surface'
+
+export default async (surface: SurfaceArea) => {
+  const answer = await surface.dialog({
+    title: 'Split the document',
+    confirm: 'Split',
+    fields: {
+      how: select('Split', { count: 'After a number of pages', size: 'By size' }),
+      pages: when({ field: 'how', is: 'count' }, number('Pages per file', { least: 1, value: 1, required: true })),
+      megabytes: when({ field: 'how', is: 'size' }, number('Largest size', { least: 1, unit: 'MB', required: true })),
+    },
+  })
+  if (answer) surface.send('split', answer.values)
+}
+```
+
+While it is hidden it is not checked, and it is missing in `values` and `changed`, as its type
+says. `is` is one value or a list of them, also `true` for a checkbox. A whole `section` can
+stand behind `when` too, and a hidden field hides what depends on it.
 
 `at` is the event of the click or key, the element it belongs to, or a point.
 An entry has `id`, `label` and like on `Menu` `icon`, `checked`, `disabled`,

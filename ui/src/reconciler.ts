@@ -59,7 +59,7 @@ const reconciler = Reconciler({
   preparePortalMount: () => undefined,
   createInstance: (type: string, props: object, container: Container): Instance => {
     active = container
-    const instance: Instance = { id: ++lastId, type, props, ...describe(props), children: [], parent: null }
+    const instance: Instance = { id: ++lastId, type, props, ...describe(type, props), children: [], parent: null }
     registry.set(instance.id, instance)
     container.dirty.add(instance)
     return instance
@@ -81,7 +81,7 @@ const reconciler = Reconciler({
     container.roots.splice(0).forEach(forget)
   },
   commitUpdate: (instance: Instance, _type: string, _before: object, props: object) => {
-    const next = describe(props)
+    const next = describe(instance.type, props)
     instance.props = props
     if (sameShape(instance, next)) return
     instance.wire = next.wire

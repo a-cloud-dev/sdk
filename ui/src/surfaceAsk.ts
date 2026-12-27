@@ -17,6 +17,11 @@ export type SurfaceEntry = {
 /** Where a menu opens: the event of the click or key, the thing it belongs to, or a point. */
 export type SurfaceAnchor = MouseEvent | KeyboardEvent | Element | { readonly x: number; readonly y: number }
 
+type Chosen = string | number | boolean
+
+/** Shows a field or section only while another field of the dialog has this value, or one of these. */
+export type SurfaceWhen = { readonly field: string; readonly is: Chosen | readonly Chosen[] }
+
 export type SurfaceField<Answer> = {
   readonly kind: 'text' | 'textarea' | 'number' | 'select' | 'checkbox' | 'date' | 'time' | 'colour'
   readonly label: string
@@ -30,13 +35,14 @@ export type SurfaceField<Answer> = {
   readonly most?: number
   readonly step?: number
   readonly none?: string
+  readonly when?: SurfaceWhen
   /** Only for the type of the answer; never set. */
   readonly answer?: Answer
 }
 
 type SectionFields = { readonly [key: string]: SurfaceField<unknown> }
 
-export type SurfaceSection<Fields extends SectionFields = SectionFields> = { readonly kind: 'section'; readonly title: string; readonly fields: Fields }
+export type SurfaceSection<Fields extends SectionFields = SectionFields> = { readonly kind: 'section'; readonly title: string; readonly fields: Fields; readonly when?: SurfaceWhen }
 
 export type SurfaceFields = { readonly [key: string]: SurfaceField<unknown> | SurfaceSection }
 
@@ -44,11 +50,15 @@ export type SurfaceTab<Fields extends SurfaceFields = SurfaceFields> = { readonl
 
 type All<Union> = (Union extends unknown ? (one: Union) => void : never) extends (all: infer Every) => void ? Every : never
 type Plain<Value> = { [Key in keyof Value]: Value[Key] }
-type Own<Fields> = { -readonly [Key in keyof Fields as Fields[Key] extends SurfaceField<unknown> ? Key : never]: Fields[Key] extends SurfaceField<infer Answer> ? Answer : never }
-type Inner<Fields> = { [Key in keyof Fields]: Fields[Key] extends SurfaceSection<infer Within> ? Own<Within> : never }[keyof Fields]
+type Conditional = { readonly when: SurfaceWhen }
+type AnswerOf<Field> = Field extends SurfaceField<infer Answer> ? Answer : never
+type Always<Fields> = { -readonly [Key in keyof Fields as Fields[Key] extends SurfaceField<unknown> ? (Fields[Key] extends Conditional ? never : Key) : never]: AnswerOf<Fields[Key]> }
+type Sometimes<Fields> = { -readonly [Key in keyof Fields as Fields[Key] extends SurfaceField<unknown> & Conditional ? Key : never]?: AnswerOf<Fields[Key]> }
+type Own<Fields> = Always<Fields> & Sometimes<Fields>
+type Inner<Fields> = { [Key in keyof Fields]: Fields[Key] extends SurfaceSection<infer Within> ? (Fields[Key] extends Conditional ? Partial<Own<Within>> : Own<Within>) : never }[keyof Fields]
 type Values<Fields> = Own<Fields> & ([Inner<Fields>] extends [never] ? unknown : All<Inner<Fields>>)
 
-/** The answers of all fields in one object, also of those in sections and on tabs. */
+/** The answers of all fields in one object, also of those in sections and on tabs. One with `when` is missing while it is hidden. */
 export type SurfaceValues<Fields> = Plain<Values<Fields>>
 export type SurfaceTabValues<Tabs extends readonly SurfaceTab[]> = Plain<All<Tabs[number] extends infer Tab ? (Tab extends SurfaceTab<infer Fields> ? Values<Fields> : never) : never>>
 
@@ -149,3 +159,9 @@ export function select<Choice extends string>(label: string, choices: Readonly<R
 
 /** Fields under a heading. Their answers stand beside those of all others. */
 export const section = <Fields extends SectionFields>(title: string, fields: Fields): SurfaceSection<Fields> => ({ kind: 'section', title, fields })
+
+/**
+ * Shows `part` only while the field `field` has the value `is`, or one of several:
+ * `when({ field: 'how', is: 'count' }, number('Pages per file'))`. While hidden it is not checked and not in `values`.
+ */
+export const when = <Part extends SurfaceField<unknown> | SurfaceSection>(condition: SurfaceWhen, part: Part): Part & Conditional => ({ ...part, when: condition })

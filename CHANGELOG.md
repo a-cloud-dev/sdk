@@ -27,6 +27,20 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
+Since 0.117.0 at level 113 a field or section of `surface.dialog` can belong to a choice:
+`when({ field: 'how', is: 'count' }, number('Pages per file'))`. While hidden it is not checked
+and not in `values`. A long word in a dialog breaks and no longer runs over its edge.
+
+Since 0.115.0 at level 112: `<Reactions>` on pages, what people answered with a sign, and
+`surface.emoji({ at })` in a surface. Both open the one emoji picker of the cloud.
+
+Since 0.114.1 at level 111: `selectionBar(surface, element, bar)` draws the bar for chosen things
+in a surface, `<SelectionBar>` of `@a-cloud/ui/surface-react` the same for React. `Access` shows the
+first 200 `entries` and says how many more there are, in place of a page that is refused.
+
+Since 0.113.0 at level 110, for pages: `<Access>`, who may do what with a thing: people and
+groups with their roles, as in the dialog Files shares with.
+
 Since 0.112.0 at level 109, for pages: `<SelectionBar count total onAll onClear>` with the actions for
 chosen rows inside, the bar Files has.
 
