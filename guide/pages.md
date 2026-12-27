@@ -479,7 +479,7 @@ function Start({ recent }: { recent: Recent[] }) {
     <Page title="Documents">
       <List label="Recent" tiles empty="Nothing opened yet">
         {recent.map(({ file, version, name, seen }) => (
-          <ListItem key={file} title={name} to={`/edit/${file}`} leading={[{ kind: 'preview', file, version }]} trailing={[{ kind: 'date', value: seen, show: 'relative' }]} />
+          <ListItem key={file} title={name} to={`/edit/${file}`} leading={[{ kind: 'preview', file, version }]} trailing={[{ kind: 'place', file }, { kind: 'date', value: seen, show: 'relative' }]} />
         ))}
       </List>
     </Page>
@@ -495,6 +495,45 @@ file, or when there is no picture, gets the icon of its type, taken from the end
 the `title` without it. Give `name` when your title leaves the ending out. A tile draws title,
 `description`, `leading`, `trailing`, `actions` as a menu, and its link or press; it is not dragged
 or ticked.
+
+`{ kind: 'place', file }` in `trailing` says where the file lies, as "Projects / 2026", in rows and on
+tiles. a.cloud asks for it with the session of the person: your plugin does not learn the names of
+the folders, nor that there is no answer. Whoever may not see the file sees nothing there.
+
+Two more kinds stand large on a tile. `picture` names a picture of your package below
+`surface/assets/`, for a template; it fills the tile from its top, with `whole` all of it shows.
+`sign` is an icon with a colour, for a way to begin. `tiles="row"` draws one line that scrolls
+sideways, `tiles` alone fills the width and goes on below. Arrow keys, Home and End walk through
+both, and Tab leaves them.
+
+A row with `pick` opens the file chooser of the device, and `onPick` gets what was uploaded.
+
+```tsx file=begin.tsx
+import { definePlugin, List, ListItem, Page, Section, useState, useVisit } from '@a-cloud/ui'
+
+const TEMPLATES = [{ id: 'letter', name: 'Letter' }, { id: 'pitch', name: 'Pitch', whole: true }]
+
+function Begin() {
+  const visit = useVisit()
+  const [all, setAll] = useState(false)
+  const create = (template: string) => void visit('post', '/new', { template })
+  return (
+    <Page title="Documents">
+      <Section title="New" actions={[{ id: 'all', label: all ? 'Fewer templates' : 'All templates' }]} onAction={() => setAll(!all)}>
+        <List label="New" tiles={all ? true : 'row'}>
+          <ListItem title="Blank" leading={[{ kind: 'sign', icon: 'document' }]} onPress={() => create('blank')} />
+          <ListItem title="From this device" leading={[{ kind: 'sign', icon: 'upload', signal: 'blue' }]} pick={{ accept: '.docx' }} onPick={(files) => void visit('post', '/bring', {}, { files: files.map(({ id }) => id) })} />
+          {TEMPLATES.map(({ id, name, whole }) => (
+            <ListItem key={id} title={name} leading={[{ kind: 'picture', asset: `${id}.webp`, whole }]} onPress={() => create(id)} />
+          ))}
+        </List>
+      </Section>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Begin } })
+```
 
 ### Chosen rows
 
@@ -1390,11 +1429,13 @@ used twice is an error. `columns: 2` puts two fields side by side where there is
 | --- | --- | --- |
 | `text(label)` | text | `suggestions` are offered, any other text is as good |
 | `textarea(label)` | text | |
-| `number(label)` | a number, or `null` when empty and not `required` | `least`, `most`, `step`, `unit` |
+| `password(label)` | text | never named in `changed`; the browser fills nothing in. Never ask for the password of a.cloud |
+| `number(label)` | a number, or `null` when empty and not `required` | `least`, `most`, `step`, `between`, `unit` |
 | `select(label, choices)` | the key of the choice | the first is chosen without `value` |
 | `checkbox(label)` | `true` or `false` | |
 | `date(label)`, `time(label)` | `2026-12-27`, `14:30`, or empty | |
 | `colour(label)` | `#1a73e8`, or empty | `none` is the word for no colour and offers it |
+| `fact(label, value)` | nothing | a name and its value, only to read |
 
 - `value: null` says that what is selected differs. The field says so, and answers
   `null` until it is touched: change only what stands in `changed`.
@@ -1402,10 +1443,17 @@ used twice is an error. `columns: 2` puts two fields side by side where there is
   or `pt` a person may type any of the four, and a comma or a point as in their
   language. Another `unit`, such as `%`, is only shown.
 - `step` is how far an arrow key goes, 1 when left out. Without a unit of length a
-  number between two steps is refused, so allow halves with `step: 0.5`.
+  number between two steps is refused, so allow halves with `step: 0.5`, or any number
+  with `between: true`: then `step` is only for the arrow keys.
+- `example` shows in an empty `text`, `textarea`, `password` or `number` what an answer
+  looks like. It is no answer.
 - a.cloud checks `required`, `maxLength`, `least` and `most` and brings the first
   wrong field to the front, also from another tab. For more, ask again with `value`
-  in the fields and `errors`.
+  in the fields and `errors`, or with `error` for what is wrong with the whole dialog.
+  A password starts empty again.
+
+What this section says of `password`, `fact`, `example`, `error` and `between` needs level 118.
+A cloud below it refuses such a dialog.
 
 Check what a person confirmed, then ask again with their values and `errors`:
 

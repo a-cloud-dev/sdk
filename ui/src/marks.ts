@@ -181,15 +181,29 @@ export const mark = markOf({})
 
 export const marks = v.pipe(v.array(mark), v.maxLength(MARK_LIMITS.marks))
 
-export const rowMarks = v.pipe(v.array(markOf({ hideOnNarrow: flag })), v.maxLength(MARK_LIMITS.marks))
+const fileId = v.pipe(v.string(), v.regex(/^\d{1,15}$/))
 
-const preview = v.strictObject({ kind: v.literal('preview'), file: v.pipe(v.string(), v.regex(/^\d{1,15}$/)), version: v.pipe(v.string(), v.maxLength(200)), name: v.optional(label) })
+const place = v.strictObject({ kind: v.literal('place'), file: fileId, hideOnNarrow: flag })
 
-export const leadMarks = v.pipe(v.array(v.variant('kind', [markOf({ hideOnNarrow: flag }), preview])), v.maxLength(MARK_LIMITS.marks))
+export const trailMarks = v.pipe(v.array(v.variant('kind', [markOf({ hideOnNarrow: flag }), place])), v.maxLength(MARK_LIMITS.marks))
+
+const preview = v.strictObject({ kind: v.literal('preview'), file: fileId, version: v.pipe(v.string(), v.maxLength(200)), name: v.optional(label) })
+
+/** A path below `surface/assets/` of the package. */
+export const asset = v.pipe(v.string(), v.maxLength(200), v.regex(/^[\w-][\w.-]*(\/[\w-][\w.-]*)*$/))
+
+/** `whole` shows all of it instead of filling the tile from the top. */
+const picture = v.strictObject({ kind: v.literal('picture'), asset, whole: flag })
+const sign = v.strictObject({ kind: v.literal('sign'), icon, signal })
+
+export const leadMarks = v.pipe(v.array(v.variant('kind', [markOf({ hideOnNarrow: flag }), preview, picture, sign])), v.maxLength(MARK_LIMITS.marks))
 
 export type Mark = v.InferOutput<typeof mark>
-export type RowMark = v.InferOutput<typeof rowMarks>[number]
 export type PreviewMark = v.InferOutput<typeof preview>
+/** What stands large on top of a tile, and small before a row. */
+export type CoverMark = PreviewMark | v.InferOutput<typeof picture> | v.InferOutput<typeof sign>
+export type PlaceMark = v.InferOutput<typeof place>
+export type TrailMark = v.InferOutput<typeof trailMarks>[number]
 export type LeadMark = v.InferOutput<typeof leadMarks>[number]
 export type Signal = (typeof SIGNALS)[number]
 export type IconName = (typeof ICONS)[number]

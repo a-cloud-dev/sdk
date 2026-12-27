@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { ICONS, SIGNALS } from './marks.ts'
+import { asset, ICONS, SIGNALS } from './marks.ts'
 
 export const FILE_TYPES = ['document', 'spreadsheet', 'presentation', 'pdf', 'picture', 'file'] as const
 
@@ -12,7 +12,6 @@ const flag = v.optional(v.boolean())
 const icon = v.picklist(ICONS)
 const upTo = <T extends v.GenericSchema>(entry: T, most: number) => v.optional(v.pipe(v.array(entry), v.maxLength(most)))
 const keys = v.pipe(v.string(), v.regex(/^(mod\+)?(shift\+)?(alt\+)?([a-z0-9]|[,.;'/\\[\]=-]|enter|escape|delete|f([1-9]|1[0-2]))$/))
-const asset = v.pipe(v.string(), v.maxLength(200), v.regex(/^[\w-][\w.-]*(\/[\w-][\w.-]*)*$/))
 
 const press = { id, label, keys: v.optional(keys), cloud: v.optional(v.picklist(['share', 'versions', 'rename', 'download'])) }
 const item = v.strictObject({ ...press, icon: v.optional(icon), danger: flag, separator: flag })
