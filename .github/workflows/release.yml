@@ -111,8 +111,6 @@ jobs:
             runner: blacksmith-4vcpu-ubuntu-2404-arm
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
-    permissions:
-      contents: write
     steps:
       - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         with:
@@ -121,25 +119,26 @@ jobs:
         run: |
           rustup toolchain install 1.99 --profile minimal
           rustup default 1.99
-      - name: Build and attach acloud-plugin
+      - name: Build acloud-plugin
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release.outputs.sdk_tag }}
           NAME: acloud-plugin-${{ needs.release.outputs.sdk_tag }}-linux-${{ matrix.arch }}.tar.gz
         run: |
           cargo build --locked --release -p acloud-cli
           strip target/release/acloud-plugin
-          tar -C target/release -czf "$NAME" acloud-plugin
-          sha256sum "$NAME" > "$NAME.sha256"
-          gh release upload "$TAG" "$NAME" "$NAME.sha256" --clobber
+          mkdir out
+          tar -C target/release -czf "out/$NAME" acloud-plugin
+          cd out && sha256sum "$NAME" > "$NAME.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-${{ matrix.arch }}
+          path: out/
+          if-no-files-found: error
 
   kit:
     needs: [release, test]
     if: ${{ needs.release.outputs.kit == 'true' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
-    permissions:
-      contents: write
     steps:
       - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         with:
@@ -148,12 +147,51 @@ jobs:
         run: |
           NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1)
           echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
-      - name: Pack and attach the kit
+      - name: Pack the kit
         working-directory: ui
+        run: |
+          npx --yes pnpm@10.6.3 install --frozen-lockfile
+          npx --yes pnpm@10.6.3 pack --pack-destination "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kit
+          path: out/
+          if-no-files-found: error
+
+  attach:
+    needs: [release, cli, kit]
+    if: ${{ !cancelled() && (needs.cli.result == 'success' || needs.kit.result == 'success') }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.cli.result == 'success' }}
+        with:
+          pattern: cli-*
+          path: cli
+          merge-multiple: true
+      - name: Attach acloud-plugin
+        if: ${{ needs.cli.result == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release.outputs.sdk_tag }}
+        run: |
+          for arch in amd64 arm64; do
+            name="acloud-plugin-$TAG-linux-$arch.tar.gz"
+            gh release upload "$TAG" "cli/$name" "cli/$name.sha256" --clobber
+          done
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.kit.result == 'success' }}
+        with:
+          name: kit
+          path: kit
+      - name: Attach the kit
+        if: ${{ needs.kit.result == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.release.outputs.kit_tag }}
-        run: |
-          npx --yes pnpm@10.6.3 install --frozen-lockfile
-          npx --yes pnpm@10.6.3 pack --pack-destination "$RUNNER_TEMP/kit"
-          gh release upload "$TAG" "$RUNNER_TEMP"/kit/*.tgz --clobber
+        run: gh release upload "$TAG" "kit/a-cloud-ui-${TAG#kit-v}.tgz" --clobber

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+`acloud-plugin sign <file>.acpkg` signs a package that is already built, without its plugin.
+
 A live room of a surface has `last(more)`: what should still go out if the page ends now.
 
 `acloud-plugin dev` starts a.cloud 0.7.1. Until now it asked for 0.6.0, and it refused
