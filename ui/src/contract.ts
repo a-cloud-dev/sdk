@@ -185,6 +185,7 @@ export const contract = {
   WhenVisible: component('nodes', {}, { visible: v.null() }),
   Hotkey: component('none', { keys: toldKeys, label: short, group: v.optional(short) }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
+  SelectionBar: component('nodes', { count, total: v.optional(count) }, { all: v.null(), clear: v.null() }),
   Board: component(
     'none',
     {

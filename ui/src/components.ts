@@ -45,6 +45,7 @@ export const WhenVisible = tag('WhenVisible')
 /** Without `onPress` the key is only told in the window of `?`, for one that a `Surface` hears itself: any key then, such as `alt+n` or `mod+shift+x`. */
 export const Hotkey = tag('Hotkey')
 export const Popover = tag('Popover')
+export const SelectionBar = tag('SelectionBar')
 export const Stack = tag('Stack')
 export const Row = tag('Row')
 export const Text = tag('Text')

@@ -11,6 +11,9 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
+Since 0.112.0 at level 109, for pages: `<SelectionBar count total onAll onClear>` with the actions for
+chosen rows inside, the bar Files has.
+
 Since 0.110.0 a surface looks like a page: `import '@a-cloud/ui/surface.css'` brings classes
 for buttons, chips, check boxes, rows and fields, `icon('star')` the icons of the pages, and
 the frame knows the sizes of a.cloud besides its colours, such as `--spacing-row`.
