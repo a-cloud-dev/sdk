@@ -70,6 +70,11 @@ npm test
 `target/acloud`. `npm test` checks the types and runs your tests. A page may be
 250 KB when compressed. React and these building blocks take about 45 KB of it.
 
+In a test, `page.visits` holds everything the page asked, in order, reads too. A read
+that waits for a pause, such as a search while somebody types, can arrive at any moment on
+a busy computer, also after a Save. Ask for the visit you mean, not for the last one:
+`page.visits.findLast((one) => one.method === 'post' && one.path === '/notes')`.
+
 ## A form
 
 `useForm` keeps what was typed. Sending it goes to a route of your plugin.
