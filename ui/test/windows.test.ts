@@ -1,8 +1,11 @@
 import { createElement } from 'react'
+import { safeParse } from 'valibot'
 import { afterEach, expect, test } from 'vitest'
 import { applyCommit, emptyTree, keptTree } from '../src/check.ts'
 import { Button, DockWindow, Page, TextField } from '../src/components.ts'
+import { contract } from '../src/contract.ts'
 import { useShared, useVisit } from '../src/hooks.ts'
+import { missing } from '../src/level.ts'
 import { definePlugin } from '../src/runtime.ts'
 import { openPage } from '../src/testing.ts'
 
@@ -65,4 +68,12 @@ test('the tree has one page and at most one root for windows', () => {
   expect(keptTree(commit([1], page))).toEqual(emptyTree)
   expect(() => commit([1, 4], page, [4, 'Page', { title: 'y' }, [], []])).toThrow('more than one root')
   expect(() => commit([1], [1, 'Page', { title: 'x' }, [], [3]], window)).toThrow('not allowed here')
+})
+
+test('the tools of a text stand below it from level 120 on', () => {
+  const props = { label: 'Message', value: null, tools: 'below' }
+  expect(safeParse(contract.RichText.props, props).success).toBe(true)
+  expect(safeParse(contract.RichText.props, { ...props, tools: 'left' }).success).toBe(false)
+  expect(missing([[2, 'RichText', props, ['change'], []]], 119)).toBe('RichText.tools')
+  expect(missing([[2, 'RichText', props, ['change'], []]], 120)).toBeNull()
 })
