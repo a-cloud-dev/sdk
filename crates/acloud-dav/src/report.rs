@@ -182,7 +182,7 @@ pub(crate) fn handle<T: Tree>(call: &Call<'_>, tree: &T) -> Answer<Response> {
     } else {
         tree.report(&folder, &question, &mut results)?;
     }
-    results.writer.out.finish(&plan, tree)
+    results.writer.out.finish(&plan)
 }
 
 fn multiget<T: Tree>(

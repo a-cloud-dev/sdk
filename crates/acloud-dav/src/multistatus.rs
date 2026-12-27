@@ -6,12 +6,14 @@ use crate::name::names;
 use crate::plan::{Plan, Shape};
 use crate::refusal::{Answer, XML};
 use crate::server::Dav;
-use crate::tree::Tree;
 use crate::xml::{escape_into, text_element};
 
 const FOUND: &str = "</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>";
 const MISSING: &str = "</d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>";
-const AT_ONCE: usize = 1024 * 1024;
+/// The largest answer sent at once. A larger one goes into a blob, piece by
+/// piece.
+const AT_ONCE: usize = 7 * 1024 * 1024;
+const PIECE: usize = 1024 * 1024;
 
 pub(crate) fn opening(dav: &Dav) -> String {
     let mut out = String::from(
@@ -44,7 +46,8 @@ impl Multistatus {
     }
 
     pub fn flush(&mut self) -> Answer<()> {
-        if self.out.len() < AT_ONCE {
+        let most = if self.sent.is_some() { PIECE } else { AT_ONCE };
+        if self.out.len() <= most {
             return Ok(());
         }
         let upload = match &mut self.sent {
@@ -53,7 +56,9 @@ impl Multistatus {
                 .sent
                 .insert(blobs::create("answer.xml", "application/xml")?),
         };
-        upload.write(self.out.as_bytes())?;
+        for piece in self.out.as_bytes().chunks(PIECE) {
+            upload.write(piece)?;
+        }
         self.out.clear();
         Ok(())
     }
@@ -120,13 +125,14 @@ impl Multistatus {
         text_element(&mut self.out, "d:sync-token", token);
     }
 
-    pub fn finish(mut self, plan: &Plan, tree: &impl Tree) -> Answer<Response> {
+    pub fn finish(mut self, plan: &Plan) -> Answer<Response> {
         self.out.push_str("</d:multistatus>");
         let mut response = match self.sent {
             Some(mut upload) => {
-                upload.write(self.out.as_bytes())?;
+                for piece in self.out.as_bytes().chunks(PIECE) {
+                    upload.write(piece)?;
+                }
                 let blob = upload.finish()?;
-                tree.large(&blob)?;
                 Response {
                     status: 207,
                     ..Response::blob(blob.id, XML)

@@ -63,7 +63,9 @@ pub(crate) fn transfer(call: &Call<'_>, tree: &impl Tree, is_move: bool) -> Answ
         .header("destination")
         .ok_or_else(|| Refusal::bad_request("The Destination header is required"))?;
     let elsewhere = || Refusal::forbidden("Things can only go to your own folders");
-    let target = call.below_home(destination).ok_or_else(elsewhere)?;
+    let target = call
+        .destination_below_home(destination)
+        .ok_or_else(elsewhere)?;
     let target: Vec<&str> = target.iter().map(String::as_str).collect();
     let overwrite = call
         .header("overwrite")

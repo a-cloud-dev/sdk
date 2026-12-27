@@ -46,35 +46,46 @@ impl Tree for Notes {
         let [name] = path else {
             return Err(Refusal::forbidden("Notes lie directly in the folder"));
         };
-        let text = String::from_utf8_lossy(body).into_owned();
+        let text = std::str::from_utf8(body)
+            .map_err(|_| Refusal::bad_request("A note is text"))?
+            .to_owned();
         let etag = Uuid::random().to_string();
         let held = one(path)?;
         check(held.as_ref(), &when)?;
-        if held.is_some() {
-            statement(
-                r#"UPDATE "note" SET "text" = $3, "etag" = $4 WHERE "person" = $1 AND "name" = $2"#,
+        let Some(note) = held else {
+            let made = statement(
+                r#"INSERT INTO "note" ("person", "name", "etag", "text")
+                   VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING"#,
             )
             .bind(me()?.id)
             .bind((*name).to_owned())
-            .bind(text)
             .bind(etag.clone())
+            .bind(text)
             .execute()?;
-            return Ok(Saved::replaced(etag));
-        }
-        Note::insert(NewNote {
-            person: me()?.id,
-            name: (*name).to_owned(),
-            etag: etag.clone(),
-            text,
-        })?;
-        Ok(Saved::created(etag))
+            unchanged(made)?;
+            return Ok(Saved::created(etag));
+        };
+        let changed = statement(
+            r#"UPDATE "note" SET "text" = $3, "etag" = $4 WHERE "id" = $1 AND "etag" = $2"#,
+        )
+        .bind(note.id)
+        .bind(note.etag)
+        .bind(text)
+        .bind(etag.clone())
+        .execute()?;
+        unchanged(changed)?;
+        Ok(Saved::replaced(etag))
     }
 
     fn delete(&self, path: &[&str], when: When) -> Answer<()> {
-        let note = one(path)?.ok_or_else(Refusal::not_found)?;
-        check(Some(&note), &when)?;
-        Note::delete(note.id)?;
-        Ok(())
+        let held = one(path)?;
+        check(held.as_ref(), &when)?;
+        let note = held.ok_or_else(Refusal::not_found)?;
+        let gone = statement(r#"DELETE FROM "note" WHERE "id" = $1 AND "etag" = $2"#)
+            .bind(note.id)
+            .bind(note.etag)
+            .execute()?;
+        unchanged(gone)
     }
 }
 
@@ -94,13 +105,16 @@ fn one(path: &[&str]) -> Answer<Option<Note>> {
 }
 
 fn check(held: Option<&Note>, when: &When) -> Answer<()> {
-    let holds = match when {
-        When::Always => true,
-        When::Absent => held.is_none(),
-        When::Present => held.is_some(),
-        When::Unchanged(etag) => held.is_some_and(|note| note.etag == *etag),
-    };
-    if holds {
+    if when.holds(held.map(|note| note.etag.as_str())) {
+        return Ok(());
+    }
+    unchanged(0)
+}
+
+/// Another program may write between reading a note and changing it, so every
+/// statement names the etag that was read and says how many rows it found.
+fn unchanged(rows: u64) -> Answer<()> {
+    if rows == 1 {
         return Ok(());
     }
     Err(Refusal::precondition("The note was changed meanwhile"))

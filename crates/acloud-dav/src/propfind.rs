@@ -127,7 +127,7 @@ pub(crate) fn handle(call: &Call<'_>, tree: &impl Tree) -> Answer<Response> {
     if is_folder && is_deep {
         push_all(call, tree, &plan, &mut out, &parts)?;
     }
-    out.finish(&plan, tree)
+    out.finish(&plan)
 }
 
 /// The `set` and `remove` of a `PROPPATCH`, a `MKCOL` or a `MKCALENDAR`.

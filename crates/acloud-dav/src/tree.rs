@@ -1,4 +1,3 @@
-use acloud::blobs::Blob;
 use acloud::http::Response;
 
 use crate::xml::Element;
@@ -99,11 +98,5 @@ pub trait Tree {
 
     fn post(&self, _path: &[&str], _call: &Call) -> Answer<Response> {
         Err(Refusal::not_allowed("The POST method is not allowed here"))
-    }
-
-    /// An answer too large to be sent at once lies in this blob. Keep it as
-    /// long as the program may take to read it.
-    fn large(&self, _blob: &Blob) -> Answer<()> {
-        Ok(())
     }
 }

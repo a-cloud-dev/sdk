@@ -174,9 +174,16 @@ impl<'a> Call<'a> {
         href
     }
 
-    /// The path an address of this home stands for.
+    /// The path an address in a body stands for.
     pub(crate) fn below_home(&self, href: &str) -> Option<Vec<String>> {
-        let mut parts = path::parts_of_href(self.dav.root, href)?;
+        self.in_home(path::parts_of_href(self.dav.root, href)?)
+    }
+
+    pub(crate) fn destination_below_home(&self, value: &str) -> Option<Vec<String>> {
+        self.in_home(path::parts_of_destination(self.dav.root, value)?)
+    }
+
+    fn in_home(&self, mut parts: Vec<String>) -> Option<Vec<String>> {
         if parts.is_empty() || !parts[0].eq_ignore_ascii_case(&self.account) {
             return None;
         }

@@ -43,6 +43,14 @@ fn named(names: &[&str]) -> Result<Vec<Note>> {
     Note::query().filter(Note::NAME.is_in(owned(names))).all()
 }
 
+/// A note that says `big` stands for 16 KiB, more than one query could bring.
+fn body(text: String) -> String {
+    match text.as_str() {
+        "big" => "a".repeat(16 * 1024),
+        _ => text,
+    }
+}
+
 impl Tree for Notes {
     fn folder(&self, path: &[&str]) -> Answer<Entry> {
         match path {
@@ -71,7 +79,7 @@ impl Tree for Notes {
     ) -> Answer<Vec<(String, Name, Value)>> {
         let found = named(names)?.into_iter();
         Ok(found
-            .map(|note| (note.name, BODY, Value::Text(note.text)))
+            .map(|note| (note.name, BODY, Value::Text(body(note.text))))
             .collect())
     }
 
@@ -214,4 +222,45 @@ fn an_unknown_token_asks_the_program_to_start_over() {
         assert_eq!(status, 403);
         assert!(answer.contains("<d:valid-sync-token/>"), "{answer}");
     }
+}
+
+/// Notes of 16 KiB each, and the reply to naming them all.
+fn answered(notes: u32) -> (usize, bool) {
+    let mut app = app_with(notes);
+    app.run(|| {
+        statement(r#"UPDATE "note" SET "text" = 'big'"#).execute()?;
+        Ok(())
+    })
+    .unwrap_or_else(|error| panic!("{error}"));
+    let hrefs: String = (0..notes)
+        .map(|n| format!("<d:href>{HOME}n{n}.txt</d:href>"))
+        .collect();
+    let body = format!(
+        r#"<c:calendar-multiget xmlns:c="{CALDAV}" xmlns:d="DAV:"><d:prop><c:calendar-data/></d:prop>{hrefs}</c:calendar-multiget>"#
+    );
+    let served = Served {
+        method: "REPORT".to_owned(),
+        path: HOME.to_owned(),
+        query: String::new(),
+        headers: Vec::new(),
+        body: body.into_bytes(),
+        upload: None,
+    };
+    let answer = app.served(served).unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(answer.status, 207);
+    (answer.body.len(), answer.blob.is_some())
+}
+
+#[test]
+fn an_answer_up_to_seven_mebibytes_is_sent_at_once() {
+    let (length, is_blob) = answered(256);
+
+    assert!(length > 3 * 1024 * 1024 && !is_blob, "{length} {is_blob}");
+}
+
+#[test]
+fn a_larger_answer_goes_into_a_blob_the_app_need_not_know_of() {
+    let (length, is_blob) = answered(512);
+
+    assert!(length == 0 && is_blob, "{length} {is_blob}");
 }
