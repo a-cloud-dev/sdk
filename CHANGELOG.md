@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
+
+`acloud-plugin sign <file>.acpkg` signs a package that is already built, without its plugin.
 
 `acloud-plugin package`, `publish` and `dev` stop at once when a file that `licences/list.toml`
 names is missing. Until now an app was packed without its engine. A `[[built]]` takes `also`,

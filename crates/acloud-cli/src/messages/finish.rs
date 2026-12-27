@@ -38,9 +38,16 @@ pub fn no_random(problem: impl Display) -> Failure {
     Failure::new(format!("this computer gave no random numbers: {problem}"))
 }
 
+pub fn not_a_package(path: &Path) -> Failure {
+    Failure::with_fix(
+        format!("{} is not a package", path.display()),
+        "Name the .acpkg file that acloud-plugin package wrote.",
+    )
+}
+
 pub fn no_key() -> Failure {
     Failure::with_fix(
-        "publishing needs your signing key and there is none",
+        "signing and publishing need your signing key and there is none",
         "Run: acloud-plugin keys",
     )
 }

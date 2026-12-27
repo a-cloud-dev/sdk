@@ -3,7 +3,7 @@ use std::process::ExitCode;
 
 use acloud_cli::build::Bench;
 use acloud_cli::project::Project;
-use acloud_cli::{Result, add, commands, compat, dev, keys, new, publish, surfaces};
+use acloud_cli::{Result, add, commands, compat, dev, keys, new, package, publish, surfaces};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -62,6 +62,8 @@ enum Command {
     },
     /// Create the file to publish
     Package,
+    /// Sign a package that is already built, with your key
+    Sign { package: PathBuf },
     /// Show your public key, creating the key pair first if there is none
     Keys,
     /// Run the plugin in an a.cloud on this computer and update it on every change
@@ -111,6 +113,10 @@ fn run(arguments: Arguments) -> Result<()> {
         }
         Command::Publish { to, url } => send(&project()?, &to, url.as_deref())?,
         Command::Keys => show_keys()?,
+        Command::Sign { package: file } => {
+            let signature = package::sign_finished(&file)?;
+            println!("Wrote {}", signature.display());
+        }
         Command::Build => {
             let project = project()?;
             commands::build(&project, &mut Bench::quick())?;
