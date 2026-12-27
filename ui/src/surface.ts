@@ -2,6 +2,7 @@ import type { Json } from './protocol.ts'
 import type { AskDialog, SurfaceAnchor, SurfaceEntry } from './surfaceAsk.ts'
 
 export { avatarLook, type AvatarLook } from './avatar.ts'
+export { icon, type IconLook, type IconName } from './icon.ts'
 export {
   checkbox, colour, date, number, section, select, text, textarea, time,
   type SurfaceAnchor, type SurfaceAnswer, type SurfaceDialog, type SurfaceEntry, type SurfaceField, type SurfaceFields, type SurfaceSection, type SurfaceTab, type SurfaceTabDialog, type SurfaceTabValues, type SurfaceValues,
