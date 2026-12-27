@@ -1009,7 +1009,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `download(name, blob?)` | saves one of `files` to the device of the person, or with `blob` what the surface made itself, under `name`; only right after a click or a key press in the surface |
 | `onFocus(fn)` | the page put the keyboard here: focus your own field then |
 | `menu(entries, { at, label })` | opens a menu of a.cloud at `at`, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
-| `dialog({ title, confirm, fields })` | asks with a dialog of a.cloud, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
+| `dialog({ title, confirm, fields })`, or `tabs` | asks with a dialog of a.cloud, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `live.join(kind, id, handlers)` | a channel several people work in at once, see [Live rooms](#live-rooms) |
 
 ### Menus and dialogs of a surface
@@ -1021,7 +1021,7 @@ submenu, stays your own: only the surface has the click that the clipboard
 needs, not after a choice in a menu of a.cloud.
 
 ```ts file=surface/ask.ts
-import { checkbox, select, text, type SurfaceArea } from '@a-cloud/ui/surface'
+import { checkbox, colour, number, section, select, text, type SurfaceArea } from '@a-cloud/ui/surface'
 
 export default function draw(surface: SurfaceArea): void {
   document.body.addEventListener('contextmenu', async (event) => {
@@ -1036,16 +1036,53 @@ export default function draw(surface: SurfaceArea): void {
       confirm: 'Save',
       fields: { title: text('Title', { required: true }), allDay: checkbox('All day'), colour: select('Colour', { green: 'Green', red: 'Red' }) },
     })
-    if (made) surface.send('new', made)
+    if (made) surface.send('new', made.values)
   })
+}
+
+export async function format(surface: SurfaceArea, selected: { font: string | null; indent: number | null; fill: string }): Promise<void> {
+  const answer = await surface.dialog({
+    title: 'Paragraph',
+    confirm: 'Apply',
+    columns: 2,
+    tabs: [
+      { title: 'Text', fields: { font: text('Font', { value: selected.font, suggestions: ['Carlito', 'Inter'] }), fill: colour('Fill', { value: selected.fill, none: 'No fill' }) } },
+      { title: 'Spacing', fields: { sides: section('Sides', { indent: number('Indent', { unit: 'mm', least: 0, most: 200, step: 0.5, value: selected.indent }) }) } },
+    ],
+  })
+  if (answer?.changed.includes('indent')) surface.send('indent', answer.values.indent)
 }
 ```
 
 `at` is the event of the click or key, the element it belongs to, or a point.
 An entry has `id`, `label` and like on `Menu` `icon`, `checked`, `disabled`,
-`danger` and `separator`. The fields are `text`, `textarea`, `number`, `select`,
-`checkbox`, `date` and `time`. a.cloud checks `required` and `maxLength`; for
-more, ask again with `value` in the fields and `errors`.
+`danger` and `separator`.
+
+A dialog answers `{ values, changed }`: `values` has every field, `changed` names
+those the person touched. A field stands in `fields`, in a `section(title, fields)`
+or on one of the `tabs`; the answers stand in one object all the same, so a key
+used twice is an error. `columns: 2` puts two fields side by side where there is room.
+
+| Field | Answers | |
+| --- | --- | --- |
+| `text(label)` | text | `suggestions` are offered, any other text is as good |
+| `textarea(label)` | text | |
+| `number(label)` | a number, or `null` when empty and not `required` | `least`, `most`, `step`, `unit` |
+| `select(label, choices)` | the key of the choice | the first is chosen without `value` |
+| `checkbox(label)` | `true` or `false` | |
+| `date(label)`, `time(label)` | `2026-12-27`, `14:30`, or empty | |
+| `colour(label)` | `#1a73e8`, or empty | `none` is the word for no colour and offers it |
+
+- `value: null` says that what is selected differs. The field says so, and answers
+  `null` until it is touched: change only what stands in `changed`.
+- The `value` and the answer of a `number` are in its `unit`. With `mm`, `cm`, `in`
+  or `pt` a person may type any of the four, and a comma or a point as in their
+  language. Another `unit`, such as `%`, is only shown.
+- `step` is how far an arrow key goes, 1 when left out. Without a unit of length a
+  number between two steps is refused, so allow halves with `step: 0.5`.
+- a.cloud checks `required`, `maxLength`, `least` and `most` and brings the first
+  wrong field to the front, also from another tab. For more, ask again with `value`
+  in the fields and `errors`.
 
 Both answer `null` when left without a choice. They open only right after a
 click or key press in the surface, one at a time: a second answers the first
@@ -1054,6 +1091,8 @@ with `null`. While a dialog of a.cloud is open they answer `null` at once.
 | Limit | |
 | --- | --- |
 | surfaces of one plugin | 8 |
+| tabs of a dialog | 8 |
+| fields of a dialog without tabs, or of one tab | 24 |
 | one asset | 32 MiB |
 | all assets together | 128 MiB |
 
