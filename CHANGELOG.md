@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+The kit is 0.100.0 at level 100. A surface asks the cloud for a menu and a dialog:
+`surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
+drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
 The kit is 0.99.0 at level 99. `Calendar` fills its entries with their signal and
 draws what is over more quietly. New: `also`, `check` with `onCheck` and the state
 `unanswered` of an entry, `days`, `phoneDays`, `pager`, `clock`, and hours per weekday.
