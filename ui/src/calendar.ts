@@ -23,7 +23,7 @@ const isZone = (value: string): boolean => {
 }
 
 const when = v.pipe(v.string(), v.maxLength(40))
-const shownDay = v.pipe(v.string(), v.maxLength(10), v.check(isShownDay, `not a date between ${YEARS.first} and ${YEARS.last}`))
+export const shownDay = v.pipe(v.string(), v.maxLength(10), v.check(isShownDay, `not a date between ${YEARS.first} and ${YEARS.last}`))
 const zone = v.pipe(v.string(), v.maxLength(200), v.check(isZone, (issue) => `unknown time zone ${issue.input}`))
 
 type Span = { start: string; end: string; allDay?: boolean | undefined }
@@ -37,7 +37,7 @@ function fault({ start, end, allDay }: Span): string | null {
 const holds = (span: Span) => fault(span) === null
 const signal = v.picklist(SIGNALS)
 const minute = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1440))
-const weekday = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(7))
+export const weekday = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(7))
 const span = { start: when, end: when, allDay: v.optional(v.boolean()) }
 const moment = { start: when, end: when }
 
@@ -46,10 +46,12 @@ const entry = v.strictObject({
   title: short,
   ...span,
   signal: v.optional(signal),
-  state: v.optional(v.picklist(['firm', 'tentative', 'free'])),
+  state: v.optional(v.picklist(['firm', 'tentative', 'unanswered', 'free'])),
   editable: v.optional(v.boolean()),
   declined: v.optional(v.boolean()),
   detail: v.optional(short),
+  also: v.optional(v.pipe(v.array(signal), v.maxLength(10))),
+  check: v.optional(v.picklist(['open', 'done'])),
 })
 
 const soundEntry = v.pipe(entry, v.check((input: v.InferOutput<typeof entry>) => holds(input), (issue) => `entry "${issue.input.id}": ${fault(issue.input)}`))
@@ -66,6 +68,9 @@ const lane = v.strictObject({
   open: v.optional(v.pipe(v.array(open), v.maxLength(CALENDAR_LIMITS.spans))),
 })
 
+const shownDays = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(7))
+const hours = v.strictObject({ from: minute, to: minute, weekdays: v.pipe(v.array(weekday), v.maxLength(7)) })
+
 export const calendarProps = {
   label: short,
   view: v.picklist(['day', 'week', 'month', 'list']),
@@ -80,8 +85,12 @@ export const calendarProps = {
   secondTimeZone: v.optional(zone),
   weekStart: v.optional(weekday),
   hiddenWeekdays: v.optional(v.pipe(v.array(weekday), v.maxLength(6))),
-  workHours: v.optional(v.strictObject({ from: minute, to: minute, weekdays: v.pipe(v.array(weekday), v.maxLength(7)) })),
+  workHours: v.optional(v.union([hours, v.pipe(v.array(hours), v.maxLength(50))])),
   weekNumbers: v.optional(v.boolean()),
+  days: v.optional(shownDays),
+  phoneDays: v.optional(shownDays),
+  pager: v.optional(v.boolean()),
+  clock: v.optional(v.picklist(['auto', '12', '24'])),
 }
 
 export const calendarEvents = {
@@ -90,6 +99,7 @@ export const calendarEvents = {
   create: v.strictObject({ start: when, end: when, allDay: v.boolean() }),
   change: v.strictObject({ id, start: when, end: when, allDay: v.boolean(), kind: v.picklist(['move', 'resize']), copy: v.boolean() }),
   delete: id,
+  check: id,
   date: day,
   day: day,
   close: v.null(),

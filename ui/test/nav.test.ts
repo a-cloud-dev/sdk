@@ -17,6 +17,13 @@ describe('side bar', () => {
     expect(safeParse(contract.NavItem.props, { label: 'Teams', to: '/teams', count: -1 }).success).toBe(false)
   })
 
+  test('an entry may be a coloured tick with a menu, and a small month stands beside it', () => {
+    expect(safeParse(contract.NavItem.props, { label: 'Ferries', signal: 'teal', pressed: true, menu: [{ id: 'edit', label: 'Edit' }] }).success).toBe(true)
+    expect(safeParse(contract.MonthPicker.props, { label: 'Go to a day', value: '2026-12-28', weekStart: 7, weekNumbers: true }).success).toBe(true)
+    expect(safeParse(contract.MonthPicker.props, { label: 'Go to a day', value: '2026-13-28' }).success).toBe(false)
+    expect(missing([[1, 'NavItem', { label: 'Ferries', signal: 'teal' }, ['press'], []]], 96)).toBe('NavItem.signal')
+  })
+
   test('an older server is told what it lacks', () => {
     expect(missing([[1, 'Page', { title: 'Chat', nav: 'strip' }, [], []]], 58)).toBe('Page.nav')
     expect(missing([[1, 'NavItem', { label: 'Calls', to: '/calls', icon: 'phone' }, [], []]], 58)).toBe('icon:phone')

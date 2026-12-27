@@ -28,6 +28,12 @@ describe('what a calendar is given', () => {
     expect(said({ entries: [{ ...entry, ...wrong }] })).toContain('survey')
   })
 
+  test('may be ticked, unanswered and in several calendars, with hours per weekday', () => {
+    expect(calendar({ entries: [{ ...entry, state: 'unanswered', also: ['teal', 'red'], check: 'open' }], days: 4, phoneDays: 7, pager: false, clock: '24', workHours: [{ from: 540, to: 720, weekdays: [1] }, { from: 780, to: 1020, weekdays: [1, 2] }] }).success).toBe(true)
+    expect(calendar({ days: 8 }).success).toBe(false)
+    expect(calendar({ workHours: { from: 540, to: 1020, weekdays: [1] } }).success).toBe(true)
+  })
+
   test('holds days, drafts, suggestions and busy times to the same', () => {
     expect(calendar({ entries: [{ ...day, start: '2026-06-16T00:00:00Z' }] }).success).toBe(false)
     expect(calendar({ draft: { title: 'x', start: 'soon', end: 'later' } }).success).toBe(false)

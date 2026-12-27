@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+The kit is 0.97.0 at level 97. `Calendar` fills its entries with their signal and
+draws what is over more quietly. New: `also`, `check` with `onCheck` and the state
+`unanswered` of an entry, `days`, `phoneDays`, `pager`, `clock`, and hours per weekday.
+`MonthPicker` is a small month for the side bar, and a `NavItem` may be a tick with a
+`signal` and have a `menu`.
+
 `acloud::testing` refuses changes of the platform while `app.agenda()` runs, as the
 server does for the lines of the home page. A test may now fail where the server
 already refused the call.
