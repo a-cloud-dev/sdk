@@ -125,6 +125,18 @@ impl Entry {
     pub fn autosave(&self, content: &Blob) -> Result<Entry> {
         autosave(&self.id, content, &self.version)
     }
+
+    /// Like [`replace_end`].
+    #[track_caller]
+    pub fn replace_end(&self, kept: u64, end: &Blob) -> Result<Entry> {
+        save_end(&self.id, (kept, end), &self.version, Keep::Version)
+    }
+
+    /// Like [`autosave_end`].
+    #[track_caller]
+    pub fn autosave_end(&self, kept: u64, end: &Blob) -> Result<Entry> {
+        save_end(&self.id, (kept, end), &self.version, Keep::Running)
+    }
 }
 
 /// Everything in a folder, or everything given with `None`.
@@ -201,6 +213,20 @@ pub fn autosave(id: &str, content: &Blob, version: &str) -> Result<Entry> {
     save(id, content, version, Keep::Running)
 }
 
+/// Like [`replace`], when only the end of a file changed: its first `kept` bytes
+/// stay and `end` follows them, so the start is not sent again. Fails with
+/// status 422 if the file is shorter than `kept`.
+#[track_caller]
+pub fn replace_end(id: &str, kept: u64, end: &Blob, version: &str) -> Result<Entry> {
+    save_end(id, (kept, end), version, Keep::Version)
+}
+
+/// Like [`autosave`], with the end only, see [`replace_end`].
+#[track_caller]
+pub fn autosave_end(id: &str, kept: u64, end: &Blob, version: &str) -> Result<Entry> {
+    save_end(id, (kept, end), version, Keep::Running)
+}
+
 /// The picture Files shows of a file given for changes, until the file
 /// changes: a PNG or JPEG of 1 MiB and 4096 x 4096 points at most, drawn from
 /// `version`. Where the cloud draws its own (images, PDF, text), that one stays.
@@ -216,4 +242,12 @@ fn save(id: &str, content: &Blob, version: &str, keep: Keep) -> Result<Entry> {
     let location = Location::caller();
     db::changing(location)?;
     at(host::file_replace(id, &content.id, version, keep), location)
+}
+
+#[track_caller]
+fn save_end(id: &str, (kept, end): (u64, &Blob), version: &str, keep: Keep) -> Result<Entry> {
+    let location = Location::caller();
+    db::changing(location)?;
+    let saved = host::file_replace_end(id, (kept, &end.id), (version, keep));
+    at(saved, location)
 }

@@ -122,11 +122,23 @@ pub(crate) fn file_create(folder: &str, name: &str, content: &str) -> Answer<Ent
 }
 
 pub(crate) fn file_replace(id: &str, content: &str, version: &str, keep: Keep) -> Answer<Entry> {
-    let keep = match keep {
+    Ok(entry(wit_files::replace(id, content, version, kept(keep))?))
+}
+
+pub(crate) fn file_replace_end(
+    id: &str,
+    (start, end): (u64, &str),
+    (version, keep): (&str, Keep),
+) -> Answer<Entry> {
+    let saved = wit_files::replace_end(id, start, end, version, kept(keep))?;
+    Ok(entry(saved))
+}
+
+const fn kept(keep: Keep) -> wit_files::Keep {
+    match keep {
         Keep::Version => wit_files::Keep::Version,
         Keep::Running => wit_files::Keep::Running,
-    };
-    Ok(entry(wit_files::replace(id, content, version, keep)?))
+    }
 }
 
 pub(crate) fn file_set_preview(id: &str, picture: &str, version: &str) -> Answer<()> {
