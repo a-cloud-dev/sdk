@@ -41,6 +41,7 @@ const OPENED: Record<string, Options> = {
   'together.tsx': { view: 'Draft', data: { id: 1, text: null } },
   'heading.tsx': { view: 'Berth' },
   'wayback.tsx': { view: 'Talk', data: { name: 'Mira' } },
+  'access.tsx': { view: 'Harbour', data: { owner: { id: '1', title: 'Mira' }, entries: [{ id: '2', title: 'Pia', role: 'read' }] } },
   'chosen.tsx': { view: 'Letters', data: { ids: ['1', '2'], rows: [{ id: '1', subject: 'The north quay' }] } },
   'stay.tsx': { view: 'Year', data: { year: 2027 } },
   'unsaved.tsx': { view: 'Answer', data: { id: 1 } },

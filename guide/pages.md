@@ -375,6 +375,7 @@ definePlugin({ views: { Tasks } })
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]`, `+` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`), `mod+z` and `mod+shift+z` to undo and redo, which a text field keeps for itself, and `mod+p` to print. Two keys with one label share a row in the list behind `?`, and `group` puts keys under a heading there. Without `onPress` the key is only told in that list, for one that a `Surface` hears itself; it may then be any, such as `alt+n`, `mod+shift+x`, `f2` or `arrows` |
 | `Popover` | a small panel at its button |
+| `Access` | who may do what with a thing, see [Who has access](#who-has-access) |
 | `SelectionBar` | what can be done with the chosen rows, see [Chosen rows](#chosen-rows) |
 | `Board` | cards in columns and lanes: marks, a `signal` colour, work limits, a `+` or with `onQuickadd` an entry line per column, opening and moving |
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
@@ -496,6 +497,62 @@ function Letters({ rows, ids }: { rows: Letter[]; ids: string[] }) {
 }
 
 definePlugin({ views: { Letters } })
+```
+
+### Who has access
+
+`Access` is the list Files shares with, to stand in a `Dialog` or on a page: a field that
+finds people and groups, then everybody who has access, with their role and the way to take
+it away. `onSearch` and `found` work as those of `PeopleField`, so `useFound` fits; whoever is
+in the list already is not offered. `onAdd` says `{ id, role }`, `onRole` the same for a
+change, `onRemove` the id. A change shows when your new `entries` arrive, never before.
+
+Without `roles` there is only in or out. An entry without a `role` can be removed but not
+changed. `owner` stands first and stays. `label` is the heading in place of "People with
+access", for a page with more than one such list, and `empty` says who has access while
+nobody is named. A person takes `title`, `description` and `file` as in `PeopleField`,
+and `group: true` when it is several.
+
+```tsx file=access.tsx
+import { Access, Callout, definePlugin, Dialog, Page, useAct, useCall, useFound, useState } from '@a-cloud/ui'
+
+type Who = { id: string; title: string; group?: boolean }
+type Entry = Who & { role: string }
+
+const ROLES = [
+  { value: 'read', label: 'Can read' },
+  { value: 'write', label: 'Can change' },
+]
+
+function Harbour({ owner, entries }: { owner: Who; entries: Entry[] }) {
+  const call = useCall()
+  const act = useAct()
+  const [isOpen, setOpen] = useState(true)
+  const { found, onSearch } = useFound(async (query: string) => {
+    const { data } = await call('get', `/people?q=${encodeURIComponent(query)}`)
+    return { query, people: (data as Who[] | undefined) ?? [] }
+  })
+  return (
+    <Page title="Harbour">
+      <Dialog title="Share the harbour" open={isOpen} onClose={() => setOpen(false)}>
+        {act.message ? <Callout tone="danger">{act.message}</Callout> : null}
+        <Access
+          roles={ROLES}
+          owner={owner}
+          entries={entries}
+          found={found}
+          disabled={act.busy}
+          onSearch={onSearch}
+          onAdd={({ id, role }) => void act.run('post', '/access', { id, role })}
+          onRole={({ id, role }) => void act.run('put', '/access', { id, role })}
+          onRemove={(id) => void act.run('delete', '/access', { id })}
+        />
+      </Dialog>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Harbour } })
 ```
 
 A link in the side bar opens its page anew: state is gone, and a `Surface`
