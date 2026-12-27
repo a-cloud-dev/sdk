@@ -23,7 +23,7 @@ acloud-plugin dev
 
 `acloud-plugin dev` starts an a.cloud and its database for this plugin, reachable only from your computer, and installs the plugin in it. It prints the address, and the file that holds the password of its administrator `admin`. Every time you save, the plugin is built again and replaced within a few seconds. If it does not build, you see the first mistake with its file and line, and the last working version keeps running.
 
-Keep the page of your plugin open in a browser: it starts anew with every change by itself, so there is nothing to reload (with a.cloud 0.7.0 you still reload it yourself). Text you typed there and did not send is gone then.
+Keep the page of your plugin open in a browser: it starts anew with every change by itself, so there is nothing to reload. Text you typed there and did not send is gone then.
 
 `dev`, `build`, `check` and `test` compile for speed: incrementally and without link time
 optimisation. `package` and `publish` use the release profile of your `Cargo.toml`.
@@ -34,7 +34,7 @@ The address it prints after that line is your page, `/apps/notes`, which you see
 
 Stop with Ctrl-C. Everything in that a.cloud is kept for the next time; `acloud-plugin dev --fresh` starts empty.
 
-The a.cloud that `acloud-plugin dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`, which runs in Docker. If you cannot pull it, use a program instead:
+The a.cloud that `acloud-plugin dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.7.1`, which runs in Docker. If you cannot pull it, use a program instead:
 
 - An a.cloud program: `acloud-plugin dev --binary <path>`, or set `ACLOUD_BINARY` once. It runs on this computer with a PostgreSQL of its own for this plugin, without Docker.
 - An a.cloud that already runs on this computer: `acloud-plugin dev --server http://127.0.0.1:<port>`. You sign in once as an administrator; the sign-in is remembered, the password is not.

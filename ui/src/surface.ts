@@ -32,6 +32,8 @@ export type LiveHandlers = {
 export type LiveRoom = {
   /** `after` is the last version seen. Keep the name of a batch until it is answered. */
   readonly send: (ops: readonly string[], options: { after: number; batch?: string }) => Promise<LiveSent>
+  /** What should still go out if the page ends now, behind a bundle that is not answered yet. Replaces what was held before; `[]` or the next `send` takes it back. */
+  readonly last: (more: readonly string[]) => Promise<void>
   readonly presence: (state: Json) => Promise<void>
   readonly signal: (data: Json) => Promise<void>
   readonly snapshot: (version: number, data: string) => Promise<void>

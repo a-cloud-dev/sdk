@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+A live room of a surface has `last(more)`: what should still go out if the page ends now.
+
+`acloud-plugin dev` starts a.cloud 0.7.1. Until now it asked for 0.6.0, and it refused
+the image of a release for the `v` in front of its version.
+
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
