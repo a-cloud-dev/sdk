@@ -1407,9 +1407,32 @@ used twice is an error. `columns: 2` puts two fields side by side where there is
   wrong field to the front, also from another tab. For more, ask again with `value`
   in the fields and `errors`.
 
-Both answer `null` when left without a choice. They open only right after a
-click or key press in the surface, one at a time: a second answers the first
-with `null`. While a dialog of a.cloud is open they answer `null` at once.
+Check what a person confirmed, then ask again with their values and `errors`:
+
+```ts file=surface/rename.ts
+import { text, type SurfaceArea } from '@a-cloud/ui/surface'
+
+export async function rename(surface: SurfaceArea, taken: string[], name = '', reason?: string): Promise<string | null> {
+  const answer = await surface.dialog({
+    title: 'Rename',
+    confirm: 'Rename',
+    fields: { name: text('Name', { value: name, required: true }) },
+    ...(reason ? { errors: { name: reason } } : {}),
+  })
+  if (!answer) return null
+  const wanted = answer.values.name
+  return taken.includes(wanted) ? rename(surface, taken, wanted, 'This name is taken') : wanted
+}
+```
+
+Both answer `null` when left without a choice. They open right after a click or
+key press in the surface, one at a time: a second answers the first with `null`.
+While a dialog of a.cloud is open they answer `null` at once. Whoever confirms a
+menu, an emoji or a dialog may be asked once more within five seconds, however long
+they took; whoever leaves it may not. The same holds when the person presses
+something of your page and its handler sends the surface a message: send it in the
+handler itself, not after a visit or a timer. Anything else is refused with an error.
+`open` and `download` always need a click or key press in the surface.
 
 | Limit | |
 | --- | --- |
