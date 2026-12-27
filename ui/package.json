@@ -1,6 +1,6 @@
 {
   "name": "@a-cloud/ui",
-  "version": "0.107.0",
+  "version": "0.108.0",
   "description": "Pages of a.cloud plugins",
   "type": "module",
   "license": "Apache-2.0",
@@ -22,10 +22,12 @@
     "./filebar": "./src/filebar.ts",
     "./manifest": "./src/manifest.ts",
     "./marks": "./src/marks.ts",
+    "./moment": "./src/moment.ts",
     "./outside": "./src/outside.ts",
     "./protocol": "./src/protocol.ts",
     "./ribbon": "./src/ribbon.ts",
     "./runtime": "./src/runtime.ts",
+    "./size": "./src/size.ts",
     "./surface": "./src/surface.ts",
     "./testing": "./src/testing.ts",
     "./jsx-dev-runtime": "./src/jsx-dev-runtime.ts",
@@ -65,6 +67,10 @@
         "types": "./dist/ribbon.d.ts",
         "default": "./dist/ribbon.js"
       },
+      "./moment": {
+        "types": "./dist/moment.d.ts",
+        "default": "./dist/moment.js"
+      },
       "./outside": {
         "types": "./dist/outside.d.ts",
         "default": "./dist/outside.js"
@@ -72,6 +78,10 @@
       "./protocol": {
         "types": "./dist/protocol.d.ts",
         "default": "./dist/protocol.js"
+      },
+      "./size": {
+        "types": "./dist/size.d.ts",
+        "default": "./dist/size.js"
       },
       "./surface": {
         "types": "./dist/surface.d.ts",

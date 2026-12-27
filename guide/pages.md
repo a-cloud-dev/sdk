@@ -156,20 +156,32 @@ definePlugin({ views: { Answer } })
 ```
 
 To ask before something is removed, use a dialog, or in a list the `below` of its `ListItem`.
+Say only what `confirm` does: a.cloud draws that button and Cancel beside it, and
+Enter in a field of the dialog confirms.
 
 ```tsx file=dialog.tsx
-import { Button, definePlugin, Dialog, Page, useState, useVisit } from '@a-cloud/ui'
+import { Button, definePlugin, Dialog, Page, Toast, useAct, useFormat, useState } from '@a-cloud/ui'
 import { remove } from './generated.ts'
 
-function Note({ id = 0 }: { id?: number }) {
+function Note({ id = 0, bytes = 0 }: { id?: number; bytes?: number }) {
   const [asking, setAsking] = useState(false)
-  const visit = useVisit()
+  const { run, busy, message } = useAct()
+  const { fill, size } = useFormat()
+  const erase = async () => {
+    if (await run('delete', remove(`/notes/${id}`), undefined, { done: 'Deleted.' })) setAsking(false)
+  }
   return (
     <Page title="Note">
       <Button variant="danger" onPress={() => setAsking(true)}>Delete</Button>
-      <Dialog title="Delete this note?" open={asking} onClose={() => setAsking(false)}>
-        <Button variant="danger" onPress={() => void visit('delete', remove(`/notes/${id}`))}>Delete for good</Button>
-      </Dialog>
+      <Dialog
+        title="Delete this note?"
+        description={fill('This frees {size}.', { size: size(bytes) })}
+        open={asking}
+        confirm={{ label: 'Delete for good', danger: true, disabled: busy }}
+        onConfirm={() => void erase()}
+        onClose={() => setAsking(false)}
+      />
+      {message ? <Toast message={message} /> : null}
     </Page>
   )
 }
@@ -177,8 +189,28 @@ function Note({ id = 0 }: { id?: number }) {
 definePlugin({ views: { Note } })
 ```
 
+`useAct` is the usual way to change something. `run` visits like `useVisit` and says
+whether it was done, `ask` is `useCall` with the answer itself, `busy` is true meanwhile.
+`message` is what to show: your `done`, what your handler answered, or for no
+connection, no permission, gone and a fault the words of a.cloud. The same change
+pressed twice is sent once.
+
+`useFormat` writes in the language of the person. `key` is a key of your `messages`.
+
+| | |
+| --- | --- |
+| `fill(key, values)` | the text with its `{name}` filled in |
+| `count(n)` | `1,200` or `1.200` |
+| `many(key, n, values?)` | `key` with `{n}`, or `key.one` for exactly one |
+| `when(value, show?)` | a day or time as `DateText` shows it, `relative` when `show` is left out |
+| `size(bytes)` | the size of a file, as Files shows it |
+
+`useFound(ask)` is for a field that searches while the person types: `<PeopleField {...} found={found} onSearch={onSearch} />`.
+Only the answer to the newest question arrives in `found`, however late an older one comes.
+The fields wait for a pause in typing themselves.
+
 `useCall` asks a route and hands the answer to your code without loading the page again.
-It resolves to `{ value, errors }`. A refusal has the reason your handler gave in
+It resolves to `{ data, errors }`. A refusal has the reason your handler gave in
 `errors`: under the field it names, or under `call` when it names none, as
 `Error::conflict` does. Where the server keeps the reason to itself, `errors.call` says
 only `failed` and the status.
@@ -323,7 +355,7 @@ definePlugin({ views: { Tasks } })
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
 | `ToggleChip` | a filter that is on or off; `mark` shows a face, an icon or a tag in place of the words, which then name it, as for people to filter by |
 | `Spacer` | pushes what follows to the end of a `Row` |
-| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is. `signal` puts a dot of that colour before an entry, with `signalLabel` for its name where the entry does not say it, and `items` makes an entry open further ones, one level deep; `onChoose` gets the `id` of the entry that was pressed |
+| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is. `signal` puts a dot of that colour before an entry, with `signalLabel` for its name where the entry does not say it, and `items` makes an entry open further ones, one level deep. `keys` shows the key that does the same, written as for `Hotkey`, which listens for it; `onChoose` gets the `id` of the entry that was pressed |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words; `variant="field"` with `onChange` is a field of a form, with its label above and a small toolbar, for a description or a note: keep the document you were told, as with every field |
@@ -334,13 +366,13 @@ definePlugin({ views: { Tasks } })
 | `Checkbox` | yes or no |
 | `Button` | a button; as wide as its words unless `stretch`; `variant="quiet"` for an action that must not stand out in a form, such as "Add a time zone"; `expanded` says of a button that shows and hides something below it whether that is shown |
 | `Form` | fields that are sent together |
-| `Dialog` | a window above the page |
+| `Dialog` | a window above the page; with `confirm` (`label`, `danger`, `disabled`) and `onConfirm` it has that button and Cancel at its foot |
 | `FileField` | picking files, uploaded before they are sent |
 | `Image` | a file of the page shown as a picture |
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files; `variant="filled"` where it is what the window is for |
 | `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; with `write="needed"` the person answers "Open and allow changes" or "Only read", and `onChoose` says `write` too; `accept` lists media types; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
-| `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]`, `+` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`), `mod+z` and `mod+shift+z` to undo and redo, which a text field keeps for itself, and `mod+p` to print. Two keys with one label share a row in the list behind `?` |
+| `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]`, `+` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`), `mod+z` and `mod+shift+z` to undo and redo, which a text field keeps for itself, and `mod+p` to print. Two keys with one label share a row in the list behind `?`, and `group` puts keys under a heading there. Without `onPress` the key is only told in that list, for one that a `Surface` hears itself; it may then be any, such as `alt+n`, `mod+shift+x`, `f2` or `arrows` |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, a `signal` colour, work limits, a `+` or with `onQuickadd` an entry line per column, opening and moving |
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
@@ -746,11 +778,10 @@ definePlugin({ views: { Releases } })
 ```
 
 Keys work while the person is not typing. `enter` leaves a focused button or
-link alone, and `escape` closes an open window before it reaches you. The
-buttons of a `Dialog` stand in a `Row` with `align="end"`.
+link alone, and `escape` closes an open window before it reaches you.
 
 ```tsx file=commands.tsx
-import { Button, CommandPicker, definePlugin, Dialog, Hotkey, Page, Row, useState } from '@a-cloud/ui'
+import { CommandPicker, definePlugin, Dialog, Hotkey, Page, useState } from '@a-cloud/ui'
 
 function Commands() {
   const [open, setOpen] = useState(false)
@@ -760,14 +791,8 @@ function Commands() {
       <Hotkey keys="." label="Commands" onPress={() => setOpen(true)} />
       <Hotkey keys="escape" label="Close" onPress={() => setOpen(false)} />
       <CommandPicker label="Commands" open={open} onClose={() => setOpen(false)} onChoose={() => setConfirming(true)} options={[{ id: 'delete', label: 'Delete the sprint' }]} />
-      <Dialog title="Delete the sprint?" open={confirming} onClose={() => setConfirming(false)}>
-        <Row align="end" gap={2}>
-          <Button onPress={() => setConfirming(false)}>Cancel</Button>
-          <Button variant="danger" onPress={() => setConfirming(false)}>
-            Delete
-          </Button>
-        </Row>
-      </Dialog>
+      <Hotkey keys="mod+shift+x" label="Strike through" group="Writing" />
+      <Dialog title="Delete the sprint?" open={confirming} confirm={{ label: 'Delete', danger: true }} onConfirm={() => setConfirming(false)} onClose={() => setConfirming(false)} />
     </Page>
   )
 }
@@ -1009,6 +1034,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `download(name, blob?)` | saves one of `files` to the device of the person, or with `blob` what the surface made itself, under `name`; only right after a click or a key press in the surface |
 | `onFocus(fn)` | the page put the keyboard here: focus your own field then |
 | `menu(entries, { at, label })` | opens a menu of a.cloud at `at`, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
+| `onHold(element, fn)` | a finger or pen held on `element` for half a second and lifted, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `dialog({ title, confirm, fields })`, or `tabs` | asks with a dialog of a.cloud, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `live.join(kind, id, handlers)` | a channel several people work in at once, see [Live rooms](#live-rooms) |
 
@@ -1024,10 +1050,15 @@ needs, not after a choice in a menu of a.cloud.
 import { checkbox, colour, number, section, select, text, type SurfaceArea } from '@a-cloud/ui/surface'
 
 export default function draw(surface: SurfaceArea): void {
-  document.body.addEventListener('contextmenu', async (event) => {
+  document.body.addEventListener('contextmenu', (event) => {
     event.preventDefault()
+    void choose(event)
+  })
+  surface.onHold(document.body, (event) => void choose(event))
+
+  async function choose(event: MouseEvent): Promise<void> {
     const picked = await surface.menu(
-      [{ id: 'new', label: 'New appointment' }, { id: 'today', label: 'Today' }],
+      [{ id: 'new', label: 'New appointment', keys: 'n' }, { id: 'today', label: 'Today' }],
       { at: event, label: 'Calendar' },
     )
     if (picked !== 'new') return
@@ -1037,7 +1068,7 @@ export default function draw(surface: SurfaceArea): void {
       fields: { title: text('Title', { required: true }), allDay: checkbox('All day'), colour: select('Colour', { green: 'Green', red: 'Red' }) },
     })
     if (made) surface.send('new', made.values)
-  })
+  }
 }
 
 export async function format(surface: SurfaceArea, selected: { font: string | null; indent: number | null; fill: string }): Promise<void> {
@@ -1056,7 +1087,13 @@ export async function format(surface: SurfaceArea, selected: { font: string | nu
 
 `at` is the event of the click or key, the element it belongs to, or a point.
 An entry has `id`, `label` and like on `Menu` `icon`, `checked`, `disabled`,
-`danger` and `separator`.
+`danger` and `separator`, and `keys` for the key beside it, written as for `Hotkey`:
+you listen for that key yourself.
+
+On a phone a menu belongs to a long press. A browser counts that as the act of a
+person only once the finger is lifted, so `onHold(element, fn)` calls `fn` then.
+From half a second on the element has `data-held`; style it, so that the person sees
+that it took. A finger that moves on scrolls instead, and no click follows a hold.
 
 A dialog answers `{ values, changed }`: `values` has every field, `changed` names
 those the person touched. A field stands in `fields`, in a `section(title, fields)`

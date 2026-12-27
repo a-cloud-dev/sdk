@@ -28,6 +28,12 @@ export async function typed(surface: SurfaceArea) {
   return [menuTyped, dialogTyped, changedTyped]
 }
 
+export function typedHold(surface: SurfaceArea, row: Element) {
+  const entries = [{ id: 'reply', label: 'Reply', keys: 'r' }, { id: 'copy', label: 'Copy', keys: 'mod+c' }] as const
+  const stop: () => void = surface.onHold(row, (event) => void surface.menu(entries, { at: event, label: 'Message' }))
+  return stop
+}
+
 export async function typedAsSelected(surface: SurfaceArea, selected: { font: string | null; bold: boolean | null; size: number | null }) {
   const fields = { font: text('Font', { value: selected.font }), bold: checkbox('Bold', { value: selected.bold }), size: number('Size', { value: selected.size }) }
   const got = await surface.dialog({ title: 'Font', confirm: 'Apply', fields })

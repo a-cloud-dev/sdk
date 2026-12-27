@@ -53,7 +53,7 @@ describe('commands and keys', () => {
   })
 
   test.each(['mod+s', 'F5', 'escape a', 'tab', ''])('the key %s is refused', (keys) => {
-    expect(() => one('Hotkey', { keys, label: 'x' })).toThrow(Refused)
+    expect(() => one('Hotkey', { keys, label: 'x' }, ['press'])).toThrow(Refused)
   })
 
   test('a command window holds as many commands as the limit', () => {
