@@ -125,6 +125,12 @@ impl TestApp {
         self.state.borrow().log.clone()
     }
 
+    /// The platform calls of the last request: every statement, file and
+    /// notification is one. A list of many things should cost as many as of one.
+    pub fn platform_calls(&self) -> u32 {
+        self.state.borrow().calls.platform_count()
+    }
+
     /// Runs code the way a request does: saved on success, undone on error.
     pub fn run<T>(&mut self, work: impl FnOnce() -> Result<T>) -> Result<T> {
         let _installed = self.installed();

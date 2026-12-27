@@ -85,6 +85,11 @@ index of a catalog. Code stays as it is. Build a plugin that publishes events ag
 
 ### Added
 
+- `acloud-dav`, a crate beside `acloud` for WebDAV, CalDAV and CardDAV servers,
+  with the line format of iCalendar and vCard. See `guide/dav.md`.
+- `TestApp::platform_calls`: the statements, files and notifications of the last
+  request.
+
 - `secrets::sign` signs bytes with a key a.cloud makes and never shows, and
   `secrets::public_key` makes it and gives the half others check signatures with.
   Name the key under `[signing]` with `kind = "rsa-sha256"`.

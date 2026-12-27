@@ -697,6 +697,12 @@ event as if it was published. Write `pub mod contacts;` to name it there.
 
 Removing an event, or changing what it is about, needs a new major version.
 
+## Programs that speak WebDAV
+
+File managers, phones and calendar apps read and write over WebDAV, CalDAV and
+CardDAV. The crate `acloud-dav` speaks these protocols for you: see
+[A DAV server of your own](dav.md).
+
 ## Change what you offer
 
 Other plugins build against what you released. `acloud-plugin package` remembers it in
