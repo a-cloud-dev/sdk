@@ -2,7 +2,6 @@ mod backend;
 mod cycle;
 mod install;
 mod patience;
-mod report;
 pub mod session;
 mod shelf;
 mod signin;
@@ -11,6 +10,7 @@ mod watch;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+use crate::build::Bench;
 use crate::keys::{self, Signer};
 use crate::project::Project;
 use crate::{Failure, Result, stop};
@@ -19,10 +19,11 @@ use backend::Backend;
 pub use backend::Choice;
 use install::Source;
 
-const PAUSE: Duration = Duration::from_millis(150);
+const PAUSE: Duration = Duration::from_millis(50);
 
 struct Running {
     project: Project,
+    bench: Bench,
     signer: Signer,
     backend: Backend,
     source: Option<Source>,
@@ -57,7 +58,7 @@ impl Running {
     fn update(&mut self, since: Instant) -> Result<()> {
         self.project = Project::open(&self.project.root)?;
         let base = &self.backend.address_of_shelf;
-        let candidate = cycle::candidate(&self.project, &self.signer, base)?;
+        let candidate = cycle::candidate(&self.project, &mut self.bench, &self.signer, base)?;
         if candidate.fingerprint == self.fingerprint {
             println!("Nothing changed in what the plugin does.");
             return Ok(());
@@ -88,7 +89,9 @@ impl Running {
                 !stop::requested()
             },
         );
-        if let Err(failure) = outcome {
+        if let Err(failure) = outcome
+            && !stop::requested()
+        {
             let shown = failure.to_string();
             let lead = if shown.starts_with("error") {
                 ""
@@ -112,6 +115,7 @@ impl Running {
     fn watch(&mut self) {
         let root = self.project.root.clone();
         let mut seen = watch::snapshot(&root);
+        println!("Building. The first time takes a minute, a change only seconds.");
         self.attempt(Instant::now());
         while !stop::requested() {
             std::thread::sleep(PAUSE);
@@ -134,6 +138,7 @@ fn start(project: &Project, choice: &Choice, fresh: bool) -> Result<Running> {
     }
     Ok(Running {
         project: project.clone(),
+        bench: Bench::developing(),
         signer,
         backend: backend::start(choice, &project.name, fresh)?,
         source: None,

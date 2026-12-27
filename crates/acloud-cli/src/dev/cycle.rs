@@ -1,12 +1,10 @@
 use std::collections::HashMap;
-use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::report;
+use crate::build::Bench;
 use crate::keys::{self, Signer};
-use crate::manifest::ENTRY;
 use crate::project::Project;
-use crate::{Failure, Result, index, listing, messages, package};
+use crate::{Result, commands, index, listing, messages, package};
 
 const MAX_VERSION: usize = 32;
 
@@ -15,24 +13,6 @@ pub struct Candidate {
     pub fingerprint: String,
     pub files: HashMap<String, Vec<u8>>,
     pub has_ports: bool,
-}
-
-fn build(project: &Project) -> Result<()> {
-    let program = std::env::current_exe().map_err(|e| messages::cannot_run("acloud-plugin", e))?;
-    let output = Command::new(program)
-        .arg("--dir")
-        .arg(&project.root)
-        .arg("build")
-        .arg("--quick")
-        .output()
-        .map_err(|e| messages::cannot_run("acloud-plugin", e))?;
-    if output.status.success() {
-        return Ok(());
-    }
-    let shown = report::condensed(&String::from_utf8_lossy(&output.stderr));
-    Err(Failure::new(
-        shown.strip_prefix("error: ").unwrap_or(&shown).to_owned(),
-    ))
 }
 
 fn development_version(version: &str) -> String {
@@ -59,20 +39,33 @@ fn has_ports(manifest: &str) -> Result<bool> {
     Ok(ports.is_some_and(|ports| !ports.is_empty()))
 }
 
-pub fn candidate(project: &Project, signer: &Signer, base: &str) -> Result<Candidate> {
-    build(project)?;
+/// What the plugin does, whatever its version is called.
+fn fingerprint(files: &[(String, Vec<u8>)]) -> String {
+    let digests: Vec<String> = files
+        .iter()
+        .map(|(path, bytes)| format!("{path} {}", keys::sha256(bytes)))
+        .collect();
+    keys::sha256(digests.join("\n").as_bytes())
+}
+
+pub fn candidate(
+    project: &Project,
+    bench: &mut Bench,
+    signer: &Signer,
+    base: &str,
+) -> Result<Candidate> {
+    let output = commands::build(project, bench)?;
     let listed = listing::load(project)?;
-    let manifest = project.read(&project.output().join("manifest.toml"))?;
-    let component_path = project.output().join(ENTRY);
-    let component =
-        std::fs::read(&component_path).map_err(|e| messages::file(&component_path, e))?;
-    let unnamed = package::bytes(project, &manifest, &component, &listed)?;
+    let (manifest, component) = (&output.manifest, &output.built.component);
+    let mut packed = package::contents(project, manifest, component, &listed)?;
+    let fingerprint = fingerprint(&packed);
     let version = development_version(&project.version);
-    let manifest = renamed(&manifest, &version)?;
-    let bytes = package::bytes(project, &manifest, &component, &listed)?;
+    packed[0].1 = renamed(manifest, &version)?.into_bytes();
+    let bytes = package::packed(project, &packed)?;
     let place = format!("{}/{version}", project.name);
     let file = format!("{place}/{}", package::file_name(&project.name, &version));
-    let entry = index::entry(&bytes, signer, &format!("{base}/{file}"), "")?;
+    let packed = packed.into_iter().collect();
+    let entry = index::entry(&bytes, &packed, signer, &format!("{base}/{file}"), "")?;
     let text = index::document(std::slice::from_ref(&entry.value), signer)?;
     let mut files: HashMap<String, Vec<u8>> = entry
         .artwork
@@ -88,9 +81,9 @@ pub fn candidate(project: &Project, signer: &Signer, base: &str) -> Result<Candi
     files.insert(file, bytes);
     Ok(Candidate {
         digest,
-        fingerprint: keys::sha256(&unnamed),
+        fingerprint,
         files,
-        has_ports: has_ports(&manifest)?,
+        has_ports: has_ports(&output.manifest)?,
     })
 }
 

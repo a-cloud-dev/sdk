@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 // @ts-expect-error a script without types
-import { bundleSurfaces } from '../bin/surfaces.mjs'
+import { surfaceBundler } from '../bin/surfaces.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 let root = ''
@@ -12,13 +12,18 @@ const put = (path: string, text: string) => {
   mkdirSync(dirname(join(root, path)), { recursive: true })
   writeFileSync(join(root, path), text)
 }
-const run = (): Promise<Record<string, { script: string }>> => bundleSurfaces(root, join(root, 'out'))
+let bundler: { bundle: () => Promise<Record<string, { script: string }>>; dispose: () => Promise<void> }
+const run = () => bundler.bundle()
 const built = (path: string) => readFileSync(join(root, 'out/assets', path), 'utf8')
 
 beforeEach(() => {
   root = mkdtempSync(join(here, '.surfaces-'))
+  bundler = surfaceBundler(root, join(root, 'out'))
 })
-afterEach(() => rmSync(root, { recursive: true, force: true }))
+afterEach(async () => {
+  await bundler.dispose()
+  rmSync(root, { recursive: true, force: true })
+})
 
 test('a plugin without a surface folder has no surfaces', async () => {
   expect(await run()).toEqual({})
@@ -70,4 +75,27 @@ test.each([
 ])('%s is refused with the reason', async (_, files, reason) => {
   Object.entries(files).forEach(([path, text]) => put(path, text))
   await expect(run()).rejects.toThrow(reason)
+})
+
+test('asked again it reads what changed, what came and what went', async () => {
+  put('surface/editor.ts', "import { word } from './shared/word.ts'\nexport default () => word")
+  put('surface/shared/word.ts', "export const word = 'first'")
+  await run()
+  put('surface/shared/word.ts', "export const word = 'second'")
+  put('surface/viewer.ts', 'export default 1')
+
+  expect(await run()).toEqual({ editor: { script: 'editor.js' }, viewer: { script: 'viewer.js' } })
+  expect(built('editor.js')).toContain('second')
+
+  rmSync(join(root, 'surface/viewer.ts'))
+  expect(await run()).toEqual({ editor: { script: 'editor.js' } })
+  expect(readdirSync(join(root, 'out/assets'))).toEqual(['editor.js'])
+})
+
+test('a mistake names its file and line, and the repaired script is built', async () => {
+  put('surface/editor.ts', 'export default 1\nconst = 2')
+  await expect(run()).rejects.toThrow(/surface\/editor\.ts:2:/)
+
+  put('surface/editor.ts', 'export default 2')
+  expect(await run()).toEqual({ editor: { script: 'editor.js' } })
 })

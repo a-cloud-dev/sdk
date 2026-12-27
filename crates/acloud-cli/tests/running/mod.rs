@@ -19,6 +19,9 @@ pub struct Stopped(pub Child);
 impl Drop for Stopped {
     /// Asks first, so that `dev` can stop the server it started.
     fn drop(&mut self) {
+        if !matches!(self.0.try_wait(), Ok(None)) {
+            return;
+        }
         let id = self.0.id().to_string();
         let asked = Command::new("kill").args(["-INT", &id]).status();
         let started = Instant::now();

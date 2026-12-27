@@ -5,23 +5,19 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use heck::ToUpperCamelCase;
-use serde::Deserialize;
 
 use crate::facts::{Facts, Route};
 use crate::project::Project;
 use crate::schema::{Column, Table};
-use crate::{Failure, Result, messages, surfaces};
+use crate::{Failure, Result, surfaces};
 
+mod builder;
 mod views;
 
-pub const MAX_PAGE_BYTES: usize = 250_000;
-const BUILDER: &str = "node_modules/@a-cloud/ui/bin/build.mjs";
-const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
+pub use builder::Builder;
 
-#[derive(Deserialize)]
-struct Sizes {
-    compressed: usize,
-}
+pub const MAX_PAGE_BYTES: usize = 250_000;
+const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 
 fn field_type(column: &Column) -> String {
     let plain = match column.kind.as_str() {
@@ -113,15 +109,17 @@ fn generated(facts: &Facts) -> String {
     format!("{tables}{views}\n{}", path_types(&facts.pages))
 }
 
-fn write_changed(project: &Project, path: &Path, text: &str) -> Result<()> {
+/// Writes the file unless it holds this text already, and says whether it did.
+fn write_changed(project: &Project, path: &Path, text: &str) -> Result<bool> {
     if std::fs::read_to_string(path).is_ok_and(|held| held == text) {
-        return Ok(());
+        return Ok(false);
     }
-    project.write(path, text.as_bytes())
+    project.write(path, text.as_bytes())?;
+    Ok(true)
 }
 
 fn install(project: &Project) -> Result<()> {
-    if project.root.join(BUILDER).is_file() {
+    if project.root.join(builder::PROGRAM).is_file() {
         return Ok(());
     }
     let status = Command::new("npm")
@@ -167,24 +165,6 @@ pub(crate) fn node_missing() -> Failure {
     )
 }
 
-fn bundle(project: &Project) -> Result<Sizes> {
-    let out = Command::new("node")
-        .arg(BUILDER)
-        .arg(".")
-        .arg(project.output())
-        .current_dir(&project.root)
-        .output()
-        .map_err(|_| node_missing())?;
-    if !out.status.success() {
-        let why = String::from_utf8_lossy(&out.stderr);
-        return Err(Failure::with_fix(
-            format!("the page cannot be built\n{}", why.trim()),
-            "Fix it and run: acloud-plugin build",
-        ));
-    }
-    serde_json::from_slice(&out.stdout).map_err(messages::unreadable_build)
-}
-
 fn require_small(compressed: usize) -> Result<()> {
     if compressed <= MAX_PAGE_BYTES {
         return Ok(());
@@ -199,15 +179,31 @@ fn require_small(compressed: usize) -> Result<()> {
     ))
 }
 
-pub(super) fn build(project: &Project, facts: &Facts) -> Result<()> {
-    if !project.root.join("page").join("index.tsx").is_file() {
+fn is_there(project: &Project) -> bool {
+    project.root.join("page").join("index.tsx").is_file()
+}
+
+/// Starts on the page before the code is compiled, if its tools are there.
+pub(crate) fn begin(project: &Project, builder: &mut Builder) -> Result<()> {
+    let is_ready = project.root.join(builder::PROGRAM).is_file();
+    if is_there(project) && is_ready && unready_link(&project.root).is_none() {
+        builder.ask(project)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn finish(project: &Project, facts: &Facts, builder: &mut Builder) -> Result<()> {
+    if !is_there(project) {
         return surfaces::require_page(project);
     }
     let path = project.root.join("page").join("generated.ts");
-    write_changed(project, &path, &generated(facts))?;
+    let is_changed = write_changed(project, &path, &generated(facts))?;
     install(project)?;
     require_ready(&project.root)?;
-    require_small(bundle(project)?.compressed)
+    if is_changed || !builder.is_asked() {
+        builder.ask(project)?;
+    }
+    require_small(builder.answer(project)?)
 }
 
 #[cfg(test)]
@@ -215,7 +211,7 @@ mod tests {
     use super::*;
     use crate::facts::{Shape, Type};
 
-    const TEMPLATE: &str = include_str!("../../../../templates/plugin/page/generated.ts");
+    const TEMPLATE: &str = include_str!("../../../templates/plugin/page/generated.ts");
 
     fn column(name: &str, kind: &str, nullable: bool) -> Column {
         Column {

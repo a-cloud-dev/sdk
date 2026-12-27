@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::build::{self, Built, Profile};
+use crate::build::{self, Bench, Built};
 use crate::compat::{self, Report, Snapshot};
 use crate::key_names;
 use crate::manifest::{self, ENTRY};
@@ -21,14 +21,10 @@ pub struct Output {
 }
 
 /// Compiles the plugin and writes it with its manifest to `target/acloud`.
-pub fn build(project: &Project) -> Result<Output> {
-    build_with(project, Profile::Release)
-}
-
-pub fn build_with(project: &Project, profile: Profile) -> Result<Output> {
+pub fn build(project: &Project, bench: &mut Bench) -> Result<Output> {
     let listing = listing::load(project)?;
     let declared = declared::load(project)?;
-    let built = build::compiled(project, profile)?;
+    let built = build::compiled(project, bench)?;
     declared.compare(&built.imports)?;
     outgoing::compare(&declared, &built)?;
     declared.compare_served(&build::exports(&built.component)?)?;
@@ -86,15 +82,15 @@ pub fn compare(project: &Project, built: &Built, against: Option<&Path>) -> Resu
 }
 
 /// Builds and compares what is offered with what was released.
-pub fn check(project: &Project) -> Result<Output> {
-    let output = build(project)?;
+pub fn check(project: &Project, bench: &mut Bench) -> Result<Output> {
+    let output = build(project, bench)?;
     surfaces::check_types(project)?;
     compat::require(&compare(project, &output.built, None)?)?;
     Ok(output)
 }
 
 pub fn package(project: &Project) -> Result<PathBuf> {
-    let output = check(project)?;
+    let output = check(project, &mut Bench::release())?;
     let written = project.read(&project.output().join("manifest.toml"))?;
     let verified = manifest::verify(&written, &output.built.component, output.built.draws)?;
     let listed = listing::load(project)?;
@@ -113,14 +109,14 @@ pub fn migrate(
     name: Option<&str>,
     allow_data_loss: bool,
 ) -> Result<Option<schema::Written>> {
-    let built = build::compiled(project, Profile::Release)?;
+    let built = build::compiled(project, &mut Bench::quick())?;
     schema::migrate(project, &built.facts.tables, name, allow_data_loss)
 }
 
 pub fn test(project: &Project, arguments: &[String]) -> Result<()> {
     listing::load(project)?;
     let declared = declared::load(project)?;
-    let built = build::compiled(project, Profile::Release)?;
+    let built = build::compiled(project, &mut Bench::quick())?;
     declared.compare(&built.imports)?;
     outgoing::compare(&declared, &built)?;
     declared.compare_served(&build::exports(&built.component)?)?;

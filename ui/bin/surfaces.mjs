@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
-import { build } from 'esbuild'
+import { context } from 'esbuild'
 
 const SOURCE = 'surface'
 const NAME = /^[a-z][a-z0-9-]{0,31}$/
@@ -38,8 +38,8 @@ const assetsOfStyles = (root) => ({
 const withStyles = (style) =>
   `await new Promise((done,failed)=>{const link=document.createElement("link");link.rel="stylesheet";link.href=new URL(${JSON.stringify(style)},import.meta.url).href;link.onload=done;link.onerror=()=>failed(new Error("the styles did not load"));document.head.append(link)});\n`
 
-const compile = (root, target, found) =>
-  build({
+const compiler = (root, target, found) =>
+  context({
     absWorkingDir: root,
     entryPoints: Object.fromEntries(found.map(({ name, file }) => [name, file])),
     outdir: target,
@@ -62,13 +62,8 @@ function requireDefaults(outputs) {
   if (silent) throw new Error(`${silent[1].entryPoint}: it needs a default export that draws; what other scripts import belongs into a folder inside surface/`)
 }
 
-export async function bundleSurfaces(root, output) {
-  const target = join(output, 'assets')
-  rmSync(target, { recursive: true, force: true })
-  const found = scripts(root)
-  if (found.length === 0) return {}
-  requireNames(found)
-  const { outputFiles, metafile } = await compile(root, target, found)
+function write(root, target, found, compiled) {
+  const { outputFiles, metafile } = compiled
   requireDefaults(metafile.outputs)
   mkdirSync(target, { recursive: true })
   const styled = new Set(outputFiles.filter(({ path }) => path.endsWith('.css')).map(({ path }) => basename(path, '.css')))
@@ -78,4 +73,27 @@ export async function bundleSurfaces(root, output) {
     writeFileSync(path, path.endsWith('.js') && styled.has(name) ? withStyles(`${name}.css`) + text : text)
   }
   return Object.fromEntries(found.map(({ name }) => [name, { script: `${name}.js` }]))
+}
+
+/** Bundles the scripts in surface/ as often as asked; after the first time only what changed is read again. */
+export function surfaceBundler(root, output) {
+  const target = join(output, 'assets')
+  let names = ''
+  let kept = null
+  const dispose = async () => {
+    await kept?.dispose()
+    kept = null
+  }
+  const bundle = async () => {
+    rmSync(target, { recursive: true, force: true })
+    const found = scripts(root)
+    requireNames(found)
+    const wanted = found.map(({ file }) => file).join()
+    if (wanted !== names) await dispose()
+    names = wanted
+    if (found.length === 0) return {}
+    kept ??= await compiler(root, target, found)
+    return write(root, target, found, await kept.rebuild())
+  }
+  return { bundle, dispose }
 }

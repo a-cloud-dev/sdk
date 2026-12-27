@@ -11,7 +11,6 @@ fn a_plugin_with_files_builds_and_passes_its_tests() -> TestResult {
 
     workshop.succeed("papers", &["test"]);
     workshop.succeed("papers", &["check"]);
-    workshop.succeed("papers", &["build", "--quick"]);
 
     it_opens_and_makes_files(&workshop)
 }

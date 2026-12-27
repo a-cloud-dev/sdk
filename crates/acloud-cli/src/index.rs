@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use crate::keys::{self, Signer};
 use crate::listing::Listing;
 use crate::manifest::Manifest;
-use crate::{Result, messages, package};
+use crate::{Result, messages};
 
 pub struct Artwork {
     pub path: String,
@@ -64,10 +64,16 @@ pub fn listing_of(manifest: &Manifest) -> Listing {
     }
 }
 
-pub fn entry(package: &[u8], signer: &Signer, download: &str, author: &str) -> Result<Entry> {
-    let files = package::unpack(package)?;
-    let manifest = manifest_of(&files)?;
-    let art = artwork(&manifest, &files);
+/// The entry of a package that holds these files.
+pub fn entry(
+    package: &[u8],
+    files: &BTreeMap<String, Vec<u8>>,
+    signer: &Signer,
+    download: &str,
+    author: &str,
+) -> Result<Entry> {
+    let manifest = manifest_of(files)?;
+    let art = artwork(&manifest, files);
     let described: Vec<Value> = art
         .iter()
         .map(|file| {

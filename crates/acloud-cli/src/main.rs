@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use acloud_cli::build::Profile;
+use acloud_cli::build::Bench;
 use acloud_cli::project::Project;
 use acloud_cli::{Result, add, commands, compat, dev, keys, new, publish, surfaces};
 use clap::{Parser, Subcommand};
@@ -29,10 +29,7 @@ enum Command {
         files: bool,
     },
     /// Compile and describe the plugin
-    Build {
-        #[arg(long, hide = true)]
-        quick: bool,
-    },
+    Build,
     /// Build and verify that nothing is missing or breaks other plugins
     Check {
         /// Write the version that the changes need
@@ -114,16 +111,10 @@ fn run(arguments: Arguments) -> Result<()> {
         }
         Command::Publish { to, url } => send(&project()?, &to, url.as_deref())?,
         Command::Keys => show_keys()?,
-        Command::Build { quick } => {
+        Command::Build => {
             let project = project()?;
-            let profile = if quick {
-                Profile::Quick
-            } else {
-                Profile::Release
-            };
-            let output = commands::build_with(&project, profile)?;
-            let size = output.built.component.len();
-            println!("Built {} ({size} bytes)", project.name);
+            commands::build(&project, &mut Bench::quick())?;
+            println!("Built {}", project.name);
         }
         Command::Check { fix, against } => check(&project()?, fix, against.as_deref())?,
         Command::Migrate {
@@ -218,7 +209,8 @@ fn main() -> ExitCode {
 
 /// Builds, compares with the release and, with `fix`, writes the versions.
 fn check(project: &Project, fix: bool, against: Option<&Path>) -> Result<()> {
-    let output = commands::build(project)?;
+    let mut bench = Bench::quick();
+    let output = commands::build(project, &mut bench)?;
     surfaces::check_types(project)?;
     let mut report = commands::compare(project, &output.built, against)?;
     if fix && !report.problems.is_empty() {
@@ -226,7 +218,7 @@ fn check(project: &Project, fix: bool, against: Option<&Path>) -> Result<()> {
             println!("{line}");
         }
         let project = commands::current(Some(&project.root))?;
-        let output = commands::build(&project)?;
+        let output = commands::build(&project, &mut bench)?;
         report = commands::compare(&project, &output.built, against)?;
     }
     compat::require(&report)?;
