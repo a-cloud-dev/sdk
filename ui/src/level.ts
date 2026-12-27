@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 100
+export const UI_LEVEL = 101
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const UNTOLD_LEVEL = 13
@@ -47,6 +47,7 @@ Object.assign(SINCE, { 'NavItem.press': 91, 'NavItem.pressed': 91, 'Page.onSetti
 SINCE['NavItem.outside'] = 93
 Object.assign(SINCE, { 'Calendar.days': 97, 'Calendar.phoneDays': 97, 'Calendar.pager': 97, 'Calendar.clock': 97, 'Calendar.looks': 97, MonthPicker: 97, 'NavItem.signal': 97, 'NavItem.menu': 97 })
 Object.assign(SINCE, { 'Calendar.hourHeight': 99, 'Calendar.linked': 99, 'NavItem.problem': 99 })
+Object.assign(SINCE, { 'TimeField.clock': 101, 'TimeField.compact': 101, 'Chart.whole': 101, 'Hotkey.edits': 101, 'RichText.variant': 101, 'SidePanel.primary': 101, 'SidePanel.menu': 101, 'Button.quiet': 101, 'Button.expanded': 101 })
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
@@ -71,6 +72,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Tree' && JSON.stringify(props).includes('"actions"'))) names.push('Tree.actions')
   if (nodes.some(([, type, props]) => type === 'Hotkey' && String(props.keys).startsWith('mod+'))) names.push('Hotkey.mod')
   if (nodes.some(([, type, props]) => type === 'Hotkey' && /^[A-Z#!*[\]_]( |$)/.test(String(props.keys)))) names.push('Hotkey.signs')
+  if (nodes.some(([, type, props]) => type === 'Hotkey' && /^\+|\+[zp]$/.test(String(props.keys)))) names.push('Hotkey.edits')
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"below":'))) names.push('Table.below')
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"edit":true'))) names.push('Table.edit')
   if (nodes.some(([, type, props]) => type === 'Board' && JSON.stringify(props.cards).includes('"signal":'))) names.push('Board.cardSignal')
@@ -93,6 +95,8 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"restore"'))) names.push('icon:restore')
   if (nodes.some(([, type, props]) => type !== 'FileBar' && TYPE_ICON.test(JSON.stringify(props)))) names.push('icon:types')
   if (nodes.some(([, type, , , children]) => type === 'ListItem' && children.length > 0)) names.push('ListItem.below')
+  if (nodes.some(([, , props]) => JSON.stringify(props.actions ?? []).includes('"primary":true'))) names.push('SidePanel.primary')
+  if (nodes.some(([, type, props]) => type === 'Button' && props.variant === 'quiet')) names.push('Button.quiet')
   if (nodes.some(([, type, , events]) => type === 'AppHeader' && events.includes('back'))) names.push('AppHeader.back')
   if (nodes.some(([, type, , events]) => type === 'NavItem' && events.includes('press'))) names.push('NavItem.press')
   if (nodes.some(([, type, , events]) => type === 'Page' && events.includes('settings'))) names.push('Page.onSettings')

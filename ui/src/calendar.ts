@@ -37,6 +37,7 @@ function fault({ start, end, allDay }: Span): string | null {
 
 const holds = (span: Span) => fault(span) === null
 const signal = v.picklist(SIGNALS)
+export const clock = v.optional(v.picklist(['auto', '12', '24']))
 const minute = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1440))
 export const weekday = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(7))
 const span = { start: when, end: when, allDay: v.optional(v.boolean()) }
@@ -94,7 +95,7 @@ export const calendarProps = {
   pager: v.optional(v.boolean()),
   hourHeight: v.optional(hourHeight),
   linked: v.optional(v.boolean()),
-  clock: v.optional(v.picklist(['auto', '12', '24'])),
+  clock,
 }
 
 export const calendarEvents = {

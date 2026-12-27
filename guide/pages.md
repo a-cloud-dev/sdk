@@ -274,7 +274,7 @@ definePlugin({ views: { Tasks } })
 | `MonthPicker` | a small month to press a day in, for the side bar: `value` is the day marked, `weekStart` and `weekNumbers` as in `Calendar`; `onChange` gets the day pressed; walking with the arrow keys tells nothing until Enter or Space |
 | `NavAction` | the main action of your app: the button above the side bar, on a phone the round button at the lower right. Nothing to do for that; lists keep room below their last row |
 | `ListColumn` | a list between the side bar and the content, directly in the page, as wide as the person drags it: `label`, `actions` (as of a `Section`, told with `onAction`), any elements as children, mostly `List`s of rows. On a phone only one of the two is shown: the column, or with `open` the content with a way back (`onBack`) |
-| `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words; `actions` (as of a `Section`) are buttons in its head, told with `onAction` |
+| `SidePanel` | a panel beside the page, as wide as the person drags it. On a phone it covers the page: it opens when the person asks for it, and one that is there when the page is opened is closed (`onClose`) unless `linked`, which says that the address asked for it; its `label` is its title, so do not begin its content with a heading of the same words; `actions` (as of a `Section`) are buttons in its head, told with `onAction`; one of them may be `primary`, such as "Save"; `menu` (entries as of a `Menu`) holds the rest, told with `onChoose` |
 | `Ribbon` | the ribbon of an editor, directly in the page: `label`, `tabs` (data: tabs, groups, controls; see below), `file` (word of a first tab), and apart from the structure `values` (by command id: `pressed`, `value`, `mixed`, `disabled`, `hidden`, `label`, `off`: entries of its menu that are greyed), `shown` (ids of tabs for a chosen thing), `tab`. `onCommand({ id, value })`, `onPreview({ id, value })` while a choice is under the pointer (`null` on leaving), `onFile`, `onTab`. Call `focus()` of your surface in `onCommand`. A group shrinks by its `shrink` (lowest first) down to one button. The structure is sent once, values as they change. A `menu` or `split` holds `menu` entries (with `icon`, a text `sample`, a `swatch`, under `group` headings, `grid` for cells), `colours` and a `squares` field for a table (value `3x4`). A `select` with `free` takes a typed value, a `stepper` has a `unit` and fractional `step`. A full example: `ui/test/wordHome.ts` |
 | `FileBar` | the one bar of an open file, directly in the page, see [The bar of an open file](#the-bar-of-an-open-file) |
 | `FileBarState` | written by the SDK inside `FileBar`; carries `title`, `status` and what is disabled, pressed or counted |
@@ -311,7 +311,7 @@ definePlugin({ views: { Tasks } })
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
 | `MultiSelectField` | several choices out of options |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
-| `TimeField` | a time of day, as `HH:MM` or empty |
+| `TimeField` | a time of day, as `HH:MM` or empty; shown as the person's language does, or as `clock` says (`12`, `24`, `auto`, as in `Calendar`). Typed as `16:00`, `1600` or `4 pm`. `compact` keeps the label for screen readers, for a row that says it already |
 | `Properties` | rows of a thing, each with its label beside the value |
 | `Property` | one row of `Properties`; a field inside it is edited in place; `to` makes the value a link, `copy` puts a button beside it that copies this text |
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
@@ -320,13 +320,13 @@ definePlugin({ views: { Tasks } })
 | `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
-| `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words |
+| `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words; `variant="field"` with `onChange` is a field of a form, with its label above and a small toolbar, for a description or a note: keep the document you were told, as with every field |
 | `Toast` | a short confirmation, said each time it appears or its `message` changes; `action` puts a button beside it, such as Undo, told with `onAction` |
 | `Notice` | something from outside that asks for an answer (a call, a reminder): a card at the top right above everything, read out, moving nothing. `title`, `text`, `avatar` (as the mark), `actions` (up to four: `id`, `label`, `icon`, `tone` `primary` or `danger`); `onAction` gets the `id`. With `onClose` it has a cross. It stays while you draw it, so stop drawing it once answered |
 | `CommandPicker` | a window to type a command and pick it |
 | `Surface` | an area the plugin draws itself, see [Surfaces](#surfaces) |
 | `Checkbox` | yes or no |
-| `Button` | a button; as wide as its words unless `stretch` |
+| `Button` | a button; as wide as its words unless `stretch`; `variant="quiet"` for an action that must not stand out in a form, such as "Add a time zone"; `expanded` says of a button that shows and hides something below it whether that is shown |
 | `Form` | fields that are sent together |
 | `Dialog` | a window above the page |
 | `FileField` | picking files, uploaded before they are sent |
@@ -334,13 +334,13 @@ definePlugin({ views: { Tasks } })
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files |
 | `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; with `write="needed"` the person answers "Open and allow changes" or "Only read", and `onChoose` says `write` too; `accept` lists media types; `onChoose` says its `id` |
 | `WhenVisible` | says when it comes into view |
-| `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`) |
+| `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]`, `+` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`), `mod+z` and `mod+shift+z` to undo and redo, which a text field keeps for itself, and `mod+p` to print. Two keys with one label share a row in the list behind `?` |
 | `Popover` | a small panel at its button |
 | `Board` | cards in columns and lanes: marks, a `signal` colour, work limits, a `+` or with `onQuickadd` an entry line per column, opening and moving |
 | `Timeline` | a roadmap: rows that fold, bars with progress over weeks, months or quarters, today, releases and dependencies; bars are moved, resized and drawn, and rows reordered, by dragging or with the keys |
 | `Graph` | a workflow: states as boxes and transitions as arrows, with pan and zoom; states are moved, linked and unlinked by dragging or with the keys |
 | `ColourField` | a choice from the named colours |
-| `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; `curve: 'step'` keeps a line or area level until the next value; `kind: 'ring'` draws the first series as the parts of a whole, one for each word of `x` (in the colour `x.signals` names for it), with the number and share beside it, and `onPress` gets the part as `at`; a legend that switches series, exact values on hover and with the keyboard |
+| `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; `curve: 'step'` keeps a line or area level until the next value; `kind: 'ring'` draws the first series as the parts of a whole, one for each word of `x` (in the colour `x.signals` names for it), with the number (or the word of `x.notes`) and share beside it and `whole` (`label` and `text`) in the middle instead of the sum, and `onPress` gets the part as `at`; a legend that switches series, exact values on hover and with the keyboard |
 
 A `to` is a path of your plugin, or `mailto:`, `tel:` or `https://`, which the shell opens itself (on `ListItem`, `Property`, `Button`, `IconButton` and marks, so in table cells too). A `Tag` or `StatusChip` element with such an address is drawn as text. Every other address stops the page.
 
@@ -1012,7 +1012,7 @@ Do not draw your own. Ask a.cloud: the menu and the dialog look and work like
 those of the pages, and on a phone as they do there. The answer has the type of
 what you asked.
 
-```ts
+```ts file=surface/ask.ts
 import { checkbox, select, text, type SurfaceArea } from '@a-cloud/ui/surface'
 
 export default function draw(surface: SurfaceArea): void {

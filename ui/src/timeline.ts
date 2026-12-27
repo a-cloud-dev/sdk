@@ -51,5 +51,5 @@ export const colourFieldProps = {
 export const colourFieldEvents = { change: v.picklist(SIGNALS) }
 
 export const sectionActions = v.optional(
-  v.pipe(v.array(v.strictObject({ id, label: short, disabled: v.optional(v.boolean()) })), v.maxLength(5)),
+  v.pipe(v.array(v.strictObject({ id, label: short, disabled: v.optional(v.boolean()), primary: v.optional(v.boolean()) })), v.maxLength(5)),
 )
