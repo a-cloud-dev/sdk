@@ -13,7 +13,7 @@ pub use database::Database;
 use docker::Kind;
 use secrets::Secrets;
 
-pub const SERVER_IMAGE: &str = "ghcr.io/a-cloud-dev/a.cloud:0.6.0";
+pub const SERVER_IMAGE: &str = "ghcr.io/a-cloud-dev/a.cloud:0.7.1";
 const DATABASE_IMAGE: &str =
     "postgres:17-alpine@sha256:f2febad71654f3a3a0585a140ec675e31956eb6503418d72f81e5b9a59350ef8";
 const PATIENCE: Duration = Duration::from_secs(120);
@@ -233,5 +233,20 @@ impl Stack {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SERVER_IMAGE;
+
+    #[test]
+    fn the_guide_names_the_image_that_dev_starts() {
+        let guide = include_str!("../../../../guide/README.md");
+        assert!(
+            guide.contains(&format!("`{SERVER_IMAGE}`")),
+            "name {SERVER_IMAGE} in guide/README.md"
+        );
+        assert_eq!(guide.matches("ghcr.io/a-cloud-dev/a.cloud:").count(), 1);
     }
 }
