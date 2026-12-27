@@ -122,3 +122,22 @@ fn a_thousand_notes_are_listed_with_one_query() {
     assert_eq!(text(&listed).matches("<d:response>").count(), 1001);
     assert_eq!(app.platform_calls(), one);
 }
+
+#[test]
+fn notes_of_more_than_one_query_can_bring_are_still_listed() {
+    let mut app = app();
+    let long = "a".repeat(600_000);
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        write(&mut app, name, &long);
+    }
+
+    let listed = ask(&mut app, "PROPFIND", HOME, &[("depth", "1")], "");
+
+    assert_eq!(listed.status, 207, "{}", text(&listed));
+    assert_eq!(
+        text(&listed)
+            .matches("<d:getcontentlength>600000</d:getcontentlength>")
+            .count(),
+        3
+    );
+}

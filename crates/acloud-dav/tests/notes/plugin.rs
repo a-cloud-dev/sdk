@@ -30,10 +30,16 @@ impl Tree for Notes {
     }
 
     fn children(&self, _path: &[&str]) -> Answer<Vec<Entry>> {
-        let notes = Note::query()
-            .filter(Note::PERSON.eq(me()?.id))
-            .order_by("name")
-            .all()?;
+        let notes: Vec<(String, String, i32)> = statement(
+            r#"SELECT "name", "etag", octet_length("text") FROM "note"
+               WHERE "person" = $1 ORDER BY "name""#,
+        )
+        .bind(me()?.id)
+        .rows()?;
+        let entry = |(name, etag, length): &(String, String, i32)| {
+            let length = u64::try_from(*length).unwrap_or_default();
+            Entry::file(name, etag, "text/plain", length)
+        };
         Ok(notes.iter().map(entry).collect())
     }
 
@@ -87,10 +93,6 @@ impl Tree for Notes {
             .execute()?;
         unchanged(gone)
     }
-}
-
-fn entry(note: &Note) -> Entry {
-    Entry::file(&note.name, &note.etag, "text/plain", note.text.len() as u64)
 }
 
 /// The note of the person at this path.
