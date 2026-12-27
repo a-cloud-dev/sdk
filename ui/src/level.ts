@@ -54,6 +54,7 @@ Object.assign(SINCE, { 'Calendar.end': 103, 'FileLink.variant': 103 })
 SINCE['Notice.to'] = 105
 Object.assign(SINCE, { 'Menu.entries': 106, 'Menu.signal': 106, 'Page.hits': 106 })
 Object.assign(SINCE, { 'Dialog.confirm': 107, 'Hotkey.told': 107, 'Hotkey.group': 107, 'Menu.keys': 107 })
+SINCE['NavAction.items'] = 108
 SINCE.SelectionBar = 109
 SINCE.Access = 110
 SINCE['Access.total'] = 111

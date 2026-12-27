@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use crate::list::{File, Part, parse};
 use crate::{Problem, Result, texts};
@@ -77,6 +77,16 @@ fn once(parts: &[Part]) -> std::result::Result<(), String> {
         Some((name, _)) => Err(name),
         None => Ok(()),
     }
+}
+
+/// The path without the steps back in it, also when nothing is there.
+pub(crate) fn plain(path: &Path) -> PathBuf {
+    path.components().fold(PathBuf::new(), |mut plain, step| {
+        if step != Component::ParentDir || !plain.pop() {
+            plain.push(step);
+        }
+        plain
+    })
 }
 
 pub(crate) fn matching(folder: &Path, pattern: &str) -> Vec<PathBuf> {

@@ -35,6 +35,7 @@ dependencies = [
  "getrandom 0.3.4",
  "heck",
  "imagesize",
+ "memchr",
  "postgres",
  "proc-macro2",
  "rcgen",
