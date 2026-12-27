@@ -1008,9 +1008,11 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 
 ### Menus and dialogs of a surface
 
-Do not draw your own. Ask a.cloud: the menu and the dialog look and work like
-those of the pages, and on a phone as they do there. The answer has the type of
-what you asked.
+Ask a.cloud instead of drawing your own: the menu and the dialog look and work
+like those of the pages, and on a phone as they do there. The answer has the
+type of what you asked. A menu with cut, copy or paste, or with a toolbar or a
+submenu, stays your own: only the surface has the click that the clipboard
+needs, not after a choice in a menu of a.cloud.
 
 ```ts file=surface/ask.ts
 import { checkbox, select, text, type SurfaceArea } from '@a-cloud/ui/surface'
