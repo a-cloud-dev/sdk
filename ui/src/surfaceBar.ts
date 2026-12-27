@@ -128,12 +128,12 @@ export function selectionBar(surface: Around, element: HTMLElement, first: Surfa
       ...bar.actions.filter((action) => !hidden.includes(action)).map(shown),
       ...(folding().length > 0 ? [button(MORE, 'ac-icon-button', words('more'), 'more')] : []),
     ]
-    for (const old of [...frame.children]) if (old !== count) old.remove()
+    for (const old of Array.from(frame.children)) if (old !== count) old.remove()
     if (!count.isConnected) frame.append(count)
     count.before(...before)
     count.after(...after)
     if (held === undefined) return
-    const buttons = [...frame.querySelectorAll('button')]
+    const buttons = Array.from(frame.querySelectorAll('button'))
     ;(buttons.find((one) => one.dataset.id === held) ?? buttons.at(-1))?.focus()
   }
 
