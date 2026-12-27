@@ -27,6 +27,12 @@ test('an answer may be an address, an older cloud says that it cannot open it', 
   expect([missing([[1, 'Notice', join, [], []]], 104), missing([[1, 'Notice', call, [], []]], 104)]).toEqual(['Notice.to', null])
 })
 
+test('an answer leads out of the cloud as a button does, never to a script or another part of the cloud', () => {
+  const taking = (to: string) => () => applyCommit(emptyTree, { nodes: [[1, 'Notice', { title: 'x', actions: [{ id: 'join', label: 'Join', to }] }, ['action'], []]], roots: [1] }, () => false)
+  expect(taking('https://call.example.test/a')).not.toThrow()
+  for (const to of ['javascript:alert(1)', '//example.org', '/settings']) expect(taking(to)).toThrow('link leaves the plugin')
+})
+
 test('a cloud without notices says so', () => {
   expect(missing([[1, 'Notice', call, [], []]], 65)).toBe('Notice')
 })
