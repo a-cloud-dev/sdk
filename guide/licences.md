@@ -28,10 +28,17 @@ text = "fonts/OFL.txt"
 
 [[built]]                 # a .wasm with a Cargo.lock of its own
 file = "../surface/assets/engine.wasm"
+also = ["../surface/assets/engine.js"]   # what the same build made beside it
 from = "../engine"
 ```
 
-Paths start at the list. Every `.wasm` in `surface/assets/` has to be named under `[[built]]` or in the `files` of a `[[data]]`; `package` stops otherwise.
+Paths start at the list. Every `.wasm`, `.js` and `.mjs` in `surface/assets/` has to be named under `[[built]]` or in the `files` of a `[[data]]`; `package` stops otherwise.
+
+A named file that is missing stops `package`, `publish` and `dev` before anything is built. A name with `*` counts as there when any file fits it, so write out the names of files that are fetched or built.
+
+## Nothing tells who built it
+
+`package`, `publish` and `check` stop when a file of the package holds the path of your home folder. Your plugin itself is compiled without it. For an engine you build elsewhere, set `RUSTFLAGS="--remap-path-prefix=$HOME=~"`.
 
 ## A list that names other lists
 

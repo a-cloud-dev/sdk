@@ -7,7 +7,7 @@ use wit_parser::{Resolve, WorldItem, WorldKey};
 
 use crate::facts::{self, Facts};
 use crate::project::Project;
-use crate::{Result, api, available, events, manifest, messages, page, surfaces, tools};
+use crate::{Result, api, available, events, manifest, messages, origin, page, surfaces, tools};
 
 mod bench;
 mod report;
@@ -83,6 +83,11 @@ fn has_target() -> bool {
     })
 }
 
+fn compiler_settings() -> Option<String> {
+    let flag = toml::Value::from(origin::compiler_flag()?);
+    Some(format!("target.{TARGET}.rustflags=[{flag}]"))
+}
+
 fn compile(project: &Project, profile: Profile, bench: &Bench) -> Result<Vec<u8>> {
     if !has_target() {
         return Err(messages::no_compiler_target());
@@ -92,6 +97,7 @@ fn compile(project: &Project, profile: Profile, bench: &Bench) -> Result<Vec<u8>
     cargo
         .args(["build", "--lib", "--target", TARGET])
         .args(profile.arguments())
+        .args(compiler_settings().iter().flat_map(|one| ["--config", one]))
         .arg("--target-dir")
         .arg(&target)
         .current_dir(&project.root)

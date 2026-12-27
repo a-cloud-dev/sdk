@@ -97,6 +97,9 @@ pub(crate) struct Data {
 #[serde(deny_unknown_fields)]
 pub struct Built {
     pub file: String,
+    /// What the same build made beside it, such as the script that loads it.
+    #[serde(default)]
+    pub also: Vec<String>,
     pub from: PathBuf,
     #[serde(default = "wasm")]
     pub target: String,
@@ -175,22 +178,32 @@ impl List {
         let Ok(wanted) = file.canonicalize() else {
             return false;
         };
-        self.parts.iter().any(|part| {
-            let built = part.file.built.iter().map(|built| &built.file);
-            let data = part
-                .file
-                .data
-                .iter()
-                .filter(|data| data.package.is_none())
-                .flat_map(|data| &data.files);
-            let Some(folder) = &part.folder else {
-                return false;
-            };
-            let mut places = built
-                .chain(data)
-                .flat_map(|name| include::matching(folder, name));
-            places.any(|place| place.canonicalize().is_ok_and(|place| place == wanted))
+        self.named()
+            .flat_map(|(folder, name)| include::matching(folder, name))
+            .any(|place| place.canonicalize().is_ok_and(|place| place == wanted))
+    }
+
+    /// The files the lists of the app name, without those inside a package.
+    fn named(&self) -> impl Iterator<Item = (&Path, &str)> {
+        let own = self
+            .parts
+            .iter()
+            .filter_map(|part| Some((part.folder.as_deref()?, &part.file)));
+        own.flat_map(|(folder, file)| {
+            let built = file.built.iter();
+            let built = built.flat_map(|one| std::iter::once(&one.file).chain(&one.also));
+            let data = file.data.iter().filter(|data| data.package.is_none());
+            let names = built.chain(data.flat_map(|data| &data.files));
+            names.map(move |name| (folder, name.as_str()))
         })
+    }
+
+    /// The named files that are not there. A name with `*` is there when anything fits it.
+    pub fn missing(&self) -> Vec<PathBuf> {
+        self.named()
+            .filter(|(folder, name)| include::matching(folder, name).is_empty())
+            .map(|(folder, name)| include::plain(&folder.join(name)))
+            .collect()
     }
 
     fn find(&self, kind: Kind, name: &str, version: &str) -> Option<(&Exception, Option<&Path>)> {

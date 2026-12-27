@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+`acloud-plugin package`, `publish` and `dev` stop at once when a file that `licences/list.toml`
+names is missing. Until now an app was packed without its engine. A `[[built]]` takes `also`,
+the files the same build made. **Changed:** every `.js` and `.mjs` in `surface/assets/` has to be
+named in the list, as every `.wasm` already had to.
+
+`package`, `publish` and `check` stop when a file of the package holds the path of your home
+folder, and name the file. The plugin itself is now compiled without that path.
+
 A live room of a surface has `last(more)`: what should still go out if the page ends now.
 
 `acloud-plugin dev` starts a.cloud 0.7.1. Until now it asked for 0.6.0, and it refused

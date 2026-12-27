@@ -10,7 +10,7 @@ use crate::index;
 use crate::keys::{self, Signer};
 use crate::messages::finish as messages;
 use crate::project::Project;
-use crate::{Result, api, events, listing, package};
+use crate::{Result, api, events, licences, listing, package};
 
 use folder::Folder;
 
@@ -21,6 +21,7 @@ struct Release {
 }
 
 fn prepare(project: &Project) -> Result<Release> {
+    licences::require_files(project)?;
     let output = commands::check(project, &mut Bench::release())?;
     let listed = listing::load(project)?;
     commands::compile_tests(project)?;
