@@ -25,6 +25,9 @@ test('it says who and as what', () => {
 test('a cloud without it says so', () => {
   expect(missing([[2, 'Access', { entries: [] }, [], []]], 109)).toBe('Access')
   expect(missing([[2, 'Access', { entries: [] }, [], []]], UI_LEVEL)).toBeNull()
+  expect(missing([[2, 'Access', { entries: [], first: 'read' }, [], []]], 118)).toBe('Access.first')
+  expect(missing([[2, 'Table', { label: 'People', rows: [], columns: [{ key: 'mail', title: 'Mail', grow: 'small' }] }, [], []]], 118)).toBe('Table.small')
+  expect(missing([[2, 'Table', { label: 'People', rows: [], columns: [{ key: 'mail', title: 'Mail', grow: true }] }, [], []]], 118)).toBeNull()
 })
 
 const crowd = Array.from({ length: 300 }, (_, at) => ({ id: `user:${at}`, title: `Person ${at}` }))
