@@ -5,7 +5,10 @@ use std::time::Duration;
 use super::{StandIns, StoredFile};
 use crate::Timestamp;
 use crate::blobs::Blob;
-use crate::files::Entry;
+use crate::files::{Entry, Keep};
+use crate::host::{Fault, FaultKind};
+
+type Answer<T> = Result<T, Fault>;
 
 const RUNNING: Duration = Duration::from_secs(15 * 60);
 
@@ -43,6 +46,32 @@ impl StandIns {
         let kept = file.older.iter().chain([&file.blob]);
         kept.filter_map(|blob| self.blob(blob).map(|found| found.0.to_vec()))
             .collect()
+    }
+
+    pub(super) fn replace_file_end(
+        &mut self,
+        id: &str,
+        (kept, end): (u64, &str),
+        (version, keep): (&str, Keep),
+    ) -> Answer<Entry> {
+        let found = self.file(id)?;
+        if !found.writable || found.version != version {
+            return self.replace_file(id, end, (version, keep));
+        }
+        let kept = usize::try_from(kept).unwrap_or(usize::MAX);
+        let start = self
+            .stored_file(id)
+            .and_then(|file| self.blob(&file.blob))
+            .and_then(|(bytes, _)| bytes.get(..kept));
+        let Some(start) = start else {
+            return Err(Fault::new(
+                FaultKind::Invalid,
+                "the file is shorter than what is kept",
+            ));
+        };
+        let whole = [start, &self.own_blob(end)?.bytes].concat();
+        let whole = self.new_blob(&found.name, &found.media_type, whole);
+        self.replace_file(id, &whole.id, (version, keep))
     }
 
     /// Lets running versions grow older.

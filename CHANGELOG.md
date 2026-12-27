@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+`files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
+and is not sent again. They need a cloud that knows `replace-end`.
+
 A live room of a surface has `last(more)`: what should still go out if the page ends now.
 
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:

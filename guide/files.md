@@ -47,6 +47,9 @@ fn main() {}
 - `replace` keeps the new content as a version that nothing overwrites later.
   An editor that saves while a person types uses `autosave` instead: it keeps one
   running version until 15 minutes pass without a save.
+- `replace_end(kept, &end)` and `autosave_end(kept, &end)` save a file of which only
+  the end changed: the first `kept` bytes stay, `end` follows them. Good for large
+  files with small changes, as a PDF that grows with every save.
 - `set_preview(&picture)` gives a file the picture Files shows of it: a PNG or
   JPEG of 1 MiB and 4096 x 4096 points at most, until the file changes. Images,
   PDF and text keep the picture the cloud draws. In a test,
