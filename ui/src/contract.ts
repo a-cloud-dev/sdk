@@ -233,7 +233,7 @@ export const contract = {
   ),
   Callout: component('nodes', { tone: v.optional(v.picklist(['info', 'success', 'warning', 'danger'])), title: v.optional(short) }, {}),
   ListColumn: component('nodes', { label: short, open: flag, actions: sectionActions }, { back: v.null(), action: key }),
-  Notice: component('none', { title: short, text: v.optional(short), avatar: v.optional(v.strictObject(avatarProps)), actions: v.optional(v.pipe(v.array(v.strictObject({ id: key, label: short, icon: v.optional(icon), tone: v.optional(v.picklist(['primary', 'danger'])) })), v.maxLength(4))) }, { action: key, close: v.null() }),
+  Notice: component('none', { title: short, text: v.optional(short), avatar: v.optional(v.strictObject(avatarProps)), actions: v.optional(v.pipe(v.array(v.strictObject({ id: key, label: short, icon: v.optional(icon), tone: v.optional(v.picklist(['primary', 'danger'])), to: v.optional(address) })), v.maxLength(4))) }, { action: key, close: v.null() }),
   FileActions: component('none', { node: key, actions: v.pipe(v.array(v.picklist(['share', 'versions', 'rename', 'download'])), v.minLength(1), v.maxLength(4)) }, {}),
   Chart: component('none', chartProps, chartEvents),
   Timeline: component('none', timelineProps, timelineEvents),

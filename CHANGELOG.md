@@ -6,7 +6,11 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.104.0 at level 104. `useVisit` takes `download`, the key of a file in the
+The kit is 0.105.0 at level 105. An action of a `Notice` may have `to`: pressing it
+opens that address, and `onAction` is told as before. The entry of a `Calendar` that
+gets the keyboard is told with `onSelect`, also when somebody came to it with Tab.
+
+Since 0.104.0 `useVisit` takes `download`, the key of a file in the
 answer: one click of the person saves one file, without a link in between.
 
 Since 0.103.0 a `Calendar` tells `onEnd` when the end of its `list`
