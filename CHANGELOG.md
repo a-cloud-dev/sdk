@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+A live room of a surface has `last(more)`: what should still go out if the page ends now.
+
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.

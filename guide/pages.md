@@ -1166,7 +1166,7 @@ A `RichText` enters such a room with `session={{ kind: 'draft', id: String(page)
 
 The handlers are `onSnapshot`, `onOps`, `onPresence`,
 `onSignal`, `onRights` and `onClosed`; the room that comes back has `send(ops, { after, batch })`,
-`presence(state)`, `signal(data)`, `snapshot(version, data)` and `leave()`. Operations and snapshots are strings.
+`last(more)`, `presence(state)`, `signal(data)`, `snapshot(version, data)` and `leave()`. Operations and snapshots are strings.
 
 `after` is the last version you have applied. `send` answers `behind` when others wrote first: apply what `onOps`
 brings and send again. It answers `full` when the room needs a `snapshot` before it takes more.
@@ -1174,6 +1174,10 @@ brings and send again. It answers `full` when the room needs a `snapshot` before
 Name each batch yourself and keep the name until it is answered. Without a name, equal unanswered operations share
 one, so two different but equal ones would count once: whoever does not name a batch has to repeat the unanswered one
 until it is answered before sending the next. `onOps` names the batch of each operation, so you know your own.
+
+A closing tab gives your code no time. Hold what is written but not sent yet with `last(more)`: the cloud sends it when
+the page ends, behind the bundle under way. Each call replaces the one before, `last([])` or the next `send` takes it
+back. This works up to about 60 KB; with more than that the browser asks the person before it closes.
 
 After a long time away `onSnapshot` brings the whole state instead of the operations you missed. You cannot know then
 whether an unanswered batch of yours is in it, so do not send it again blindly: merge it in a way where merging twice
