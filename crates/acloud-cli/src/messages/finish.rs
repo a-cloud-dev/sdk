@@ -117,3 +117,24 @@ pub fn licences_incomplete(problem: impl Display) -> Failure {
         "Install all packages first. For one without a text, put the text from its repository into licences/ and name it in licences/list.toml, as the guide shows.",
     )
 }
+
+const NAMED_AT_MOST: usize = 3;
+
+pub fn files_missing(files: &[String], list: &str) -> Failure {
+    let named = files[..files.len().min(NAMED_AT_MOST)].join(", ");
+    let more = match files.len().saturating_sub(NAMED_AT_MOST) {
+        0 => String::new(),
+        more => format!(" and {more} more"),
+    };
+    Failure::new(format!(
+        "{named}{more}: named in {list}, but missing. Build or fetch it first"
+    ))
+}
+
+pub fn tells_who_built_it(files: &[&str]) -> Failure {
+    Failure::with_fix(
+        format!("your home folder stands in: {}", files.join(", ")),
+        "Everyone who gets the package could read it. Build the file again with \
+         --remap-path-prefix=\"$HOME=~\" in RUSTFLAGS, or take the path out.",
+    )
+}

@@ -10,6 +10,13 @@ const FILE: &str = "signing.key";
 
 pub struct Signer(SigningKey);
 
+#[cfg(test)]
+impl Signer {
+    pub(crate) fn invented() -> Self {
+        Self(SigningKey::from_bytes(&[7; 32]))
+    }
+}
+
 impl Signer {
     pub fn public(&self) -> String {
         hex(self.0.verifying_key().as_bytes())

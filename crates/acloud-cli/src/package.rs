@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::listing::Listing;
 use crate::manifest::{ENTRY, Manifest};
 use crate::project::Project;
-use crate::{Result, keys, licences, messages, openers, schema, surfaces, tools};
+use crate::{Result, keys, licences, messages, openers, origin, schema, surfaces, tools};
 
 const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
 
@@ -141,6 +141,7 @@ pub fn released(
     let mut files = contents(project, manifest, component, listing)?;
     let licences = licences::files(project, &surfaces::brought(project)?)?;
     files.extend(licences);
+    origin::require_untold(&files)?;
     packed(project, &files)
 }
 

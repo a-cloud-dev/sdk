@@ -4,7 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::build::Bench;
 use crate::keys::{self, Signer};
 use crate::project::Project;
-use crate::{Result, commands, index, listing, messages, package};
+use crate::{Result, commands, index, licences, listing, messages, package};
 
 const MAX_VERSION: usize = 32;
 
@@ -54,6 +54,7 @@ pub fn candidate(
     signer: &Signer,
     base: &str,
 ) -> Result<Candidate> {
+    licences::require_files(project)?;
     let output = commands::build(project, bench)?;
     let listed = listing::load(project)?;
     let (manifest, component) = (&output.manifest, &output.built.component);
@@ -100,7 +101,36 @@ pub fn nothing(signer: &Signer) -> Result<HashMap<String, Vec<u8>>> {
 
 #[cfg(test)]
 mod tests {
-    use super::has_ports;
+    use super::{Bench, Project, Signer, candidate, has_ports};
+
+    #[test]
+    fn a_named_file_that_is_missing_stops_a_round_before_it_builds() -> std::io::Result<()> {
+        let root = std::env::temp_dir().join(format!("acloud-round-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("licences"))?;
+        std::fs::write(
+            root.join("licences/list.toml"),
+            "[[built]]\nfile = \"../surface/assets/engine.wasm\"\nfrom = \"../engine\"\n",
+        )?;
+        let project = Project {
+            root: root.clone(),
+            name: "draw".to_owned(),
+            version: "1.0.0".to_owned(),
+        };
+        let signer = Signer::invented();
+
+        let round = candidate(
+            &project,
+            &mut Bench::developing(),
+            &signer,
+            "http://127.0.0.1",
+        );
+
+        std::fs::remove_dir_all(&root)?;
+        let why = round.err().map(|failure| failure.to_string());
+        let why = why.unwrap_or_default();
+        assert!(why.contains("surface/assets/engine.wasm"), "{why}");
+        Ok(())
+    }
 
     #[test]
     fn a_plugin_with_a_port_is_told_from_one_without() {

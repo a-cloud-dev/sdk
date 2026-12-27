@@ -212,18 +212,20 @@ fn main() -> ExitCode {
 /// Builds, compares with the release and, with `fix`, writes the versions.
 fn check(project: &Project, fix: bool, against: Option<&Path>) -> Result<()> {
     let mut bench = Bench::quick();
-    let output = commands::build(project, &mut bench)?;
-    surfaces::check_types(project)?;
-    let mut report = commands::compare(project, &output.built, against)?;
+    let mut project = commands::current(Some(&project.root))?;
+    let mut output = commands::build(&project, &mut bench)?;
+    surfaces::check_types(&project)?;
+    let mut report = commands::compare(&project, &output.built, against)?;
     if fix && !report.problems.is_empty() {
-        for line in compat::fix::apply(project, &report.problems)? {
+        for line in compat::fix::apply(&project, &report.problems)? {
             println!("{line}");
         }
-        let project = commands::current(Some(&project.root))?;
-        let output = commands::build(&project, &mut bench)?;
+        project = commands::current(Some(&project.root))?;
+        output = commands::build(&project, &mut bench)?;
         report = commands::compare(&project, &output.built, against)?;
     }
     compat::require(&report)?;
+    commands::require_untold(&project, &output)?;
     for note in report.notes {
         println!("Note: {note}");
     }
