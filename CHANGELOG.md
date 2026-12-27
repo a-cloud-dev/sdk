@@ -11,7 +11,14 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.107.1 at level 106. **Changed:** `surface.dialog` answers `{ values, changed }`
+The kit is 0.108.1 at level 107. New for pages: `confirm` with `onConfirm` on a `Dialog`,
+where a.cloud draws both buttons; `useAct` for a change with its `busy` and `message`;
+`useFormat` for texts, numbers, times and sizes; `useFound` for a search while typing; a
+`Hotkey` without `onPress`, which is only told behind `?`, and its `group`; `keys` on an
+entry of a `Menu`, as of `surface.menu`. The `error` of `useForm` also says that the form
+could not be sent. New for surfaces: `surface.onHold` for a long press.
+
+Since 0.107.0 at level 106 **changed:** `surface.dialog` answers `{ values, changed }`
 in place of the values alone; `changed` names what the person touched. New in it: `tabs`,
 `section(title, fields)` and `columns: 2`, a `number` with `unit`, `least`, `most` and `step`,
 a `text` with `suggestions`, `colour`, and `value: null` for a mixed selection. A `number`

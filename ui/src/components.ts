@@ -32,6 +32,7 @@ export const Select = tag('Select')
 export const Checkbox = tag('Checkbox')
 export const Button = tag('Button')
 export const Form = tag('Form')
+/** With `confirm` a.cloud draws the two buttons, says Cancel itself, and Enter in a field confirms; close it in `onConfirm` once it is done. */
 export const Dialog = tag('Dialog')
 export const Board = tag('Board')
 const fileField = tag('FileField')
@@ -41,6 +42,7 @@ export const FileField = ({ clearing, ...props }: ComponentProps<'FileField'> & 
 export const Image = tag('Image')
 export const FileLink = tag('FileLink')
 export const WhenVisible = tag('WhenVisible')
+/** Without `onPress` the key is only told in the window of `?`, for one that a `Surface` hears itself: any key then, such as `alt+n` or `mod+shift+x`. */
 export const Hotkey = tag('Hotkey')
 export const Popover = tag('Popover')
 export const Stack = tag('Stack')
@@ -108,6 +110,7 @@ export const SearchField = tag('SearchField')
 export const ToggleChip = tag('ToggleChip')
 export const Spacer = tag('Spacer')
 export const FilePicker = tag('FilePicker')
+/** `keys` of an item is the key that does the same, shown beside it; a `Hotkey` listens for it. */
 export const Menu = tag('Menu')
 export const Switch = tag('Switch')
 export const Empty = tag('Empty')

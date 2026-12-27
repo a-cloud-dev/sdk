@@ -8,6 +8,8 @@ export type SurfaceEntry = {
   readonly danger?: boolean
   readonly checked?: boolean
   readonly disabled?: boolean
+  /** The key that does the same, shown beside it: written as for `Hotkey`, such as `r` or `mod+c`. You listen for it yourself. */
+  readonly keys?: string
   /** A line above this entry. */
   readonly separator?: boolean
 }
