@@ -1,14 +1,16 @@
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
-use ureq::http::{Response, header};
+use ureq::http::{HeaderMap, Response, header};
 
-use crate::Result;
 use crate::messages::dev as messages;
+use crate::messages::stack::interrupted;
+use crate::{Result, stop};
 
 const PATIENCE: Duration = Duration::from_secs(600);
+const FAREWELL: Duration = Duration::from_secs(5);
 const TOKEN_COOKIE: &str = "XSRF-TOKEN";
 
 pub type Cookies = BTreeMap<String, String>;
@@ -42,10 +44,42 @@ impl Answer {
     }
 }
 
+type Sent = std::result::Result<Response<ureq::Body>, ureq::Error>;
+
+struct Received {
+    status: u16,
+    headers: HeaderMap,
+    text: String,
+}
+
+impl From<Response<ureq::Body>> for Received {
+    fn from(mut response: Response<ureq::Body>) -> Self {
+        Self {
+            status: response.status().as_u16(),
+            headers: response.headers().clone(),
+            text: response.body_mut().read_to_string().unwrap_or_default(),
+        }
+    }
+}
+
+impl From<Received> for Answer {
+    fn from(received: Received) -> Self {
+        let location = received.headers.get(header::LOCATION);
+        let location = location.and_then(|value| value.to_str().ok());
+        Self {
+            status: received.status,
+            location: location.unwrap_or_default().to_owned(),
+            body: serde_json::from_str(&received.text).unwrap_or(Value::Null),
+        }
+    }
+}
+
 pub struct Session {
     agent: ureq::Agent,
     pub server: String,
     pub cookies: Cookies,
+    until: Option<Instant>,
+    was_left: bool,
 }
 
 fn percent_decoded(text: &str) -> String {
@@ -102,6 +136,25 @@ impl Session {
             agent,
             server: server.to_owned(),
             cookies,
+            until: None,
+            was_left: false,
+        }
+    }
+
+    /// From now on only a short wait for an answer, also after Ctrl-C.
+    pub fn hurry(&mut self) {
+        self.until = Some(Instant::now() + FAREWELL);
+    }
+
+    /// Whether Ctrl-C came while the server still owed an answer.
+    pub fn was_left(&self) -> bool {
+        self.was_left
+    }
+
+    fn is_over(&self) -> bool {
+        match self.until {
+            Some(until) => Instant::now() >= until,
+            None => stop::requested(),
         }
     }
 
@@ -119,8 +172,8 @@ impl Session {
         (jar.join("; "), token)
     }
 
-    fn keep(&mut self, response: &Response<ureq::Body>) {
-        for header in response.headers().get_all(header::SET_COOKIE) {
+    fn keep(&mut self, headers: &HeaderMap) {
+        for header in headers.get_all(header::SET_COOKIE) {
             let pair = header.to_str().unwrap_or_default().split(';').next();
             if let Some((name, value)) = pair.and_then(|pair| pair.split_once('=')) {
                 self.cookies
@@ -134,35 +187,24 @@ impl Session {
         messages::unreachable(&self.server, error).passing(passing)
     }
 
-    fn read(
-        &mut self,
-        sent: std::result::Result<Response<ureq::Body>, ureq::Error>,
-    ) -> Result<Answer> {
-        let mut response = sent.map_err(|e| self.unanswered(e))?;
-        self.keep(&response);
-        let location = response
-            .headers()
-            .get(header::LOCATION)
-            .and_then(|value| value.to_str().ok())
-            .unwrap_or_default()
-            .to_owned();
-        let text = response.body_mut().read_to_string().unwrap_or_default();
-        Ok(Answer {
-            status: response.status().as_u16(),
-            location,
-            body: serde_json::from_str(&text).unwrap_or(Value::Null),
-        })
+    /// Asks beside, so that Ctrl-C does not have to wait for the answer.
+    fn answered(&mut self, ask: impl FnOnce() -> Sent + Send + 'static) -> Result<Received> {
+        let answer = stop::beside(|| ask().map(Received::from), || self.is_over());
+        self.was_left |= answer.is_none();
+        let answer = answer.ok_or_else(interrupted)?;
+        let received = answer.map_err(|e| self.unanswered(e))?;
+        self.keep(&received.headers);
+        Ok(received)
     }
 
     pub fn get(&mut self, path: &str) -> Result<Answer> {
         let (cookies, _) = self.headers();
-        let sent = self
+        let request = self
             .agent
             .get(format!("{}{path}", self.server))
             .header("Accept", "application/json")
-            .header("Cookie", cookies)
-            .call();
-        self.read(sent)
+            .header("Cookie", cookies);
+        self.answered(|| request.call()).map(Answer::from)
     }
 
     fn send(
@@ -171,13 +213,13 @@ impl Session {
         body: &Value,
     ) -> Result<Answer> {
         let (cookies, token) = self.headers();
-        let sent = request
+        let request = request
             .header("Accept", "application/json")
             .header("Content-Type", "application/json")
             .header("Cookie", cookies)
-            .header("X-XSRF-TOKEN", token)
-            .send(body.to_string());
-        self.read(sent)
+            .header("X-XSRF-TOKEN", token);
+        let body = body.to_string();
+        self.answered(|| request.send(body)).map(Answer::from)
     }
 
     pub fn post(&mut self, path: &str, body: &Value) -> Result<Answer> {
@@ -193,12 +235,12 @@ impl Session {
     /// Reads a page or a file as it is, the way a browser gets it.
     pub fn open(&mut self, path: &str) -> Result<(u16, String)> {
         let (cookies, _) = self.headers();
-        let sent = self
+        let request = self
             .agent
             .get(format!("{}{path}", self.server))
-            .header("Cookie", cookies)
-            .call();
-        self.text(sent)
+            .header("Cookie", cookies);
+        let received = self.answered(|| request.call())?;
+        Ok((received.status, received.text))
     }
 
     /// What the server put into a page for the browser to draw, `null` for
@@ -233,18 +275,9 @@ impl Session {
         for (name, value) in headers {
             request = request.header(*name, *value);
         }
-        let sent = request.send(body);
-        self.text(sent)
-    }
-
-    fn text(
-        &mut self,
-        sent: std::result::Result<Response<ureq::Body>, ureq::Error>,
-    ) -> Result<(u16, String)> {
-        let mut response = sent.map_err(|e| self.unanswered(e))?;
-        self.keep(&response);
-        let text = response.body_mut().read_to_string().unwrap_or_default();
-        Ok((response.status().as_u16(), text))
+        let body = body.to_vec();
+        let received = self.answered(move || request.send(&body[..]))?;
+        Ok((received.status, received.text))
     }
 }
 
@@ -252,6 +285,8 @@ impl Session {
 mod tests {
     use std::io::ErrorKind;
     use std::net::TcpListener;
+    use std::sync::mpsc::channel;
+    use std::time::{Duration, Instant};
 
     use super::{Session, may_pass, props_in};
 
@@ -273,6 +308,24 @@ mod tests {
         assert!(dropping.join().is_ok());
 
         assert!(broken_off.is_some_and(|failure| failure.passing));
+        Ok(())
+    }
+
+    #[test]
+    fn an_answer_that_takes_too_long_is_not_waited_for() -> std::io::Result<()> {
+        let listener = TcpListener::bind("127.0.0.1:0")?;
+        let address = format!("http://{}", listener.local_addr()?);
+        let mut session = Session::new(&address, Default::default());
+        session.until = Some(Instant::now() + Duration::from_millis(200));
+        let (sender, ended) = channel();
+
+        std::thread::spawn(move || sender.send((session.get("/up").err(), session.was_left())));
+
+        let (failure, was_left) = ended
+            .recv_timeout(Duration::from_secs(20))
+            .map_err(std::io::Error::other)?;
+        assert!(failure.is_some_and(|failure| !failure.passing));
+        assert!(was_left);
         Ok(())
     }
 

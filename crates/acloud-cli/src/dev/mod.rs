@@ -9,23 +9,26 @@ mod signin;
 mod watch;
 
 use std::path::Path;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::build::Bench;
 use crate::keys::{self, Signer};
+use crate::messages::stack::interrupted;
 use crate::project::Project;
 use crate::{Failure, Result, stop};
 
 use backend::Backend;
 pub use backend::Choice;
+use cycle::Candidate;
 use install::Source;
 
 const PAUSE: Duration = Duration::from_millis(50);
 
 struct Running {
     project: Project,
-    bench: Bench,
-    signer: Signer,
+    bench: Arc<Mutex<Bench>>,
+    signer: Arc<Signer>,
     backend: Backend,
     source: Source,
     fingerprint: String,
@@ -45,7 +48,7 @@ impl Running {
     fn update(&mut self, since: Instant) -> Result<()> {
         self.project = Project::open(&self.project.root)?;
         let base = format!("http://{}:{}", self.backend.host, self.backend.shelf.port);
-        let candidate = cycle::candidate(&self.project, &mut self.bench, &self.signer, &base)?;
+        let candidate = self.candidate(base)?;
         if candidate.fingerprint == self.fingerprint {
             println!("Nothing changed in what the plugin does.");
             return Ok(());
@@ -67,6 +70,17 @@ impl Running {
         Ok(())
     }
 
+    /// Builds beside, so that Ctrl-C does not have to wait for the build.
+    fn candidate(&self, base: String) -> Result<Candidate> {
+        let project = self.project.clone();
+        let (bench, signer) = (Arc::clone(&self.bench), Arc::clone(&self.signer));
+        let building = move || {
+            let mut bench = bench.lock().unwrap_or_else(PoisonError::into_inner);
+            cycle::candidate(&project, &mut bench, &signer, &base)
+        };
+        stop::beside(building, stop::requested).ok_or_else(interrupted)?
+    }
+
     fn attempt(&mut self, since: Instant) {
         let outcome = patience::until_it_answers(|| self.update(since), wait);
         if let Err(failure) = outcome
@@ -83,7 +97,13 @@ impl Running {
         }
     }
 
+    /// A server that is still at work ends or finishes that by itself. Asking it
+    /// for more would only make you wait.
     fn withdraw(&mut self) -> Result<()> {
+        if self.backend.session.was_left() {
+            return Ok(());
+        }
+        self.backend.session.hurry();
         self.backend.shelf.replace(cycle::nothing(&self.signer)?);
         self.backend.stay_signed_in()?;
         self.source.withdraw(&mut self.backend.session)
@@ -108,8 +128,7 @@ impl Running {
 fn wait(pause: Duration) -> bool {
     let seconds = pause.as_secs();
     eprintln!("Your a.cloud is busy, trying again in {seconds} s ...");
-    std::thread::sleep(pause);
-    !stop::requested()
+    !stop::within(pause)
 }
 
 /// The source is there before the first build, so what the server refuses for
@@ -138,8 +157,8 @@ fn start(project: &Project, choice: &Choice, fresh: bool) -> Result<Running> {
     let source = registered(&mut backend, &project.name, &signer)?;
     Ok(Running {
         project: project.clone(),
-        bench: Bench::developing(),
-        signer,
+        bench: Arc::new(Mutex::new(Bench::developing())),
+        signer: Arc::new(signer),
         backend,
         source,
         fingerprint: String::new(),
