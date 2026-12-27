@@ -193,7 +193,8 @@ definePlugin({ views: { Note } })
 whether it was done, `ask` is `useCall` with the answer itself, `busy` is true meanwhile.
 `message` is what to show: your `done`, what your handler answered, or for no
 connection, no permission, gone and a fault the words of a.cloud. The same change
-pressed twice is sent once.
+pressed twice is sent once. It holds one message: of two changes at once it shows that
+of the later one, so a page with several lists takes one `useAct` for each.
 
 `useFormat` writes in the language of the person. `key` is a key of your `messages`.
 
@@ -1037,6 +1038,48 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `onHold(element, fn)` | a finger or pen held on `element` for half a second and lifted, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `dialog({ title, confirm, fields })`, or `tabs` | asks with a dialog of a.cloud, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `live.join(kind, id, handlers)` | a channel several people work in at once, see [Live rooms](#live-rooms) |
+
+### The look of a surface
+
+`import '@a-cloud/ui/surface.css'` at the top of the script gives a surface the
+look of a page: letters, links, the ring of the keyboard, scroll bars, and a class
+for each part that pages have too. All of it follows the person into dark mode.
+
+```ts file=look.ts
+import '@a-cloud/ui/surface.css'
+import { icon, type SurfaceArea } from '@a-cloud/ui/surface'
+
+export default ({ send }: SurfaceArea) => {
+  const star = document.createElement('button')
+  star.className = 'ac-icon-button'
+  star.setAttribute('aria-label', 'Star')
+  star.append(icon('star'))
+  star.onclick = () => send('star')
+  document.body.append(star)
+}
+```
+
+| Class | Is drawn as | With it |
+| --- | --- | --- |
+| `ac-button` | `Button` | `ac-filled`, `ac-danger`, `ac-text` or `ac-quiet` for the variant, `ac-compact` for a lower one, `aria-pressed`, `aria-expanded`, `disabled` |
+| `ac-icon-button` | `IconButton` | `ac-large` for 32 pixels as in the bar of a.cloud, `aria-pressed`, `disabled` |
+| `ac-chip` | `Tag` | on a `button` it can be pressed; `aria-pressed="true"` marks a chosen one. `ac-tinted` with `--tone: var(--signal-green)` colours it as a tinted `StatusChip` |
+| `ac-checkbox` | `Checkbox` | on `<input type="checkbox">`, also `indeterminate` |
+| `ac-row` | `ListItem` | `aria-selected="true"` or `aria-current="true"` for a chosen one; a line stands between two that follow each other |
+| `ac-field` | `TextField` | on `input` and `textarea`, `aria-invalid="true"`, `disabled` |
+| `ac-scroll` | | a narrow scroll bar for a part that scrolls by itself |
+
+- For your own parts take the values of a.cloud and no numbers:
+  `--spacing-control`, `--spacing-dense` and `--spacing-row` for heights,
+  `--spacing` for one step of 4 pixels, `--text-xs` to `--text-xl` with
+  `--text-sm--line-height`, `--radius-sm`, `--radius-md` and `--radius-lg`,
+  `--shadow-xs` and `--shadow-md`, `--font-sans` and `--font-mono`, and the
+  colours such as `--muted-foreground`, `--border` and `--selected`.
+- One class of your own is enough to change a part, when its style sheet is imported
+  after this one.
+- `icon(name, { size, filled })` draws the icon that a page has under that name.
+  A surface with React takes `<Icon name="star" />` from `@a-cloud/ui/surface-react`.
+  The icons add about 8 KB, sent once for each version.
 
 ### Menus and dialogs of a surface
 

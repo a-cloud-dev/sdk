@@ -1,6 +1,6 @@
 {
   "name": "@a-cloud/ui",
-  "version": "0.108.0",
+  "version": "0.110.0",
   "description": "Pages of a.cloud plugins",
   "type": "module",
   "license": "Apache-2.0",
@@ -31,7 +31,9 @@
     "./surface": "./src/surface.ts",
     "./testing": "./src/testing.ts",
     "./jsx-dev-runtime": "./src/jsx-dev-runtime.ts",
-    "./jsx-runtime": "./src/jsx-runtime.ts"
+    "./jsx-runtime": "./src/jsx-runtime.ts",
+    "./surface.css": "./src/surface.css",
+    "./surface-react": "./src/surfaceReact.ts"
   },
   "publishConfig": {
     "exports": {
@@ -98,6 +100,11 @@
       "./jsx-runtime": {
         "types": "./dist/jsx-runtime.d.ts",
         "default": "./dist/jsx-runtime.js"
+      },
+      "./surface.css": "./src/surface.css",
+      "./surface-react": {
+        "types": "./dist/surfaceReact.d.ts",
+        "default": "./dist/surfaceReact.js"
       }
     }
   },

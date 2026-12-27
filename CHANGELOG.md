@@ -6,7 +6,11 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.108.0 at level 107. New for pages: `confirm` with `onConfirm` on a `Dialog`,
+Since 0.110.0 a surface looks like a page: `import '@a-cloud/ui/surface.css'` brings classes
+for buttons, chips, check boxes, rows and fields, `icon('star')` the icons of the pages, and
+the frame knows the sizes of a.cloud besides its colours, such as `--spacing-row`.
+
+Since 0.108.0 at level 107, for pages: `confirm` with `onConfirm` on a `Dialog`,
 where a.cloud draws both buttons; `useAct` for a change with its `busy` and `message`;
 `useFormat` for texts, numbers, times and sizes; `useFound` for a search while typing; a
 `Hotkey` without `onPress`, which is only told behind `?`, and its `group`; `keys` on an
