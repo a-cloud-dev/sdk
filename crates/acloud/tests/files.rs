@@ -194,3 +194,25 @@ fn autosaves_replace_one_running_version() -> Result<()> {
     assert_eq!(texts, [&b"one"[..], b"four", b"five", b"six", b"seven"]);
     Ok(())
 }
+
+#[test]
+fn a_file_of_which_only_the_end_changed_keeps_its_start() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    let may = app.stand_ins().add_file(None, "may.txt", b"one two");
+    app.stand_ins().give_file("1", &may, true);
+    let blob = |text: &str| blobs::store("end", "text/plain", text.as_bytes());
+
+    let old = app.run(|| files::get(&may))?;
+    let grown = app.run(|| old.autosave_end(7, &blob(" three")?))?;
+    let stale = app.run(|| old.autosave_end(7, &blob("!")?));
+    let beyond = app.run(|| grown.replace_end(14, &blob("!")?));
+    let kept = app.run(|| grown.replace_end(4, &blob("four")?))?;
+
+    assert_eq!((grown.size, kept.size), (13, 8));
+    assert_eq!(status(stale), Some(409));
+    assert_eq!(status(beyond), Some(422));
+    let versions = app.stand_ins().file_versions(&may);
+    let texts: Vec<&[u8]> = versions.iter().map(Vec::as_slice).collect();
+    assert_eq!(texts, [&b"one two"[..], b"one two three", b"one four"]);
+    Ok(())
+}

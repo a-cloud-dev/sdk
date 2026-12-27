@@ -114,6 +114,15 @@ impl Services for Local {
         self.0.borrow_mut().replace_file(id, blob, (version, keep))
     }
 
+    fn file_replace_end(
+        &mut self,
+        id: &str,
+        content: (u64, &str),
+        terms: (&str, Keep),
+    ) -> Answer<Entry> {
+        self.0.borrow_mut().replace_file_end(id, content, terms)
+    }
+
     fn file_set_preview(&mut self, id: &str, picture: &str, version: &str) -> Answer<()> {
         self.0.borrow_mut().set_file_preview(id, picture, version)
     }
