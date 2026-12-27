@@ -89,7 +89,7 @@ export const contract = {
     { change: key },
   ),
   NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
-  NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, count: v.optional(count), strong: flag, signal: v.optional(v.picklist(SIGNALS)), menu: v.optional(v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries))) }, { press: v.null(), choose: key }),
+  NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, count: v.optional(count), strong: flag, signal: v.optional(v.picklist(SIGNALS)), menu: v.optional(v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries))), problem: v.optional(v.strictObject({ text: short, action: v.optional(short) })) }, { press: v.null(), choose: key, problem: v.null() }),
   MonthPicker: component('none', { label: short, value: shownDay, weekStart: v.optional(weekday), weekNumbers: flag }, { change: shownDay }),
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
   SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions }, { close: v.null(), action: key }),

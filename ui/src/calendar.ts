@@ -3,6 +3,7 @@ import { day, isDay } from './day.ts'
 import { SIGNALS } from './marks.ts'
 
 export const CALENDAR_LIMITS = { entries: 2000, lanes: 50, spans: 500 }
+const HOUR_HEIGHTS = { least: 24, most: 120 }
 
 const short = v.pipe(v.string(), v.maxLength(500))
 const id = v.pipe(v.string(), v.maxLength(200))
@@ -69,6 +70,7 @@ const lane = v.strictObject({
 })
 
 const shownDays = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(7))
+const hourHeight = v.pipe(v.number(), v.integer(), v.minValue(HOUR_HEIGHTS.least), v.maxValue(HOUR_HEIGHTS.most))
 const hours = v.strictObject({ from: minute, to: minute, weekdays: v.pipe(v.array(weekday), v.maxLength(7)) })
 
 export const calendarProps = {
@@ -90,6 +92,8 @@ export const calendarProps = {
   days: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(366))),
   phoneDays: v.optional(shownDays),
   pager: v.optional(v.boolean()),
+  hourHeight: v.optional(hourHeight),
+  linked: v.optional(v.boolean()),
   clock: v.optional(v.picklist(['auto', '12', '24'])),
 }
 
@@ -102,5 +106,6 @@ export const calendarEvents = {
   check: id,
   date: day,
   day: day,
+  zoom: hourHeight,
   close: v.null(),
 }

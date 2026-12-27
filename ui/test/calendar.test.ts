@@ -35,6 +35,12 @@ describe('what a calendar is given', () => {
     expect(calendar({ workHours: { from: 540, to: 1020, weekdays: [1] } }).success).toBe(true)
   })
 
+  test('has an hour as tall as asked, within bounds', () => {
+    expect(calendar({ hourHeight: 72 }).success).toBe(true)
+    expect(calendar({ hourHeight: 12 }).success).toBe(false)
+    expect(calendar({ hourHeight: 400 }).success).toBe(false)
+  })
+
   test('holds days, drafts, suggestions and busy times to the same', () => {
     expect(calendar({ entries: [{ ...day, start: '2026-06-16T00:00:00Z' }] }).success).toBe(false)
     expect(calendar({ draft: { title: 'x', start: 'soon', end: 'later' } }).success).toBe(false)

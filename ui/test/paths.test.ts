@@ -29,9 +29,17 @@ test('a name leads to its folder, as the editor sees it', () => {
   expect(pathsOf(root)).toEqual({ '@': join(root, 'shared') })
 })
 
-test('what the build could not follow is refused in words', () => {
-  put('{ "compilerOptions": { "paths": { "one": ["./one.ts"] } } }')
-  expect(() => pathsOf(root)).toThrow('write it as "name/*": ["folder/*"]')
-  put('{ // a word\n}')
-  expect(() => pathsOf(root)).toThrow('leave out comments')
+test('comments and trailing commas are read as the editor reads them', () => {
+  put('{\n  // where the shared code is\n  "compilerOptions": { "paths": { "@/*": ["../shared/*"], }, },\n}')
+  expect(pathsOf(root)).toEqual({ '@': join(root, 'shared') })
+})
+
+test('an entry the build cannot follow is left alone, the others are followed', () => {
+  put('{ "compilerOptions": { "paths": { "one": ["./one.ts"], "two/*": ["./a/*", "./b/*"], "three/*": "./c/*", "@/*": ["../shared/*"] } } }')
+  expect(pathsOf(root)).toEqual({ '@': join(root, 'shared') })
+})
+
+test('a file that is no configuration at all is refused in words', () => {
+  put('{ "compilerOptions": ')
+  expect(() => pathsOf(root)).toThrow('page/tsconfig.json')
 })

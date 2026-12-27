@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 98
+export const UI_LEVEL = 99
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const UNTOLD_LEVEL = 13
@@ -46,6 +46,7 @@ SINCE['AppHeader.back'] = 90
 Object.assign(SINCE, { 'NavItem.press': 91, 'NavItem.pressed': 91, 'Page.onSettings': 91 })
 SINCE['NavItem.outside'] = 93
 Object.assign(SINCE, { 'Calendar.days': 97, 'Calendar.phoneDays': 97, 'Calendar.pager': 97, 'Calendar.clock': 97, 'Calendar.looks': 97, MonthPicker: 97, 'NavItem.signal': 97, 'NavItem.menu': 97 })
+Object.assign(SINCE, { 'Calendar.hourHeight': 99, 'Calendar.linked': 99, 'NavItem.problem': 99 })
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
