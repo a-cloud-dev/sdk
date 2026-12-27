@@ -87,7 +87,7 @@ export const calendarProps = {
   hiddenWeekdays: v.optional(v.pipe(v.array(weekday), v.maxLength(6))),
   workHours: v.optional(v.union([hours, v.pipe(v.array(hours), v.maxLength(50))])),
   weekNumbers: v.optional(v.boolean()),
-  days: v.optional(shownDays),
+  days: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(366))),
   phoneDays: v.optional(shownDays),
   pager: v.optional(v.boolean()),
   clock: v.optional(v.picklist(['auto', '12', '24'])),

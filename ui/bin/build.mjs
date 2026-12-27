@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { pageManifest } from '@a-cloud/ui/manifest'
 import { build } from 'esbuild'
 import * as v from 'valibot'
+import { pathsOf } from './paths.mjs'
 import { declaredSide } from './side.mjs'
 import { bundleSurfaces } from './surfaces.mjs'
 
@@ -40,7 +41,7 @@ async function bundle() {
     minify: true,
     legalComments: 'none',
     tsconfigRaw: {},
-    alias: { react: dirname(require.resolve('react/package.json')) },
+    alias: { ...pathsOf(root), react: dirname(require.resolve('react/package.json')) },
     define: { 'process.env.NODE_ENV': '"production"' },
     logLevel: 'silent',
   })

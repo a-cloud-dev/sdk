@@ -30,7 +30,8 @@ describe('what a calendar is given', () => {
 
   test('may be ticked, unanswered and in several calendars, with hours per weekday', () => {
     expect(calendar({ entries: [{ ...entry, state: 'unanswered', also: ['teal', 'red'], check: 'open' }], days: 4, phoneDays: 7, pager: false, clock: '24', workHours: [{ from: 540, to: 720, weekdays: [1] }, { from: 780, to: 1020, weekdays: [1, 2] }] }).success).toBe(true)
-    expect(calendar({ days: 8 }).success).toBe(false)
+    expect(calendar({ view: 'list', days: 42 }).success).toBe(true)
+    expect(calendar({ days: 367 }).success).toBe(false)
     expect(calendar({ workHours: { from: 540, to: 1020, weekdays: [1] } }).success).toBe(true)
   })
 
