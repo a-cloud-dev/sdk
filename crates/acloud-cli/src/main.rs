@@ -3,7 +3,7 @@ use std::process::ExitCode;
 
 use acloud_cli::build::Bench;
 use acloud_cli::project::Project;
-use acloud_cli::{Result, add, commands, compat, dev, keys, new, publish, surfaces};
+use acloud_cli::{Result, add, commands, compat, dev, keys, new, package, publish, surfaces};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -62,6 +62,8 @@ enum Command {
     },
     /// Create the file to publish
     Package,
+    /// Sign a package that is already built, with your key
+    Sign { package: PathBuf },
     /// Show your public key, creating the key pair first if there is none
     Keys,
     /// Run the plugin in an a.cloud on this computer and update it on every change
@@ -111,6 +113,10 @@ fn run(arguments: Arguments) -> Result<()> {
         }
         Command::Publish { to, url } => send(&project()?, &to, url.as_deref())?,
         Command::Keys => show_keys()?,
+        Command::Sign { package: file } => {
+            let signature = package::sign_finished(&file)?;
+            println!("Wrote {}", signature.display());
+        }
         Command::Build => {
             let project = project()?;
             commands::build(&project, &mut Bench::quick())?;
@@ -212,18 +218,20 @@ fn main() -> ExitCode {
 /// Builds, compares with the release and, with `fix`, writes the versions.
 fn check(project: &Project, fix: bool, against: Option<&Path>) -> Result<()> {
     let mut bench = Bench::quick();
-    let output = commands::build(project, &mut bench)?;
-    surfaces::check_types(project)?;
-    let mut report = commands::compare(project, &output.built, against)?;
+    let mut project = commands::current(Some(&project.root))?;
+    let mut output = commands::build(&project, &mut bench)?;
+    surfaces::check_types(&project)?;
+    let mut report = commands::compare(&project, &output.built, against)?;
     if fix && !report.problems.is_empty() {
-        for line in compat::fix::apply(project, &report.problems)? {
+        for line in compat::fix::apply(&project, &report.problems)? {
             println!("{line}");
         }
-        let project = commands::current(Some(&project.root))?;
-        let output = commands::build(&project, &mut bench)?;
+        project = commands::current(Some(&project.root))?;
+        output = commands::build(&project, &mut bench)?;
         report = commands::compare(&project, &output.built, against)?;
     }
     compat::require(&report)?;
+    commands::require_untold(&project, &output)?;
     for note in report.notes {
         println!("Note: {note}");
     }

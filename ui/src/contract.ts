@@ -30,9 +30,14 @@ const date = v.pipe(v.string(), v.maxLength(10), v.check(isDate, 'not a date'))
 const time = v.pipe(v.string(), v.regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/, 'not a time of day'))
 const option = v.strictObject({ value: short, label: short, signal: v.optional(v.picklist(SIGNALS)), mark: v.optional(mark) })
 const options = v.pipe(v.array(option), v.maxLength(LIMITS.options))
+
+/** The keys a page may take; any other can only be told. */
+export const PRESSED_KEYS = /^(escape|(mod\+(shift\+)?)?enter|mod\+(shift\+)?z|mod\+p|[a-zA-Z0-9/?.,#!*[\]_+]( [a-z0-9])?)$/
+
 const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
 const chosen = v.pipe(v.array(short), v.maxLength(LIMITS.chosen))
-const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, copy: v.optional(address) }
+export const toldKeys = v.pipe(v.string(), v.regex(/^((mod\+)?((alt\+)?(shift\+)?|shift\+alt\+)(enter|escape|tab|space|delete|arrows|up|down|left|right|f\d{1,2}|[^\s+])|\+)( [a-z0-9])?$/, 'not a key'))
+const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: v.optional(address) }
 const menuItem = v.strictObject({ ...menuEntry, items: v.optional(v.pipe(v.array(v.strictObject(menuEntry)), v.maxLength(LIMITS.entries))) })
 const action = v.strictObject({ id: key, icon, label: short, text: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(40))), pressed: flag, disabled: flag, danger: flag })
 const hit = v.strictObject({ id: nodeId, label: short, text: short })
@@ -92,7 +97,7 @@ export const contract = {
   NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
   NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, count: v.optional(count), strong: flag, signal: v.optional(v.picklist(SIGNALS)), menu: v.optional(v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries))), problem: v.optional(v.strictObject({ text: short, action: v.optional(short) })) }, { press: v.null(), choose: key, problem: v.null() }),
   MonthPicker: component('none', { label: short, value: shownDay, weekStart: v.optional(weekday), weekNumbers: flag }, { change: shownDay }),
-  NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
+  NavAction: component('none', { label: short, icon: v.optional(icon), items: v.optional(v.pipe(v.array(menuItem), v.minLength(1), v.maxLength(LIMITS.entries))) }, { press: v.null(), choose: key }),
   SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions, menu: v.optional(v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries))) }, { close: v.null(), action: key, choose: key }),
   Windows: component('nodes', {}, {}),
   Ribbon: component('nodes', ribbonProps, ribbonEvents),
@@ -168,7 +173,7 @@ export const contract = {
     { press: v.null() },
   ),
   Form: component('nodes', { label: v.optional(short), error: v.optional(short) }, { submit: v.null() }),
-  Dialog: component('nodes', { title: short, description: v.optional(short), open: v.boolean() }, { close: v.null() }),
+  Dialog: component('nodes', { title: short, description: v.optional(short), open: v.boolean(), confirm: v.optional(v.strictObject({ label: short, danger: flag, disabled: flag })) }, { close: v.null(), confirm: v.null() }),
   FileField: component('none', { label: short, accept: v.optional(short), multiple: flag, disabled: flag, error: v.optional(short) }, { change: v.pipe(v.array(upload), v.maxLength(LIMITS.files)) }),
   Image: component('none', { file: key, alt: short }, {}),
   FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(short), variant: v.optional(v.picklist(['filled', 'text'])) }, {}),
@@ -178,8 +183,9 @@ export const contract = {
     { choose: v.strictObject({ id: nodeId, write: flag }), close: v.null() },
   ),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
-  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|mod\+(shift\+)?z|mod\+p|[a-zA-Z0-9/?.,#!*[\]_+]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
+  Hotkey: component('none', { keys: toldKeys, label: short, group: v.optional(short) }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
+  SelectionBar: component('nodes', { count, total: v.optional(count) }, { all: v.null(), clear: v.null() }),
   Board: component(
     'none',
     {

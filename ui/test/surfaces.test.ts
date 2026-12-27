@@ -99,3 +99,14 @@ test('a mistake names its file and line, and the repaired script is built', asyn
   put('surface/editor.ts', 'export default 2')
   expect(await run()).toEqual({ editor: { script: 'editor.js' } })
 })
+
+test('the look of a.cloud stands before the styles of the app and needs no file of its own', async () => {
+  put('surface/list.ts', "import '@a-cloud/ui/surface.css'\nimport './list.css'\nimport { icon } from '@a-cloud/ui/surface'\nexport default () => icon('star')")
+  put('surface/list.css', '.mine { color: var(--primary) }')
+  await run()
+
+  const styles = built('list.css')
+  expect(styles.indexOf('.ac-button')).toBeGreaterThan(-1)
+  expect(styles.indexOf('.mine')).toBeGreaterThan(styles.indexOf('.ac-button'))
+  expect(readdirSync(join(root, 'out/assets')).sort()).toEqual(['list.css', 'list.js'])
+})

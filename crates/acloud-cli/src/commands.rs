@@ -12,7 +12,8 @@ use crate::outgoing;
 use crate::project::Project;
 use crate::stack::{Database, secrets};
 use crate::{
-    Failure, Result, declared, events, listing, messages, openers, package, schema, surfaces,
+    Failure, Result, declared, events, licences, listing, messages, openers, origin, package,
+    schema, surfaces,
 };
 
 pub struct Output {
@@ -89,7 +90,16 @@ pub fn check(project: &Project, bench: &mut Bench) -> Result<Output> {
     Ok(output)
 }
 
+/// Looks through everything that would be packed.
+pub fn require_untold(project: &Project, output: &Output) -> Result<()> {
+    let listing = listing::load(project)?;
+    let component = &output.built.component;
+    let files = package::contents(project, &output.manifest, component, &listing)?;
+    origin::require_untold(&files)
+}
+
 pub fn package(project: &Project) -> Result<PathBuf> {
+    licences::require_files(project)?;
     let output = check(project, &mut Bench::release())?;
     let written = project.read(&project.output().join("manifest.toml"))?;
     let verified = manifest::verify(&written, &output.built.component, output.built.draws)?;

@@ -114,9 +114,26 @@ pub fn require_version(image: &str) -> Result<()> {
         .rsplit_once(':')
         .map(|(_, tag)| tag)
         .unwrap_or_default();
-    if found.trim() == wanted {
+    if is_version(found.trim(), wanted) {
         Ok(())
     } else {
         Err(messages::image_version(image, found.trim(), wanted))
+    }
+}
+
+fn is_version(label: &str, tag: &str) -> bool {
+    label.strip_prefix('v').unwrap_or(label) == tag
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_version;
+
+    #[test]
+    fn the_label_of_a_release_is_its_tag_with_a_v() {
+        assert!(is_version("v0.7.1", "0.7.1"));
+        assert!(is_version("0.7.1", "0.7.1"));
+        assert!(!is_version("v0.6.0", "0.7.1"));
+        assert!(!is_version("", "0.7.1"));
     }
 }

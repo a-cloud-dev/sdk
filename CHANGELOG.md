@@ -1,17 +1,53 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
+
+`acloud-plugin sign <file>.acpkg` signs a package that is already built, without its plugin.
+
+`acloud-plugin package`, `publish` and `dev` stop at once when a file that `licences/list.toml`
+names is missing. Until now an app was packed without its engine. A `[[built]]` takes `also`,
+the files the same build made. **Changed:** every `.js` and `.mjs` in `surface/assets/` has to be
+named in the list, as every `.wasm` already had to.
+
+`package`, `publish` and `check` stop when a file of the package holds the path of your home
+folder, and name the file. The plugin itself is now compiled without that path.
+
+The kit is 0.112.1. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
 and is not sent again. They need a cloud that knows `replace-end`.
 
 A live room of a surface has `last(more)`: what should still go out if the page ends now.
 
+`acloud-plugin dev` starts a.cloud 0.7.1. Until now it asked for 0.6.0, and it refused
+the image of a release for the `v` in front of its version.
+
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.106.0 at level 106. An entry of a menu may have a `signal`, a dot in that
+Since 0.112.0 at level 109, for pages: `<SelectionBar count total onAll onClear>` with the actions for
+chosen rows inside, the bar Files has.
+
+Since 0.110.0 a surface looks like a page: `import '@a-cloud/ui/surface.css'` brings classes
+for buttons, chips, check boxes, rows and fields, `icon('star')` the icons of the pages, and
+the frame knows the sizes of a.cloud besides its colours, such as `--spacing-row`.
+
+Since 0.108.0 at level 107, for pages: `confirm` with `onConfirm` on a `Dialog`,
+where a.cloud draws both buttons; `useAct` for a change with its `busy` and `message`;
+`useFormat` for texts, numbers, times and sizes; `useFound` for a search while typing; a
+`Hotkey` without `onPress`, which is only told behind `?`, and its `group`; `keys` on an
+entry of a `Menu`, as of `surface.menu`. The `error` of `useForm` also says that the form
+could not be sent. New for surfaces: `surface.onHold` for a long press.
+
+Since 0.107.0 at level 106 **changed:** `surface.dialog` answers `{ values, changed }`
+in place of the values alone; `changed` names what the person touched. New in it: `tabs`,
+`section(title, fields)` and `columns: 2`, a `number` with `unit`, `least`, `most` and `step`,
+a `text` with `suggestions`, `colour`, and `value: null` for a mixed selection. A `number`
+without `step` still takes whole numbers only.
+
+Since 0.106.0 an entry of a menu may have a `signal`, a dot in that
 colour, and `items`, further entries one level deep. `search.hits` of a `Page` shows what
 the page found without filtering it again. The rows of a `List` are one stop of Tab with
 arrow keys between them, and a `SidePanel` that a person opens takes the keyboard.

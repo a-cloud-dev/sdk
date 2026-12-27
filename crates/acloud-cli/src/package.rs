@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 
 use crate::listing::Listing;
 use crate::manifest::{ENTRY, Manifest};
+use crate::messages::finish;
 use crate::project::Project;
-use crate::{Result, keys, licences, messages, openers, schema, surfaces, tools};
+use crate::{Result, keys, licences, messages, openers, origin, schema, surfaces, tools};
 
 const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
 
@@ -141,6 +142,7 @@ pub fn released(
     let mut files = contents(project, manifest, component, listing)?;
     let licences = licences::files(project, &surfaces::brought(project)?)?;
     files.extend(licences);
+    origin::require_untold(&files)?;
     packed(project, &files)
 }
 
@@ -181,6 +183,21 @@ fn sign(project: &Project, path: &Path, bytes: &[u8]) -> Result<()> {
         }
         None => Ok(()),
     }
+}
+
+/// Signs a package made before. It never creates a key.
+pub fn sign_finished(path: &Path) -> Result<PathBuf> {
+    if path
+        .extension()
+        .is_none_or(|extension| extension != "acpkg")
+    {
+        return Err(finish::not_a_package(path));
+    }
+    let signer = keys::existing()?.ok_or_else(finish::no_key)?;
+    let bytes = std::fs::read(path).map_err(|e| messages::file(path, e))?;
+    let signature = path.with_extension("acpkg.sig");
+    std::fs::write(&signature, signer.sign(&bytes)).map_err(|e| messages::file(&signature, e))?;
+    Ok(signature)
 }
 
 pub fn write(

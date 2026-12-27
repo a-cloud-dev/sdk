@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 106
+export const UI_LEVEL = 109
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -53,6 +53,9 @@ Object.assign(SINCE, { Print: 102, 'Calendar.year': 102, 'Calendar.counts': 102,
 Object.assign(SINCE, { 'Calendar.end': 103, 'FileLink.variant': 103 })
 SINCE['Notice.to'] = 105
 Object.assign(SINCE, { 'Menu.entries': 106, 'Menu.signal': 106, 'Page.hits': 106 })
+Object.assign(SINCE, { 'Dialog.confirm': 107, 'Hotkey.told': 107, 'Hotkey.group': 107, 'Menu.keys': 107 })
+SINCE['NavAction.items'] = 108
+SINCE.SelectionBar = 109
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
@@ -78,6 +81,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Hotkey' && String(props.keys).startsWith('mod+'))) names.push('Hotkey.mod')
   if (nodes.some(([, type, props]) => type === 'Hotkey' && /^[A-Z#!*[\]_]( |$)/.test(String(props.keys)))) names.push('Hotkey.signs')
   if (nodes.some(([, type, props]) => type === 'Hotkey' && /^\+|\+[zp]$/.test(String(props.keys)))) names.push('Hotkey.edits')
+  if (nodes.some(([, type, , events]) => type === 'Hotkey' && !events.includes('press'))) names.push('Hotkey.told')
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"below":'))) names.push('Table.below')
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"edit":true'))) names.push('Table.edit')
   if (nodes.some(([, type, props]) => type === 'Board' && JSON.stringify(props.cards).includes('"signal":'))) names.push('Board.cardSignal')
@@ -114,6 +118,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   const menus = nodes.flatMap(([, type, props]) => (type === 'Menu' ? [props.items] : [props.menu ?? []]))
   if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')
   if (menus.some((items) => JSON.stringify(items).includes('"signal":'))) names.push('Menu.signal')
+  if (menus.some((items) => JSON.stringify(items).includes('"keys":'))) names.push('Menu.keys')
   if (nodes.some(([, type, props]) => type === 'Page' && JSON.stringify(props.search ?? {}).includes('"hits":'))) names.push('Page.hits')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')

@@ -19,6 +19,15 @@ test('an entry of a menu shows a colour and may open further entries', () => {
   expect(missing(menu([{ id: 'red', label: 'Red' }]), 105)).toBeNull()
 })
 
+test('the main action of an app may offer a choice, and an older cloud says that it cannot show it', () => {
+  const kinds = [{ id: 'document', label: 'Document', icon: 'document' }, { id: 'sheet', label: 'Spreadsheet', icon: 'spreadsheet' }]
+  const action = (props: object): WireNode[] => [[1, 'NavAction', { label: 'New', ...props }, ['choose'], []]]
+
+  expect(safeParse(contract.NavAction.props, { label: 'New', items: kinds }).success).toBe(true)
+  expect(safeParse(contract.NavAction.events.choose, 'sheet').success).toBe(true)
+  expect([missing(action({ items: kinds }), 107), missing(action({ items: kinds }), 108), missing(action({}), 107)]).toEqual(['NavAction.items', null, null])
+})
+
 test('a search hands over what it found, and an older cloud says that it cannot show it', () => {
   const hits = [{ id: 'hit:1', label: 'Lunch', note: 'Friday, with Ben', icon: 'calendar', signal: 'green' }]
 

@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { contract, isComponentName, type ComponentName, type PropsOf } from './contract.ts'
+import { contract, isComponentName, PRESSED_KEYS, type ComponentName, type PropsOf } from './contract.ts'
 import type { WireNode } from './protocol.ts'
 import { isOutside } from './outside.ts'
 
@@ -57,6 +57,7 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
   const allowed = { none: () => false, text: (child: number | string) => typeof child === 'string', nodes: () => true }[definition.children]
   if (!children.every(allowed)) throw new Refused(`${type} cannot hold that content`)
   const parsed = body(type, raw)
+  if (parsed.type === 'Hotkey' && events.includes('press') && !PRESSED_KEYS.test(parsed.props.keys)) throw new Refused(`a page cannot take the key ${parsed.props.keys}`)
   const linking = parsed.type === 'Surface' ? {} : parsed.props
   if (!addresses(linking, LEADS_OUTSIDE.has(type)).every(allow)) throw new Refused('link leaves the plugin')
   return { ...parsed, id, events, children }

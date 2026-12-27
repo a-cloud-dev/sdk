@@ -1,7 +1,10 @@
 import { use, useRef, useState, useSyncExternalStore } from 'react'
 import { SessionContext, type Session, type VisitOptions } from './runtime.ts'
 import type { Doc } from './doc.ts'
+import { formatMoment, type MomentShown } from './moment.ts'
 import type { Errors, Json, Method } from './protocol.ts'
+import { reasonOf } from './reason.ts'
+import { formatSize } from './size.ts'
 
 function useSession(): Session {
   const session = use(SessionContext)
@@ -16,6 +19,48 @@ export function useT(): (key: string) => string {
 
 export function useLocale(): string {
   return useSession().locale
+}
+
+export type Format = {
+  /** A text with its `{name}` filled in. */
+  fill: (key: string, values: Record<string, string | number>) => string
+  count: (amount: number) => string
+  /** `key` with `{n}` filled in, or `key.one` for exactly one. */
+  many: (key: string, amount: number, values?: Record<string, string | number>) => string
+  /** A moment as `DateText` shows it, `relative` when `show` is left out. */
+  when: (value: string | number, show?: MomentShown) => string
+  /** The size of a file, as Files shows it. */
+  size: (bytes: number) => string
+}
+
+/** Texts, numbers, times and sizes in the language of the person; `key` is a key of your messages, or the text itself. */
+export function useFormat(): Format {
+  const t = useT()
+  const locale = useLocale()
+  const fill: Format['fill'] = (key, values) => t(key).replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole))
+  const count: Format['count'] = (amount) => new Intl.NumberFormat(locale).format(amount)
+  return {
+    fill,
+    count,
+    many: (key, amount, values) => fill(amount === 1 ? `${key}.one` : key, { ...values, n: count(amount) }),
+    when: (value, show = 'relative') => formatMoment(value, show, locale),
+    size: (bytes) => formatSize(bytes, locale),
+  }
+}
+
+/**
+ * Search while the person types: `onSearch` asks, `found` is the answer to the newest question, however late an older one comes.
+ * The fields wait for a pause in typing themselves. An `ask` that gives `undefined` leaves what was found before.
+ */
+export function useFound<Asked, Found>(ask: (asked: Asked) => Promise<Found | undefined>): { found: Found | undefined; onSearch: (asked: Asked) => void } {
+  const [found, setFound] = useState<Found>()
+  const newest = useRef(0)
+  const search = async (asked: Asked) => {
+    const turn = ++newest.current
+    const answer = await ask(asked)
+    if (turn === newest.current && answer !== undefined) setFound(() => answer)
+  }
+  return { found, onSearch: (asked) => void search(asked) }
 }
 
 /** Whether the window is as narrow as a phone: show one thing at a time. */
@@ -107,6 +152,7 @@ type Options = Omit<VisitOptions, 'download'> & { onSuccess?: () => void }
 
 export function useForm<T extends object>(initial: T) {
   const session = useSession()
+  const t = useT()
   const [data, setData] = useState(initial)
   const [errors, setErrors] = useState<Errors>({})
   const [processing, setProcessing] = useState(false)
@@ -129,7 +175,7 @@ export function useForm<T extends object>(initial: T) {
   return {
     data,
     errors,
-    error: errors[''],
+    error: errors[''] ?? (errors.visit === undefined ? undefined : reasonOf({ visit: errors.visit }, session.locale, t)),
     processing,
     setData: (changes: Partial<T>) => setData((before) => ({ ...before, ...changes })),
     reset: () => {

@@ -1,6 +1,6 @@
 //! The licence texts of everything a released plugin brings along.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use acloud_licences::{List, Problem, Program, Shipped, collect, render};
 
@@ -11,27 +11,52 @@ use crate::{Result, messages};
 pub const FILE: &str = "THIRD-PARTY-LICENCES.txt";
 const OWN: [&str; 2] = ["LICENSE", "NOTICE"];
 const LIST: &str = "licences/list.toml";
+const PROGRAMS: [&str; 3] = ["wasm", "js", "mjs"];
 const TARGET: &str = "wasm32-unknown-unknown";
 const STANDARD: &str = "Rust standard library";
 
-fn texts(project: &Project, brought: &[PathBuf]) -> std::result::Result<String, Problem> {
+fn list(project: &Project) -> std::result::Result<List, Problem> {
     let own = project.root.join(LIST);
     let shared = List::shared()?;
-    let list = if own.is_file() {
-        shared.with(&own)?
+    if own.is_file() {
+        shared.with(&own)
     } else {
-        shared
-    };
+        Ok(shared)
+    }
+}
+
+fn shown(project: &Project, path: &Path) -> String {
+    let root = project.root.canonicalize();
+    let roots = [Some(project.root.clone()), root.ok()];
+    let inside = roots
+        .iter()
+        .flatten()
+        .find_map(|root| path.strip_prefix(root).ok());
+    inside.unwrap_or(path).display().to_string()
+}
+
+/// Every file the list of the plugin names has to be there, before anything is built.
+pub fn require_files(project: &Project) -> Result<()> {
+    let list = list(project).map_err(messages::finish::licences_incomplete)?;
+    let missing = list.missing();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let missing: Vec<String> = missing.iter().map(|path| shown(project, path)).collect();
+    Err(messages::finish::files_missing(&missing, LIST))
+}
+
+fn is_program(file: &Path) -> bool {
+    let ending = file.extension().and_then(|ending| ending.to_str());
+    ending.is_some_and(|ending| PROGRAMS.contains(&ending))
+}
+
+fn texts(project: &Project, brought: &[PathBuf]) -> std::result::Result<String, Problem> {
+    let list = list(project)?;
     let undeclared: Vec<String> = brought
         .iter()
-        .filter(|file| file.extension().is_some_and(|ending| ending == "wasm"))
-        .filter(|file| !list.declares(file))
-        .map(|file| {
-            file.strip_prefix(&project.root)
-                .unwrap_or(file)
-                .display()
-                .to_string()
-        })
+        .filter(|file| is_program(file) && !list.declares(file))
+        .map(|file| shown(project, file))
         .collect();
     if !undeclared.is_empty() {
         return Err(Problem(format!(
