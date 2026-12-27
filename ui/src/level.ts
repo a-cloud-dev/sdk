@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 102
+export const UI_LEVEL = 103
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const UNTOLD_LEVEL = 13
@@ -49,6 +49,7 @@ Object.assign(SINCE, { 'Calendar.days': 97, 'Calendar.phoneDays': 97, 'Calendar.
 Object.assign(SINCE, { 'Calendar.hourHeight': 99, 'Calendar.linked': 99, 'NavItem.problem': 99 })
 Object.assign(SINCE, { 'TimeField.clock': 101, 'TimeField.compact': 101, 'Chart.whole': 101, 'Hotkey.edits': 101, 'RichText.variant': 101, 'SidePanel.primary': 101, 'SidePanel.menu': 101, 'Button.quiet': 101, 'Button.expanded': 101 })
 Object.assign(SINCE, { Print: 102, 'Calendar.year': 102, 'Calendar.counts': 102, 'Calendar.sideBySide': 102, 'Calendar.menu': 102, 'Calendar.edit': 102 })
+Object.assign(SINCE, { 'Calendar.end': 103, 'FileLink.variant': 103 })
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
@@ -105,6 +106,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Calendar' && props.view === 'year')) names.push('Calendar.year')
   if (nodes.some(([, type, props]) => type === 'Calendar' && /"(lanes|note)":/.test(JSON.stringify([props.entries, props.lanes])))) names.push('Calendar.sideBySide')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && ['edit', 'choose', 'month'].some((event) => events.includes(event)))) names.push('Calendar.edit')
+  if (nodes.some(([, type, , events]) => type === 'Calendar' && events.includes('end'))) names.push('Calendar.end')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
   nodes.forEach(([, type, props]) => {

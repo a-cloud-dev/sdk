@@ -6,7 +6,11 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.102.0 at level 102. `Print` puts its children on paper. A `Calendar`
+The kit is 0.103.0 at level 103. A `Calendar` tells `onEnd` when the end of its `list`
+comes into view, and a `MonthPicker` may stand in a `NavSection`,
+and a `FileLink` may be `filled`.
+
+Since 0.102.0 `Print` puts its children on paper. A `Calendar`
 has the view `year` with `counts`, people `sideBySide` in a day, a `menu` for the
 selected entry and `onEdit` for a double click. An action of a row with `text` is a
 button that always stands there, the others go into the menu of the row, and a `List`

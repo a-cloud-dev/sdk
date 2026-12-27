@@ -73,7 +73,7 @@ function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   if (child.type === 'Spacer' && !SPACED.includes(parent.type)) return true
   if (parent.type === 'Ribbon' && child.type !== 'RibbonState') return true
   if (parent.type === 'FileBar' && child.type !== 'FileBarState') return true
-  if (parent.type === 'NavSection' && child.type !== 'NavItem') return true
+  if (parent.type === 'NavSection' && child.type !== 'NavItem' && child.type !== 'MonthPicker') return true
   if (parent.type === 'Properties' && child.type !== 'Property') return true
   return (parent.type === 'List') !== (child.type === 'ListItem')
 }

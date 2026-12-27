@@ -59,6 +59,12 @@ describe('what a calendar is given', () => {
     expect([missing([wire], 101), missing([wire], 102)]).toEqual([name, null])
   })
 
+  test('tells that the end of its list is near, and a server without it is told so', () => {
+    const wire: WireNode = [2, 'Calendar', { view: 'list' }, ['end'], []]
+    expect(safeParse(contract.Calendar.events.end, null).success).toBe(true)
+    expect([missing([wire], 102), missing([wire], 103)]).toEqual(['Calendar.end', null])
+  })
+
   test('has an hour as tall as asked, within bounds', () => {
     expect(calendar({ hourHeight: 72 }).success).toBe(true)
     expect(calendar({ hourHeight: 12 }).success).toBe(false)
@@ -72,4 +78,10 @@ describe('what a calendar is given', () => {
     expect(calendar({ lanes: [{ id: 'a', name: 'A', busy: [{ start: 'x', end: 'y' }] }] }).success).toBe(false)
     expect(calendar({ date: '2300-01-01' }).success).toBe(false)
   })
+})
+
+test('the file a window is for may be a filled link, and a server without it is told so', () => {
+  const wire: WireNode = [2, 'FileLink', { label: 'Save', file: 'export', variant: 'filled' }, [], []]
+  expect(safeParse(contract.FileLink.props, wire[2]).success).toBe(true)
+  expect([missing([wire], 102), missing([wire], 103)]).toEqual(['FileLink.variant', null])
 })

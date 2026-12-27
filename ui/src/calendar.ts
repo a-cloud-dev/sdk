@@ -117,5 +117,6 @@ export const calendarEvents = {
   edit: id,
   choose: v.strictObject({ id, item: id }),
   zoom: hourHeight,
+  end: v.null(),
   close: v.null(),
 }

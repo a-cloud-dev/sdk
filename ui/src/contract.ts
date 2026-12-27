@@ -170,7 +170,7 @@ export const contract = {
   Dialog: component('nodes', { title: short, description: v.optional(short), open: v.boolean() }, { close: v.null() }),
   FileField: component('none', { label: short, accept: v.optional(short), multiple: flag, disabled: flag, error: v.optional(short) }, { change: v.pipe(v.array(upload), v.maxLength(LIMITS.files)) }),
   Image: component('none', { file: key, alt: short }, {}),
-  FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(short) }, {}),
+  FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(short), variant: v.optional(v.picklist(['filled', 'text'])) }, {}),
   FilePicker: component(
     'none',
     { label: short, open: v.boolean(), kind: v.optional(v.picklist(['file', 'folder', 'both'])), write: v.optional(v.union([v.boolean(), v.literal('needed')])), accept: v.optional(v.pipe(v.array(mediaType), v.maxLength(20))) },
