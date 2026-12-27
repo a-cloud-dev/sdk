@@ -64,7 +64,10 @@ pub const CHANGING: &[(&str, &[&str])] = &[
         ],
     ),
     ("events", &["publish"]),
-    ("files", &["create", "replace", "set-preview"]),
+    (
+        "files",
+        &["create", "replace", "replace-end", "set-preview"],
+    ),
     ("jobs", &["cancel", "enqueue"]),
     (
         "live",

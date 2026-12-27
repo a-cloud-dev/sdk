@@ -44,6 +44,7 @@ fn everything() -> Result<Json<String>> {
     blob.keep()?;
     let entry = acloud::files::create("7", "a.txt", &blob)?;
     entry.set_preview(&blob)?;
+    entry.replace_end(1, &blob)?;
     let text = acloud::files::open(&entry.id)?.bytes()?;
     let about = acloud::Subject::new("note", 4);
     NOTED.publish("4".parse::<Id>()?)?;
