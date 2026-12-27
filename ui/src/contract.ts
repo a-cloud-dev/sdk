@@ -1,4 +1,4 @@
-import { calendarEvents, calendarProps, shownDay, weekday } from './calendar.ts'
+import { calendarEvents, calendarProps, clock, shownDay, weekday } from './calendar.ts'
 import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
@@ -92,7 +92,7 @@ export const contract = {
   NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, count: v.optional(count), strong: flag, signal: v.optional(v.picklist(SIGNALS)), menu: v.optional(v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries))), problem: v.optional(v.strictObject({ text: short, action: v.optional(short) })) }, { press: v.null(), choose: key, problem: v.null() }),
   MonthPicker: component('none', { label: short, value: shownDay, weekStart: v.optional(weekday), weekNumbers: flag }, { change: shownDay }),
   NavAction: component('none', { label: short, icon: v.optional(icon) }, { press: v.null() }),
-  SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions }, { close: v.null(), action: key }),
+  SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions, menu: v.optional(v.pipe(v.array(menuItem), v.maxLength(LIMITS.entries))) }, { close: v.null(), action: key, choose: key }),
   Windows: component('nodes', {}, {}),
   Ribbon: component('nodes', ribbonProps, ribbonEvents),
   RibbonState: component('none', ribbonStateProps, {}),
@@ -142,7 +142,7 @@ export const contract = {
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short, to: v.optional(address), copy: v.optional(address) }, {}),
-  TimeField: component('none', { label: short, value: time, error: v.optional(short), disabled: flag }, { change: time }),
+  TimeField: component('none', { label: short, value: time, error: v.optional(short), disabled: flag, clock, compact: flag }, { change: time }),
   SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag, wide: flag }, { change: long, submit: long }),
   ToggleChip: component('none', { label: short, pressed: v.boolean(), mark: v.optional(mark) }, { change: v.boolean() }),
   Spacer: component('none', {}, {}),
@@ -152,7 +152,7 @@ export const contract = {
   Toast: component('none', { message: short, action: v.optional(short) }, { action: v.null() }),
   RichText: component(
     'none',
-    { label: short, value: v.nullable(doc), placeholder: v.optional(short), readOnly: flag, autoFocus: flag, blocks: v.optional(v.pipe(v.array(appBlock), v.maxLength(LIMITS.entries))), session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(v.pipe(v.array(passage), v.maxLength(LIMITS.entries))), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
+    { label: short, value: v.nullable(doc), placeholder: v.optional(short), variant: v.optional(v.picklist(['field'])), readOnly: flag, autoFocus: flag, blocks: v.optional(v.pipe(v.array(appBlock), v.maxLength(LIMITS.entries))), session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(v.pipe(v.array(passage), v.maxLength(LIMITS.entries))), found: v.optional(found), images: v.optional(v.pipe(v.array(picture), v.maxLength(LIMITS.images))) },
     { save: v.nullable(doc), change: v.nullable(doc), check: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: short }), comment: v.strictObject({ quote: long, block: v.nullable(short) }), passage: passageId, pagesearch: short, upload },
   ),
   CommandPicker: component(
@@ -163,7 +163,7 @@ export const contract = {
   Checkbox: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
   Button: component(
     'text',
-    { variant: v.optional(v.picklist(['filled', 'outlined', 'text', 'danger'])), type: v.optional(v.picklist(['button', 'submit'])), disabled: flag, stretch: flag, to: v.optional(address) },
+    { variant: v.optional(v.picklist(['filled', 'outlined', 'text', 'quiet', 'danger'])), expanded: flag, type: v.optional(v.picklist(['button', 'submit'])), disabled: flag, stretch: flag, to: v.optional(address) },
     { press: v.null() },
   ),
   Form: component('nodes', { label: v.optional(short), error: v.optional(short) }, { submit: v.null() }),
@@ -177,7 +177,7 @@ export const contract = {
     { choose: v.strictObject({ id: nodeId, write: flag }), close: v.null() },
   ),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
-  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|[a-zA-Z0-9/?.,#!*[\]_]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
+  Hotkey: component('none', { keys: v.pipe(v.string(), v.regex(/^(escape|(mod\+(shift\+)?)?enter|mod\+(shift\+)?z|mod\+p|[a-zA-Z0-9/?.,#!*[\]_+]( [a-z0-9])?)$/)), label: short }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
   Board: component(
     'none',

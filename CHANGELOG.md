@@ -2,17 +2,24 @@
 
 ## Unreleased
 
-The kit is 0.100.0 at level 100. A surface asks the cloud for a menu and a dialog:
+Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-The kit is 0.99.0 at level 99. `Calendar` fills its entries with their signal and
+The kit is 0.101.0 at level 101. `Calendar` fills its entries with their signal and
 draws what is over more quietly. New: `also`, `check` with `onCheck` and the state
 `unanswered` of an entry, `days`, `phoneDays`, `pager`, `clock`, and hours per weekday.
 `MonthPicker` is a small month for the side bar, and a `NavItem` may be a tick with a
 `signal`, have a `menu` and carry a `problem`. `hourHeight` of a `Calendar` makes its
 hours taller, and `linked` says that the address asked for its card: a card that
-nobody asked for does not cover the page of a phone. The build follows `paths` of
+nobody asked for does not cover the page of a phone. `TimeField` has the `clock` of a
+`Calendar` and shows its times in the language of the person. `RichText` with `variant="field"` is
+a formatted text inside a form, and one of the `actions` of a `SidePanel`, `Section`
+or `ListColumn` may be `primary`; a `SidePanel` has a `menu` in its head, and a
+`Button` with `variant="quiet"` is an action that does not stand out, with
+`expanded` one that shows and hides something. A `Hotkey` may be `+`, `mod+p`,
+`mod+z` or `mod+shift+z`; undo in a text field stays with the field. `TimeField` may be
+`compact`, and a `Chart` that is a ring shows the words of `x.notes` and the `whole` it is told. The build follows `paths` of
 `page/tsconfig.json`, also with comments and trailing commas.
 
 `acloud::testing` refuses changes of the platform while `app.agenda()` runs, as the
