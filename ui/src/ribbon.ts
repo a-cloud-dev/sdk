@@ -1,18 +1,20 @@
 import * as v from 'valibot'
+import { several, shown } from './limits.ts'
 import { colour, ICONS, SIGNALS } from './marks.ts'
 
 export const RIBBON_LIMITS = { tabs: 16, groups: 12, controls: 24, rows: 3, row: 12, items: 200, options: 500, tiles: 200, swatches: 100, values: 500, columns: 10, lines: 8 }
 
 const id = v.pipe(v.string(), v.maxLength(100))
-const label = v.pipe(v.string(), v.maxLength(200))
+const label = shown(200)
+const exact = v.pipe(v.string(), v.maxLength(200))
 const flag = v.optional(v.boolean())
 const icon = v.picklist(ICONS)
 const number = v.pipe(v.number(), v.finite())
-const upTo = <T extends v.GenericSchema>(item: T, most: number) => v.pipe(v.array(item), v.maxLength(most))
+const upTo = several
 
-const item = v.strictObject({ id, label, icon: v.optional(icon), sample: v.optional(v.pipe(v.string(), v.maxLength(40))), swatch: v.optional(colour), shortcut: v.optional(label), separator: flag, group: v.optional(label) })
+const item = v.strictObject({ id, label, icon: v.optional(icon), sample: v.optional(shown(40)), swatch: v.optional(colour), shortcut: v.optional(label), separator: flag, group: v.optional(label) })
 const items = upTo(item, RIBBON_LIMITS.items)
-const option = v.strictObject({ value: id, label, font: v.optional(label) })
+const option = v.strictObject({ value: id, label, font: v.optional(exact) })
 const swatch = v.strictObject({ colour, label, group: v.optional(label) })
 const palette = { swatches: upTo(swatch, RIBBON_LIMITS.swatches), none: v.optional(label), custom: v.optional(label) }
 const colours = v.strictObject(palette)
@@ -22,7 +24,7 @@ const sections = { menu: v.optional(items), colours: v.optional(colours), square
 
 const tile = { id, label, group: v.optional(label) }
 const tiles = v.union([
-  v.strictObject({ ...tile, sample: label, font: v.optional(label), size: v.optional(number), bold: flag, italic: flag, underline: flag, colour: v.optional(colour) }),
+  v.strictObject({ ...tile, sample: label, font: v.optional(exact), size: v.optional(number), bold: flag, italic: flag, underline: flag, colour: v.optional(colour) }),
   v.strictObject({ ...tile, file: v.pipe(v.string(), v.maxLength(200)) }),
   v.strictObject({ ...tile, icon }),
   v.strictObject({ ...tile, colours: upTo(colour, 8) }),
@@ -39,7 +41,7 @@ const check = v.strictObject({ ...base, kind: v.literal('check') })
 const select = v.strictObject({ ...base, kind: v.literal('select'), options: upTo(option, RIBBON_LIMITS.options), width: v.optional(v.picklist(['narrow', 'wide'])), typing: flag, free: v.optional(v.picklist(['text', 'number'])) })
 const hue = v.strictObject({ ...base, kind: v.literal('colour'), icon, ...palette })
 const gallery = v.strictObject({ ...base, kind: v.literal('gallery'), items: upTo(tiles, RIBBON_LIMITS.tiles), visible: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(12))) })
-const stepper = v.strictObject({ ...base, kind: v.literal('stepper'), min: number, max: number, step: v.optional(number), unit: v.optional(v.pipe(v.string(), v.maxLength(8))) })
+const stepper = v.strictObject({ ...base, kind: v.literal('stepper'), min: number, max: number, step: v.optional(number), unit: v.optional(shown(8)) })
 const gapMark = v.strictObject({ kind: v.literal('gap') })
 
 const small = v.variant('kind', [button, toggle, split, menu, check, select, hue, stepper, gapMark])
@@ -63,14 +65,14 @@ const tab = v.strictObject({
   groups: upTo(group, RIBBON_LIMITS.groups),
 })
 
-const state = v.strictObject({ pressed: flag, value: v.optional(label), mixed: flag, disabled: flag, hidden: flag, label: v.optional(label), off: v.optional(upTo(id, RIBBON_LIMITS.items)) })
+const state = v.strictObject({ pressed: flag, value: v.optional(exact), mixed: flag, disabled: flag, hidden: flag, label: v.optional(label), off: v.optional(upTo(id, RIBBON_LIMITS.items)) })
 
-const command = v.strictObject({ id, value: v.optional(label) })
+const command = v.strictObject({ id, value: v.optional(exact) })
 
 const tabList: v.GenericSchema<RibbonTab[]> = upTo(tab, RIBBON_LIMITS.tabs)
 
 export const ribbonProps = { label, tabs: tabList, file: v.optional(label) }
-export const ribbonEvents = { command, preview: v.strictObject({ id, value: v.nullable(label) }), file: v.null(), tab: id }
+export const ribbonEvents = { command, preview: v.strictObject({ id, value: v.nullable(exact) }), file: v.null(), tab: id }
 export const ribbonStateProps = {
   values: v.optional(v.pipe(v.record(id, state), v.check((values) => Object.keys(values).length <= RIBBON_LIMITS.values, 'too many values'))),
   shown: v.optional(upTo(id, RIBBON_LIMITS.tabs)),
