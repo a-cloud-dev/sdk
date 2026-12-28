@@ -2,7 +2,7 @@
 
 Interfaces, Rust SDK, command line tool and guide for writing [a.cloud](https://github.com/a-cloud-dev/a.cloud) plugins.
 
-**Status: in development.** The crates, the `acloud-plugin` command line tool, the guide and templates are here. a.cloud 0.7.1 runs plugins and shows their pages. `acloud-plugin dev` runs yours in a local a.cloud, `acloud-plugin package` and `acloud-plugin publish` sign and publish it. Start with [the guide](guide/README.md) and, for pages, [pages](guide/pages.md). The interfaces may change without notice before 1.0.
+**Status: in development.** The crates, the `acloud-plugin` command line tool, the guide and templates are here. a.cloud 0.8.1 runs plugins and shows their pages. `acloud-plugin dev` runs yours in a local a.cloud, `acloud-plugin package` and `acloud-plugin publish` sign and publish it. Start with [the guide](guide/README.md) and, for pages, [pages](guide/pages.md). The interfaces may change without notice before 1.0.
 
 The SDK is licensed under Apache-2.0, so a plugin can have any license. a.cloud itself is licensed under AGPL-3.0.
 
