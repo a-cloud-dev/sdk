@@ -45,6 +45,24 @@ pub fn not_a_package(path: &Path) -> Failure {
     )
 }
 
+pub fn lacks(file: &str) -> Failure {
+    Failure::new(format!("the package holds no {file}"))
+}
+
+pub fn other_name(path: &Path, named: &str) -> Failure {
+    Failure::with_fix(
+        format!("{} holds {named}", path.display()),
+        "The name of a package is its plugin and version. Do not rename it.",
+    )
+}
+
+pub fn not_understood(name: &str) -> Failure {
+    Failure::with_fix(
+        format!("this acloud-plugin does not know `{name}` in the package"),
+        "Use the acloud-plugin of the SDK that built it, or a newer one.",
+    )
+}
+
 pub fn no_key() -> Failure {
     Failure::with_fix(
         "signing and publishing need your signing key and there is none",
@@ -108,6 +126,13 @@ pub fn migration_behind(name: &str) -> Failure {
     Failure::with_fix(
         format!("{name} is numbered before a published one"),
         "Give it a higher number.",
+    )
+}
+
+pub fn before_needed(name: &str) -> Failure {
+    Failure::with_fix(
+        format!("the published {name} is needed for comparing"),
+        format!("Fetch it from the address in index.json and add: --before {name}"),
     )
 }
 

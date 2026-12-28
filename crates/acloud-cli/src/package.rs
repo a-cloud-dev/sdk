@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use crate::listing::Listing;
 use crate::manifest::{ENTRY, Manifest};
@@ -9,6 +9,8 @@ use crate::project::Project;
 use crate::{Result, keys, licences, messages, openers, origin, schema, surfaces, tools};
 
 const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
+/// What a.cloud unpacks at most: 128 MiB of assets, 48 MiB of the rest and the headers.
+const MAX_UNPACKED_BYTES: u64 = 180 * 1024 * 1024;
 
 fn migrations(project: &Project) -> Result<Vec<PathBuf>> {
     let directory = schema::directory(&project.root);
@@ -142,7 +144,7 @@ pub fn released(
     let mut files = contents(project, manifest, component, listing)?;
     let licences = licences::files(project, &surfaces::brought(project)?)?;
     files.extend(licences);
-    origin::require_untold(&files)?;
+    origin::require_untold(files.iter().map(|(path, bytes)| (path, bytes)))?;
     packed(project, &files)
 }
 
@@ -154,16 +156,38 @@ pub fn packed(project: &Project, files: &[(String, Vec<u8>)]) -> Result<Vec<u8>>
     Ok(bytes)
 }
 
+fn is_plain(path: &Path) -> bool {
+    let mut parts = path.components();
+    path.is_relative() && parts.all(|part| matches!(part, Component::Normal(_)))
+}
+
 fn entries(package: &[u8]) -> std::io::Result<BTreeMap<String, Vec<u8>>> {
-    let unpacked = zstd::decode_all(package)?;
+    let unpacked = zstd::Decoder::new(package)?.take(MAX_UNPACKED_BYTES);
     let mut found = BTreeMap::new();
-    for entry in tar::Archive::new(unpacked.as_slice()).entries()? {
+    for entry in tar::Archive::new(unpacked).entries()? {
         let mut entry = entry?;
+        let path = entry.path()?.into_owned();
         let mut bytes = Vec::new();
         entry.read_to_end(&mut bytes)?;
-        found.insert(entry.path()?.display().to_string(), bytes);
+        let name = path.display().to_string();
+        let is_file = entry.header().entry_type().is_file();
+        if !is_file || !is_plain(&path) || found.insert(name.clone(), bytes).is_some() {
+            return Err(std::io::Error::other(format!(
+                "{name} must not be in a package"
+            )));
+        }
     }
     Ok(found)
+}
+
+/// Reads the file of a package, unless it is larger than one can be.
+pub(crate) fn load(path: &Path) -> Result<Vec<u8>> {
+    let size = std::fs::metadata(path).map_err(|e| messages::file(path, e))?;
+    let size = usize::try_from(size.len()).unwrap_or(usize::MAX);
+    if size > MAX_PACKAGE_BYTES {
+        return Err(messages::package_too_large(size, MAX_PACKAGE_BYTES));
+    }
+    std::fs::read(path).map_err(|e| messages::file(path, e))
 }
 
 pub fn unpack(package: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
