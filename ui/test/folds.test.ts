@@ -26,3 +26,11 @@ test('a cloud without folds or low surfaces says so', () => {
   expect(missing([[2, 'Surface', { name: 'mail', label: 'Mail', height: 80 }, [], []]], 129)).toBeNull()
   expect(missing([[2, 'Section', { title: 'Sprint 3' }, ['fold'], []]], UI_LEVEL)).toBeNull()
 })
+
+test('a mark of a row with a sign may keep only that, a text may not', () => {
+  const trailing = (mark: object) => safeParse(contract.ListItem.props, { title: 'Berth', trailing: [mark] }).success
+  expect(trailing({ kind: 'tag', label: 'Harbour', signal: 'blue', signOnNarrow: true })).toBe(true)
+  expect(trailing({ kind: 'text', text: 'Harbour', signOnNarrow: true })).toBe(false)
+  const row: [number, string, Record<string, unknown>, string[], number[]] = [2, 'ListItem', { title: 'Berth', trailing: [{ kind: 'tag', label: 'Harbour', signOnNarrow: true }] }, [], []]
+  expect([missing([row], 130), missing([row], UI_LEVEL)]).toEqual(['ListItem.signOnNarrow', null])
+})

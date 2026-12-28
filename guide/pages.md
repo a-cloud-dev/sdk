@@ -336,7 +336,7 @@ definePlugin({ views: { Tasks } })
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, success, a warning or a danger |
 | `Banner` | the cover of a page: a `colour`, or a picture of the page by its `file` key with `alt`, shown at `position` (0 is its top, 100 its bottom). With `onChoose` the person picks a picture from their device (you get its upload, as from a `FileField`), with `onMove` they drag it up or down and you keep the new `position`, with `onRemove` they take it away |
-| `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Keep a `FileField` or a button beside it for people who do not drag |
+| `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Files from the clipboard are taken the same way, see [Pasted files](#pasted-files). Keep a `FileField` or a button beside it for people who do not drag |
 | `Crumbs` | where a page is, for the `AppHeader`: links that fold into a menu when there is no room |
 | `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
 | `PeopleField` | people, addresses or members, one chip each. `value` are the chosen `{ id, title, description, file }` (`file` is a picture of the page), `onChange` gets the new list. While the person types, `onSearch` gets the words; answer with `found={{ query, people }}`. Arrows walk the suggestions, Enter and Tab take one, a comma takes what was typed. A whole address typed by hand, such as `lea@example.org`, is taken as it stands instead, unless the arrows chose a suggestion or one is exactly it; of `lea@cloud`, without a dot, Tab and the comma take the address and Enter the suggestion. Several can be pasted at once. A typed entry comes with `typed: true`; send it back with `invalid: true` and it stays marked, or with a title and description and it shows them. With `suggestedOnly` typed entries are marked invalid by the field. `most={1}` is a field for one person, such as an assignee: a new choice takes the place of the old one, and a press asks with an empty query, so answer it with the people to offer first, you yourself on top. In a `Property` it has no label and no box |
@@ -374,7 +374,7 @@ definePlugin({ views: { Tasks } })
 | `Button` | a button; as wide as its words unless `stretch`; `variant="quiet"` for an action that must not stand out in a form, such as "Add a time zone"; `expanded` says of a button that shows and hides something below it whether that is shown |
 | `Form` | fields that are sent together |
 | `Dialog` | a window above the page; with `confirm` (`label`, `danger`, `disabled`) and `onConfirm` it has that button and Cancel at its foot. One without `confirm` in which nothing can be pressed or filled in has a button Close |
-| `FileField` | picking files, uploaded before they are sent; in a `Row` with a `Button`, an `IconButton` or a `Menu` it is a paper clip with its `label` as the tooltip, and the files stand below the row; in the last `Row` of a `DockWindow` they stand above the foot |
+| `FileField` | picking files, uploaded before they are sent; in a `Row` with a `Button`, an `IconButton` or a `Menu` it is a paper clip with its `label` as the tooltip, and the files stand below the row; in the last `Row` of a `DockWindow` they stand above the foot. It takes [pasted files](#pasted-files) too |
 | `Image` | a file of the page shown as a picture |
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files; `variant="filled"` where it is what the window is for |
 | `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; with `write="needed"` the person answers "Open and allow changes" or "Only read", and `onChoose` says `write` too; `accept` lists media types; `onChoose` says its `id` |
@@ -397,7 +397,9 @@ A `to` is a path of your plugin, or `mailto:`, `tel:` or `https://`, which the s
 A row that gets too narrow puts its marks on a second line under the title, and all
 rows of the list keep the same height. With `oneLine` a row stays on one line and
 the title is cut off instead. A mark with `hideOnNarrow` goes away while the list is
-narrow, however wide the window is.
+narrow, however wide the window is. A `chip`, `tag` or `avatar` with `signOnNarrow` keeps its
+sign there, its icon, dot or face, and shows its name as the tip. The width of the list decides,
+so all its rows do the same.
 
 ```tsx file=narrow.tsx
 import { Button, definePlugin, IconButton, List, ListItem, Page, Row } from '@a-cloud/ui'
@@ -1245,7 +1247,16 @@ definePlugin({ views: { Commands } })
 A `RichText` holds a document as data. With `onSave` the person clicks to edit
 and saves with a button; `/` offers blocks, and `@` and `#` ask with
 `onSearch`, which you answer in `found`. With `onChange` it is edited live and
-`onUpload` says which pictures were added. With neither it is only read.
+`onUpload` says which pictures were added, chosen or [pasted](#pasted-files). With neither it
+is only read.
+
+### Pasted files
+
+`FileField`, `DropArea` and a `RichText` with `onUpload` take files from the clipboard, such as a
+picture of the screen. There is nothing to do for it. One paste goes to one of them: the one the
+person is in, else a `FileField` of the same `Form`, else the `DropArea`, else the first
+`FileField`. In a `Dialog` or a window only what is in it takes something, never the page behind.
+Words that are pasted into a field stay words.
 
 ### Write together
 

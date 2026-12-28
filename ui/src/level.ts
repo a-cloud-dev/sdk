@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 130
+export const UI_LEVEL = 131
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -68,6 +68,7 @@ Object.assign(SINCE, { 'Row.stays': 126, 'AppHeader.tabs': 126, 'RichText.conten
 SINCE.Attachments = 127
 SINCE.Comment = 128
 Object.assign(SINCE, { 'Section.open': 130, 'Section.short': 130, 'Section.fold': 130, 'Surface.low': 130, 'Attachments.open': 130, 'Attachments.close': 130 })
+SINCE['ListItem.signOnNarrow'] = 131
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -160,6 +161,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
     if (type === 'Table' && JSON.stringify(props.columns ?? []).includes('"grow":"small"')) names.push('Table.small')
     if (type === 'List' && props.tiles === 'row') names.push('List.row')
     if (type === 'ListItem' && JSON.stringify([props.leading, props.trailing]).includes('"hideOnNarrow":')) names.push('ListItem.hideOnNarrow')
+    if (type === 'ListItem' && JSON.stringify([props.leading, props.trailing]).includes('"signOnNarrow":')) names.push('ListItem.signOnNarrow')
   })
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
 }
