@@ -47,6 +47,7 @@ const OPENED: Record<string, Options> = {
   'access.tsx': { view: 'Harbour', data: { owner: { id: '1', title: 'Mira' }, entries: [{ id: '2', title: 'Pia', role: 'read' }] } },
   'chosen.tsx': { view: 'Letters', data: { ids: ['1', '2'], rows: [{ id: '1', subject: 'The north quay' }] } },
   'stay.tsx': { view: 'Year', data: { year: 2027 } },
+  'chosenInPlace.tsx': { view: 'Tasks', data: { tasks: [{ id: '1', title: 'Paint the quay', state: 'open', due: '2027-01-09' }] } },
   'unsaved.tsx': { view: 'Answer', data: { id: 1 } },
 }
 

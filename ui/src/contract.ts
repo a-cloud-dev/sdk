@@ -57,10 +57,11 @@ const pages = v.strictObject({ query: exact, hits: several(v.strictObject({ titl
 const passageId = v.pipe(v.number(), v.integer())
 const passage = v.strictObject({ id: passageId, quote: long, block: v.optional(exact), active: flag })
 
-const cell = v.union([short, mark, marks, v.strictObject({ text: short, below: short }), v.strictObject({ text: exact, edit: v.literal(true) })])
+const choices = v.optional(options)
+const cell = v.union([short, mark, marks, v.strictObject({ text: short, below: short }), v.strictObject({ text: exact, edit: v.literal(true) }), v.strictObject({ value: exact, marks: v.optional(marks), choices }), v.strictObject({ day: v.nullable(date), marks: v.optional(marks) })])
 const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
-const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: v.optional(v.union([v.boolean(), v.literal('small')])), sortable: flag, hideOnNarrow: flag })
+const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: v.optional(v.union([v.boolean(), v.literal('small')])), sortable: flag, hideOnNarrow: flag, choices })
 const row = v.strictObject({ id: key, cells: several(cell, LIMITS.columns), to: v.optional(address), struck: flag, actions: v.optional(several(action, LIMITS.actions)) })
 const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(shown(8)), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) })
 const move = v.strictObject({ key, parent: v.nullable(key), before: v.nullable(key) })

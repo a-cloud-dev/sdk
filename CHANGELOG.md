@@ -33,6 +33,8 @@ Since 0.127.0 at level 123 an entry of `surface.menu` takes `copy`: the menu put
 clipboard in the press itself. `ListItem` and `Checkbox` take `checked="some"`, the third state. A `ListItem`
 takes `expanded`, for a row that opens something `below`. A mark of a card may have `end: true` and stands at the
 right of its line. A `Row` takes `cross="end"`, for a button beside a field with a label. There is an icon `smile`.
+A cell of a `Table` may be chosen in place: `{ value, choices }` opens the choices, `{ day }` the day picker, and
+`onEdit` tells what was chosen. The column may carry the `choices` for all its rows.
 
 Since 0.126.0 at level 122 `SelectionBar` takes `resting`, what stands in its place while nothing is chosen: the
 list below no longer moves when the first row is chosen. With `resting={null}` it lies over the top bar. Without
