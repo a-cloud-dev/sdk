@@ -13,17 +13,22 @@ use crate::{Failure, Result};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Choice {
+    /// What the plugin reads.
     pub value: String,
+    /// What the administrator reads.
     pub name: Translated,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Described {
+    /// What the setting is called. English is needed.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub name: Translated,
+    /// What an administrator should know to fill it in.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub hint: Translated,
+    /// A value as it may look.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub example: Translated,
     /// Whether the plugin is of no use until it is entered.
