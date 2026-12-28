@@ -56,6 +56,8 @@ export const SelectionBar = ({ resting, children, ...props }: Omit<ComponentProp
 }
 export const Access = tag('Access')
 export const Reactions = tag('Reactions')
+/** A file with a `picture` opens large by itself. `onOpen` is told of every press, so that the app can fetch what is not there yet or show what is no picture. */
+export const Attachments = tag('Attachments')
 export const Stack = tag('Stack')
 export const Row = tag('Row')
 export const Text = tag('Text')

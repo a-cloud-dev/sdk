@@ -310,7 +310,7 @@ definePlugin({ views: { Tasks } })
 | Element | What it draws |
 | --- | --- |
 | `Page` | the page, with its title and a lead line; `width="readable"` keeps a column of text in the middle; `tabTitle` names the browser tab and what a screen reader announces where the heading alone does not say enough; `fill` is for a page that is its content, a calendar or a viewer: no title bar, no lead, no padding, and a `Surface` directly in it takes the room that is left. `nav="strip"` draws the side bar narrow on a wide screen (icon with a word below) and puts the `NavItem`s in the bottom bar of a phone, five of them and the rest under "More"; `nav="none"` has no side column. A `fill` page without navigation has none either. `search` puts the search of your page into the bar of a.cloud, see [Search](#search) |
-| `AppHeader` | the head of a page: title, the square of a thing in its `colour`, tabs and buttons. The title is the heading of the content and scrolls away with it. Buttons, icon buttons and menus stand in the bar of a.cloud, always in reach; on a wide screen those before a `Spacer` stay in the row of the title, such as the arrows beside a month, and in a page with `fill` they stand at the left of the bar, between the name of the app and the title; on a phone the first `filled` button stays and the rest goes under More. In a page with `fill` the title stands in the bar too. `onBack` is for a page that draws its own list beside or before what is open: on a phone the bar shows an arrow in place of the menu, and the back button of the browser does the same; `back` is the name of the list, read as "Back to Chats". On a wide screen neither shows. Without a list of your own use `ListColumn` `tabs="beside"` makes it one line on a wide screen, also in a page with `fill`: the `Avatar`s in it, the title, its `Tabs`, and the tools at the right in the bar. Below 768 pixels the `Tabs` have a line of their own |
+| `AppHeader` | the head of a page: title, the square of a thing in its `colour`, tabs and buttons. The title is the heading of the content and scrolls away with it. Buttons, icon buttons and menus stand in the bar of a.cloud, always in reach; on a wide screen those before a `Spacer` stay in the row of the title, such as the arrows beside a month, and in a page with `fill` they stand at the left of the bar, between the name of the app and the title; on a phone the first `filled` button stays and the rest goes under More. In a page with `fill` the title stands in the bar too. `onBack` is for a page that draws its own list beside or before what is open: on a phone the bar shows an arrow in place of the menu, and the back button of the browser does the same; `back` is the name of the list, read as "Back to Chats". On a wide screen neither shows. Without a list of your own use `ListColumn`. `tabs="beside"` makes it one line on a wide screen, also in a page with `fill`: the `Avatar`s in it, the title, its `Tabs`, and the tools at the right in the bar. Below 768 pixels the `Tabs` have a line of their own, and in a page with `fill` the `Avatar`s are left out there |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
 | `NavItem` | an entry in a `NavSection`: a link with `to`, to a page of the plugin or outside (`https:` opens a tab of its own, `mailto:`, `tel:`, `sms:`), or something that acts with `onPress`, such as a filter or a calendar shown and hidden (`pressed` says it is on); `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot); with `signal` it is a tick in that colour, on while `pressed`; `menu` puts a menu at its end and `onChoose` tells the choice; `problem` (`text`, `action`) puts a warning sign beside the name that tells the text on a press, with a button that tells `onProblem` |
@@ -365,7 +365,7 @@ definePlugin({ views: { Tasks } })
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words; `variant="field"` with `onChange` is a field of a form, with its label above and a small toolbar, for a description or a note: keep the document you were told, as with every field. Its tools are one row: what finds no room is behind a button, and on a phone all of them are. `tools="below"` puts them under the text, and in a `DockWindow` at its foot, right over the last `Row`. `tools="marked"` with `variant="field"` is for something short, a comment or a message: one line that grows, tools only over marked text or after a press on "Aa", and with a `placeholder` its label is for screen readers only. People after "@" come through `onSearch` and `found`, as in every `RichText`. `contents="beside"` with `readOnly` lists the headings of a text that has at least three: beside it where there is room, with the one that is being read marked, else behind a closed "Contents" above it |
-| `Toast` | a short confirmation, said each time it appears or its `message` changes; `action` puts a button beside it, such as Undo, told with `onAction`, and `second` a quieter one, such as Show, told with `onSecond` |
+| `Toast` | a short confirmation, said each time it appears or its `message` changes; `action` puts a button beside it, such as Undo, told with `onAction`, and `second` a quieter one, such as Show, told with `onSecond`. Alt+T brings the keyboard to its buttons, also while a `SidePanel`, a `Dialog` or a `DockWindow` is open |
 | `Notice` | something from outside that asks for an answer (a call, a reminder): a card at the top right above everything, read out, moving nothing. `title`, `text`, `avatar` (as the mark), `actions` (up to four: `id`, `label`, `icon`, `tone` `primary` or `danger`, `to` for an address that opens, as the way into a video call); `onAction` gets the `id`. With `onClose` it has a cross. It stays while you draw it, so stop drawing it once answered |
 | `KeyHelp` | the window with all keys of the page and of a.cloud, the one that `?` opens: set `open` from an entry of a menu or a `Hotkey`, and to `false` in `onClose` |
 | `CommandPicker` | a window to type a command and pick it |
@@ -381,6 +381,7 @@ definePlugin({ views: { Tasks } })
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]`, `+` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`), `mod+z` and `mod+shift+z` to undo and redo, which a text field keeps for itself, and `mod+p` to print. Two keys with one label share a row in the list behind `?`, and `group` puts keys under a heading there. Without `onPress` the key is only told in that list, for one that a `Surface` hears itself; it may then be any, such as `alt+n`, `mod+shift+x`, `f2` or `arrows` |
 | `Popover` | a small panel at its button |
+| `Attachments` | the files that belong to something, see [Attached files](#attached-files) |
 | `Reactions` | what people answered with a sign, see [Reactions](#reactions) |
 | `Access` | who may do what with a thing, see [Who has access](#who-has-access) |
 | `SelectionBar` | what can be done with the chosen rows, see [Chosen rows](#chosen-rows) |
@@ -679,6 +680,50 @@ definePlugin({ views: { Backlog } })
 replaces those of the `List` for this row. A press on it neither opens nor drags the row, and the
 arrows lead to the same mark of the next one. Without `onEdit`, and in a list of `tiles`, it is only shown.
 The title is not typed in place: a press on it opens the row.
+
+### Attached files
+
+`Attachments` shows the files that belong to a message, a page or a task: tiles, or with
+`as="rows"` lines. Each has its `name`, and `size`, `type` and a short `note` where you have
+them; without a `picture` it stands there with the sign of its kind.
+
+- **`picture`** is a file of the page, as for `Image`. It is the small picture and opens large
+  on a press, with the other pictures one key further. While the page does not have the file yet
+  the sign of a picture stands there; `onOpen` is told of the press, so fetch it then, and it
+  appears in the open window.
+- **`file`** is the file of the page to download. With it the menu of the file has Download, and
+  a press on one that is no picture downloads it, unless you take `onOpen`.
+- **`onOpen`** says the `id` of every pressed file, also of a picture. Open a window of your own
+  only for those without a `picture`.
+- **`onRemove`** says which one to take away. Nobody is asked; ask with a `Dialog` where it is
+  gone for good, or offer Undo in a `Toast`.
+- **`menu`** are entries for every file, as in `Menu`, and `onChoose` says `{ id, file }`.
+
+The first 200 files are shown. With no files nothing is drawn.
+
+```tsx file=attached.tsx
+import { Attachments, definePlugin, Page, Text, useAct } from '@a-cloud/ui'
+
+type File = { id: string; name: string; size: number; picture?: string }
+
+function Letter({ files, may }: { files: File[]; may: boolean }) {
+  const act = useAct()
+  return (
+    <Page title="Berth plan">
+      <Text>The plan for April is attached.</Text>
+      <Attachments
+        label="Attached files"
+        files={files.map((file) => ({ ...file, file: file.id }))}
+        menu={[{ id: 'keep', label: 'Save to Files', icon: 'folder' }]}
+        onChoose={({ file }) => void act.run('post', `/files/${file}/keep`)}
+        onRemove={may ? (id) => void act.run('delete', `/files/${id}`) : undefined}
+      />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Letter } })
+```
 
 ### Reactions
 
@@ -1608,6 +1653,7 @@ The element decides how high the surface is and whether it starts with the keybo
   A number is a height in pixels.
 - `autoFocus` puts the keyboard into it once it has drawn, and `canvas.focus()` does so later, such as after a dialog.
   Both only move the keyboard while the page is in front.
+- The first press into it has the focus already, also when you call `preventDefault` on `mousedown`, so it may open a menu or a dialog.
 - The keys of a.cloud work in it as on the page: Ctrl+K or ⌘K, `?` for the list of keys, `g f` and the like, unless somebody is writing. A field, a `contenteditable` and whatever has the role of a textbox, a list box or a menu count as writing by themselves; give a drawing where typing begins at once, such as a cell of a sheet, `data-typing-area`. A key you handle yourself with `preventDefault` stays yours. So you need no window for keys of your own: tell them with `Hotkey` without `onPress`.
 
 ### The bar of an open file

@@ -1,4 +1,5 @@
 import { accessEvents, accessProps } from './access.ts'
+import { attachmentEvents, attachmentProps } from './attachments.ts'
 import { reactionEvents, reactionProps } from './reactions.ts'
 import { calendarEvents, calendarProps, clock, shownDay, weekday } from './calendar.ts'
 import * as v from 'valibot'
@@ -104,7 +105,7 @@ const appBlock = v.strictObject({
   offered: flag,
 })
 
-export const contract = {
+const controls = {
   Surface: component(
     'none',
     { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.literal('fill'), v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))])), autoFocus: flag },
@@ -210,6 +211,9 @@ export const contract = {
   Hotkey: component('none', { keys: toldKeys, label: short, group: v.optional(short) }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
   SelectionBar: component('nodes', { count, total: v.optional(count), rests: v.optional(v.picklist(['here', 'title'])) }, { all: v.null(), clear: v.null() }),
+}
+
+const parts = {
   Board: component(
     'none',
     {
@@ -269,10 +273,14 @@ export const contract = {
   Print: component('nodes', { title: short }, { close: v.null() }),
   PeopleField: component('none', peopleProps, peopleEvents),
   Reactions: component('none', reactionProps, reactionEvents),
+  Attachments: component('none', { ...attachmentProps, menu: v.optional(several(menuItem, LIMITS.entries, 'menu')) }, attachmentEvents),
   Access: component('none', accessProps, accessEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
   NameField: component('none', { label: short, initial: v.optional(exact), placeholder: v.optional(short), problem: v.optional(short) }, { save: exact, cancel: v.null() }),
 }
+
+/** In two halves, because the compiler writes no type down that is longer than it likes. */
+export const contract: typeof controls & typeof parts = { ...controls, ...parts }
 
 export type Contract = typeof contract
 export type ComponentName = keyof Contract
