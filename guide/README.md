@@ -805,7 +805,7 @@ To try the folder on your own computer, publish with `--url http://127.0.0.1:809
 
 A package built on a computer that must not hold your key is signed afterwards: `acloud-plugin sign <file>.acpkg`, run where the key is, writes the signature beside the file.
 
-If a registry publishes for others, it needs neither their source nor a build. `acloud-plugin review <file>.acpkg --before <published>.acpkg` checks finished packages and prints what each may do and what of it is new. `acloud-plugin publish --package <file>.acpkg --before <published>.acpkg --at <address of the file> --to <folder>` signs one that is already served elsewhere, such as at a release. The folder then holds only the index and the pictures for the store.
+If a registry publishes for others, it needs neither their source nor a build. `acloud-plugin review <file>.acpkg --before <published>.acpkg` checks finished packages and prints what each may do and what of it is new. `acloud-plugin publish --package <file>.acpkg --before <published>.acpkg --at <address of the file> --to <folder>` signs one that is already served elsewhere, such as at a release. The folder then holds only the index and the pictures for the catalog.
 
 Every package says which a.cloud it needs. The number comes from the SDK you build with; you never write it. An older a.cloud shows the plugin, but asks to be updated first.
 
