@@ -142,7 +142,7 @@ const controls = {
   ),
   ListItem: component(
     'nodes',
-    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(rowMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: v.optional(ticked), expanded: flag, lines: v.optional(v.literal(2)), copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(rowMarks), wrap: flag, oneLine: flag, struck: flag, strong: flag, selected: flag, checked: v.optional(ticked), expanded: flag, lines: v.optional(v.literal(2)), copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
     { press: v.null(), hold: v.null(), action: key, check: v.boolean(), pick: uploads },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
@@ -171,7 +171,7 @@ const controls = {
     },
     { change: long, commit: long },
   ),
-  Select: component('none', { label: short, value: exact, options, disabled: flag, search: flag, compact: flag }, { change: exact }),
+  Select: component('none', { label: short, value: exact, options, disabled: flag, search: flag, compact: flag, fit: flag }, { change: exact }),
   MultiSelectField: component('none', { label: short, values: chosen, options, disabled: flag }, { change: chosen, create: v.pipe(key, v.minLength(1)) }),
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
