@@ -66,7 +66,7 @@ pub fn candidate(
     let place = format!("{}/{version}", project.name);
     let file = format!("{place}/{}", package::file_name(&project.name, &version));
     let packed = packed.into_iter().collect();
-    let entry = index::entry(&bytes, &packed, signer, &format!("{base}/{file}"), "")?;
+    let entry = index::entry(&bytes, &packed, signer, &format!("{base}/{file}"))?;
     let text = index::document(std::slice::from_ref(&entry.value), signer)?;
     let mut files: HashMap<String, Vec<u8>> = entry
         .artwork

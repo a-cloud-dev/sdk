@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 128
+export const UI_LEVEL = 130
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -67,6 +67,7 @@ Object.assign(SINCE, { 'List.choices': 125, 'ListItem.edit': 125, 'copy:text': 1
 Object.assign(SINCE, { 'Row.stays': 126, 'AppHeader.tabs': 126, 'RichText.contents': 126, 'tools:marked': 126 })
 SINCE.Attachments = 127
 SINCE.Comment = 128
+Object.assign(SINCE, { 'Section.open': 130, 'Section.short': 130, 'Section.fold': 130, 'Surface.low': 130, 'Attachments.open': 130, 'Attachments.close': 130 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -112,6 +113,9 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => (type === 'Avatar' && ('file' in props || 'size' in props)) || /"kind":"avatar"[^}]*"(file|size)":/.test(JSON.stringify(props)))) names.push('mark:avatar.picture')
   if (nodes.some(([, type, props]) => type === 'Menu' && /"copy":"(?!\/)/.test(JSON.stringify(props)))) names.push('Menu.value')
   if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'fill')) names.push('Surface.fill')
+  if (nodes.some(([, type, props]) => type === 'Surface' && Number(props.height) < 80)) names.push('Surface.low')
+  if (nodes.some(([, type, , events]) => type === 'Section' && events.includes('fold'))) names.push('Section.fold')
+  if (nodes.some(([, type, , events]) => type === 'Attachments' && events.includes('close'))) names.push('Attachments.close')
   if (nodes.some(([, type, props]) => type === 'Chart' && props.kind === 'ring')) names.push('Chart.ring')
   if (nodes.some(([, type, props]) => type === 'FilePicker' && props.write === 'needed')) names.push('FilePicker.needed')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"tinted":true'))) names.push('StatusChip.tinted')

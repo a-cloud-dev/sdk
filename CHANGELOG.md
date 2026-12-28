@@ -43,7 +43,7 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.132.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.134.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -57,6 +57,11 @@ the image of a release for the `v` in front of its version.
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
+Since 0.134.0 at level 130 a `Section` with `onFold` opens and closes with its whole title row; `open` says
+which it is and `short` stands beside the title while it is closed. A `Surface` may be 20 px high, it was 80.
+A surface has `--foot-room`, the height the round button of a phone covers at its lower edge.
+`Attachments` takes `open`, the `id` of the picture that is open large, and tells `onClose`.
 
 Since 0.132.0 at level 128 `Comment` shows what somebody wrote: author, time, "edited", marks,
 actions, a quoted passage, any content, and answers as `Comment`s inside it. `avatarLook`
