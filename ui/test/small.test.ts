@@ -13,6 +13,7 @@ const NEW: [string, WireNode][] = [
   ['ListItem.expanded', [2, 'ListItem', { title: 'Weekly', expanded: false }, ['press'], []]],
   ['Row.cross', [2, 'Row', { cross: 'end' }, [], []]],
   ['icon:smile', [2, 'IconButton', { icon: 'smile', label: 'Add reaction' }, ['press'], []]],
+  ['icon:muted', [2, 'ListItem', { title: 'Harbour crew', trailing: [{ kind: 'icon', icon: 'muted', label: 'Muted' }] }, [], []]],
   ['mark:end', [2, 'Board', board(face), [], []]],
 ]
 

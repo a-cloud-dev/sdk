@@ -61,7 +61,7 @@ SINCE['Access.total'] = 111
 SINCE.Reactions = 112
 Object.assign(SINCE, { 'List.tiles': 114, 'mark:preview': 114, 'Menu.file': 114, 'icon:sheets': 114 })
 Object.assign(SINCE, { 'List.row': 116, 'ListItem.pick': 116, 'mark:cover': 116, 'mark:place': 117, 'Table.small': 119, 'Access.autoFocus': 119, 'Access.first': 119, 'RichText.tools': 120, 'SelectionBar.rests': 122, 'ListItem.hold': 122 })
-Object.assign(SINCE, { 'icon:smile': 123, 'Row.cross': 123, 'ListItem.expanded': 123, 'mark:end': 123, 'checked:some': 123, 'Table.choices': 123 })
+Object.assign(SINCE, { 'icon:smile': 123, 'icon:muted': 123, 'Row.cross': 123, 'ListItem.expanded': 123, 'mark:end': 123, 'checked:some': 123, 'Table.choices': 123 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -127,7 +127,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, , events]) => type === 'Calendar' && events.includes('end'))) names.push('Calendar.end')
   if (nodes.some(([, type, , events]) => type === 'ListItem' && events.includes('hold'))) names.push('ListItem.hold')
   if (nodes.some(([, type, props]) => type === 'Notice' && /"to":/.test(JSON.stringify(props.actions ?? [])))) names.push('Notice.to')
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"smile"'))) names.push('icon:smile')
+  for (const icon of ['smile', 'muted']) if (nodes.some(([, , props]) => JSON.stringify(props).includes(`"icon":"${icon}"`))) names.push(`icon:${icon}`)
   if (nodes.some(([, type, props]) => type === 'Board' && JSON.stringify(props.cards).includes('"end":true'))) names.push('mark:end')
   if (nodes.some(([, , props]) => props.checked === 'some')) names.push('checked:some')
   if (nodes.some(([, type, props]) => type === 'Table' && choosesIn(props))) names.push('Table.choices')

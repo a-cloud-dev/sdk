@@ -139,7 +139,7 @@ export const ICONS = [
   'undo', 'redo', 'share', 'warning', 'offline',
   'restore',
   'combine', 'recognise',
-  'smile',
+  'smile', 'muted',
   'document', 'spreadsheet', 'presentation', 'pdf',
 ] as const
 
