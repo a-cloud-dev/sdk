@@ -96,7 +96,7 @@ pub fn require_untold(project: &Project, output: &Output) -> Result<()> {
     let listing = listing::load(project)?;
     let component = &output.built.component;
     let files = package::contents(project, &output.manifest, component, &listing)?;
-    origin::require_untold(&files)
+    origin::require_untold(files.iter().map(|(path, bytes)| (path, bytes)))
 }
 
 pub fn package(project: &Project) -> Result<PathBuf> {

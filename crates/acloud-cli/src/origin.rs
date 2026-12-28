@@ -20,17 +20,22 @@ pub(crate) fn compiler_flag() -> Option<String> {
     Some(format!("--remap-path-prefix={}={SHOWN_AS}", home.to_str()?))
 }
 
-fn telling<'a>(files: &'a [(String, Vec<u8>)], home: &str) -> Vec<&'a str> {
+fn telling<'a>(
+    files: impl IntoIterator<Item = (&'a String, &'a Vec<u8>)>,
+    home: &str,
+) -> Vec<&'a str> {
     let folder = format!("{}{MAIN_SEPARATOR}", home.trim_end_matches(MAIN_SEPARATOR));
     let finder = Finder::new(&folder);
     let told = files
-        .iter()
+        .into_iter()
         .filter(|(_, bytes)| finder.find(bytes).is_some());
     told.map(|(path, _)| path.as_str()).collect()
 }
 
 /// Stops when a file of the package holds the home folder of whoever builds it.
-pub(crate) fn require_untold(files: &[(String, Vec<u8>)]) -> Result<()> {
+pub(crate) fn require_untold<'a>(
+    files: impl IntoIterator<Item = (&'a String, &'a Vec<u8>)>,
+) -> Result<()> {
     let Some(home) = home() else {
         return Ok(());
     };
@@ -53,6 +58,10 @@ mod tests {
             .collect()
     }
 
+    fn listed(files: &[(String, Vec<u8>)]) -> impl Iterator<Item = (&String, &Vec<u8>)> {
+        files.iter().map(|(path, bytes)| (path, bytes))
+    }
+
     #[test]
     #[cfg(unix)]
     fn only_files_with_the_whole_folder_are_named() {
@@ -63,7 +72,7 @@ mod tests {
             ("d.txt", "file:///home/ann/x"),
         ]);
 
-        assert_eq!(telling(&files, "/home/ann"), ["a.wasm", "d.txt"]);
-        assert_eq!(telling(&files, "/home/ann/"), ["a.wasm", "d.txt"]);
+        assert_eq!(telling(listed(&files), "/home/ann"), ["a.wasm", "d.txt"]);
+        assert_eq!(telling(listed(&files), "/home/ann/"), ["a.wasm", "d.txt"]);
     }
 }

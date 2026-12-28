@@ -7,6 +7,18 @@ page, so that the bar shows it in the language of the person. Delete `name` from
 `page/page.json`; `build` and `check` say so while it is there. The kit and
 `acloud-plugin` have to be updated together for this.
 
+`search::newest("spring")` goes through all hits of the plugin's own search, the last changed
+first: `.about(&folder).after(after).page(50)` gives a page and its `next`, and
+`for hit in search::newest("spring")` turns the pages itself. It needs a cloud that knows
+`search.newest`. In tests a page ends after it looked at 100 entries, as the server ends one
+after a fixed amount of work.
+
+`search::sift("spring", &ids)` tells of up to 100 entries which match and which do not, for a
+list the app makes itself. What is in neither is not known yet, or not for this person. It
+needs a cloud that knows `search.sift`.
+
+**Changed:** in tests `search::find` reads `-word` and `"two words"` as the server does.
+
 `acloud::cloud_address()` gives the public address of the cloud as it is set now, for links
 you give away. It needs a cloud that knows `config.address`. In tests
 `app.set_cloud_address("https://cloud.example.com")` sets one.
@@ -34,7 +46,7 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.136.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.139.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -49,11 +61,31 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-Since 0.136.0 at level 132 a surface can keep bytes on the device of the person with `surface.store`:
+Since 0.139.0 at level 135 a surface can keep bytes on the device of the person with `surface.store`:
 `get`, `keys`, `change`, `lock` and `clear`, sealed, apart for each person and app, and emptied when they sign out.
 Say so in `plugin.toml` with `[device]` and `keeps = true`: the administrator reads "Keep data on the devices of people"
 and permits it, and `acloud-plugin check` names a script that uses the store without it. `beforeSignOut(sentence)` gives
 one line that a.cloud shows before the person signs out while the store holds something.
+
+Since 0.139.0 at level 135 a `List` has `page` and `onPage`, as a `Table` has. Take out the pager you
+built below a list.
+
+Since 0.138.0 at level 134 `<Surface height="content" most={600}>` is as high as what it draws. Stop
+measuring in the surface and sending the height to the page.
+
+Since 0.137.0 at level 133 there is `MomentPicker`, for a moment that is still to come: named ones,
+then day and time. It is a button, or a dialog your page opens with `open`.
+
+Since 0.136.0 at level 132 `MultiSelectField` takes `onCreate`: a field finds among the options, and a
+name that is not there is offered as a new one.
+
+Since 0.135.0 at level 131 a `chip`, `tag` or `avatar` of a `ListItem` may have `signOnNarrow`: with little
+room only its sign stays, and its name is the tip.
+
+Since 0.134.0 at level 130 a `Section` with `onFold` opens and closes with its whole title row; `open` says
+which it is and `short` stands beside the title while it is closed. A `Surface` may be 20 px high, it was 80.
+A surface has `--foot-room`, the height the round button of a phone covers at its lower edge.
+`Attachments` takes `open`, the `id` of the picture that is open large, and tells `onClose`.
 
 Since 0.132.0 at level 128 `Comment` shows what somebody wrote: author, time, "edited", marks,
 actions, a quoted passage, any content, and answers as `Comment`s inside it. `avatarLook`

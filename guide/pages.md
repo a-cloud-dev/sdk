@@ -325,8 +325,8 @@ definePlugin({ views: { Tasks } })
 | `DockWindow` | a window for writing at the lower edge (a mail, a message): `title`, `size` (`small`, `normal`, `large`), `unsaved`; `onClose` asks to close it, `onSize` tells the size. Several stand side by side; on a phone one fills the screen. Its last `Row`, whatever is in it, stands at its foot and stays there while the rest scrolls; a `Text`, a `Hotkey` or a `Dialog` may follow it. The last `RichText` before it fills the height that is left. Tab goes from the first field to the next one below, from the text to the first button of its foot; the buttons between are reached with Shift+Tab, tools with the arrows. It lives in the windows of the app, not in a view. `unsaved` makes the shell ask before the person leaves the app. `keep={{ to: '/timer' }}` keeps it running while the person is in another app: it shrinks to a pill with its title that leads back to `to` and ends it. Then it calls with `call`, a `visit` answers `{ visit: 'away' }` |
 | `Windows` | written by the SDK around the `windows` of `definePlugin`: they stay while views change, with what was typed. `useNarrow()` says whether the window is as narrow as a phone. `useShared(key, initial)` is state that views and windows both see, to open a window from a view. `useVisit` and `useCall` work in them; `useRemember` does not keep anything |
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments; `copy` copies the address of this page of the plugin when pressed, or with `{ text }` any words |
-| `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
-| `List` | a list, with a text for when it is empty; `loading` shows the shape of its rows while there are none; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none. Its rows are one stop of Tab: the arrows, Home and End lead through them and Enter opens one, while the buttons inside a row stay stops of their own. `choices` names the marks of its rows that are changed in place, see [Marks chosen in place](#marks-chosen-in-place) |
+| `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them. With `onFold` the whole title row opens and closes it: keep `open` as you are told, and say in `short` what a closed one holds, such as `Sprint 3 · Payments and refunds` |
+| `List` | a list, with a text for when it is empty; `loading` shows the shape of its rows while there are none; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none. Its rows are one stop of Tab: the arrows, Home and End lead through them and Enter opens one, while the buttons inside a row stay stops of their own. `choices` names the marks of its rows that are changed in place, see [Marks chosen in place](#marks-chosen-in-place). `page={{ from, to, total }}` says below the list which rows these are, as on a `Table`, and `onPage` gets `previous` or `next`; send the rows of that page then. Leave `page` out while everything fits on one |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions, one of which may have a `text`: it is then a button that always stands in the row and the others go into its menu; with `file` it downloads a file of the page; `copy` puts a button on the row that copies this text; `marked` is a list of words (of a search) set off in `title` and `description` wherever one of them begins a word; `checked` puts a box to tick before the row, told with `onCheck(checked)`; send the new value back; `checked="some"` says that only a part of what the row stands for has it, and a press makes it `true`; `strong` says there is something new; `below` stands under the row and belongs to it, such as a question before deleting; for a row whose press opens and closes `below`, `expanded` (`true` or `false`) tells a screen reader which it is; in a list of tiles `lines={2}` gives the description two lines |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
 | `Print` | what goes on paper: while it is there, the shell opens the print dialog and prints its children under its `title` instead of the page, always light; `onClose` comes afterwards, then take it away. A `Calendar` in it is drawn for paper: a table of a week or a month, a list for a day, the year |
@@ -336,7 +336,7 @@ definePlugin({ views: { Tasks } })
 | `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
 | `Callout` | a note that stands out: information, success, a warning or a danger |
 | `Banner` | the cover of a page: a `colour`, or a picture of the page by its `file` key with `alt`, shown at `position` (0 is its top, 100 its bottom). With `onChoose` the person picks a picture from their device (you get its upload, as from a `FileField`), with `onMove` they drag it up or down and you keep the new `position`, with `onRemove` they take it away |
-| `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Keep a `FileField` or a button beside it for people who do not drag |
+| `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Files from the clipboard are taken the same way, see [Pasted files](#pasted-files). Keep a `FileField` or a button beside it for people who do not drag |
 | `Crumbs` | where a page is, for the `AppHeader`: links that fold into a menu when there is no room |
 | `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
 | `PeopleField` | people, addresses or members, one chip each. `value` are the chosen `{ id, title, description, file }` (`file` is a picture of the page), `onChange` gets the new list. While the person types, `onSearch` gets the words; answer with `found={{ query, people }}`. Arrows walk the suggestions, Enter and Tab take one, a comma takes what was typed. A whole address typed by hand, such as `lea@example.org`, is taken as it stands instead, unless the arrows chose a suggestion or one is exactly it; of `lea@cloud`, without a dot, Tab and the comma take the address and Enter the suggestion. Several can be pasted at once. A typed entry comes with `typed: true`; send it back with `invalid: true` and it stays marked, or with a title and description and it shows them. With `suggestedOnly` typed entries are marked invalid by the field. `most={1}` is a field for one person, such as an assignee: a new choice takes the place of the old one, and a press asks with an empty query, so answer it with the people to offer first, you yourself on top. In a `Property` it has no label and no box |
@@ -353,9 +353,10 @@ definePlugin({ views: { Tasks } })
 | `ProgressBar` | how far something is, from 0 to 1 |
 | `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back. `variant="line"` is a line without a box, for the head of a letter: one under the other, `TextField` and `PeopleField` with it have a thin rule between them |
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
-| `MultiSelectField` | several choices out of options |
+| `MultiSelectField` | several choices out of options, such as labels; with `onCreate` a field above them finds one, and a name that is not there yet is offered as a new one: make it, then give it back in `options` and in `values` |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
 | `TimeField` | a time of day, as `HH:MM` or empty; shown as the person's language does, or as `clock` says (`12`, `24`, `auto`, as in `Calendar`). Typed as `16:00`, `1600` or `4 pm`. `compact` keeps the label for screen readers, for a row that says it already |
+| `MomentPicker` | when something shall happen: to send later, to come back, to be reminded. A button (with `icon`, or its words) opens the named moments of `choices`, each with its day and time beside it, and "Day and time" for any other. A choice is `{ label, at }` with a moment as `toISOString()` writes it, or `{ label, in: 20 }` for so many minutes after the press; what has passed is not shown. With `open` there is no button: your page opens it as a dialog, from a key or a menu, and `onClose` tells that it was closed. `onChoose` gets the moment, always one still to come, and closes it by itself. `clock` as in `TimeField` |
 | `Properties` | rows of a thing, each with its label beside the value |
 | `Property` | one row of `Properties`; a field inside it is edited in place; `to` makes the value a link, `copy` puts a button beside it that copies this text |
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
@@ -374,7 +375,7 @@ definePlugin({ views: { Tasks } })
 | `Button` | a button; as wide as its words unless `stretch`; `variant="quiet"` for an action that must not stand out in a form, such as "Add a time zone"; `expanded` says of a button that shows and hides something below it whether that is shown |
 | `Form` | fields that are sent together |
 | `Dialog` | a window above the page; with `confirm` (`label`, `danger`, `disabled`) and `onConfirm` it has that button and Cancel at its foot. One without `confirm` in which nothing can be pressed or filled in has a button Close |
-| `FileField` | picking files, uploaded before they are sent; in a `Row` with a `Button`, an `IconButton` or a `Menu` it is a paper clip with its `label` as the tooltip, and the files stand below the row; in the last `Row` of a `DockWindow` they stand above the foot |
+| `FileField` | picking files, uploaded before they are sent; in a `Row` with a `Button`, an `IconButton` or a `Menu` it is a paper clip with its `label` as the tooltip, and the files stand below the row; in the last `Row` of a `DockWindow` they stand above the foot. It takes [pasted files](#pasted-files) too |
 | `Image` | a file of the page shown as a picture |
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files; `variant="filled"` where it is what the window is for |
 | `FilePicker` | the person picks one of their files or folders (`kind`); `write` asks to change it, the person decides; with `write="needed"` the person answers "Open and allow changes" or "Only read", and `onChoose` says `write` too; `accept` lists media types; `onChoose` says its `id` |
@@ -397,7 +398,9 @@ A `to` is a path of your plugin, or `mailto:`, `tel:` or `https://`, which the s
 A row that gets too narrow puts its marks on a second line under the title, and all
 rows of the list keep the same height. With `oneLine` a row stays on one line and
 the title is cut off instead. A mark with `hideOnNarrow` goes away while the list is
-narrow, however wide the window is.
+narrow, however wide the window is. A `chip`, `tag` or `avatar` with `signOnNarrow` keeps its
+sign there, its icon, dot or face, and shows its name as the tip. The width of the list decides,
+so all its rows do the same.
 
 ```tsx file=narrow.tsx
 import { Button, definePlugin, IconButton, List, ListItem, Page, Row } from '@a-cloud/ui'
@@ -746,6 +749,9 @@ them; without a `picture` it stands there with the sign of its kind.
   a press on one that is no picture downloads it, unless you take `onOpen`.
 - **`onOpen`** says the `id` of every pressed file, also of a picture. Open a window of your own
   only for those without a `picture`.
+- **`open`** is the `id` of a file whose picture is open large, for one that is named somewhere else
+  on the page. Clear it in `onClose`, or the same one will not open again. The person can go on
+  to the next picture there and `onOpen` says which. A file without a `picture` does not open.
 - **`onRemove`** says which one to take away. Nobody is asked; ask with a `Dialog` where it is
   gone for good, or offer Undo in a `Toast`.
 - **`menu`** are entries for every file, as in `Menu`, and `onChoose` says `{ id, file }`.
@@ -1242,7 +1248,16 @@ definePlugin({ views: { Commands } })
 A `RichText` holds a document as data. With `onSave` the person clicks to edit
 and saves with a button; `/` offers blocks, and `@` and `#` ask with
 `onSearch`, which you answer in `found`. With `onChange` it is edited live and
-`onUpload` says which pictures were added. With neither it is only read.
+`onUpload` says which pictures were added, chosen or [pasted](#pasted-files). With neither it
+is only read.
+
+### Pasted files
+
+`FileField`, `DropArea` and a `RichText` with `onUpload` take files from the clipboard, such as a
+picture of the screen. There is nothing to do for it. One paste goes to one of them: the one the
+person is in, else a `FileField` of the same `Form`, else the `DropArea`, else the first
+`FileField`. In a `Dialog` or a window only what is in it takes something, never the page behind.
+Words that are pasted into a field stay words.
 
 ### Write together
 
@@ -1464,7 +1479,7 @@ its types.
 - Names under `paths` in `page/tsconfig.json`, such as `"@/*": ["../shared/*"]`,
   also lead the build of the page.
 
-The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage besides [`store`](#keeping-something-on-the-device), no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`. `avatarLook(name, square)` of `@a-cloud/ui/surface` gives `initials`, `background`, `color` and `radius` to draw a person or a thing as the pages do.
+The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage besides [`store`](#keeping-something-on-the-device), no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`. On a phone the round button of the shell lies on the lower edge of a surface with `height="fill"`: put `padding-bottom: var(--foot-room, 0px)` on what scrolls, and its last row can be scrolled above the button. The variable is `0px` where nothing is covered and changes without a word to your code. `height` in pixels starts at 20. With `height="content"` the frame is as high as what the surface draws and follows it, up to `most` (4,000 px if you say nothing); what is higher scrolls inside. It counts the `body` with its padding, so let nothing in it be as high as the frame (`100vh`, `height: 100%`) or lie outside the flow (`position: absolute`). `avatarLook(name, square)` of `@a-cloud/ui/surface` gives `initials`, `background`, `color` and `radius` to draw a person or a thing as the pages do.
 
 | On `surface` | What it does |
 | --- | --- |
@@ -1744,7 +1759,7 @@ The element decides how high the surface is and whether it starts with the keybo
 
 `surface.store` keeps bytes on the device of the person: keys that must never reach the
 server, or a draft for a place without a network. It belongs to one person and your plugin.
-Nobody names either, so no plugin can ask for the store of another. It needs level 132.
+Nobody names either, so no plugin can ask for the store of another. It needs level 135.
 
 Say in `plugin.toml` that you keep something: a line `[device]` and below it `keeps = true`.
 Whoever installs the plugin then reads "Keep data on the devices of people" and permits it.

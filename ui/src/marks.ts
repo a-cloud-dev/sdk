@@ -167,29 +167,32 @@ export const chipProps = { label, signal, outlined: flag, tinted: flag, to: v.op
 export const tagProps = { label, signal, icon: v.optional(icon), strong: flag, filled: flag, to: v.optional(address) }
 export const progressProps = { value: v.pipe(v.number(), v.minValue(0), v.maxValue(1)), label }
 
-const markOf = <E extends v.ObjectEntries>(extra: E) =>
+const markOf = <E extends v.ObjectEntries, S extends v.ObjectEntries>(extra: E, signed: S) =>
   v.variant('kind', [
     v.strictObject({ kind: v.literal('text'), text, tone: v.optional(v.picklist(tones)), struck: flag, to: v.optional(address), ...extra }),
     v.strictObject({ kind: v.literal('icon'), ...iconProps, ...extra }),
-    v.strictObject({ kind: v.literal('avatar'), ...avatarProps, ...extra }),
-    v.strictObject({ kind: v.literal('chip'), ...chipProps, ...extra }),
-    v.strictObject({ kind: v.literal('tag'), ...tagProps, ...extra }),
+    v.strictObject({ kind: v.literal('avatar'), ...avatarProps, ...extra, ...signed }),
+    v.strictObject({ kind: v.literal('chip'), ...chipProps, ...extra, ...signed }),
+    v.strictObject({ kind: v.literal('tag'), ...tagProps, ...extra, ...signed }),
     v.strictObject({ kind: v.literal('progress'), ...progressProps, ...extra }),
     v.strictObject({ kind: v.literal('date'), ...momentProps, struck: flag, ...extra }),
     v.strictObject({ kind: v.literal('dots'), count: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MARK_LIMITS.dots)), label, ...extra }),
   ])
 
-export const mark = markOf({})
+export const mark = markOf({}, {})
 
 export const marks = several(mark, MARK_LIMITS.marks, 'marks')
 /** On a card one of them may stand at the right end of its line. */
-export const cardMarks = several(markOf({ end: flag }), MARK_LIMITS.marks, 'marks')
+export const cardMarks = several(markOf({ end: flag }, {}), MARK_LIMITS.marks, 'marks')
 
 const fileId = v.pipe(v.string(), v.regex(/^\d{1,15}$/))
 
 const place = v.strictObject({ kind: v.literal('place'), file: fileId, hideOnNarrow: flag })
 
-export const trailMark = v.variant('kind', [markOf({ hideOnNarrow: flag }), place])
+/** `signOnNarrow` belongs to the marks that have a sign beside their name. */
+const rowMark = markOf({ hideOnNarrow: flag }, { signOnNarrow: flag })
+
+export const trailMark = v.variant('kind', [rowMark, place])
 
 const preview = v.strictObject({ kind: v.literal('preview'), file: fileId, version: v.pipe(v.string(), v.maxLength(200)), name: v.optional(label) })
 
@@ -200,7 +203,7 @@ export const asset = v.pipe(v.string(), v.maxLength(200), v.regex(/^[\w-][\w.-]*
 const picture = v.strictObject({ kind: v.literal('picture'), asset, whole: flag })
 const sign = v.strictObject({ kind: v.literal('sign'), icon, signal })
 
-export const leadMarks = several(v.variant('kind', [markOf({ hideOnNarrow: flag }), preview, picture, sign]), MARK_LIMITS.marks, 'marks')
+export const leadMarks = several(v.variant('kind', [rowMark, preview, picture, sign]), MARK_LIMITS.marks, 'marks')
 
 export type Mark = v.InferOutput<typeof mark>
 export type PreviewMark = v.InferOutput<typeof preview>

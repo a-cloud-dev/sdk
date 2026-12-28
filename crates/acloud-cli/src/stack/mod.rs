@@ -13,7 +13,7 @@ pub use database::Database;
 use docker::Kind;
 use secrets::Secrets;
 
-pub const SERVER_IMAGE: &str = "ghcr.io/a-cloud-dev/a.cloud:0.7.1";
+pub const SERVER_IMAGE: &str = "ghcr.io/a-cloud-dev/a.cloud:0.8.1";
 const DATABASE_IMAGE: &str =
     "postgres:17-alpine@sha256:f2febad71654f3a3a0585a140ec675e31956eb6503418d72f81e5b9a59350ef8";
 const PATIENCE: Duration = Duration::from_secs(120);

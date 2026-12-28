@@ -16,9 +16,11 @@ use crate::{Result, messages as general};
 
 pub const FILE: &str = "plugin.toml";
 
+/// Servers the plugin may call.
 #[derive(Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Fetch {
+    /// Names of the servers, without `https://`.
     #[serde(default)]
     pub hosts: Vec<String>,
 }
@@ -26,10 +28,14 @@ pub struct Fetch {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Signature {
+    /// `hmac-sha256`, `timestamped-hmac-sha256`, `jwt-hs256` or `token`.
     pub scheme: String,
+    /// The header that carries the signature.
     pub header: String,
+    /// What stands before the signature in the header, such as `sha256=`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prefix: Option<String>,
+    /// For `jwt-hs256`: the claim with the checksum of the body, if it is not `sha256`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claim: Option<String>,
 }
@@ -44,7 +50,9 @@ const SCHEMES: [&str; 4] = [
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Webhook {
+    /// What the administrator reads beside the address.
     pub title: Translated,
+    /// How a report proves where it comes from.
     pub signature: Signature,
     /// `deliver` for a sender whose reports can be equal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -55,7 +63,9 @@ pub struct Webhook {
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Serve {
+    /// The path, or the beginning of all paths below it.
     pub path: String,
+    /// What the administrator reads when approving it.
     pub name: Translated,
     /// Where the path forwards to, instead of being answered by the plugin.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -69,8 +79,10 @@ pub struct Serve {
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dav {
+    /// What the plugin adds to the `DAV` header.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub compliance: Vec<String>,
+    /// Properties that lead a client from the account to the data of the plugin.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub principal: Vec<Property>,
 }
@@ -105,8 +117,11 @@ pub struct Signing {
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Property {
+    /// The XML namespace of the property.
     pub namespace: String,
+    /// The name of the property.
     pub name: String,
+    /// The addresses it holds. `{user}` is replaced by the account.
     pub href: Vec<String>,
 }
 

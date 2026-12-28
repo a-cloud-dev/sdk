@@ -210,6 +210,26 @@ impl search::Host for Journal {
     fn find(&mut self, _: String, _: Option<types::Subject>, _: u32) -> Answer<Vec<search::Hit>> {
         Ok(Vec::new())
     }
+
+    fn sift(&mut self, _: String, _: Vec<String>) -> Answer<search::Sifted> {
+        Ok(search::Sifted {
+            matching: Vec::new(),
+            not_matching: Vec::new(),
+        })
+    }
+
+    fn newest(
+        &mut self,
+        _: String,
+        _: Option<types::Subject>,
+        _: Option<String>,
+        _: u32,
+    ) -> Answer<search::HitPage> {
+        Ok(search::HitPage {
+            hits: Vec::new(),
+            next: None,
+        })
+    }
 }
 
 impl live::Host for Journal {

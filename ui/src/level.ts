@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 132
+export const UI_LEVEL = 135
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -67,6 +67,11 @@ Object.assign(SINCE, { 'List.choices': 125, 'ListItem.edit': 125, 'copy:text': 1
 Object.assign(SINCE, { 'Row.stays': 126, 'AppHeader.tabs': 126, 'RichText.contents': 126, 'tools:marked': 126 })
 SINCE.Attachments = 127
 SINCE.Comment = 128
+Object.assign(SINCE, { 'Section.open': 130, 'Section.short': 130, 'Section.fold': 130, 'Surface.low': 130, 'Attachments.open': 130, 'Attachments.close': 130 })
+SINCE['ListItem.signOnNarrow'] = 131
+SINCE['MultiSelectField.create'] = 132
+SINCE.MomentPicker = 133
+Object.assign(SINCE, { 'Surface.content': 134, 'Surface.most': 134, 'List.page': 135 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -112,6 +117,10 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => (type === 'Avatar' && ('file' in props || 'size' in props)) || /"kind":"avatar"[^}]*"(file|size)":/.test(JSON.stringify(props)))) names.push('mark:avatar.picture')
   if (nodes.some(([, type, props]) => type === 'Menu' && /"copy":"(?!\/)/.test(JSON.stringify(props)))) names.push('Menu.value')
   if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'fill')) names.push('Surface.fill')
+  if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'content')) names.push('Surface.content')
+  if (nodes.some(([, type, props]) => type === 'Surface' && Number(props.height) < 80)) names.push('Surface.low')
+  if (nodes.some(([, type, , events]) => type === 'Section' && events.includes('fold'))) names.push('Section.fold')
+  if (nodes.some(([, type, , events]) => type === 'Attachments' && events.includes('close'))) names.push('Attachments.close')
   if (nodes.some(([, type, props]) => type === 'Chart' && props.kind === 'ring')) names.push('Chart.ring')
   if (nodes.some(([, type, props]) => type === 'FilePicker' && props.write === 'needed')) names.push('FilePicker.needed')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"tinted":true'))) names.push('StatusChip.tinted')
@@ -130,6 +139,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Calendar' && /"(lanes|note)":/.test(JSON.stringify([props.entries, props.lanes])))) names.push('Calendar.sideBySide')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && ['edit', 'choose', 'month'].some((event) => events.includes(event)))) names.push('Calendar.edit')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && events.includes('end'))) names.push('Calendar.end')
+  if (nodes.some(([, type, , events]) => type === 'MultiSelectField' && events.includes('create'))) names.push('MultiSelectField.create')
   if (nodes.some(([, type, , events]) => type === 'ListItem' && events.includes('hold'))) names.push('ListItem.hold')
   if (nodes.some(([, type, props]) => type === 'Notice' && /"to":/.test(JSON.stringify(props.actions ?? [])))) names.push('Notice.to')
   for (const icon of ['smile', 'muted']) if (nodes.some(([, , props]) => JSON.stringify(props).includes(`"icon":"${icon}"`))) names.push(`icon:${icon}`)
@@ -156,6 +166,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
     if (type === 'Table' && JSON.stringify(props.columns ?? []).includes('"grow":"small"')) names.push('Table.small')
     if (type === 'List' && props.tiles === 'row') names.push('List.row')
     if (type === 'ListItem' && JSON.stringify([props.leading, props.trailing]).includes('"hideOnNarrow":')) names.push('ListItem.hideOnNarrow')
+    if (type === 'ListItem' && JSON.stringify([props.leading, props.trailing]).includes('"signOnNarrow":')) names.push('ListItem.signOnNarrow')
   })
   return names.find((name) => (SINCE[name] ?? 0) > level) ?? null
 }

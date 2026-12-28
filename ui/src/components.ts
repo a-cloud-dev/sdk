@@ -119,6 +119,8 @@ export const IconButton = tag('IconButton')
 export const MultiSelectField = tag('MultiSelectField')
 export const DateField = tag('DateField')
 export const TimeField = tag('TimeField')
+/** A moment that is still to come: named ones, then day and time. `onChoose` gets it as `toISOString()` writes it. */
+export const MomentPicker = tag('MomentPicker')
 export const Properties = tag('Properties')
 export const Property = tag('Property')
 export const SearchField = tag('SearchField')

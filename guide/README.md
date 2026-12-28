@@ -34,7 +34,7 @@ The address it prints after that line is your page, `/apps/notes`, which you see
 
 Stop with Ctrl-C. Everything in that a.cloud is kept for the next time; `acloud-plugin dev --fresh` starts empty.
 
-The a.cloud that `acloud-plugin dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.7.1`, which runs in Docker. If you cannot pull it, use a program instead:
+The a.cloud that `acloud-plugin dev` starts is the image `ghcr.io/a-cloud-dev/a.cloud:0.8.1`, which runs in Docker. If you cannot pull it, use a program instead:
 
 - An a.cloud program: `acloud-plugin dev --binary <path>`, or set `ACLOUD_BINARY` once. It runs on this computer with a PostgreSQL of its own for this plugin, without Docker.
 - An a.cloud that already runs on this computer: `acloud-plugin dev --server http://127.0.0.1:<port>`. You sign in once as an administrator; the sign-in is remembered, the password is not.
@@ -445,7 +445,37 @@ whoever is in it and to administrators; who left is missing at once. A job reads
 groups that something of yours is shared with, to tell people, never to show the list.
 
 There are more: `acloud::blobs` for content and `acloud::search` to be findable. `search::find` searches your own
-entries, as far as the person who asks may see them. To open something to all,
+entries, as far as the person who asks may see them, and gives the 50 best. To go through
+all of them, the last changed first, there is `search::newest`:
+
+```rust
+#[derive(Deserialize)]
+struct Search {
+    words: String,
+    after: Option<String>,
+}
+
+#[get("/found", read_only)]
+fn found(asked: Query<Search>) -> Result<Json<search::Found>> {
+    search::newest(&asked.words).after(asked.after.as_deref()).page(50).map(Json)
+}
+```
+
+Give `next` back as `after` until there is none. Only `next` tells whether there is more:
+a page can hold fewer hits than you asked for, even none, when the server has looked for
+long enough or left out what the person may not see. In a test this happens after 100
+entries, so that a test finds a list that stops too early. A `next` belongs to one search
+of one person; another is refused with 422. `for hit in search::newest("spring")` turns
+the pages itself. In both searches `-word` leaves out what has the word in its title or
+text, and `"two words"` have to stand side by side.
+
+An app that finds things in its own table and narrows them by words asks
+`search::sift("spring", &ids)` for up to 100 entries at a time. It answers with
+`matching` and `not_matching`. An id in neither is not known: the server has not taken in
+its last change yet, the person may not see it, or there is no such entry. So for "all of
+Pia's mails without spring" take `not_matching`, never "what is missing in `matching`".
+
+To open something to all,
 share it with `Grantee::Everyone`; `send_to_everyone()` tells everybody who may
 see what a notification is about. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,
 the most the server takes in one request;
@@ -804,6 +834,10 @@ To try the folder on your own computer, publish with `--url http://127.0.0.1:809
 `acloud-plugin package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud-plugin publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a source. The address is only needed the first time.
 
 A package built on a computer that must not hold your key is signed afterwards: `acloud-plugin sign <file>.acpkg`, run where the key is, writes the signature beside the file.
+
+If a registry publishes for others, it needs neither their source nor a build. `acloud-plugin review <file>.acpkg --before <published>.acpkg` checks finished packages and prints what each may do and what of it is new. `acloud-plugin publish --package <file>.acpkg --before <published>.acpkg --at <address of the file> --to <folder>` signs one that is already served elsewhere, such as at a release. The folder then holds only the index and the pictures for the catalog.
+
+Every package says which a.cloud it needs. The number comes from the SDK you build with; you never write it. An older a.cloud shows the plugin, but asks to be updated first.
 
 ### Licences
 

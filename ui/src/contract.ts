@@ -1,7 +1,7 @@
 import { accessEvents, accessProps } from './access.ts'
 import { attachmentEvents, attachmentProps } from './attachments.ts'
 import { reactionEvents, reactionProps } from './reactions.ts'
-import { calendarEvents, calendarProps, clock, shownDay, weekday } from './calendar.ts'
+import { calendarEvents, calendarProps, clock, instant, shownDay, weekday } from './calendar.ts'
 import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
@@ -52,6 +52,9 @@ const menuItem = v.strictObject({ ...menuEntry, items: v.optional(several(v.stri
 const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multiple: flag }))
 const choosing = { ...menuEntry, file: wantedFiles }
 const choice = v.strictObject({ ...choosing, items: v.optional(several(v.strictObject(choosing), LIMITS.entries, 'menu')) })
+const soon = v.union([v.strictObject({ label: short, at: instant }), v.strictObject({ label: short, in: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(527_040)) })])
+const turned = v.picklist(['previous', 'next'])
+const pixels = v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(4000))
 const uploads = v.pipe(v.array(upload), v.minLength(1), v.maxLength(LIMITS.files))
 const picked = v.strictObject({ id: key, files: uploads })
 const action = v.strictObject({ id: key, icon, label: short, text: v.optional(v.pipe(shown(40), v.minLength(1))), pressed: flag, disabled: flag, danger: flag })
@@ -74,6 +77,7 @@ const rowMark = v.union([
 const rowMarks = several(v.union([trailMark, rowMark]), MARK_LIMITS.marks, 'marks')
 const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
+const pageShown = v.strictObject({ from: count, to: count, total: count })
 const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: v.optional(v.union([v.boolean(), v.literal('small')])), sortable: flag, hideOnNarrow: flag, choices })
 const row = v.strictObject({ id: key, cells: several(cell, LIMITS.columns), to: v.optional(address), struck: flag, actions: v.optional(several(action, LIMITS.actions)) })
 const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(shown(8)), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) })
@@ -108,7 +112,7 @@ const appBlock = v.strictObject({
 const controls = {
   Surface: component(
     'none',
-    { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.literal('fill'), v.pipe(v.number(), v.integer(), v.minValue(80), v.maxValue(4000))])), autoFocus: flag },
+    { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.picklist(['fill', 'content']), pixels])), most: v.optional(pixels), autoFocus: flag },
     { message: v.strictObject({ type: key, data: json }) },
   ),
   Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), unsaved: flag, heading: v.optional(v.picklist(['page', 'content'])), search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key, settings: v.null() }),
@@ -130,11 +134,11 @@ const controls = {
   FileBarState: component('none', fileBarStateProps, {}),
   DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag, keep: v.optional(v.strictObject({ to: address })) }, { close: v.null(), size: windowSize }),
   IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(count), copy: copied }, { press: v.null() }),
-  Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
+  Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions, open: flag, short: v.optional(short) }, { action: key, fold: v.boolean() }),
   List: component(
     'nodes',
-    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag, loading: flag, choices: v.optional(several(v.strictObject({ key, title: short, choices }), LIMITS.columns)), tiles: v.optional(v.union([v.boolean(), v.literal('row')])) },
-    { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: exact, edit: v.strictObject({ item: key, key, text: exact }) },
+    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag, loading: flag, choices: v.optional(several(v.strictObject({ key, title: short, choices }), LIMITS.columns)), tiles: v.optional(v.union([v.boolean(), v.literal('row')])), page: v.optional(pageShown) },
+    { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: exact, edit: v.strictObject({ item: key, key, text: exact }), page: turned },
   ),
   ListItem: component(
     'nodes',
@@ -168,11 +172,12 @@ const controls = {
     { change: long, commit: long },
   ),
   Select: component('none', { label: short, value: exact, options, disabled: flag, search: flag, compact: flag }, { change: exact }),
-  MultiSelectField: component('none', { label: short, values: chosen, options, disabled: flag }, { change: chosen }),
+  MultiSelectField: component('none', { label: short, values: chosen, options, disabled: flag }, { change: chosen, create: v.pipe(key, v.minLength(1)) }),
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short, to: v.optional(address), copy: v.optional(address) }, {}),
   TimeField: component('none', { label: short, value: time, error: v.optional(short), disabled: flag, clock, compact: flag }, { change: time }),
+  MomentPicker: component('none', { label: short, icon: v.optional(icon), choices: v.optional(several(soon, LIMITS.hits)), clock, open: flag, disabled: flag }, { choose: instant, close: v.null() }),
   SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag, wide: flag }, { change: long, submit: long }),
   ToggleChip: component('none', { label: short, pressed: v.boolean(), mark: v.optional(mark) }, { change: v.boolean() }),
   Spacer: component('none', {}, {}),
@@ -247,10 +252,10 @@ const parts = {
       selectable: flag,
       selected: v.optional(rowKeys),
       current: v.optional(key),
-      page: v.optional(v.strictObject({ from: count, to: count, total: count })),
+      page: v.optional(pageShown),
       adding: v.optional(short),
     },
-    { add: exact, edit: v.strictObject({ row: key, column: key, text: exact }), sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
+    { add: exact, edit: v.strictObject({ row: key, column: key, text: exact }), sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: turned },
   ),
   TitleField: component('none', { label: short, value: exact, placeholder: v.optional(short), readOnly: flag, autoFocus: flag, mark: v.optional(v.pipe(v.string(), v.maxLength(8))) }, { change: exact, commit: exact, mark: v.null() }),
   Banner: component('none', { colour: v.optional(colour), file: v.optional(key), alt: v.optional(short), position: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(100))) }, { choose: upload, move: v.pipe(v.number(), v.minValue(0), v.maxValue(100)), remove: v.null() }),

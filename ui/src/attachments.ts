@@ -16,6 +16,6 @@ const file = v.strictObject({
   note: v.optional(short),
 })
 
-export const attachmentProps = { label: v.optional(short), files: several(file, ATTACHMENT_LIMITS.files), as: v.optional(v.picklist(['tiles', 'rows'])), disabled: v.optional(v.boolean()) }
+export const attachmentProps = { label: v.optional(short), files: several(file, ATTACHMENT_LIMITS.files), as: v.optional(v.picklist(['tiles', 'rows'])), disabled: v.optional(v.boolean()), open: v.optional(key) }
 
-export const attachmentEvents = { open: key, remove: key, choose: v.strictObject({ id: key, file: key }) }
+export const attachmentEvents = { open: key, close: v.null(), remove: key, choose: v.strictObject({ id: key, file: key }) }

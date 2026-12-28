@@ -22,6 +22,8 @@ pub const ASKED: &[(&str, u16)] = &[
     ("a-file-without-a-name", 422),
     ("cancel-a-key-of-201-bytes", 422),
     ("withdraw-an-id-of-201-bytes", 422),
+    ("sift-101-entries", 429),
+    ("sift-without-a-word", 422),
 ];
 
 /// What a job asks for, without a person.
@@ -29,6 +31,7 @@ pub const QUEUED: &[(&str, u16)] = &[
     ("job-unregisters", 403),
     ("job-reads-shares", 403),
     ("job-searches", 403),
+    ("job-searches-the-newest", 403),
     ("job-finds-people", 403),
     ("job-reads-a-group", 403),
     ("job-enters-a-room", 403),

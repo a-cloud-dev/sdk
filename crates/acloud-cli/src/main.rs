@@ -3,7 +3,8 @@ use std::process::ExitCode;
 
 use acloud_cli::build::Bench;
 use acloud_cli::project::Project;
-use acloud_cli::{Result, add, commands, compat, dev, keys, new, package, publish, surfaces};
+use acloud_cli::{Result, add, commands, compat, dev, finished, keys, new, package};
+use acloud_cli::{publish, review, surfaces};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -64,6 +65,14 @@ enum Command {
     Package,
     /// Sign a package that is already built, with your key
     Sign { package: PathBuf },
+    /// Check packages that are already built and print what each may do, as Markdown
+    Review {
+        #[arg(required = true)]
+        packages: Vec<PathBuf>,
+        /// The published package of the same plugin, to see what is new
+        #[arg(long, value_name = "PACKAGE")]
+        before: Vec<PathBuf>,
+    },
     /// Show your public key, creating the key pair first if there is none
     Keys,
     /// Run the plugin in an a.cloud on this computer and update it on every change
@@ -85,6 +94,15 @@ enum Command {
         /// The address under which the folder is served, needed the first time
         #[arg(long)]
         url: Option<String>,
+        /// Sign and list this package, built elsewhere, instead of the plugin here
+        #[arg(long, value_name = "PACKAGE", conflicts_with_all = ["dir", "url"], requires = "at")]
+        package: Option<PathBuf>,
+        /// The address the package is already served from
+        #[arg(long, value_name = "URL", requires = "package")]
+        at: Option<String>,
+        /// The published version before it
+        #[arg(long, value_name = "PACKAGE", requires = "package")]
+        before: Option<PathBuf>,
     },
 }
 
@@ -111,7 +129,26 @@ fn run(arguments: Arguments) -> Result<()> {
         Command::New { name, sdk, files } => {
             return create(directory.clone(), &name, sdk, files);
         }
-        Command::Publish { to, url } => send(&project()?, &to, url.as_deref())?,
+        Command::Publish {
+            to,
+            package: Some(file),
+            at: Some(at),
+            before,
+            ..
+        } => {
+            let before = before.map(|file| finished::read(&file)).transpose()?;
+            let now = finished::read(&file)?;
+            publish::publish_hosted(&now, before.as_ref(), &to, &at)?;
+            println!("Published {} {}", now.manifest.id, now.manifest.version);
+        }
+        Command::Publish { to, url, .. } => send(&project()?, &to, url.as_deref())?,
+        Command::Review { packages, before } => {
+            let read = |files: &[PathBuf]| {
+                let all = files.iter().map(|file| finished::read(file));
+                all.collect::<Result<Vec<_>>>()
+            };
+            print!("{}", review::text(&read(&packages)?, &read(&before)?)?);
+        }
         Command::Keys => show_keys()?,
         Command::Sign { package: file } => {
             let signature = package::sign_finished(&file)?;
@@ -177,7 +214,7 @@ fn show_keys() -> Result<()> {
     Ok(())
 }
 
-fn send(project: &acloud_cli::project::Project, to: &Path, url: Option<&str>) -> Result<()> {
+fn send(project: &Project, to: &Path, url: Option<&str>) -> Result<()> {
     let published = publish::publish(project, to, url)?;
     println!(
         "Published {} {} to {}",
