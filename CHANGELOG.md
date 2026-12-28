@@ -51,6 +51,9 @@ drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
 Since 0.133.0 at level 129 a surface can keep bytes on the device of the person with `surface.store`:
 `get`, `keys`, `change`, `lock` and `clear`, sealed, apart for each person and app, and emptied when they sign out.
+Say so in `plugin.toml` with `[device]` and `keeps = true`: the administrator reads "Keep data on the devices of people"
+and permits it, and `acloud-plugin check` names a script that uses the store without it. `beforeSignOut(sentence)` gives
+one line that a.cloud shows before the person signs out while the store holds something.
 
 Since 0.132.0 at level 128 `Comment` shows what somebody wrote: author, time, "edited", marks,
 actions, a quoted passage, any content, and answers as `Comment`s inside it. `avatarLook`

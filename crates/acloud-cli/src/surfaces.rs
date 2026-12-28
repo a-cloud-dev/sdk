@@ -10,12 +10,14 @@ use serde_json::Value;
 use crate::messages::surfaces as messages;
 use crate::page::node_missing;
 use crate::project::Project;
-use crate::{Result, messages as general};
+use crate::{Result, declared, messages as general};
 
 pub const SCOPE: &str = "acloud:surface";
+pub const KEEPS_SCOPE: &str = "acloud:device-store";
 
 const SOURCE: &str = "surface";
 const TYPE_CHECKER: &str = "node_modules/typescript/bin/tsc";
+const FINDS_STORE: &str = include_str!("surfaces/finds-store.cjs");
 const DEFAULT_TYPES: &str = include_str!("../../../templates/surface/tsconfig.json");
 const MAX_FILE_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_ALL_BYTES: u64 = 128 * 1024 * 1024;
@@ -179,10 +181,18 @@ pub fn brought(project: &Project) -> Result<Vec<PathBuf>> {
     Ok(found.into_iter().map(|asset| asset.source).collect())
 }
 
-/// Checks the types of the scripts, with `surface/tsconfig.json` if there is one.
-pub fn check_types(project: &Project) -> Result<()> {
+/// Checks the types of the scripts, with `surface/tsconfig.json` if there is one, and
+/// that `plugin.toml` says whether they keep something on the device.
+pub fn check(project: &Project) -> Result<()> {
+    let keeps = declared::load(project)?
+        .device
+        .is_some_and(|device| device.keeps);
     if !are_drawn(project)? {
-        return Ok(());
+        return if keeps {
+            Err(messages::keeps_unused())
+        } else {
+            Ok(())
+        };
     }
     if !project.root.join(TYPE_CHECKER).is_file() {
         return Err(messages::no_type_checker());
@@ -198,14 +208,34 @@ pub fn check_types(project: &Project) -> Result<()> {
     let out = Command::new("node")
         .arg(TYPE_CHECKER)
         .args(["--noEmit", "--pretty", "false", "-p"])
+        .arg(&settings)
+        .current_dir(&project.root)
+        .output()
+        .map_err(|_| node_missing())?;
+    if !out.status.success() {
+        return Err(messages::wrong_types(&String::from_utf8_lossy(&out.stdout)));
+    }
+    match (store_use(project, &settings)?, keeps) {
+        (Some(place), false) => Err(messages::keeps_unnamed(&place)),
+        (None, true) => Err(messages::keeps_unused()),
+        _ => Ok(()),
+    }
+}
+
+/// Where a script first uses `surface.store`, by its type and not by its name.
+fn store_use(project: &Project, settings: &Path) -> Result<Option<String>> {
+    let out = Command::new("node")
+        .args(["-e", FINDS_STORE, "--"])
         .arg(settings)
         .current_dir(&project.root)
         .output()
         .map_err(|_| node_missing())?;
-    if out.status.success() {
-        return Ok(());
+    if !out.status.success() {
+        let said = String::from_utf8_lossy(&out.stderr);
+        return Err(general::unreadable_build(said.trim()));
     }
-    Err(messages::wrong_types(&String::from_utf8_lossy(&out.stdout)))
+    let place = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    Ok((!place.is_empty()).then_some(place))
 }
 
 #[cfg(test)]

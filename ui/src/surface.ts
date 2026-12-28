@@ -42,7 +42,7 @@ export type LiveRoom = {
 }
 
 /**
- * Why the store refused: `invalid` name or value, `too-large`, `full`, `emptied` by the browser, `unavailable` for now,
+ * Why the store refused: `invalid` name or value, `too-large`, `full`, `emptied` by the browser, `unavailable` for now or without the right,
  * `ended` with the sign-in or the app, `damaged` value. It is the `code` of the error.
  */
 export type SurfaceStoreCode = 'invalid' | 'too-large' | 'full' | 'emptied' | 'unavailable' | 'ended' | 'damaged'
@@ -61,6 +61,11 @@ export type SurfaceStore = {
   readonly change: (change: SurfaceStoreChange) => Promise<void>
   /** Runs `work` while no other tab of the person holds `name`. The end of the page frees it. */
   readonly lock: <Answer>(name: string, work: () => Answer | Promise<Answer>) => Promise<Answer>
+  /**
+   * What the person should know before they sign out and the store is emptied, `null` when there is nothing to know.
+   * One line of plain text, at most 200 characters. The cloud shows it with the name of the plugin while the store holds something, also when no page of the plugin is open.
+   */
+  readonly beforeSignOut: (sentence: string | null) => Promise<void>
   /** Throws everything away and begins anew. The only call that is answered after `emptied`. */
   readonly clear: () => Promise<void>
 }

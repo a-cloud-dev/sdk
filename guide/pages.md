@@ -1714,6 +1714,11 @@ The element decides how high the surface is and whether it starts with the keybo
 server, or a draft for a place without a network. It belongs to one person and your plugin.
 Nobody names either, so no plugin can ask for the store of another. It needs level 129.
 
+Say in `plugin.toml` that you keep something: a line `[device]` and below it `keeps = true`.
+Whoever installs the plugin then reads "Keep data on the devices of people" and permits it.
+Without the entry or the permission every call answers `unavailable`; `acloud-plugin check`
+tells you when the entry is missing or no longer needed.
+
 ```ts file=surface/drafts.ts
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 
@@ -1754,6 +1759,8 @@ export default async function draw(surface: SurfaceArea): Promise<void> {
   `store.lock('name', async () => { … })` when the new value depends on the old one.
   Do not take the same name again inside: it would wait for itself.
 - At most about 80 calls in a second are sent; more wait. One change can hold many values.
+- `clear()` runs at most once in five seconds, a second one waits. After a refusal the store
+  answers the same for five seconds without asking the server, so trying in a loop is no use.
 
 An error has a `code`:
 
@@ -1762,7 +1769,7 @@ An error has a `code`:
 | `invalid`, `too-large` | the name, the value or the message is not allowed | fix the call |
 | `full` | the limit of your plugin, or no room on the device. Nothing was changed | delete something, or say so |
 | `emptied` | there was a store, and the browser threw it away | tell the person, get the data back, then `clear()` |
-| `unavailable` | private window, no network at the first use, session ran out, app switched off | say so and try later. Do not begin anew |
+| `unavailable` | private window, no network at the first use, session ran out, app switched off, not permitted | say so and try later. Do not begin anew |
 | `ended` | the person signed out, or another one came, or the app was removed | stop |
 | `damaged` | a value was changed outside of the store | take it as lost |
 
@@ -1774,12 +1781,39 @@ An error has a `code`:
 | the store of a person in your plugin | 64 MiB and 50,000 values |
 | locks held or waited for in a surface | 32 |
 
-The store is emptied when the person signs out. When their sign-in is ended from another
-device or your plugin is removed, it is emptied as soon as a page of a.cloud opens here again. It stays when the session only ran out, for the
-same person, and when your plugin is updated: old data meets new code, so write a version
-into it. Never keep the only copy of something here without telling the person how to get
-it back. A browser may throw everything away, and when it also throws its cookies away,
-`emptied` cannot be told from a store that was never used.
+**Your plugin must always be able to live with an emptied store.** What was kept can be gone
+at any start, and nobody asks you first:
+
+| What happens | The store |
+| --- | --- |
+| the person signs out in this browser | is emptied before the sign-in page is shown |
+| the person ends this sign-in, or all others, on their account page | is emptied as soon as a page of a.cloud opens here again |
+| your plugin is removed, or no longer permitted to keep data | the same |
+| the account is deleted for good | the same |
+| the browser needs room, or the person clears its data | is gone |
+| the session ran out, the password changed, an administrator ended the sign-ins or disabled the account | stays, closed until the same person signs in again |
+| your plugin is switched off | stays, closed until it is switched on |
+| your plugin is updated | stays: old data meets new code, so write a version into it |
+
+Never keep the only copy of something here without telling the person how to get it back.
+When a browser throws its cookies away together with the store, `emptied` cannot be told
+from a store that was never used.
+
+Is something lost with the store that the person can still save? Then say so before they
+sign out:
+
+```ts file=surface/recovery.ts
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+
+export const askBeforeSignOut = (surface: SurfaceArea, hasRecoveryKey: boolean): Promise<void> =>
+  surface.store.beforeSignOut(hasRecoveryKey ? null : 'Without your recovery key old messages are lost.')
+```
+
+a.cloud keeps the sentence and shows it with the name of your plugin, in one question for all
+plugins, also when no page of yours is open. It is one line of plain text with at most 200
+characters, in the language of the person; `null` takes it back. It is not shown while the
+store holds nothing, nor when the sign-in is ended from elsewhere. The person can always sign
+out anyway, so it is a hint and no protection. It is not encrypted: write nothing secret into it.
 
 Values are encrypted with a key that no script can read out, and bound to their name and
 place. That helps against somebody who finds a copied value or swaps two of them. It does not help against

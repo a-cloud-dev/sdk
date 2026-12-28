@@ -139,17 +139,30 @@ pub fn scopes(imports: &[String]) -> Vec<String> {
 
 const STORE: &str = "acloud:platform/sql";
 
+/// What the scripts in `surface/` need.
+#[derive(Debug, Clone, Copy, Default)]
+struct Page {
+    draws: bool,
+    keeps: bool,
+}
+
 /// What the plugin itself needs, what its page draws with and, if it has
 /// tools, that it has them. Migrations need the database even where no
 /// statement of the plugin reads it.
-fn needed(imports: &[String], draws: bool, tools: bool, stores: bool) -> Vec<String> {
-    let drawn = draws.then(|| surfaces::SCOPE.to_owned());
+fn needed(imports: &[String], page: Page, tools: bool, stores: bool) -> Vec<String> {
+    let drawn = page.draws.then(|| surfaces::SCOPE.to_owned());
+    let keeps = page.keeps.then(|| surfaces::KEEPS_SCOPE.to_owned());
     let offered = tools.then(|| tools::SCOPE.to_owned());
     let mut listed = scopes(imports);
     if stores && !listed.iter().any(|scope| scope == STORE) {
         listed.push(STORE.to_owned());
     }
-    listed.into_iter().chain(drawn).chain(offered).collect()
+    listed
+        .into_iter()
+        .chain(drawn)
+        .chain(keeps)
+        .chain(offered)
+        .collect()
 }
 
 /// Every call to another plugin needs a description added with `acloud-plugin add`.
@@ -240,7 +253,10 @@ pub fn derive(
         capabilities: Capabilities {
             scopes: needed(
                 &built.imports,
-                built.draws,
+                Page {
+                    draws: built.draws,
+                    keeps: declared.device.is_some_and(|device| device.keeps),
+                },
                 !built.facts.tools.is_empty(),
                 floor.is_some(),
             ),
@@ -288,8 +304,10 @@ pub fn verify(manifest: &str, component: &[u8], draws: bool) -> Result<Manifest>
         toml::from_str(manifest).map_err(|error| messages::manifest_differs(&error.to_string()))?;
     let answers = tools::answered(&build::exports(component)?);
     let stores = manifest.database.is_some();
-    let used = needed(&build::imports(component)?, draws, answers, stores);
     let declared = &manifest.capabilities.scopes;
+    let keeps = draws && declared.iter().any(|scope| scope == surfaces::KEEPS_SCOPE);
+    let page = Page { draws, keeps };
+    let used = needed(&build::imports(component)?, page, answers, stores);
     if let Some(extra) = declared.iter().find(|scope| !used.contains(scope)) {
         let what = format!("{extra} is declared but not used");
         return Err(messages::manifest_differs(&what));
@@ -306,15 +324,23 @@ pub fn verify(manifest: &str, component: &[u8], draws: bool) -> Result<Manifest>
 
 #[cfg(test)]
 mod tests {
-    use super::needed;
+    use super::{Page, needed};
 
     #[test]
     fn migrations_ask_for_the_database_also_without_a_query() {
         let logs = ["acloud:platform/log@0.1.0".to_owned()];
         let reads = ["acloud:platform/sql@0.1.0".to_owned()];
 
-        assert!(needed(&logs, false, false, true).contains(&"acloud:platform/sql".to_owned()));
-        assert_eq!(needed(&reads, false, false, true), ["acloud:platform/sql"]);
-        assert!(!needed(&logs, false, false, false).contains(&"acloud:platform/sql".to_owned()));
+        assert!(
+            needed(&logs, Page::default(), false, true).contains(&"acloud:platform/sql".to_owned())
+        );
+        assert_eq!(
+            needed(&reads, Page::default(), false, true),
+            ["acloud:platform/sql"]
+        );
+        assert!(
+            !needed(&logs, Page::default(), false, false)
+                .contains(&"acloud:platform/sql".to_owned())
+        );
     }
 }

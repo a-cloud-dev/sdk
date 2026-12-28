@@ -61,6 +61,20 @@ pub fn no_type_checker() -> Failure {
     )
 }
 
+pub fn keeps_unnamed(place: &str) -> Failure {
+    Failure::with_fix(
+        format!("{place} uses surface.store, but plugin.toml does not say so"),
+        "Add to plugin.toml:\n[device]\nkeeps = true\nAn administrator then reads \"Keep data on the devices of people\". Without it the store answers `unavailable`.",
+    )
+}
+
+pub fn keeps_unused() -> Failure {
+    Failure::with_fix(
+        "plugin.toml has keeps = true under [device], but no script in surface/ uses surface.store",
+        "Remove it from plugin.toml.",
+    )
+}
+
 pub fn wrong_types(shown: &str) -> Failure {
     Failure::with_fix(
         format!("the scripts in surface/ have wrong types\n{}", shown.trim()),
