@@ -11,7 +11,7 @@ use crate::files::{Entry, Grants, Keep, Listing};
 use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::notifications::Notification;
 use crate::render::Format;
-use crate::search::Hit;
+use crate::search::{Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
 use crate::testing::declared::Declared;
 use crate::{Subject, Timestamp, search};
@@ -226,6 +226,20 @@ impl Services for Local {
         limit: u32,
     ) -> Answer<Vec<Hit>> {
         self.0.borrow().find_entries(query, about, limit)
+    }
+
+    fn search_newest(
+        &mut self,
+        query: &str,
+        about: Option<&Subject>,
+        after: Option<&str>,
+        limit: u32,
+    ) -> Answer<Found> {
+        self.0.borrow().newest_entries(query, about, after, limit)
+    }
+
+    fn search_sift(&mut self, query: &str, ids: &[String]) -> Answer<Sifted> {
+        self.0.borrow().sifted_entries(query, ids)
     }
 
     fn search_remove(&mut self, ids: &[String]) -> Answer<()> {

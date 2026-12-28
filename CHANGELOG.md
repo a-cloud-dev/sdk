@@ -7,6 +7,15 @@ page, so that the bar shows it in the language of the person. Delete `name` from
 `page/page.json`; `build` and `check` say so while it is there. The kit and
 `acloud-plugin` have to be updated together for this.
 
+`search::newest("spring")` goes through all hits of the plugin's own search, the last changed
+first: `.about(&folder).after(after).page(50)` gives a page and its `next`, and
+`for hit in search::newest("spring")` turns the pages itself. It needs a cloud that knows
+`search.newest`. In tests a page ends after it looked at 100 entries, as the server ends one
+after a fixed amount of work. `search::sift("spring", &ids)` tells of up to 100 entries which match and which do not, for a
+list the app makes itself; what is in neither is not known yet or not for this person. It needs
+a cloud that knows `search.sift`. **Changed:** in tests `search::find` reads `-word` and
+`"two words"` as the server does.
+
 `acloud::cloud_address()` gives the public address of the cloud as it is set now, for links
 you give away. It needs a cloud that knows `config.address`. In tests
 `app.set_cloud_address("https://cloud.example.com")` sets one.

@@ -6,6 +6,7 @@ mod accounts;
 mod blobs;
 mod connections;
 mod files;
+mod finding;
 pub(super) mod limits;
 mod live;
 mod mail;
