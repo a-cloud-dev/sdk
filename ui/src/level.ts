@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 121
+export const UI_LEVEL = 122
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -60,7 +60,7 @@ SINCE.Access = 110
 SINCE['Access.total'] = 111
 SINCE.Reactions = 112
 Object.assign(SINCE, { 'List.tiles': 114, 'mark:preview': 114, 'Menu.file': 114, 'icon:sheets': 114 })
-Object.assign(SINCE, { 'List.row': 116, 'ListItem.pick': 116, 'mark:cover': 116, 'mark:place': 117, 'Table.small': 119, 'Access.autoFocus': 119, 'Access.first': 119, 'RichText.tools': 120 })
+Object.assign(SINCE, { 'List.row': 116, 'ListItem.pick': 116, 'mark:cover': 116, 'mark:place': 117, 'Table.small': 119, 'Access.autoFocus': 119, 'Access.first': 119, 'RichText.tools': 120, 'SelectionBar.rests': 122, 'ListItem.hold': 122 })
 const OUTSIDE_SINCE: ReadonlySet<string> = new Set(['IconButton', 'Tag', 'StatusChip', 'NavItem'])
 
 const iconUsed = (names: readonly string[]) => new RegExp(`"icon":"(${names.join('|')})"`)
@@ -120,6 +120,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Calendar' && /"(lanes|note)":/.test(JSON.stringify([props.entries, props.lanes])))) names.push('Calendar.sideBySide')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && ['edit', 'choose', 'month'].some((event) => events.includes(event)))) names.push('Calendar.edit')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && events.includes('end'))) names.push('Calendar.end')
+  if (nodes.some(([, type, , events]) => type === 'ListItem' && events.includes('hold'))) names.push('ListItem.hold')
   if (nodes.some(([, type, props]) => type === 'Notice' && /"to":/.test(JSON.stringify(props.actions ?? [])))) names.push('Notice.to')
   const menus = nodes.flatMap(([, type, props]) => (type === 'Menu' ? [props.items] : [props.menu ?? []]))
   if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')

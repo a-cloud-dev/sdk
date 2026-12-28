@@ -543,8 +543,16 @@ while the page scrolls. It draws the cross, the number and, with `total` and `on
 important first: `IconButton`, `Button` and `Menu`. What finds no room, as on a phone, moves
 from the end into the menu with the three dots, together with the entries of your own
 `Menu` with `icon="more"`, where rare actions and deleting belong. Anything else inside,
-such as a `Popover`, always stays. Put the bar where your filters stand, so that the list
-does not jump.
+such as a `Popover`, always stays.
+
+`resting` is what stands there while nothing is chosen: your filters, `Tabs`, a `Row` of chips.
+Bar and filters keep one height, so the rows below do not move by a pixel and the next click
+meets the row it was meant for. Where nothing stands in that place, give `resting={null}`: the
+bar then lies over the top bar of a.cloud, on the desk and on a phone, until nothing is chosen.
+
+`onHold` of a `ListItem` is a long press of a finger, with which people start choosing on a
+phone; the row is not opened by it. In a list whose rows can be dragged a long press drags.
+There is no such thing with a keyboard, so keep the box to tick or an entry of a menu.
 
 ```tsx file=chosen.tsx
 import { AppHeader, definePlugin, IconButton, List, ListItem, Menu, Page, SearchField, SelectionBar, useState, useVisit } from '@a-cloud/ui'
@@ -559,15 +567,20 @@ function Letters({ rows, ids }: { rows: Letter[]; ids: string[] }) {
   return (
     <Page title="Letters">
       <AppHeader title="Letters" />
-      {chosen.length === 0 ? <SearchField label="Find a letter" value={words} onChange={setWords} /> : null}
-      <SelectionBar count={chosen.length} total={ids.length} onAll={() => setChosen(ids)} onClear={() => setChosen([])}>
+      <SelectionBar
+        count={chosen.length}
+        total={ids.length}
+        onAll={() => setChosen(ids)}
+        onClear={() => setChosen([])}
+        resting={<SearchField label="Find a letter" value={words} onChange={setWords} />}
+      >
         <IconButton icon="archive" label="Archive" onPress={() => act('archive')} />
         <IconButton icon="star" label="Star" onPress={() => act('star')} />
         <Menu label="More" icon="more" items={[{ id: 'delete', label: 'Delete', icon: 'trash', danger: true }]} onChoose={act} />
       </SelectionBar>
       <List label="Letters" selectable selected={chosen} onSelect={setChosen}>
         {rows.map((row) => (
-          <ListItem key={row.id} id={row.id} title={row.subject} />
+          <ListItem key={row.id} id={row.id} title={row.subject} onHold={() => setChosen([...chosen, row.id])} />
         ))}
       </List>
     </Page>

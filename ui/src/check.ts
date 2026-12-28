@@ -86,7 +86,7 @@ function parse([id, type, raw, events, children]: WireNode, allow: (path: string
 }
 
 const HOMES: Partial<Record<ComponentName, ComponentName>> = { AppHeader: 'Page', SidePanel: 'Page', ListColumn: 'Page', DockWindow: 'Windows', Ribbon: 'Page', RibbonState: 'Ribbon', FileBar: 'Page', FileBarState: 'FileBar', NavSection: 'Page', NavAction: 'Page', NavItem: 'NavSection', Property: 'Properties' }
-const SPACED: ReadonlyArray<ComponentName> = ['Row', 'AppHeader']
+const SPACED: ReadonlyArray<ComponentName> = ['Row', 'AppHeader', 'SelectionBar']
 
 function misplaced(parent: TreeNode | null, child: TreeNode): boolean {
   if (child.type === 'Page' || child.type === 'Windows') return parent !== null
