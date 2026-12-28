@@ -5,11 +5,15 @@
 //! index the server reads everything again through the function marked
 //! [`search_source`](macro@crate::search_source).
 
+mod newest;
+
 use std::panic::Location;
 
 use serde::Serialize;
 
 use crate::{Result, Subject, Timestamp, db, error::at, host};
+
+pub use newest::{Found, Hits, Newest, newest};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Entry {
@@ -39,10 +43,45 @@ pub struct Hit {
 /// The plugin's own entries the person who asks may see, the best first, by
 /// words and by the start of words in titles. At most 50, none for an empty
 /// query. With `about`, only entries about that thing. Entries put by the same
-/// request are found once it is saved.
+/// request are found once it is saved. [`newest`] goes through all of them.
+///
+/// `-word` leaves out what has the word in its title or text, and `"two words"`
+/// finds them only side by side.
 #[track_caller]
 pub fn find(query: &str, about: Option<&Subject>, limit: u32) -> Result<Vec<Hit>> {
     at(host::search_find(query, about, limit), Location::caller())
+}
+
+/// Entries told apart by a query. See [`sift`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
+pub struct Sifted {
+    pub matching: Vec<String>,
+    pub not_matching: Vec<String>,
+}
+
+/// Tells of the plugin's own entries with these ids which match a query, as
+/// [`find`] matches, and which do not. For a list the plugin makes itself and
+/// narrows by words.
+///
+/// An id in neither list is not known: there is no such entry, the server has
+/// not taken in its last change yet, or the person who asks may not see it. To
+/// leave out what has a word, or to delete the rest, act on `not_matching`,
+/// never on what is missing in `matching`:
+///
+/// ```no_run
+/// # fn delete(_: &[String]) -> acloud::Result<()> { Ok(()) }
+/// # fn all_but_spring(ids: &[String]) -> acloud::Result<()> {
+/// let found = acloud::search::sift("spring", ids)?;
+/// delete(&found.not_matching)
+/// # }
+/// ```
+///
+/// More than 100 ids at once are refused, and so is a query without a word to
+/// look for, such as `-spring` alone.
+#[track_caller]
+pub fn sift(query: &str, ids: &[String]) -> Result<Sifted> {
+    at(host::search_sift(query, ids), Location::caller())
 }
 
 /// Some entries, with where to continue.

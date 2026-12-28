@@ -23,10 +23,14 @@ const TEMPLATES: [&str; 8] = ["docx", "xlsx", "pptx", "pdf", "txt", "json", "bin
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Opens {
+    /// Endings of the file names, without the dot.
     pub extensions: Vec<String>,
+    /// Media types, such as `text/plain`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub types: Vec<String>,
+    /// The page that opens the file. `{file}` is replaced by its id.
     pub path: String,
+    /// Whether the plugin may change the file.
     #[serde(default)]
     pub write: bool,
 }
@@ -35,8 +39,11 @@ pub struct Opens {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Creates {
+    /// The ending of the new file. It has to stand in `[[opens]]` too.
     pub extension: String,
+    /// A file in `assets/` the new one starts as, at most 1 MiB.
     pub template: String,
+    /// What the menu calls it, one text per language.
     pub names: BTreeMap<String, String>,
 }
 

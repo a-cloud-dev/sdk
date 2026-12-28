@@ -29,7 +29,9 @@ pub enum Hosts {
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Connects {
+    /// The ports it connects to, at most 16.
     pub ports: Vec<u16>,
+    /// Names of servers, `*.` before a name for all below it, or `any`.
     pub hosts: Hosts,
     /// Why the plugin needs it, one text per language.
     pub why: Translated,
@@ -38,6 +40,7 @@ pub struct Connects {
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lookups {
+    /// Why the plugin needs it, one text per language.
     pub why: Translated,
 }
 
