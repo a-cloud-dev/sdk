@@ -121,7 +121,7 @@ export type SurfaceArea<Data extends Json = Json> = {
   readonly live: { readonly join: (kind: string, id: string, handlers: LiveHandlers) => Promise<LiveRoom> }
   /**
    * Bytes kept on this device for this person and this plugin, sealed, until they sign out. Never the only place of something.
-   * Not on a cloud below level 129, where it is `undefined`.
+   * Not on a cloud below level 132, where it is `undefined`.
    */
   readonly store: SurfaceStore
 }

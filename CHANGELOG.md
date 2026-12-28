@@ -34,7 +34,7 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.133.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.136.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -49,7 +49,7 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-Since 0.133.0 at level 129 a surface can keep bytes on the device of the person with `surface.store`:
+Since 0.136.0 at level 132 a surface can keep bytes on the device of the person with `surface.store`:
 `get`, `keys`, `change`, `lock` and `clear`, sealed, apart for each person and app, and emptied when they sign out.
 Say so in `plugin.toml` with `[device]` and `keeps = true`: the administrator reads "Keep data on the devices of people"
 and permits it, and `acloud-plugin check` names a script that uses the store without it. `beforeSignOut(sentence)` gives
