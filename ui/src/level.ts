@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 132
+export const UI_LEVEL = 133
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -70,6 +70,7 @@ SINCE.Comment = 128
 Object.assign(SINCE, { 'Section.open': 130, 'Section.short': 130, 'Section.fold': 130, 'Surface.low': 130, 'Attachments.open': 130, 'Attachments.close': 130 })
 SINCE['ListItem.signOnNarrow'] = 131
 SINCE['MultiSelectField.create'] = 132
+SINCE.MomentPicker = 133
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)

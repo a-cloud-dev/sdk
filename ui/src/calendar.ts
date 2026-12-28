@@ -13,6 +13,8 @@ const INSTANT = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,9})?
 
 const inYears = (value: string): boolean => value.slice(0, 4) >= YEARS.first && value.slice(0, 4) <= YEARS.last
 const isInstant = (value: string): boolean => INSTANT.test(value) && isDay(value.slice(0, 10)) && inYears(value)
+/** A moment with its zone, such as `2027-01-04T08:00:00Z` or what `toISOString()` gives. */
+export const instant = v.pipe(v.string(), v.maxLength(40), v.check(isInstant, 'not an instant with a zone'))
 const isShownDay = (value: string): boolean => isDay(value) && inYears(value)
 
 const isZone = (value: string): boolean => {

@@ -356,6 +356,7 @@ definePlugin({ views: { Tasks } })
 | `MultiSelectField` | several choices out of options, such as labels; with `onCreate` a field above them finds one, and a name that is not there yet is offered as a new one: make it, then give it back in `options` and in `values` |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
 | `TimeField` | a time of day, as `HH:MM` or empty; shown as the person's language does, or as `clock` says (`12`, `24`, `auto`, as in `Calendar`). Typed as `16:00`, `1600` or `4 pm`. `compact` keeps the label for screen readers, for a row that says it already |
+| `MomentPicker` | when something shall happen: to send later, to come back, to be reminded. A button (with `icon`, or its words) opens the named moments of `choices`, each with its day and time beside it, and "Day and time" for any other. A choice is `{ label, at }` with a moment as `toISOString()` writes it, or `{ label, in: 20 }` for so many minutes after the press; what has passed is not shown. With `open` there is no button: your page opens it as a dialog, from a key or a menu, and `onClose` tells that it was closed. `onChoose` gets the moment, always one still to come, and closes it by itself. `clock` as in `TimeField` |
 | `Properties` | rows of a thing, each with its label beside the value |
 | `Property` | one row of `Properties`; a field inside it is edited in place; `to` makes the value a link, `copy` puts a button beside it that copies this text |
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |

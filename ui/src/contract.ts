@@ -1,7 +1,7 @@
 import { accessEvents, accessProps } from './access.ts'
 import { attachmentEvents, attachmentProps } from './attachments.ts'
 import { reactionEvents, reactionProps } from './reactions.ts'
-import { calendarEvents, calendarProps, clock, shownDay, weekday } from './calendar.ts'
+import { calendarEvents, calendarProps, clock, instant, shownDay, weekday } from './calendar.ts'
 import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
 import { isDay } from './day.ts'
@@ -52,6 +52,7 @@ const menuItem = v.strictObject({ ...menuEntry, items: v.optional(several(v.stri
 const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multiple: flag }))
 const choosing = { ...menuEntry, file: wantedFiles }
 const choice = v.strictObject({ ...choosing, items: v.optional(several(v.strictObject(choosing), LIMITS.entries, 'menu')) })
+const soon = v.union([v.strictObject({ label: short, at: instant }), v.strictObject({ label: short, in: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(527_040)) })])
 const uploads = v.pipe(v.array(upload), v.minLength(1), v.maxLength(LIMITS.files))
 const picked = v.strictObject({ id: key, files: uploads })
 const action = v.strictObject({ id: key, icon, label: short, text: v.optional(v.pipe(shown(40), v.minLength(1))), pressed: flag, disabled: flag, danger: flag })
@@ -173,6 +174,7 @@ const controls = {
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short, to: v.optional(address), copy: v.optional(address) }, {}),
   TimeField: component('none', { label: short, value: time, error: v.optional(short), disabled: flag, clock, compact: flag }, { change: time }),
+  MomentPicker: component('none', { label: short, icon: v.optional(icon), choices: v.optional(several(soon, LIMITS.hits)), clock, open: flag, disabled: flag }, { choose: instant, close: v.null() }),
   SearchField: component('none', { label: short, value: long, placeholder: v.optional(short), autoFocus: flag, wide: flag }, { change: long, submit: long }),
   ToggleChip: component('none', { label: short, pressed: v.boolean(), mark: v.optional(mark) }, { change: v.boolean() }),
   Spacer: component('none', {}, {}),

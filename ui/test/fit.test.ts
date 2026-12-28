@@ -122,6 +122,7 @@ test('every limit of the contract says whether its content is shown or decides s
       "MultiSelectField.options[].mark.value",
       "DateField.value",
       "DateField.min",
+      "MomentPicker.choices[].at",
       "SearchField.value",
       "ToggleChip.mark.file",
       "ToggleChip.mark.value",
