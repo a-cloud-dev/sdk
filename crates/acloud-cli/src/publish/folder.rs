@@ -63,6 +63,12 @@ impl Folder {
             .and_then(|entry| entry["version"].as_str())
     }
 
+    /// Version and digest of what the index offers.
+    pub fn last(&self, plugin: &str) -> Option<(&str, &str)> {
+        let entry = self.packages.iter().find(|entry| entry["id"] == plugin)?;
+        entry["version"].as_str().zip(entry["sha256"].as_str())
+    }
+
     pub fn address(&self) -> Option<String> {
         self.packages.iter().find_map(|entry| {
             let id = entry["id"].as_str()?;

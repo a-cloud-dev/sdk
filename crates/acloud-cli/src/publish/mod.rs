@@ -1,5 +1,6 @@
 mod checks;
 mod folder;
+mod hosted;
 
 use std::path::{Path, PathBuf};
 
@@ -13,6 +14,7 @@ use crate::project::Project;
 use crate::{Result, api, events, licences, listing, package};
 
 use folder::Folder;
+pub use hosted::publish_hosted;
 
 struct Release {
     bytes: Vec<u8>,
@@ -45,20 +47,6 @@ fn web_address(text: &str) -> Result<String> {
     Ok(format!("{}/", text.trim_end_matches('/')))
 }
 
-fn author(project: &Project) -> Result<String> {
-    let text = project.read(&project.root.join("Cargo.toml"))?;
-    let table: toml::Table = text.parse().unwrap_or_default();
-    let first = table
-        .get("package")
-        .and_then(|package| package.get("authors"))
-        .and_then(toml::Value::as_array)
-        .and_then(|authors| authors.first())
-        .and_then(toml::Value::as_str)
-        .unwrap_or_default();
-    let name = first.split_once('<').map_or(first, |(name, _)| name);
-    Ok(name.trim().to_owned())
-}
-
 fn add(
     project: &Project,
     folder: &mut Folder,
@@ -74,7 +62,7 @@ fn add(
     let file = package::file_name(&project.name, &project.version);
     let download = format!("{base}{place}/{file}");
     let files = package::unpack(&release.bytes)?;
-    let entry = index::entry(&release.bytes, &files, signer, &download, &author(project)?)?;
+    let entry = index::entry(&release.bytes, &files, signer, &download)?;
     let target = folder.root().join(&place);
     for art in &entry.artwork {
         project.write(&target.join(&art.path), &art.bytes)?;
