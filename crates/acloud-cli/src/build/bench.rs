@@ -15,7 +15,7 @@ enum Voice {
 pub struct Bench {
     pub(super) profile: Profile,
     voice: Voice,
-    pub(super) page: page::Builder,
+    pub(super) page: page::Workplace,
 }
 
 impl Bench {
@@ -23,7 +23,7 @@ impl Bench {
         Self {
             profile,
             voice,
-            page: page::Builder::default(),
+            page: page::Workplace::default(),
         }
     }
 

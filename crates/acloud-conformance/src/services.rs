@@ -356,6 +356,11 @@ impl directory::Host for Journal {
         Ok(people.iter().map(|_| None).collect())
     }
 
+    fn time_zones(&mut self, people: Vec<String>) -> Answer<Vec<Option<String>>> {
+        self.note(format!("time-zones {}", people.join(" ")));
+        Ok(people.iter().map(|_| None).collect())
+    }
+
     fn by_address(&mut self, addresses: Vec<String>) -> Answer<Vec<Option<directory::Party>>> {
         self.note(format!("by-address {}", addresses.join(" ")));
         Ok(addresses.iter().map(|_| None).collect())

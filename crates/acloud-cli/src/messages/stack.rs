@@ -91,7 +91,7 @@ pub fn server_program_stopped(log: &Path) -> Failure {
 pub fn port_taken(port: u16) -> Failure {
     Failure::with_fix(
         format!("something else already listens on 127.0.0.1:{port}"),
-        "Stop it, or stop the other acloud-plugin dev of this plugin.",
+        "Stop it, or unset ACLOUD_DEV_PORT: without it dev takes a free port by itself.",
     )
 }
 

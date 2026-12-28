@@ -59,6 +59,15 @@ pub fn accounts(people: &[&str]) -> Result<Vec<Option<String>>> {
     in_chunks(people, host::accounts, Location::caller())
 }
 
+/// The time zones these people keep, such as `Europe/Berlin`, in the same order, to
+/// say what day it is for them. `None` for who keeps none yet, for ids nobody has and
+/// for people the one who asks may not see. A job and an event handler have no person:
+/// they get the zones of people who own or were given something of this plugin.
+#[track_caller]
+pub fn time_zones(people: &[&str]) -> Result<Vec<Option<String>>> {
+    in_chunks(people, host::time_zones, Location::caller())
+}
+
 /// Whom these addresses belong to, in the same order: `mailto:b@example.org`,
 /// `b@example.org` or an account name. An email address counts once an
 /// administrator or a verified sign-in has confirmed it, and then wins over an

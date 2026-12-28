@@ -2,7 +2,18 @@
 
 ## [Unreleased]
 
+`directory::time_zones(&["7", "9"])` gives the time zones of people by their ids, also in a
+job, for people who own or were given something of the plugin. It needs a cloud that knows
+`time-zones`. In tests `stand_ins().set_time_zone("7", "Europe/Berlin")` sets one, and
+`me()?.time_zone` gives it too.
+
 `acloud-plugin dev` stops at once with Ctrl-C, also while it builds or your a.cloud is still installing.
+
+`acloud-plugin dev` takes another free port when the one of its last run is in use, so any number
+of plugins can be developed at the same time. `ACLOUD_DEV_PORT` still names a fixed one.
+
+The first build of a page is faster: npm installs its packages while the code is compiled,
+and a missing Node is told at once instead of after the compiler.
 
 `acloud-plugin sign <file>.acpkg` signs a package that is already built, without its plugin.
 

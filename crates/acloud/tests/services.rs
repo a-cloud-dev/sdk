@@ -106,6 +106,13 @@ mod background {
         acloud::log::info!("cleaned");
         Ok(())
     }
+
+    #[job]
+    fn remind() -> Result<()> {
+        let zones = acloud::directory::time_zones(&["7", "8", "9"])?;
+        acloud::log::info!("{zones:?}");
+        Ok(())
+    }
 }
 
 #[acloud::events]
@@ -260,6 +267,27 @@ fn an_entry_is_found_by_whoever_can_read_what_it_is_about() -> Result<()> {
     assert!(!theirs(&mut app));
     let unseen = app.run(|| indexed(Subject::new("wish", 1)));
     assert!(format!("{unseen:?}").contains("nobody can see `wish`: declare the resource"));
+    Ok(())
+}
+
+#[test]
+fn a_job_gets_the_time_zones_of_people_who_were_given_something() -> Result<()> {
+    let mut app = app()?;
+    for (id, name) in [("7", "Rosa"), ("8", "Ben"), ("9", "Ida")] {
+        app.stand_ins().add_person(id, name);
+        app.stand_ins().set_time_zone(id, "Asia/Tokyo");
+    }
+    app.stand_ins().add_group("4", "Pilots", &["8"]);
+    app.run(|| {
+        Note::item(1).register()?;
+        Note::item(1).share(&Grantee::User("7".to_owned()), &["view"])?;
+        Note::item(1).share(&Grantee::Group("4".to_owned()), &["view"])
+    })?;
+
+    app.run_job("remind", "")?;
+
+    let told = r#"[Some("Asia/Tokyo"), Some("Asia/Tokyo"), None]"#;
+    assert!(app.log().join("\n").contains(told), "{:?}", app.log());
     Ok(())
 }
 
