@@ -41,6 +41,30 @@ export type LiveRoom = {
   readonly leave: () => Promise<void>
 }
 
+/**
+ * Why the store refused: `invalid` name or value, `too-large`, `full`, `emptied` by the browser, `unavailable` for now,
+ * `ended` with the sign-in or the app, `damaged` value. It is the `code` of the error.
+ */
+export type SurfaceStoreCode = 'invalid' | 'too-large' | 'full' | 'emptied' | 'unavailable' | 'ended' | 'damaged'
+
+export type SurfaceStoreChange = {
+  /** A `Map` when a name could be `__proto__`. */
+  readonly put?: Readonly<Record<string, Uint8Array>> | ReadonlyMap<string, Uint8Array>
+  readonly delete?: Iterable<string>
+}
+
+export type SurfaceStore = {
+  /** The values in the order of `names`, `undefined` for one that is not there. */
+  readonly get: (names: Iterable<string>) => Promise<(Uint8Array | undefined)[]>
+  readonly keys: (prefix?: string) => Promise<string[]>
+  /** All or nothing, and answered only once it is kept on the disk. */
+  readonly change: (change: SurfaceStoreChange) => Promise<void>
+  /** Runs `work` while no other tab of the person holds `name`. The end of the page frees it. */
+  readonly lock: <Answer>(name: string, work: () => Answer | Promise<Answer>) => Promise<Answer>
+  /** Throws everything away and begins anew. The only call that is answered after `emptied`. */
+  readonly clear: () => Promise<void>
+}
+
 /** What the default export of a script in `surface/` gets. */
 export type SurfaceArea<Data extends Json = Json> = {
   /** The `data` property of the element. */
@@ -90,6 +114,11 @@ export type SurfaceArea<Data extends Json = Json> = {
   readonly dialog: AskDialog
   /** Channels in which several people work on one subject at once. */
   readonly live: { readonly join: (kind: string, id: string, handlers: LiveHandlers) => Promise<LiveRoom> }
+  /**
+   * Bytes kept on this device for this person and this plugin, sealed, until they sign out. Never the only place of something.
+   * Not on a cloud below level 129, where it is `undefined`.
+   */
+  readonly store: SurfaceStore
 }
 
 export type DrawSurface<Data extends Json = Json> = (surface: SurfaceArea<Data>) => void | Promise<void>

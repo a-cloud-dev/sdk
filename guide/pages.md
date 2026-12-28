@@ -1381,7 +1381,7 @@ its types.
 - Names under `paths` in `page/tsconfig.json`, such as `"@/*": ["../shared/*"]`,
   also lead the build of the page.
 
-The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage, no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`. `avatarLook(name, square)` of `@a-cloud/ui/surface` gives `initials`, `background`, `color` and `radius` to draw a person or a thing as the pages do.
+The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage besides [`store`](#keeping-something-on-the-device), no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`. `avatarLook(name, square)` of `@a-cloud/ui/surface` gives `initials`, `background`, `color` and `radius` to draw a person or a thing as the pages do.
 
 | On `surface` | What it does |
 | --- | --- |
@@ -1400,6 +1400,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `onHold(element, fn)` | a finger or pen held on `element` for half a second and lifted, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `dialog({ title, confirm, fields })`, or `tabs` | asks with a dialog of a.cloud, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `live.join(kind, id, handlers)` | a channel several people work in at once, see [Live rooms](#live-rooms) |
+| `store` | keeps bytes on this device, see [Keeping something on the device](#keeping-something-on-the-device) |
 
 ### The look of a surface
 
@@ -1655,6 +1656,84 @@ The element decides how high the surface is and whether it starts with the keybo
   Both only move the keyboard while the page is in front.
 - The first press into it has the focus already, also when you call `preventDefault` on `mousedown`, so it may open a menu or a dialog.
 - The keys of a.cloud work in it as on the page: Ctrl+K or ⌘K, `?` for the list of keys, `g f` and the like, unless somebody is writing. A field, a `contenteditable` and whatever has the role of a textbox, a list box or a menu count as writing by themselves; give a drawing where typing begins at once, such as a cell of a sheet, `data-typing-area`. A key you handle yourself with `preventDefault` stays yours. So you need no window for keys of your own: tell them with `Hotkey` without `onPress`.
+
+### Keeping something on the device
+
+`surface.store` keeps bytes on the device of the person: keys that must never reach the
+server, or a draft for a place without a network. It belongs to one person and your plugin.
+Nobody names either, so no plugin can ask for the store of another. It needs level 129.
+
+```ts file=surface/drafts.ts
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+
+const DRAFT = 'draft/today'
+const reasonOf = (cause: unknown): unknown => (typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : undefined)
+
+export default async function draw(surface: SurfaceArea): Promise<void> {
+  const { store } = surface
+  const field = document.createElement('textarea')
+  document.body.append(field)
+
+  const load = async (): Promise<void> => {
+    const [kept] = await store.get([DRAFT])
+    field.value = new TextDecoder().decode(kept)
+  }
+  try {
+    await load()
+  } catch (cause) {
+    if (reasonOf(cause) !== 'emptied') return surface.send('not-kept', String(reasonOf(cause)))
+    surface.send('lost')
+    await store.clear()
+  }
+
+  field.addEventListener('change', () => {
+    store
+      .change({ put: { [DRAFT]: new TextEncoder().encode(field.value) } })
+      .then(() => surface.send('kept'))
+      .catch((cause) => surface.send('not-kept', String(reasonOf(cause))))
+  })
+}
+```
+
+- `get(names)` answers in the order of the names, `undefined` for what is not there.
+  `keys(prefix)` lists names. Ask for everything at once instead of one after the other.
+- `change({ put, delete })` happens as a whole or not at all, also when the tab is closed
+  in the middle. Once it is answered, it is on the disk.
+- Two tabs are one device and share the store. Read and change inside
+  `store.lock('name', async () => { … })` when the new value depends on the old one.
+  Do not take the same name again inside: it would wait for itself.
+- At most about 80 calls in a second are sent; more wait. One change can hold many values.
+
+An error has a `code`:
+
+| `code` | What happened | What to do |
+| --- | --- | --- |
+| `invalid`, `too-large` | the name, the value or the message is not allowed | fix the call |
+| `full` | the limit of your plugin, or no room on the device. Nothing was changed | delete something, or say so |
+| `emptied` | there was a store, and the browser threw it away | tell the person, get the data back, then `clear()` |
+| `unavailable` | private window, no network at the first use, session ran out, app switched off | say so and try later. Do not begin anew |
+| `ended` | the person signed out, or another one came, or the app was removed | stop |
+| `damaged` | a value was changed outside of the store | take it as lost |
+
+| Limit | |
+| --- | --- |
+| a name | 200 characters |
+| a value | 1 MiB |
+| one change | 16 MiB |
+| the store of a person in your plugin | 64 MiB and 50,000 values |
+| locks held or waited for in a surface | 32 |
+
+The store is emptied when the person signs out. When their sign-in is ended from another
+device or your plugin is removed, it is emptied as soon as a page of a.cloud opens here again. It stays when the session only ran out, for the
+same person, and when your plugin is updated: old data meets new code, so write a version
+into it. Never keep the only copy of something here without telling the person how to get
+it back. A browser may throw everything away, and when it also throws its cookies away,
+`emptied` cannot be told from a store that was never used.
+
+Values are encrypted with a key that no script can read out, and bound to their name and
+place. That helps against somebody who finds a copied value or swaps two of them. It does not help against
+whoever controls the unlocked browser, nor against the server that delivers the page.
+Names are not encrypted: write nothing secret into them.
 
 ### The bar of an open file
 
