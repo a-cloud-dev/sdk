@@ -4,11 +4,13 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use heck::ToUpperCamelCase;
+use serde_json::{Map, Value};
 
 use crate::facts::{Facts, Route};
+use crate::listing::Translated;
 use crate::project::Project;
 use crate::schema::{Column, Table};
-use crate::{Failure, Result, surfaces};
+use crate::{Failure, Result, messages, surfaces};
 
 mod builder;
 mod packages;
@@ -25,6 +27,8 @@ pub struct Workplace {
 }
 
 pub const MAX_PAGE_BYTES: usize = 250_000;
+/// The languages a.cloud shows a page in.
+const SHOWN: [&str; 2] = ["en", "de"];
 const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 
 fn field_type(column: &Column) -> String {
@@ -199,6 +203,22 @@ pub(crate) fn finish(project: &Project, facts: &Facts, page: &mut Workplace) -> 
         builder.ask(project)?;
     }
     require_small(builder.answer(project)?)
+}
+
+/// Puts the name of the listing into the built page, for the bar.
+pub(crate) fn name(project: &Project, names: &Translated) -> Result<()> {
+    if !is_there(project) {
+        return Ok(());
+    }
+    let path = project.output().join("page.json");
+    let built = project.read(&path)?;
+    let mut page: Map<String, Value> =
+        serde_json::from_str(&built).map_err(messages::unreadable_build)?;
+    let shown = SHOWN.iter().filter_map(|code| names.get_key_value(*code));
+    let shown = shown.map(|(code, name)| (code.clone(), Value::from(name.as_str())));
+    page.insert("name".to_owned(), Value::Object(shown.collect()));
+    let named = Value::Object(page).to_string();
+    project.write(&path, named.as_bytes())
 }
 
 #[cfg(test)]

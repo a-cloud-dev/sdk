@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { gzipSync } from 'node:zlib'
-import { pageManifest } from '@a-cloud/ui/manifest'
+import { pageDescription } from '@a-cloud/ui/manifest'
 import { context } from 'esbuild'
 import * as v from 'valibot'
 import { pathsOf } from './paths.mjs'
@@ -24,7 +24,8 @@ function manifest() {
   const file = join(root, 'page', 'page.json')
   const written = JSON.parse(readFileSync(file, 'utf8'))
   if (written.surfaces) throw new Error('page/page.json: surfaces: leave it out, every script in surface/ gets its entry by itself')
-  const parsed = v.safeParse(pageManifest, written)
+  if ('name' in written) throw new Error('page/page.json: name: delete it, the name of your plugin stands in listing.toml under [names]')
+  const parsed = v.safeParse(pageDescription, written)
   if (parsed.success) return parsed.output
   const [issue] = parsed.issues
   throw new Error(`page/page.json: ${v.getDotPath(issue) ?? 'file'}: ${issue.message}`)

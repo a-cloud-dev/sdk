@@ -12,7 +12,7 @@ use crate::outgoing;
 use crate::project::Project;
 use crate::stack::{Database, secrets};
 use crate::{
-    Failure, Result, declared, events, licences, listing, messages, openers, origin, package,
+    Failure, Result, declared, events, licences, listing, messages, openers, origin, package, page,
     schema, surfaces,
 };
 
@@ -26,6 +26,7 @@ pub fn build(project: &Project, bench: &mut Bench) -> Result<Output> {
     let listing = listing::load(project)?;
     let declared = declared::load(project)?;
     let built = build::compiled(project, bench)?;
+    page::name(project, &listing.names)?;
     declared.compare(&built.imports)?;
     outgoing::compare(&declared, &built)?;
     declared.compare_served(&build::exports(&built.component)?)?;

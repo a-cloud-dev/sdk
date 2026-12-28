@@ -9,6 +9,7 @@ use common::{TestResult, Workshop};
 use running::{Developing, program, signed_in};
 use serde_json::Value;
 
+const LANGUAGE: &str = "acloud.locale";
 const CONTENT: &str = "A plan that was made up for this test.";
 
 fn page(session: &mut Session, path: &str) -> Result<Value, Box<dyn std::error::Error>> {
@@ -42,11 +43,35 @@ fn attach(session: &mut Session, file: &str) -> TestResult {
     Ok(())
 }
 
+/// Says everything in German too, the name in other words.
+fn say_it_in_german(workshop: &Workshop) -> TestResult {
+    let path = workshop.root.join("papers/listing.toml");
+    let english = std::fs::read_to_string(&path)?;
+    let lines = english
+        .lines()
+        .map(|line| match line.strip_prefix("en = ") {
+            Some("\"Papers\"") => format!("{line}\nde = \"Papiere\"\n"),
+            Some(text) => format!("{line}\nde = {text}\n"),
+            None => format!("{line}\n"),
+        });
+    Ok(std::fs::write(&path, lines.collect::<String>())?)
+}
+
+fn the_bar_shows_the_name_of_the_listing(session: &mut Session) -> TestResult {
+    for (language, name) in [("de", "Papiere"), ("en", "Papers")] {
+        let chosen = session.cookies.insert(LANGUAGE.into(), language.into());
+        let shown = page(session, "/apps/papers")?;
+        assert_eq!(shown["props"]["plugin"]["name"], name, "{chosen:?} {shown}");
+    }
+    Ok(())
+}
+
 #[test]
 #[ignore = "needs a.cloud: its program in ACLOUD_BINARY or a built checkout in ACLOUD_SOURCE"]
 fn a_new_plugin_with_files_shows_its_page_and_takes_a_file() -> TestResult {
     let workshop = Workshop::new("page")?;
     workshop.succeed("", &["new", "papers", "--files"]);
+    say_it_in_german(&workshop)?;
     workshop.succeed("papers", &["test"]);
     workshop.succeed("papers", &["build"]);
     let program = program()?;
@@ -60,6 +85,7 @@ fn a_new_plugin_with_files_shows_its_page_and_takes_a_file() -> TestResult {
     assert_eq!(empty["component"], "plugins/View", "{empty}");
     assert_eq!(empty["props"]["view"], "Documents", "{empty}");
 
+    the_bar_shows_the_name_of_the_listing(&mut session)?;
     let file = upload(&mut session)?;
     attach(&mut session, &file)?;
     let filled = page(&mut session, "/apps/papers")?;
