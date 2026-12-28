@@ -70,7 +70,6 @@ pub fn entry(
     files: &BTreeMap<String, Vec<u8>>,
     signer: &Signer,
     download: &str,
-    author: &str,
 ) -> Result<Entry> {
     let manifest = manifest_of(files)?;
     let art = artwork(&manifest, files);
@@ -90,10 +89,15 @@ pub fn entry(
         "name": manifest.name,
         "version": manifest.version,
         "description": manifest.description,
-        "author": author,
+        "author": manifest.author,
         "category": manifest.category,
         "runtime": manifest.runtime,
+        "minAcloud": manifest.min_acloud,
         "scopes": manifest.capabilities.scopes,
+        "httpHosts": manifest.capabilities.http,
+        "ports": manifest.ports,
+        "connects": manifest.connects,
+        "lookups": manifest.lookups,
         "events": manifest.events,
         "names": manifest.names,
         "summaries": manifest.summaries,

@@ -21,7 +21,7 @@ fn field(package: &toml::Table, name: &str) -> Result<String> {
         .ok_or_else(|| messages::missing_field(name))
 }
 
-fn is_version(version: &str) -> bool {
+pub(crate) fn is_version(version: &str) -> bool {
     let parts: Vec<&str> = version.split('.').collect();
     parts.len() == 3 && version.len() <= 32 && parts.iter().all(|part| part.parse::<u64>().is_ok())
 }
@@ -50,6 +50,21 @@ impl Project {
             name,
             version,
         })
+    }
+
+    /// The first of `authors` in Cargo.toml without the address, or nothing.
+    pub fn author(&self) -> String {
+        let text = std::fs::read_to_string(self.root.join("Cargo.toml")).unwrap_or_default();
+        let table: toml::Table = text.parse().unwrap_or_default();
+        let first = table
+            .get("package")
+            .and_then(|package| package.get("authors"))
+            .and_then(toml::Value::as_array)
+            .and_then(|authors| authors.first())
+            .and_then(toml::Value::as_str)
+            .unwrap_or_default();
+        let name = first.split_once('<').map_or(first, |(name, _)| name);
+        name.trim().to_owned()
     }
 
     /// Where `acloud-plugin build` puts its files.

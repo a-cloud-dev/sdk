@@ -16,6 +16,8 @@ use crate::outgoing::{Connects, Lookups};
 use crate::project::Project;
 use crate::{Result, messages, surfaces, tools};
 
+/// The first a.cloud that offers everything in `wit/` and in the kit.
+const MIN_ACLOUD: &str = "0.8.0";
 const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.
 const SERVICE: &str = "acloud:service/";
@@ -70,6 +72,12 @@ pub struct Manifest {
     pub name: String,
     pub version: String,
     pub description: String,
+    /// Who makes the plugin: the first of `authors` in Cargo.toml.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub author: String,
+    /// The oldest a.cloud it runs on.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub min_acloud: String,
     pub category: String,
     pub icon: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -232,6 +240,8 @@ pub fn derive(
         name: english(&listing.names),
         version: project.version.clone(),
         description: english(&listing.summaries),
+        author: project.author(),
+        min_acloud: MIN_ACLOUD.to_owned(),
         category: listing.category,
         icon: listing.icon,
         video: listing.video,
