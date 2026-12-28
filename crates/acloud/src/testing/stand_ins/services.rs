@@ -375,6 +375,11 @@ impl Services for Local {
         self.with(|held| people.iter().map(|id| held.account_of(id)).collect())
     }
 
+    fn time_zones(&mut self, people: &[String]) -> Answer<Vec<Option<String>>> {
+        limits::lookup(people.len())?;
+        self.with(|held| people.iter().map(|id| held.zone_shown(id)).collect())
+    }
+
     fn by_address(&mut self, addresses: &[String]) -> Answer<Vec<Option<Party>>> {
         self.person()?;
         limits::lookup(addresses.len())?;

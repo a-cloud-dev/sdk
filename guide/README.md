@@ -436,6 +436,10 @@ id. `directory::accounts(&["7", "9"])` gives the names they sign in with, and
 guest of a meeting or the sender of a message. Both answer in the order you asked,
 with `None` for nobody and for people the person who asks may not see; you cannot
 tell the two apart. Only confirmed email addresses count.
+`directory::time_zones(&["7", "9"])` gives the time zones they keep, in the same way:
+a reminder of a job is due on the day it is for them, not for the server. A job gets
+the zones of people who own or were given something of yours. `me()?.time_zone` is your
+own person's, `None` until they or their browser have said it.
 `directory::members("4", None, 200)` gives the people in a group, page by page, to
 whoever is in it and to administrators; who left is missing at once. A job reads the
 groups that something of yours is shared with, to tell people, never to show the list.

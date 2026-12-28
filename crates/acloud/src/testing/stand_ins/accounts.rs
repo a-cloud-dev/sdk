@@ -13,6 +13,7 @@ const MEMBERS: u32 = 200;
 pub(in crate::testing) struct Account {
     name: Option<String>,
     address: Option<String>,
+    time_zone: Option<String>,
     is_administrator: bool,
 }
 
@@ -82,6 +83,29 @@ impl StandIns {
     /// Gives a person an email address the administrator has confirmed.
     pub fn confirm_address(&mut self, person: &str, address: &str) {
         self.accounts.entry(person.to_owned()).or_default().address = Some(address.to_owned());
+    }
+
+    /// Sets the time zone a person keeps, such as `Europe/Berlin`, as
+    /// [`me`](crate::me) and [`time_zones`](crate::directory::time_zones) give it. An
+    /// empty one is none.
+    pub fn set_time_zone(&mut self, person: &str, zone: &str) {
+        let zone = Some(zone.to_owned()).filter(|zone| !zone.is_empty());
+        self.accounts
+            .entry(person.to_owned())
+            .or_default()
+            .time_zone = zone;
+    }
+
+    pub(in crate::testing) fn time_zone(&self, person: &str) -> Option<String> {
+        self.accounts.get(person)?.time_zone.clone()
+    }
+
+    pub(super) fn zone_shown(&self, person: &str) -> Option<String> {
+        let is_shown = match self.background {
+            true => self.sharing.has_anything(person),
+            false => self.everybody().any(|party| party.id == person),
+        };
+        self.time_zone(person).filter(|_| is_shown)
     }
 
     pub(in crate::testing) fn account(&self, person: &str) -> String {

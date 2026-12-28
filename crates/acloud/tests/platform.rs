@@ -315,6 +315,26 @@ fn accounts_and_addresses_name_only_people_who_are_known() -> Result<()> {
     })
 }
 
+#[test]
+fn the_time_zones_of_known_people_come_in_the_order_asked() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("3", "Grace Hopper");
+    app.stand_ins().set_time_zone("3", "Asia/Tokyo");
+    app.stand_ins().set_time_zone("9", "Europe/Berlin");
+
+    app.run(|| {
+        let zones = directory::time_zones(&["1", "9", "3"])?;
+        assert_eq!(zones, [None, None, Some("Asia/Tokyo".to_owned())]);
+        assert_eq!(me()?.time_zone, None);
+        Ok(())
+    })?;
+    app.stand_ins().set_time_zone("1", "Europe/Berlin");
+    app.run(|| {
+        assert_eq!(me()?.time_zone.as_deref(), Some("Europe/Berlin"));
+        Ok(())
+    })
+}
+
 fn count(app: &mut TestApp, group: &str) -> std::result::Result<usize, u16> {
     let found = app.run(|| directory::members(group, None, 10));
     found
