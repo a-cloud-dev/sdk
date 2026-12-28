@@ -10,7 +10,7 @@ use crate::directory::{Party, PartyKind};
 use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
 use crate::notifications::Notification;
 use crate::render::Format;
-use crate::search::{Entry as SearchEntry, Hit};
+use crate::search::{Entry as SearchEntry, Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
 use crate::{Subject, Timestamp};
 
@@ -145,24 +145,46 @@ pub(crate) fn file_set_preview(id: &str, picture: &str, version: &str) -> Answer
     Ok(wit_files::set_preview(id, picture, version)?)
 }
 
-pub(crate) fn search_find(query: &str, about: Option<&Subject>, limit: u32) -> Answer<Vec<Hit>> {
-    let about = about.map(subject);
-    let found = wit_search::find(query, about.as_ref(), limit)?;
-    let hit = |found: wit_search::Hit| Hit {
+fn hit(found: wit_search::Hit) -> Hit {
+    let about = found.about.into_iter().map(|one| Subject {
+        kind: one.kind,
+        id: one.id,
+    });
+    Hit {
         id: found.id,
-        about: found
-            .about
-            .into_iter()
-            .map(|one| Subject {
-                kind: one.kind,
-                id: one.id,
-            })
-            .collect(),
+        about: about.collect(),
         title: found.title,
         snippet: found.snippet,
         path: found.path,
         changed_at: Timestamp::from_unix_micros(found.changed_at),
-    };
+    }
+}
+
+pub(crate) fn search_newest(
+    query: &str,
+    about: Option<&Subject>,
+    after: Option<&str>,
+    limit: u32,
+) -> Answer<Found> {
+    let about = about.map(subject);
+    let page = wit_search::newest(query, about.as_ref(), after, limit)?;
+    Ok(Found {
+        hits: page.hits.into_iter().map(hit).collect(),
+        next: page.next,
+    })
+}
+
+pub(crate) fn search_sift(query: &str, ids: &[String]) -> Answer<Sifted> {
+    let found = wit_search::sift(query, ids)?;
+    Ok(Sifted {
+        matching: found.matching,
+        not_matching: found.not_matching,
+    })
+}
+
+pub(crate) fn search_find(query: &str, about: Option<&Subject>, limit: u32) -> Answer<Vec<Hit>> {
+    let about = about.map(subject);
+    let found = wit_search::find(query, about.as_ref(), limit)?;
     Ok(found.into_iter().map(hit).collect())
 }
 

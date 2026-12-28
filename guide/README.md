@@ -445,7 +445,37 @@ whoever is in it and to administrators; who left is missing at once. A job reads
 groups that something of yours is shared with, to tell people, never to show the list.
 
 There are more: `acloud::blobs` for content and `acloud::search` to be findable. `search::find` searches your own
-entries, as far as the person who asks may see them. To open something to all,
+entries, as far as the person who asks may see them, and gives the 50 best. To go through
+all of them, the last changed first, there is `search::newest`:
+
+```rust
+#[derive(Deserialize)]
+struct Search {
+    words: String,
+    after: Option<String>,
+}
+
+#[get("/found", read_only)]
+fn found(asked: Query<Search>) -> Result<Json<search::Found>> {
+    search::newest(&asked.words).after(asked.after.as_deref()).page(50).map(Json)
+}
+```
+
+Give `next` back as `after` until there is none. Only `next` tells whether there is more:
+a page can hold fewer hits than you asked for, even none, when the server has looked for
+long enough or left out what the person may not see. In a test this happens after 100
+entries, so that a test finds a list that stops too early. A `next` belongs to one search
+of one person; another is refused with 422. `for hit in search::newest("spring")` turns
+the pages itself. In both searches `-word` leaves out what has the word in its title or
+text, and `"two words"` have to stand side by side.
+
+An app that finds things in its own table and narrows them by words asks
+`search::sift("spring", &ids)` for up to 100 entries at a time. It answers with
+`matching` and `not_matching`. An id in neither is not known: the server has not taken in
+its last change yet, the person may not see it, or there is no such entry. So for "all of
+Pia's mails without spring" take `not_matching`, never "what is missing in `matching`".
+
+To open something to all,
 share it with `Grantee::Everyone`; `send_to_everyone()` tells everybody who may
 see what a notification is about. A route that takes an `acloud::blobs::Blob` receives a file of up to 256 KiB,
 the most the server takes in one request;

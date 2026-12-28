@@ -10,7 +10,7 @@ use crate::files::{Entry, Grants, Keep, Listing};
 use crate::http::Method;
 use crate::notifications::Notification;
 use crate::render::Format;
-use crate::search::{Entry as SearchEntry, Hit};
+use crate::search::{Entry as SearchEntry, Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
 use crate::{Subject, Timestamp};
 
@@ -109,6 +109,18 @@ pub trait Services {
         _about: Option<&Subject>,
         _limit: u32,
     ) -> Answer<Vec<Hit>> {
+        not_offered()
+    }
+    fn search_newest(
+        &mut self,
+        _query: &str,
+        _about: Option<&Subject>,
+        _after: Option<&str>,
+        _limit: u32,
+    ) -> Answer<Found> {
+        not_offered()
+    }
+    fn search_sift(&mut self, _query: &str, _ids: &[String]) -> Answer<Sifted> {
         not_offered()
     }
     fn search_remove(&mut self, _ids: &[String]) -> Answer<()> {
@@ -245,6 +257,8 @@ forward! {
     withdraw(about: &Subject) -> ();
     search_put(entries: &[SearchEntry]) -> ();
     search_find(query: &str, about: Option<&Subject>, limit: u32) -> Vec<Hit>;
+    search_newest(query: &str, about: Option<&Subject>, after: Option<&str>, limit: u32) -> Found;
+    search_sift(query: &str, ids: &[String]) -> Sifted;
     search_remove(ids: &[String]) -> ();
     changed(about: &Subject) -> ();
     tell(name: &str, text: &str) -> ();

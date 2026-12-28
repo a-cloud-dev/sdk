@@ -98,6 +98,12 @@ fn run(name: &str) -> Result<()> {
         "job-enters-a-room" => page.live().read().map(drop),
         "job-unregisters" => Page::item(name).unregister(),
         "job-reads-shares" => page.shares().map(drop),
+        "sift-101-entries" => {
+            let ids: Vec<String> = (0..101).map(|id| id.to_string()).collect();
+            search::sift("harbour", &ids).map(drop)
+        }
+        "sift-without-a-word" => search::sift("-harbour", &[]).map(drop),
+        "job-searches-the-newest" => search::newest("harbour").page(10).map(drop),
         "job-searches" => search::find("harbour", None, 10).map(drop),
         "job-finds-people" => directory::find("a", 10).map(drop),
         "job-reads-a-group" => directory::members("4", None, 10).map(drop),
