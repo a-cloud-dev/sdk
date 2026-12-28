@@ -1,7 +1,7 @@
 use std::ffi::OsString;
-use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::time::{Duration, Instant};
 
 use super::install::{self, Kept};
 use super::lock::Lock;
@@ -18,6 +18,9 @@ const PORTS_CERTIFICATE: &str = "PLUGIN_TLS_CERT";
 const PORTS_KEY: &str = "PLUGIN_TLS_KEY";
 
 const HERE: &str = "127.0.0.1";
+
+const LEAVE: Duration = Duration::from_secs(3);
+const LOOK_AGAIN: Duration = Duration::from_millis(20);
 
 pub enum Choice<'a> {
     Server(&'a str),
@@ -36,8 +39,7 @@ impl Drop for Owned {
         let stopped = match self {
             Self::Nothing => Ok(()),
             Self::Program(child, database) => {
-                let _ = child.kill();
-                let _ = child.wait();
+                end(child);
                 match database {
                     Database::Container(stack, _) => stack.stop(),
                     _ => Ok(()),
@@ -86,10 +88,21 @@ impl Backend {
     }
 }
 
-fn require_free(port: u16) -> Result<()> {
-    TcpListener::bind(("127.0.0.1", port))
-        .map(drop)
-        .map_err(|_| messages::port_taken(port))
+/// Asks first: a server that leaves by itself is not waited for by the next one.
+fn end(server: &mut Child) {
+    if !matches!(server.try_wait(), Ok(None)) {
+        return;
+    }
+    let asked = Command::new("kill").arg(server.id().to_string()).status();
+    let since = Instant::now();
+    while asked.as_ref().is_ok_and(ExitStatus::success) && since.elapsed() < LEAVE {
+        if !matches!(server.try_wait(), Ok(None)) {
+            return;
+        }
+        std::thread::sleep(LOOK_AGAIN);
+    }
+    let _ = server.kill();
+    let _ = server.wait();
 }
 
 fn server_folder(program: &Path) -> Option<PathBuf> {
@@ -148,7 +161,6 @@ fn launch(program: &Path, database: &str, port: u16, secrets: &Secrets) -> Resul
 }
 
 fn program(path: &Path, plugin: &str, secrets: &Secrets, port: u16) -> Result<Owned> {
-    require_free(port)?;
     let database = Database::open(plugin, "database", secrets)?;
     let child = launch(path, database.url(), port, secrets)?;
     let mut owned = Owned::Program(child, database);

@@ -4,6 +4,12 @@
 
 `acloud-plugin dev` stops at once with Ctrl-C, also while it builds or your a.cloud is still installing.
 
+`acloud-plugin dev` takes another free port when the one of its last run is in use, so any number
+of plugins can be developed at the same time. `ACLOUD_DEV_PORT` still names a fixed one.
+
+The first build of a page is faster: npm installs its packages while the code is compiled,
+and a missing Node is told at once instead of after the compiler.
+
 `acloud-plugin sign <file>.acpkg` signs a package that is already built, without its plugin.
 
 `acloud-plugin package`, `publish` and `dev` stop at once when a file that `licences/list.toml`
