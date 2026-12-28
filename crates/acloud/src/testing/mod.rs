@@ -120,6 +120,12 @@ impl TestApp {
         state.settings.insert(name.to_owned(), value);
     }
 
+    /// Sets the public address of the cloud, as
+    /// [`cloud_address`](crate::cloud_address) gives it.
+    pub fn set_cloud_address(&mut self, address: &str) {
+        self.state.borrow_mut().cloud_address = address.to_owned();
+    }
+
     /// What the plugin wrote to the log so far.
     pub fn log(&self) -> Vec<String> {
         self.state.borrow().log.clone()

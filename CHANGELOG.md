@@ -7,6 +7,10 @@ page, so that the bar shows it in the language of the person. Delete `name` from
 `page/page.json`; `build` and `check` say so while it is there. The kit and
 `acloud-plugin` have to be updated together for this.
 
+`acloud::cloud_address()` gives the public address of the cloud as it is set now, for links
+you give away. It needs a cloud that knows `config.address`. In tests
+`app.set_cloud_address("https://cloud.example.com")` sets one.
+
 `directory::time_zones(&["7", "9"])` gives the time zones of people by their ids, also in a
 job, for people who own or were given something of the plugin. It needs a cloud that knows
 `time-zones`. In tests `stand_ins().set_time_zone("7", "Europe/Berlin")` sets one, and

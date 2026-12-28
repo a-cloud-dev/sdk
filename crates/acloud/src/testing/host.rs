@@ -34,6 +34,7 @@ pub(super) struct State {
     pub(super) actor: Actor,
     pub(super) caller: Option<String>,
     pub(super) settings: BTreeMap<String, SettingValue>,
+    pub(super) cloud_address: String,
     pub(super) log: Vec<String>,
     pub(super) calls: Calls,
     /// Code of a connection runs, which has no database.
@@ -49,6 +50,7 @@ impl State {
             actor,
             caller: None,
             settings: BTreeMap::new(),
+            cloud_address: "https://cloud.example.test".to_owned(),
             log: Vec::new(),
             calls: Calls::default(),
             is_in_part: false,
@@ -476,6 +478,10 @@ impl Host for PostgresHost {
 
     fn setting(&mut self, name: &str) -> Answer<Option<SettingValue>> {
         Ok(self.state.borrow().settings.get(name).cloned())
+    }
+
+    fn address(&mut self) -> Answer<String> {
+        Ok(self.state.borrow().cloud_address.clone())
     }
 
     fn log(&mut self, level: Level, message: &str, fields: &[(&str, &str)]) {

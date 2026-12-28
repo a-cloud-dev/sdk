@@ -96,6 +96,10 @@ pub(crate) fn setting(name: &str) -> Answer<Option<SettingValue>> {
     }))
 }
 
+pub(crate) fn address() -> Answer<String> {
+    Ok(config::address()?)
+}
+
 pub(crate) fn is_installed(plugin: &str) -> Answer<bool> {
     Ok(peers::is_installed(plugin)?)
 }

@@ -53,3 +53,12 @@ pub fn read<T: SettingType>(name: &str, default: Option<T>) -> Result<T> {
     };
     value.ok_or_else(|| Error::invalid(format!("the setting {name} is not set")))
 }
+
+/// The public address of this cloud as it is set now, `https://cloud.example.com`,
+/// without a slash at the end. The administrator can change it: what must never
+/// change, such as a name other servers know, belongs into a table of your own.
+#[track_caller]
+pub fn cloud_address() -> Result<String> {
+    let location = Location::caller();
+    host::address().map_err(|fault| Error::from_fault(fault, location))
+}

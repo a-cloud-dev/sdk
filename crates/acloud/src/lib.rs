@@ -59,6 +59,7 @@ pub use acloud_macros::{
 };
 pub use error::{Error, ErrorKind, Result};
 pub use identity::{Actor, Person, caller, me, people};
+pub use settings::cloud_address;
 pub use subject::Subject;
 pub use time::Timestamp;
 pub use uuid::Uuid;

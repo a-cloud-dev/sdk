@@ -46,6 +46,9 @@ pub trait Host {
     }
     fn people(&mut self, ids: &[String]) -> Answer<Vec<Person>>;
     fn setting(&mut self, name: &str) -> Answer<Option<SettingValue>>;
+    fn address(&mut self) -> Answer<String> {
+        not_offered()
+    }
     fn log(&mut self, level: Level, message: &str, fields: &[(&str, &str)]);
 
     fn services(&mut self) -> Option<&mut dyn Services> {
@@ -286,6 +289,10 @@ pub(crate) fn people(ids: &[String]) -> Answer<Vec<Person>> {
 
 pub(crate) fn setting(name: &str) -> Answer<Option<SettingValue>> {
     with((name,), |host| host.setting(name))
+}
+
+pub(crate) fn address() -> Answer<String> {
+    with((), |host| host.address())
 }
 
 pub(crate) fn is_installed(plugin: &str) -> Answer<bool> {

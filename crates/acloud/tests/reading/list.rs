@@ -13,7 +13,7 @@ pub const READING: &[(&str, &[&str])] = &[
         ],
     ),
     ("blobs", &["get", "read"]),
-    ("config", &["get"]),
+    ("config", &["address", "get"]),
     (
         "directory",
         &[

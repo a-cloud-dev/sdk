@@ -141,6 +141,10 @@ impl config::Host for Journal {
     fn get(&mut self, name: String) -> Result<Option<config::Value>, types::Error> {
         Ok(self.settings.get(&name).cloned().map(config::Value::Text))
     }
+
+    fn address(&mut self) -> Result<String, types::Error> {
+        Ok("https://cloud.test".to_owned())
+    }
 }
 
 impl peers::Host for Journal {
