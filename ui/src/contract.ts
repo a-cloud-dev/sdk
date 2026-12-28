@@ -124,7 +124,7 @@ export const contract = {
   ListItem: component(
     'nodes',
     { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(trailMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
-    { press: v.null(), action: key, check: v.boolean(), pick: uploads },
+    { press: v.null(), hold: v.null(), action: key, check: v.boolean(), pick: uploads },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
   Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), wrap: flag }, {}),
@@ -194,7 +194,7 @@ export const contract = {
   WhenVisible: component('nodes', {}, { visible: v.null() }),
   Hotkey: component('none', { keys: toldKeys, label: short, group: v.optional(short) }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
-  SelectionBar: component('nodes', { count, total: v.optional(count) }, { all: v.null(), clear: v.null() }),
+  SelectionBar: component('nodes', { count, total: v.optional(count), rests: v.optional(v.picklist(['here', 'title'])) }, { all: v.null(), clear: v.null() }),
   Board: component(
     'none',
     {

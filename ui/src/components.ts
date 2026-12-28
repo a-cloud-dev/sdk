@@ -45,7 +45,15 @@ export const WhenVisible = tag('WhenVisible')
 /** Without `onPress` the key is only told in the window of `?`, for one that a `Surface` hears itself: any key then, such as `alt+n` or `mod+shift+x`. */
 export const Hotkey = tag('Hotkey')
 export const Popover = tag('Popover')
-export const SelectionBar = tag('SelectionBar')
+/**
+ * `resting` is what stands in its place while nothing is chosen: tabs, chips, a row of tools. Both keep one height, so nothing below moves.
+ * With `resting={null}` nothing stands there, and the bar lies over the top bar, where the title is.
+ */
+export const SelectionBar = ({ resting, children, ...props }: Omit<ComponentProps<'SelectionBar'>, 'rests'> & { resting?: ReactNode }): ReactNode => {
+  if (resting === undefined) return createElement('SelectionBar', props, children)
+  const place = resting === null ? null : createElement(Fragment, null, createElement('Spacer'), resting)
+  return createElement('SelectionBar', { ...props, rests: resting === null ? 'title' : 'here' }, children, place)
+}
 export const Access = tag('Access')
 export const Reactions = tag('Reactions')
 export const Stack = tag('Stack')

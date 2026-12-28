@@ -14,7 +14,7 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.125.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.126.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -28,6 +28,10 @@ the image of a release for the `v` in front of its version.
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
+Since 0.126.0 at level 122 `SelectionBar` takes `resting`, what stands in its place while nothing is chosen: the
+list below no longer moves when the first row is chosen. With `resting={null}` it lies over the top bar. Without
+`resting` it is as before. `ListItem` tells `onHold` for a long press of a finger, to start choosing.
 
 Since 0.125.0 at level 121 content over a limit no longer stops a page of a person. A text that is only shown is
 cut with "…", a link that is too long is left out and its text stays, a list shows its first ones and says how many
