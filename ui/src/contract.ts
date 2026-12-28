@@ -13,7 +13,7 @@ import type { Json } from './protocol.ts'
 import { link, several, shown, sought } from './limits.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
-import { avatarProps, chipProps, colour, iconProps, ICONS, leadMarks, mark, marks, trailMarks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
+import { avatarProps, cardMarks, chipProps, colour, iconProps, ICONS, leadMarks, mark, marks, trailMarks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
 
 export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
 
@@ -41,6 +41,7 @@ export const PRESSED_KEYS = /^(escape|(mod\+(shift\+)?)?enter|mod\+(shift\+)?z|m
 const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
 const chosen = v.pipe(v.array(exact), v.maxLength(LIMITS.chosen))
 export const toldKeys = v.pipe(v.string(), v.regex(/^((mod\+)?((alt\+)?(shift\+)?|shift\+alt\+)(enter|escape|tab|space|delete|arrows|up|down|left|right|f\d{1,2}|[^\s+])|\+)( [a-z0-9])?$/, 'not a key'))
+const ticked = v.union([v.boolean(), v.literal('some')])
 const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: v.optional(address) }
 const menuItem = v.strictObject({ ...menuEntry, items: v.optional(several(v.strictObject(menuEntry), LIMITS.entries, 'menu')) })
 const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multiple: flag }))
@@ -123,11 +124,11 @@ export const contract = {
   ),
   ListItem: component(
     'nodes',
-    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(trailMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: flag, copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(trailMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: v.optional(ticked), expanded: flag, copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
     { press: v.null(), hold: v.null(), action: key, check: v.boolean(), pick: uploads },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
-  Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), wrap: flag }, {}),
+  Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), cross: v.optional(v.picklist(['start', 'center', 'end'])), wrap: flag }, {}),
   Text: component('text', { tone: v.optional(v.picklist(tones)), size: v.optional(v.picklist(['small', 'normal', 'large'])), struck: flag }, {}),
   Icon: component('none', iconProps, {}),
   Avatar: component('none', avatarProps, {}),
@@ -175,7 +176,7 @@ export const contract = {
     { label: short, open: v.boolean(), placeholder: v.optional(short), empty: v.optional(short), options: several(v.strictObject({ id: key, label: short }), LIMITS.options) },
     { choose: key, close: v.null() },
   ),
-  Checkbox: component('none', { label: short, checked: v.boolean(), disabled: flag }, { change: v.boolean() }),
+  Checkbox: component('none', { label: short, checked: ticked, disabled: flag }, { change: v.boolean() }),
   Button: component(
     'text',
     { variant: v.optional(v.picklist(['filled', 'outlined', 'text', 'quiet', 'danger'])), expanded: flag, type: v.optional(v.picklist(['button', 'submit'])), disabled: flag, stretch: flag, to: v.optional(address) },
@@ -204,7 +205,7 @@ export const contract = {
         LIMITS.columns,
       ),
       cards: several(
-        v.strictObject({ id: exact, column: exact, title: short, meta: v.optional(short), lane: v.optional(exact), struck: flag, signal: v.optional(v.picklist(SIGNALS)), leading: v.optional(marks), trailing: v.optional(marks), marks: v.optional(marks) }),
+        v.strictObject({ id: exact, column: exact, title: short, meta: v.optional(short), lane: v.optional(exact), struck: flag, signal: v.optional(v.picklist(SIGNALS)), leading: v.optional(marks), trailing: v.optional(marks), marks: v.optional(cardMarks) }),
         LIMITS.cards,
       ),
       lanes: v.optional(several(v.strictObject({ id: exact, title: short, marks: v.optional(marks) }), LIMITS.lanes)),

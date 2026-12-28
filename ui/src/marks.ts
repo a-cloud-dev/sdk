@@ -139,6 +139,7 @@ export const ICONS = [
   'undo', 'redo', 'share', 'warning', 'offline',
   'restore',
   'combine', 'recognise',
+  'smile',
   'document', 'spreadsheet', 'presentation', 'pdf',
 ] as const
 
@@ -181,6 +182,8 @@ const markOf = <E extends v.ObjectEntries>(extra: E) =>
 export const mark = markOf({})
 
 export const marks = several(mark, MARK_LIMITS.marks, 'marks')
+/** On a card one of them may stand at the right end of its line. */
+export const cardMarks = several(markOf({ end: flag }), MARK_LIMITS.marks, 'marks')
 
 const fileId = v.pipe(v.string(), v.regex(/^\d{1,15}$/))
 
