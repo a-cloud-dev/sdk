@@ -44,6 +44,7 @@ const OPENED: Record<string, Options> = {
   'together.tsx': { view: 'Draft', data: { id: 1, text: null } },
   'heading.tsx': { view: 'Berth' },
   'wayback.tsx': { view: 'Talk', data: { name: 'Mira' } },
+  'comments.tsx': { view: 'Remarks', data: { remarks: [{ id: '1', author: 'Mira', at: '2027-01-09T08:00:00Z', edited: true, mine: true, text: { type: 'doc', content: [] }, answers: [] }] } },
   'attached.tsx': { view: 'Letter', data: { may: true, files: [{ id: '1', name: 'Berths.pdf', size: 48_000 }] } },
   'reactions.tsx': { view: 'Notice', data: { may: true, given: [{ sign: '👍', count: 2, mine: true, people: ['Mira', 'Pia'] }] } },
   'access.tsx': { view: 'Harbour', data: { owner: { id: '1', title: 'Mira' }, entries: [{ id: '2', title: 'Pia', role: 'read' }] } },

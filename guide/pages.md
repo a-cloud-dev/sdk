@@ -322,7 +322,7 @@ definePlugin({ views: { Tasks } })
 | `FileBar` | the one bar of an open file, directly in the page, see [The bar of an open file](#the-bar-of-an-open-file) |
 | `FileBarState` | written by the SDK inside `FileBar`; carries `title`, `status` and what is disabled, pressed or counted |
 | `RibbonState` | written by the SDK inside `Ribbon`; carries `values`, `shown` and `tab` |
-| `DockWindow` | a window for writing at the lower edge (a mail, a message): `title`, `size` (`small`, `normal`, `large`), `unsaved`; `onClose` asks to close it, `onSize` tells the size. Several stand side by side; on a phone one fills the screen. Its last `Row`, whatever is in it, stands at its foot and stays there while the rest scrolls; a `Text`, a `Hotkey` or a `Dialog` may follow it. The last `RichText` before it fills the height that is left. It lives in the windows of the app, not in a view. `unsaved` makes the shell ask before the person leaves the app. `keep={{ to: '/timer' }}` keeps it running while the person is in another app: it shrinks to a pill with its title that leads back to `to` and ends it. Then it calls with `call`, a `visit` answers `{ visit: 'away' }` |
+| `DockWindow` | a window for writing at the lower edge (a mail, a message): `title`, `size` (`small`, `normal`, `large`), `unsaved`; `onClose` asks to close it, `onSize` tells the size. Several stand side by side; on a phone one fills the screen. Its last `Row`, whatever is in it, stands at its foot and stays there while the rest scrolls; a `Text`, a `Hotkey` or a `Dialog` may follow it. The last `RichText` before it fills the height that is left. Tab goes from the first field to the next one below, from the text to the first button of its foot; the buttons between are reached with Shift+Tab, tools with the arrows. It lives in the windows of the app, not in a view. `unsaved` makes the shell ask before the person leaves the app. `keep={{ to: '/timer' }}` keeps it running while the person is in another app: it shrinks to a pill with its title that leads back to `to` and ends it. Then it calls with `call`, a `visit` answers `{ visit: 'away' }` |
 | `Windows` | written by the SDK around the `windows` of `definePlugin`: they stay while views change, with what was typed. `useNarrow()` says whether the window is as narrow as a phone. `useShared(key, initial)` is state that views and windows both see, to open a window from a view. `useVisit` and `useCall` work in them; `useRemember` does not keep anything |
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments; `copy` copies the address of this page of the plugin when pressed, or with `{ text }` any words |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
@@ -381,6 +381,7 @@ definePlugin({ views: { Tasks } })
 | `WhenVisible` | says when it comes into view |
 | `Hotkey` | a key that does something: a letter (a capital one is Shift and the letter), a sign such as `?`, `#`, `!`, `*`, `[`, `]`, `+` or `_` on whatever keyboard layout, two keys like `g b`, `escape`, `enter`, or `mod+enter` and `mod+shift+enter` to send, which also work while typing and inside a `RichText` (which otherwise breaks the page on `mod+enter`), `mod+z` and `mod+shift+z` to undo and redo, which a text field keeps for itself, and `mod+p` to print. Two keys with one label share a row in the list behind `?`, and `group` puts keys under a heading there. Without `onPress` the key is only told in that list, for one that a `Surface` hears itself; it may then be any, such as `alt+n`, `mod+shift+x`, `f2` or `arrows` |
 | `Popover` | a small panel at its button |
+| `Comment` | what somebody wrote, with its answers, see [Comments](#comments) |
 | `Attachments` | the files that belong to something, see [Attached files](#attached-files) |
 | `Reactions` | what people answered with a sign, see [Reactions](#reactions) |
 | `Access` | who may do what with a thing, see [Who has access](#who-has-access) |
@@ -680,6 +681,56 @@ definePlugin({ views: { Backlog } })
 replaces those of the `List` for this row. A press on it neither opens nor drags the row, and the
 arrows lead to the same mark of the next one. Without `onEdit`, and in a list of `tiles`, it is only shown.
 The title is not typed in place: a press on it opens the row.
+
+### Comments
+
+`Comment` is what somebody wrote: the `author`, `at` as for `DateText`, `edited`, and as its
+children the text and what belongs to it, such as `Reactions` or `Attachments`. Answers are
+`Comment`s inside it. They stand below it and one step to the right; an answer to an answer
+goes no further, so there is room for it on a phone.
+
+- **`avatar`** is the picture of the author as for `Avatar`; without it the initials stand there.
+- **`marks`** stand behind the time, such as a `Tag` that says who may read it.
+- **`quote`** is the passage it is about, `current` the one a link led to.
+- **`actions`** are those of a list row, told with `onAction`. They show under the pointer and with
+  the keyboard; one that is `pressed` stays, and on a phone several fold into a menu.
+
+To write one use `<RichText variant="field" tools="marked">`: one line until somebody writes.
+
+```tsx file=comments.tsx
+import { Button, Comment, definePlugin, Page, RichText, Stack, useAct, useState, type Doc } from '@a-cloud/ui'
+
+type Remark = { id: string; author: string; at: string; edited: boolean; mine: boolean; text: Doc; answers: Remark[] }
+
+function One({ remark, onDelete }: { remark: Remark; onDelete: (id: string) => void }) {
+  return (
+    <Comment author={remark.author} at={remark.at} edited={remark.edited} actions={remark.mine ? [{ id: 'delete', icon: 'trash', label: 'Delete', danger: true }] : []} onAction={() => onDelete(remark.id)}>
+      <RichText readOnly label="Comment" value={remark.text} />
+      {remark.answers.map((answer) => (
+        <One key={answer.id} remark={answer} onDelete={onDelete} />
+      ))}
+    </Comment>
+  )
+}
+
+function Remarks({ remarks }: { remarks: Remark[] }) {
+  const act = useAct()
+  const [text, setText] = useState<Doc | null>(null)
+  return (
+    <Page title="Comments">
+      <Stack gap={4}>
+        {remarks.map((remark) => (
+          <One key={remark.id} remark={remark} onDelete={(id) => void act.run('delete', `/comments/${id}`)} />
+        ))}
+      </Stack>
+      <RichText variant="field" tools="marked" label="Your comment" placeholder="Write a comment" value={text} onChange={setText} />
+      <Button variant="filled" disabled={text === null} onPress={() => void act.run('post', '/comments', { text })}>Send</Button>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Remarks } })
+```
 
 ### Attached files
 

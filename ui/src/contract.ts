@@ -272,6 +272,7 @@ const parts = {
   Calendar: component('nodes', { ...calendarProps, menu: v.optional(several(menuItem, LIMITS.entries, 'menu')) }, calendarEvents),
   Print: component('nodes', { title: short }, { close: v.null() }),
   PeopleField: component('none', peopleProps, peopleEvents),
+  Comment: component('nodes', { author: short, avatar: v.optional(v.strictObject(avatarProps)), at: v.optional(momentProps.value), edited: flag, marks: v.optional(marks), quote: v.optional(short), current: flag, actions: v.optional(several(action, LIMITS.actions)) }, { action: key }),
   Reactions: component('none', reactionProps, reactionEvents),
   Attachments: component('none', { ...attachmentProps, menu: v.optional(several(menuItem, LIMITS.entries, 'menu')) }, attachmentEvents),
   Access: component('none', accessProps, accessEvents),
