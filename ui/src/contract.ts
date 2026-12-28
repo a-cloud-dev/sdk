@@ -53,6 +53,7 @@ const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multi
 const choosing = { ...menuEntry, file: wantedFiles }
 const choice = v.strictObject({ ...choosing, items: v.optional(several(v.strictObject(choosing), LIMITS.entries, 'menu')) })
 const soon = v.union([v.strictObject({ label: short, at: instant }), v.strictObject({ label: short, in: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(527_040)) })])
+const turned = v.picklist(['previous', 'next'])
 const pixels = v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(4000))
 const uploads = v.pipe(v.array(upload), v.minLength(1), v.maxLength(LIMITS.files))
 const picked = v.strictObject({ id: key, files: uploads })
@@ -76,6 +77,7 @@ const rowMark = v.union([
 const rowMarks = several(v.union([trailMark, rowMark]), MARK_LIMITS.marks, 'marks')
 const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
+const pageShown = v.strictObject({ from: count, to: count, total: count })
 const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: v.optional(v.union([v.boolean(), v.literal('small')])), sortable: flag, hideOnNarrow: flag, choices })
 const row = v.strictObject({ id: key, cells: several(cell, LIMITS.columns), to: v.optional(address), struck: flag, actions: v.optional(several(action, LIMITS.actions)) })
 const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(shown(8)), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) })
@@ -135,8 +137,8 @@ const controls = {
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions, open: flag, short: v.optional(short) }, { action: key, fold: v.boolean() }),
   List: component(
     'nodes',
-    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag, loading: flag, choices: v.optional(several(v.strictObject({ key, title: short, choices }), LIMITS.columns)), tiles: v.optional(v.union([v.boolean(), v.literal('row')])) },
-    { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: exact, edit: v.strictObject({ item: key, key, text: exact }) },
+    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag, loading: flag, choices: v.optional(several(v.strictObject({ key, title: short, choices }), LIMITS.columns)), tiles: v.optional(v.union([v.boolean(), v.literal('row')])), page: v.optional(pageShown) },
+    { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: exact, edit: v.strictObject({ item: key, key, text: exact }), page: turned },
   ),
   ListItem: component(
     'nodes',
@@ -250,10 +252,10 @@ const parts = {
       selectable: flag,
       selected: v.optional(rowKeys),
       current: v.optional(key),
-      page: v.optional(v.strictObject({ from: count, to: count, total: count })),
+      page: v.optional(pageShown),
       adding: v.optional(short),
     },
-    { add: exact, edit: v.strictObject({ row: key, column: key, text: exact }), sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: v.picklist(['previous', 'next']) },
+    { add: exact, edit: v.strictObject({ row: key, column: key, text: exact }), sort: sorting, select: rowKeys, press: key, action: v.strictObject({ row: key, action: key }), page: turned },
   ),
   TitleField: component('none', { label: short, value: exact, placeholder: v.optional(short), readOnly: flag, autoFocus: flag, mark: v.optional(v.pipe(v.string(), v.maxLength(8))) }, { change: exact, commit: exact, mark: v.null() }),
   Banner: component('none', { colour: v.optional(colour), file: v.optional(key), alt: v.optional(short), position: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(100))) }, { choose: upload, move: v.pipe(v.number(), v.minValue(0), v.maxValue(100)), remove: v.null() }),
