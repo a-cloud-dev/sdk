@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 124
+export const UI_LEVEL = 125
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -63,6 +63,7 @@ Object.assign(SINCE, { 'List.tiles': 114, 'mark:preview': 114, 'Menu.file': 114,
 Object.assign(SINCE, { 'List.row': 116, 'ListItem.pick': 116, 'mark:cover': 116, 'mark:place': 117, 'Table.small': 119, 'Access.autoFocus': 119, 'Access.first': 119, 'RichText.tools': 120, 'SelectionBar.rests': 122, 'ListItem.hold': 122 })
 Object.assign(SINCE, { 'icon:smile': 123, 'icon:muted': 123, 'Row.cross': 123, 'ListItem.expanded': 123, 'mark:end': 123, 'checked:some': 123, 'Table.choices': 123 })
 Object.assign(SINCE, { KeyHelp: 124, 'PeopleField.most': 124, 'ListItem.lines': 124 })
+Object.assign(SINCE, { 'List.choices': 125, 'ListItem.edit': 125, 'copy:text': 125 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -132,6 +133,8 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Board' && JSON.stringify(props.cards).includes('"end":true'))) names.push('mark:end')
   if (nodes.some(([, , props]) => props.checked === 'some')) names.push('checked:some')
   if (nodes.some(([, type, props]) => type === 'Table' && choosesIn(props))) names.push('Table.choices')
+  if (nodes.some(([, type, props]) => type === 'ListItem' && Array.isArray(props.trailing) && props.trailing.some((mark) => 'key' in mark))) names.push('ListItem.edit')
+  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"copy":{'))) names.push('copy:text')
   const menus = nodes.flatMap(([, type, props]) => (type === 'Menu' ? [props.items] : [props.menu ?? []]))
   if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')
   if (menus.some((items) => JSON.stringify(items).includes('"signal":'))) names.push('Menu.signal')

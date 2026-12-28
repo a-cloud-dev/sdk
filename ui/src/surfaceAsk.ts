@@ -10,8 +10,8 @@ export type SurfaceEntry = {
   readonly disabled?: boolean
   /** The key that does the same, shown beside it: written as for `Hotkey`, such as `r` or `mod+c`. You listen for it yourself. */
   readonly keys?: string
-  /** Puts this text on the clipboard in the press itself, or the whole link of an address of yours that begins with `/`. a.cloud says that it is copied; the `id` is told as always. */
-  readonly copy?: string
+  /** Puts the whole link of an address of yours that begins with `/` on the clipboard in the press itself, or with `{ text }` these words as they stand, up to 100,000 characters. a.cloud says that it is copied; the `id` is told as always. */
+  readonly copy?: string | { readonly text: string }
   /** A line above this entry. */
   readonly separator?: boolean
 }

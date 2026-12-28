@@ -30,7 +30,7 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.128.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.129.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -44,6 +44,11 @@ the image of a release for the `v` in front of its version.
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
+Since 0.129.0 at level 125 a mark in `trailing` of a `ListItem` can be chosen or typed where it stands, as a cell of a
+`Table`: `{ key, value }` with choices, `{ key, day }` and `{ key, text, edit: true }`, told as `onEdit({ item, key, text })`
+of the `List`, whose `choices` name them and hold what is offered. `copy: { text }` of a menu entry, of an `IconButton`
+and of `surface.menu` copies any words, up to 100,000 characters.
 
 Since 0.128.0 at level 124 `PeopleField` takes `most`: with `most={1}` it holds one person, a new choice takes the
 place of the old one, and it offers people on the press, before anything is typed, asked for with an empty query.

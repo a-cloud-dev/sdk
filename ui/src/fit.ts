@@ -84,6 +84,10 @@ export function fit(schema: unknown, value: unknown, prop: string, tell: Tell, c
       for (const option of listed(part(schema, 'options'))) {
         const cuts: Cut[] = []
         const next = fit(option, value, prop, (cut) => cuts.push(cut))
+        if (next === GONE) {
+          cuts.forEach(tell)
+          return GONE
+        }
         if (!isValid(option, next)) continue
         cuts.forEach(tell)
         return next

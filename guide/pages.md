@@ -324,9 +324,9 @@ definePlugin({ views: { Tasks } })
 | `RibbonState` | written by the SDK inside `Ribbon`; carries `values`, `shown` and `tab` |
 | `DockWindow` | a window for writing at the lower edge (a mail, a message): `title`, `size` (`small`, `normal`, `large`), `unsaved`; `onClose` asks to close it, `onSize` tells the size. Several stand side by side; on a phone one fills the screen. Its last `Row`, whatever is in it, stands at its foot and stays there while the rest scrolls; a `Text`, a `Hotkey` or a `Dialog` may follow it. The last `RichText` before it fills the height that is left. It lives in the windows of the app, not in a view. `unsaved` makes the shell ask before the person leaves the app. `keep={{ to: '/timer' }}` keeps it running while the person is in another app: it shrinks to a pill with its title that leads back to `to` and ends it. Then it calls with `call`, a `visit` answers `{ visit: 'away' }` |
 | `Windows` | written by the SDK around the `windows` of `definePlugin`: they stay while views change, with what was typed. `useNarrow()` says whether the window is as narrow as a phone. `useShared(key, initial)` is state that views and windows both see, to open a window from a view. `useVisit` and `useCall` work in them; `useRemember` does not keep anything |
-| `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments; `copy` copies this text, or the address of this page of the plugin, when pressed |
+| `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments; `copy` copies the address of this page of the plugin when pressed, or with `{ text }` any words |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them |
-| `List` | a list, with a text for when it is empty; `loading` shows the shape of its rows while there are none; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none. Its rows are one stop of Tab: the arrows, Home and End lead through them and Enter opens one, while the buttons inside a row stay stops of their own |
+| `List` | a list, with a text for when it is empty; `loading` shows the shape of its rows while there are none; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none. Its rows are one stop of Tab: the arrows, Home and End lead through them and Enter opens one, while the buttons inside a row stay stops of their own. `choices` names the marks of its rows that are changed in place, see [Marks chosen in place](#marks-chosen-in-place) |
 | `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions, one of which may have a `text`: it is then a button that always stands in the row and the others go into its menu; with `file` it downloads a file of the page; `copy` puts a button on the row that copies this text; `marked` is a list of words (of a search) set off in `title` and `description` wherever one of them begins a word; `checked` puts a box to tick before the row, told with `onCheck(checked)`; send the new value back; `checked="some"` says that only a part of what the row stands for has it, and a press makes it `true`; `strong` says there is something new; `below` stands under the row and belongs to it, such as a question before deleting; for a row whose press opens and closes `below`, `expanded` (`true` or `false`) tells a screen reader which it is; in a list of tiles `lines={2}` gives the description two lines |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
 | `Print` | what goes on paper: while it is there, the shell opens the print dialog and prints its children under its `title` instead of the page, always light; `onClose` comes afterwards, then take it away. A `Calendar` in it is drawn for paper: a table of a week or a month, a list for a day, the year |
@@ -361,7 +361,7 @@ definePlugin({ views: { Tasks } })
 | `SearchField` | a field to search, with `onSubmit` for Enter; `wide` takes the whole line for long queries |
 | `ToggleChip` | a filter that is on or off; `mark` shows a face, an icon or a tag in place of the words, which then name it, as for people to filter by |
 | `Spacer` | pushes what follows to the end of a `Row` |
-| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is. `signal` puts a dot of that colour before an entry, with `signalLabel` for its name where the entry does not say it, and `items` makes an entry open further ones, one level deep. `keys` shows the key that does the same, written as for `Hotkey`, which listens for it; `onChoose` gets the `id` of the entry that was pressed. An entry with `file` (`accept`, `multiple`, both may be left out) opens the file chooser of the device instead: a.cloud uploads what was picked and shows how far it is, then `onFile({ id, files })` gets the uploads as `onChange` of a `FileField` does. Send their ids with `visit('post', path, { files: files.map((file) => file.id) })` |
+| `Menu` | a button with entries; an entry with `copy` copies the link to an address of the plugin; an item with `copy` puts that on the clipboard: a path of yours as the whole link, any other text as it is; `copy: { text }` never takes the words for an address and holds up to 100,000 characters. `signal` puts a dot of that colour before an entry, with `signalLabel` for its name where the entry does not say it, and `items` makes an entry open further ones, one level deep. `keys` shows the key that does the same, written as for `Hotkey`, which listens for it; `onChoose` gets the `id` of the entry that was pressed. An entry with `file` (`accept`, `multiple`, both may be left out) opens the file chooser of the device instead: a.cloud uploads what was picked and shows how far it is, then `onFile({ id, files })` gets the uploads as `onChange` of a `FileField` does. Send their ids with `visit('post', path, { files: files.map((file) => file.id) })` |
 | `Switch` | on or off, taking effect at once |
 | `Empty` | says that there is nothing yet, with an icon, a line and buttons |
 | `RichText` | formatted text to read, to edit and save, or to edit live; `autoFocus` opens it ready to type, `readOnly` with `onCheck` lets a reader tick checklist items and hands you the new text, `passages` and `onComment` let a reader comment on selected words; `variant="field"` with `onChange` is a field of a form, with its label above and a small toolbar, for a description or a note: keep the document you were told, as with every field. Its tools are one row: what finds no room is behind a button, and on a phone all of them are. `tools="below"` puts them under the text, and in a `DockWindow` at its foot, right over the last `Row` |
@@ -628,6 +628,57 @@ definePlugin({ views: { Tasks } })
 or the day, or `''` when the day was taken away. The table shows the choice at once and what you
 send after it. A press on such a cell never opens the row. From ten choices on the list has a
 search. Without `onEdit` the cells are only read.
+
+
+### Marks chosen in place
+
+A row of a `List`, such as one of a backlog, changes its marks the same way: a mark in `trailing`
+with a `key` instead of a `kind` is a button that opens what can be chosen, or a field. The `List`
+names them in `choices` and holds what all rows offer, and its `onEdit` gets `{ item, key, text }`:
+the `id` of the row, the key and the new value, an empty `text` for a day that was taken away.
+Send the new value back.
+
+```tsx file=backlog.tsx
+import { definePlugin, List, ListItem, Page, useState } from '@a-cloud/ui'
+
+const PEOPLE = [
+  { value: '', label: 'Nobody' },
+  { value: 'lea', label: 'Lea Berg', mark: { kind: 'avatar', name: 'Lea Berg' } },
+  { value: 'pia', label: 'Pia Nord', mark: { kind: 'avatar', name: 'Pia Nord' } },
+] as const
+
+const FIRST = [
+  { id: '1', title: 'Repair the crane', points: '3', due: '2026-07-01', who: 'lea' },
+  { id: '2', title: 'Paint the pier', points: '', due: null, who: '' },
+]
+
+function Backlog() {
+  const [issues, setIssues] = useState(FIRST)
+  const change = ({ item, key, text }: { item: string; key: string; text: string }) => setIssues(issues.map((issue) => (issue.id === item ? { ...issue, [key]: key === 'due' && text === '' ? null : text } : issue)))
+  return (
+    <Page title="Backlog">
+      <List
+        id="backlog"
+        label="Backlog"
+        aligned
+        choices={[{ key: 'points', title: 'Points' }, { key: 'due', title: 'Due' }, { key: 'who', title: 'Assignee', choices: [...PEOPLE] }]}
+        onEdit={change}
+      >
+        {issues.map(({ id, title, points, due, who }) => (
+          <ListItem key={id} id={id} title={title} oneLine to={`/issues/${id}`} trailing={[{ key: 'points', text: points, edit: true }, { key: 'due', day: due, hideOnNarrow: true }, { key: 'who', value: who }]} />
+        ))}
+      </List>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Backlog } })
+```
+
+`marks` on such a mark says what is drawn while the value is as you sent it, and `choices` on it
+replaces those of the `List` for this row. A press on it neither opens nor drags the row, and the
+arrows lead to the same mark of the next one. Without `onEdit`, and in a list of `tiles`, it is only shown.
+The title is not typed in place: a press on it opens the row.
 
 ### Reactions
 
@@ -1444,8 +1495,8 @@ export async function format(surface: SurfaceArea, selected: { font: string | nu
 A dialog that only says something, such as a word count made of `fact` lines, leaves `confirm`
 out: it has one button, Close, and the answer is `null`.
 
-An entry of a menu with `copy` puts that text on the clipboard, or the whole link when it is an
-address of your plugin such as `/letters/7`, and a.cloud says so. Do not copy yourself after the
+An entry of a menu with `copy: { text }` puts these words on the clipboard, up to 100,000
+characters, and with an address of your plugin such as `/letters/7` the whole link, and a.cloud says so. Do not copy yourself after the
 answer: by then the press is over and the browser refuses.
 
 A field that counts only for one choice stands behind `when`:

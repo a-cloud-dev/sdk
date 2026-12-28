@@ -13,8 +13,10 @@ import type { Json } from './protocol.ts'
 import { link, several, shown, sought } from './limits.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
-import { avatarProps, cardMarks, chipProps, colour, iconProps, ICONS, leadMarks, mark, marks, trailMarks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
+import { avatarProps, cardMarks, chipProps, colour, iconProps, ICONS, leadMarks, mark, marks, MARK_LIMITS, trailMark, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
 
+/** The longest text a press may put on the clipboard. */
+export const COPIED_CHARS = 100_000
 export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
 
 const mediaType = v.pipe(v.string(), v.maxLength(127), v.regex(/^[\w.+-]+\/([\w.+-]+|\*)$/))
@@ -42,7 +44,9 @@ const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
 const chosen = v.pipe(v.array(exact), v.maxLength(LIMITS.chosen))
 export const toldKeys = v.pipe(v.string(), v.regex(/^((mod\+)?((alt\+)?(shift\+)?|shift\+alt\+)(enter|escape|tab|space|delete|arrows|up|down|left|right|f\d{1,2}|[^\s+])|\+)( [a-z0-9])?$/, 'not a key'))
 const ticked = v.union([v.boolean(), v.literal('some')])
-const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: v.optional(address) }
+/** A path of the plugin is copied as the whole link, `{ text }` as it stands, whatever it begins with. */
+const copied = v.optional(v.union([address, v.strictObject({ text: v.pipe(v.string(), v.maxLength(COPIED_CHARS)) })]))
+const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: copied }
 const menuItem = v.strictObject({ ...menuEntry, items: v.optional(several(v.strictObject(menuEntry), LIMITS.entries, 'menu')) })
 const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multiple: flag }))
 const choosing = { ...menuEntry, file: wantedFiles }
@@ -59,6 +63,14 @@ const passage = v.strictObject({ id: passageId, quote: long, block: v.optional(e
 
 const choices = v.optional(options)
 const cell = v.union([short, mark, marks, v.strictObject({ text: short, below: short }), v.strictObject({ text: exact, edit: v.literal(true) }), v.strictObject({ value: exact, marks: v.optional(marks), choices }), v.strictObject({ day: v.nullable(date), marks: v.optional(marks) })])
+const ofRow = { key, hideOnNarrow: flag }
+/** A mark after a row that is chosen or typed where it stands. */
+const rowMark = v.union([
+  v.strictObject({ ...ofRow, value: exact, marks: v.optional(marks), choices }),
+  v.strictObject({ ...ofRow, day: v.nullable(date), marks: v.optional(marks) }),
+  v.strictObject({ ...ofRow, text: exact, edit: v.literal(true) }),
+])
+const rowMarks = several(v.union([trailMark, rowMark]), MARK_LIMITS.marks, 'marks')
 const sorting = v.strictObject({ column: key, descending: v.boolean() })
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: v.optional(v.union([v.boolean(), v.literal('small')])), sortable: flag, hideOnNarrow: flag, choices })
@@ -116,16 +128,16 @@ export const contract = {
   FileBar: component('nodes', fileBarProps, fileBarEvents),
   FileBarState: component('none', fileBarStateProps, {}),
   DockWindow: component('nodes', { title: short, size: v.optional(windowSize), unsaved: flag, keep: v.optional(v.strictObject({ to: address })) }, { close: v.null(), size: windowSize }),
-  IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(count), copy: v.optional(address) }, { press: v.null() }),
+  IconButton: component('none', { icon, label: short, pressed: flag, disabled: flag, to: v.optional(address), count: v.optional(count), copy: copied }, { press: v.null() }),
   Section: component('nodes', { title: short, hint: v.optional(short), facts: v.optional(marks), actions: sectionActions }, { action: key }),
   List: component(
     'nodes',
-    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag, loading: flag, tiles: v.optional(v.union([v.boolean(), v.literal('row')])) },
-    { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: exact },
+    { label: v.optional(short), empty: v.optional(short), id: v.optional(key), group: v.optional(key), selectable: flag, selected: v.optional(rowKeys), add: v.optional(short), aligned: flag, loading: flag, choices: v.optional(several(v.strictObject({ key, title: short, choices }), LIMITS.columns)), tiles: v.optional(v.union([v.boolean(), v.literal('row')])) },
+    { move: v.strictObject({ items: rowKeys, list: key, before: v.nullable(key) }), select: rowKeys, add: exact, edit: v.strictObject({ item: key, key, text: exact }) },
   ),
   ListItem: component(
     'nodes',
-    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(trailMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: v.optional(ticked), expanded: flag, lines: v.optional(v.literal(2)), copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(rowMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: v.optional(ticked), expanded: flag, lines: v.optional(v.literal(2)), copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
     { press: v.null(), hold: v.null(), action: key, check: v.boolean(), pick: uploads },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),

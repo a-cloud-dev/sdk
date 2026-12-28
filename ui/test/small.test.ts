@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import * as v from 'valibot'
+import { applyCommit, emptyTree } from '../src/check.ts'
 import { contract } from '../src/contract.ts'
 import { missing, UI_LEVEL } from '../src/level.ts'
 import type { WireNode } from '../src/protocol.ts'
@@ -34,6 +35,24 @@ const NEWER: [string, WireNode][] = [
 test.each(NEWER)('%s is known from level 124 on', (name, node) => {
   expect(missing([node], 123)).toBe(name)
   expect(missing([node], UI_LEVEL)).toBeNull()
+})
+
+const row = (mark: object): WireNode => [2, 'ListItem', { id: 'a', title: 'Berth', trailing: [mark] }, [], []]
+const menu = (copy: unknown): WireNode => [2, 'Menu', { label: 'More', items: [{ id: 'a', label: 'Copy', copy }] }, [], []]
+
+test.each([{ value: 'open' }, { day: null }, { day: '2026-07-01', marks: [] }, { text: '3', edit: true }])('a mark of a row is chosen in place, %o', (told) => {
+  expect(applyCommit(emptyTree, { nodes: [row({ key: 'state', ...told })], roots: [2] }, () => true).nodes.size).toBe(1)
+  expect(missing([row({ key: 'state', ...told })], 124)).toBe('ListItem.edit')
+})
+
+test('words are copied as they stand, also a long text and one that begins like an address', () => {
+  const long = { text: `/not an address ${'x'.repeat(50_000)}` }
+  expect(applyCommit(emptyTree, { nodes: [menu(long)], roots: [2] }, () => false).nodes.get(2)?.props).toMatchObject({ items: [{ copy: long }] })
+  expect(missing([menu(long)], 124)).toBe('copy:text')
+})
+
+test('an address that is too long to copy is left out and its entry stays', () => {
+  expect(applyCommit(emptyTree, { nodes: [menu(`/${'x'.repeat(2500)}`)], roots: [2] }, () => true, 'lenient', () => undefined).nodes.get(2)?.props).toEqual({ label: 'More', items: [{ id: 'a', label: 'Copy' }] })
 })
 
 test('only true, false and some are ticks, and a mark stands at the end only on a card', () => {

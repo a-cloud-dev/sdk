@@ -189,7 +189,7 @@ const fileId = v.pipe(v.string(), v.regex(/^\d{1,15}$/))
 
 const place = v.strictObject({ kind: v.literal('place'), file: fileId, hideOnNarrow: flag })
 
-export const trailMarks = several(v.variant('kind', [markOf({ hideOnNarrow: flag }), place]), MARK_LIMITS.marks, 'marks')
+export const trailMark = v.variant('kind', [markOf({ hideOnNarrow: flag }), place])
 
 const preview = v.strictObject({ kind: v.literal('preview'), file: fileId, version: v.pipe(v.string(), v.maxLength(200)), name: v.optional(label) })
 
@@ -207,7 +207,7 @@ export type PreviewMark = v.InferOutput<typeof preview>
 /** What stands large on top of a tile, and small before a row. */
 export type CoverMark = PreviewMark | v.InferOutput<typeof picture> | v.InferOutput<typeof sign>
 export type PlaceMark = v.InferOutput<typeof place>
-export type TrailMark = v.InferOutput<typeof trailMarks>[number]
+export type TrailMark = v.InferOutput<typeof trailMark>
 export type LeadMark = v.InferOutput<typeof leadMarks>[number]
 export type Signal = (typeof SIGNALS)[number]
 export type IconName = (typeof ICONS)[number]

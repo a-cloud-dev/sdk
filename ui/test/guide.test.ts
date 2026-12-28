@@ -38,6 +38,7 @@ const OPENED: Record<string, Options> = {
   'filebar.tsx': { view: 'Letter' },
   'search.tsx': { view: 'Inbox' },
   'narrow.tsx': { view: 'Backlog' },
+  'backlog.tsx': { view: 'Backlog' },
   'passages.tsx': { view: 'Passages' },
   'blocks.tsx': { view: 'Blocks' },
   'together.tsx': { view: 'Draft', data: { id: 1, text: null } },
