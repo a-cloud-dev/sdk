@@ -250,6 +250,7 @@ test('every limit of the contract says whether its content is shown or decides s
       "Attachments.files[].type",
       "Attachments.files[].picture",
       "Attachments.files[].file",
+      "Attachments.open",
       "Attachments.menu[].id",
       "Attachments.menu[].copy.text",
       "Attachments.menu[].items[].id",
