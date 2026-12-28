@@ -441,9 +441,11 @@ impl Host for PostgresHost {
 
     fn actor(&mut self) -> Answer<Actor> {
         let actor = self.state.borrow().actor.clone();
-        let account = self.services.0.borrow().account(&actor.id);
+        let held = self.services.0.borrow();
+        let has_account = !actor.is_service && !actor.is_anonymous;
         Ok(Actor {
-            account: (!actor.is_service && !actor.is_anonymous).then_some(account),
+            account: has_account.then(|| held.account(&actor.id)),
+            time_zone: held.time_zone(&actor.id).filter(|_| has_account),
             ..actor
         })
     }

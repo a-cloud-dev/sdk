@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use heck::ToUpperCamelCase;
 
@@ -12,9 +11,18 @@ use crate::schema::{Column, Table};
 use crate::{Failure, Result, surfaces};
 
 mod builder;
+mod packages;
 mod views;
 
-pub use builder::Builder;
+use builder::Builder;
+use packages::Packages;
+
+/// What stays ready for the page between two builds.
+#[derive(Default)]
+pub struct Workplace {
+    packages: Packages,
+    builder: Builder,
+}
 
 pub const MAX_PAGE_BYTES: usize = 250_000;
 const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
@@ -118,25 +126,6 @@ fn write_changed(project: &Project, path: &Path, text: &str) -> Result<bool> {
     Ok(true)
 }
 
-fn install(project: &Project) -> Result<()> {
-    if project.root.join(builder::PROGRAM).is_file() {
-        return Ok(());
-    }
-    let status = Command::new("npm")
-        .args(["install", "--no-audit", "--no-fund"])
-        .current_dir(&project.root)
-        .status()
-        .map_err(|_| node_missing())?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(Failure::with_fix(
-            "what the page needs could not be installed; npm showed why above",
-            "Fix it and run: acloud-plugin build",
-        ))
-    }
-}
-
 /// The folder of a `@a-cloud/ui` that is linked from the SDK and was never
 /// installed itself, so that nothing it needs is there.
 fn unready_link(root: &Path) -> Option<PathBuf> {
@@ -183,22 +172,28 @@ fn is_there(project: &Project) -> bool {
     project.root.join("page").join("index.tsx").is_file()
 }
 
-/// Starts on the page before the code is compiled, if its tools are there.
-pub(crate) fn begin(project: &Project, builder: &mut Builder) -> Result<()> {
-    let is_ready = project.root.join(builder::PROGRAM).is_file();
-    if is_there(project) && is_ready && unready_link(&project.root).is_none() {
-        builder.ask(project)?;
+/// Starts on the page before the code is compiled, or on its tools if they are missing.
+pub(crate) fn begin(project: &Project, page: &mut Workplace) -> Result<()> {
+    if !is_there(project) {
+        return Ok(());
+    }
+    if !page.packages.are_there(project) {
+        return page.packages.begin(project);
+    }
+    if unready_link(&project.root).is_none() {
+        page.builder.ask(project)?;
     }
     Ok(())
 }
 
-pub(crate) fn finish(project: &Project, facts: &Facts, builder: &mut Builder) -> Result<()> {
+pub(crate) fn finish(project: &Project, facts: &Facts, page: &mut Workplace) -> Result<()> {
     if !is_there(project) {
         return surfaces::require_page(project);
     }
     let path = project.root.join("page").join("generated.ts");
     let is_changed = write_changed(project, &path, &generated(facts))?;
-    install(project)?;
+    page.packages.finish(project)?;
+    let builder = &mut page.builder;
     require_ready(&project.root)?;
     if is_changed || !builder.is_asked() {
         builder.ask(project)?;

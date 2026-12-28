@@ -16,7 +16,14 @@ pub const READING: &[(&str, &[&str])] = &[
     ("config", &["get"]),
     (
         "directory",
-        &["accounts", "by-address", "find", "lookup", "members"],
+        &[
+            "accounts",
+            "by-address",
+            "find",
+            "lookup",
+            "members",
+            "time-zones",
+        ],
     ),
     ("files", &["get", "children", "granted", "open"]),
     ("identity", &["caller", "current", "lookup"]),

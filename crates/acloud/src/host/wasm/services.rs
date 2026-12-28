@@ -369,6 +369,10 @@ pub(crate) fn accounts(people: &[String]) -> Answer<Vec<Option<String>>> {
     Ok(wit_directory::accounts(people)?)
 }
 
+pub(crate) fn time_zones(people: &[String]) -> Answer<Vec<Option<String>>> {
+    Ok(wit_directory::time_zones(people)?)
+}
+
 pub(crate) fn by_address(addresses: &[String]) -> Answer<Vec<Option<Party>>> {
     let found = wit_directory::by_address(addresses)?;
     Ok(found.into_iter().map(|one| one.map(party)).collect())

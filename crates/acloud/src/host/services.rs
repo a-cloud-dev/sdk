@@ -187,6 +187,9 @@ pub trait Services {
     fn accounts(&mut self, _people: &[String]) -> Answer<Vec<Option<String>>> {
         not_offered()
     }
+    fn time_zones(&mut self, _people: &[String]) -> Answer<Vec<Option<String>>> {
+        not_offered()
+    }
     fn by_address(&mut self, _addresses: &[String]) -> Answer<Vec<Option<Party>>> {
         not_offered()
     }
@@ -260,6 +263,7 @@ forward! {
     find(text: &str, limit: u32) -> Vec<Party>;
     party_lookup(parties: &[Grantee]) -> Vec<Party>;
     accounts(people: &[String]) -> Vec<Option<String>>;
+    time_zones(people: &[String]) -> Vec<Option<String>>;
     by_address(addresses: &[String]) -> Vec<Option<Party>>;
     members(group: &str, after: Option<&str>, limit: u32) -> Vec<Party>;
 }

@@ -59,6 +59,7 @@ fn everything() -> Result<Json<String>> {
     let shown = acloud::render::document("report", &"text", &[blob], acloud::render::Format::Docx)?;
     acloud::directory::lookup(&[Grantee::User("3".to_owned())])?;
     acloud::directory::accounts(&["3"])?;
+    acloud::directory::time_zones(&["3"])?;
     acloud::directory::by_address(&["mailto:grace@example.org"])?;
     acloud::directory::members("5", Some("3"), 10)?;
     acloud::log::info!("{} {changed}", shown.id);

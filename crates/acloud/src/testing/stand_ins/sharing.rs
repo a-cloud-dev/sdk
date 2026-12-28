@@ -57,6 +57,13 @@ impl Sharing {
         shares.any(|(_, share)| matches!(&share.grantee, Grantee::Group(id) if id == group))
     }
 
+    /// Whether the person owns or was given anything at all.
+    pub(super) fn has_anything(&self, person: &str) -> bool {
+        let mut shares = self.shares.iter();
+        self.owners.values().any(|owner| owner == person)
+            || shares.any(|(_, share)| self.holds(person, &share.grantee))
+    }
+
     pub(super) fn holds(&self, person: &str, grantee: &Grantee) -> bool {
         match grantee {
             Grantee::Everyone => true,
