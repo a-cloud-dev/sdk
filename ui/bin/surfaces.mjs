@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { basename, dirname, join, relative } from 'node:path'
 import { context } from 'esbuild'
 
@@ -38,6 +39,20 @@ const assetsOfStyles = (root) => ({
 const withStyles = (style) =>
   `await new Promise((done,failed)=>{const link=document.createElement("link");link.rel="stylesheet";link.href=new URL(${JSON.stringify(style)},import.meta.url).href;link.onload=done;link.onerror=()=>failed(new Error("the styles did not load"));document.head.append(link)});\n`
 
+/** The React of the plugin for everything in a surface, also for a kit that is linked and brings one of its own. */
+function oneReact(root) {
+  const { resolve } = createRequire(join(root, 'package.json'))
+  return Object.fromEntries(
+    ['react', 'react-dom'].flatMap((name) => {
+      try {
+        return [[name, dirname(resolve(`${name}/package.json`))]]
+      } catch {
+        return []
+      }
+    }),
+  )
+}
+
 const compiler = (root, target, found) =>
   context({
     absWorkingDir: root,
@@ -50,6 +65,7 @@ const compiler = (root, target, found) =>
     target: 'es2023',
     jsx: 'automatic',
     jsxImportSource: 'react',
+    alias: oneReact(root),
     minify: true,
     legalComments: 'none',
     define: { 'process.env.NODE_ENV': '"production"' },

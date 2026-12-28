@@ -110,3 +110,16 @@ test('the look of a.cloud stands before the styles of the app and needs no file 
   expect(styles.indexOf('.mine')).toBeGreaterThan(styles.indexOf('.ac-button'))
   expect(readdirSync(join(root, 'out/assets')).sort()).toEqual(['list.css', 'list.js'])
 })
+
+test('a linked kit draws with the React of the plugin, not with its own', async () => {
+  for (const [folder, whose] of [['node_modules', 'plugin'], ['kit/node_modules', 'kit']]) {
+    put(`${folder}/react/package.json`, '{ "name": "react", "main": "index.js" }')
+    put(`${folder}/react/index.js`, `export const whose = 'react of the ${whose}'`)
+  }
+  put('kit/bar.js', "import { whose } from 'react'\nexport const bar = () => whose")
+  put('surface/editor.ts', "import { whose } from 'react'\nimport { bar } from '../kit/bar.js'\nexport default () => [whose, bar()]")
+  await run()
+
+  expect(built('editor.js')).toContain('react of the plugin')
+  expect(built('editor.js')).not.toContain('react of the kit')
+})

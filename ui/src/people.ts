@@ -27,6 +27,7 @@ export const peopleProps = {
   hint: v.optional(short),
   error: v.optional(short),
   suggestedOnly: flag,
+  most: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(PEOPLE_LIMITS.chosen))),
   disabled: flag,
   autoFocus: flag,
   variant: v.optional(v.picklist(['line'])),

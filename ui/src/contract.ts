@@ -125,7 +125,7 @@ export const contract = {
   ),
   ListItem: component(
     'nodes',
-    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(trailMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: v.optional(ticked), expanded: flag, copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(trailMarks), oneLine: flag, struck: flag, strong: flag, selected: flag, checked: v.optional(ticked), expanded: flag, lines: v.optional(v.literal(2)), copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
     { press: v.null(), hold: v.null(), action: key, check: v.boolean(), pick: uploads },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
@@ -172,6 +172,7 @@ export const contract = {
     { label: short, value: v.nullable(doc), placeholder: v.optional(short), variant: v.optional(v.picklist(['field'])), tools: v.optional(v.picklist(['below'])), readOnly: flag, autoFocus: flag, blocks: v.optional(several(appBlock, LIMITS.entries)), session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(several(passage, LIMITS.entries)), found: v.optional(found), images: v.optional(several(picture, LIMITS.images)) },
     { save: v.nullable(doc), change: v.nullable(doc), check: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: exact }), comment: v.strictObject({ quote: long, block: v.nullable(exact) }), passage: passageId, pagesearch: exact, upload },
   ),
+  KeyHelp: component('none', { open: v.boolean() }, { close: v.null() }),
   CommandPicker: component(
     'none',
     { label: short, open: v.boolean(), placeholder: v.optional(short), empty: v.optional(short), options: several(v.strictObject({ id: key, label: short }), LIMITS.options) },

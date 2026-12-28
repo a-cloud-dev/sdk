@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 123
+export const UI_LEVEL = 124
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -62,6 +62,7 @@ SINCE.Reactions = 112
 Object.assign(SINCE, { 'List.tiles': 114, 'mark:preview': 114, 'Menu.file': 114, 'icon:sheets': 114 })
 Object.assign(SINCE, { 'List.row': 116, 'ListItem.pick': 116, 'mark:cover': 116, 'mark:place': 117, 'Table.small': 119, 'Access.autoFocus': 119, 'Access.first': 119, 'RichText.tools': 120, 'SelectionBar.rests': 122, 'ListItem.hold': 122 })
 Object.assign(SINCE, { 'icon:smile': 123, 'icon:muted': 123, 'Row.cross': 123, 'ListItem.expanded': 123, 'mark:end': 123, 'checked:some': 123, 'Table.choices': 123 })
+Object.assign(SINCE, { KeyHelp: 124, 'PeopleField.most': 124, 'ListItem.lines': 124 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)

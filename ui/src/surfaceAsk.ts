@@ -75,8 +75,8 @@ export type SurfaceAnswer<Answers> = { readonly values: Answers; readonly change
 type Asked<Answers> = {
   readonly title: string
   readonly description?: string
-  /** The word on the button that answers. */
-  readonly confirm: string
+  /** The word on the button that answers. Without it the dialog only says something: it has one button, Close, and the answer is `null`. */
+  readonly confirm?: string
   readonly danger?: boolean
   /** Two fields side by side where there is room. */
   readonly columns?: 2

@@ -25,6 +25,17 @@ test.each(NEW)('%s is known from level 123 on', (name, node) => {
   expect(missing([node], UI_LEVEL)).toBeNull()
 })
 
+const NEWER: [string, WireNode][] = [
+  ['KeyHelp', [2, 'KeyHelp', { open: true }, ['close'], []]],
+  ['PeopleField.most', [2, 'PeopleField', { label: 'Assignee', value: [], most: 1 }, ['change'], []]],
+  ['ListItem.lines', [2, 'ListItem', { title: 'Report', lines: 2 }, [], []]],
+]
+
+test.each(NEWER)('%s is known from level 124 on', (name, node) => {
+  expect(missing([node], 123)).toBe(name)
+  expect(missing([node], UI_LEVEL)).toBeNull()
+})
+
 test('only true, false and some are ticks, and a mark stands at the end only on a card', () => {
   expect(v.is(contract.Checkbox.props, { label: 'Read', checked: 'all' })).toBe(false)
   expect(v.is(contract.ListItem.props, { title: 'Weekly', trailing: [face] })).toBe(false)

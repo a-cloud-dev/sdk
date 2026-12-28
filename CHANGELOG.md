@@ -30,7 +30,7 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.127.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.128.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -44,6 +44,12 @@ the image of a release for the `v` in front of its version.
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
+Since 0.128.0 at level 124 `PeopleField` takes `most`: with `most={1}` it holds one person, a new choice takes the
+place of the old one, and it offers people on the press, before anything is typed, asked for with an empty query.
+`<KeyHelp open onClose>` opens the window of keys of a.cloud. A `ListItem` in a list of tiles may show its
+description in two lines with `lines={2}`. `surface.dialog` may leave out `confirm`: it then only says something and
+has one button, Close. A surface bundles the React of the plugin alone, also with a linked kit.
 
 Since 0.127.0 at level 123 an entry of `surface.menu` takes `copy`: the menu puts the text or the link on the
 clipboard in the press itself. `ListItem` and `Checkbox` take `checked="some"`, the third state. A `ListItem`
