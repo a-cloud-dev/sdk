@@ -21,14 +21,17 @@ const app = v.strictObject({
   creates: v.optional(v.pipe(v.array(v.strictObject({ label: short, extension, template: v.optional(asset) })), v.maxLength(8))),
 })
 
-export const pageManifest = v.strictObject({
-  name: told,
+/** What `page/page.json` says. The name of the plugin stands in `listing.toml`. */
+export const pageDescription = v.strictObject({
   icon,
   nav: v.pipe(v.array(v.strictObject({ label: told, icon, path })), v.maxLength(20)),
   side: v.optional(v.picklist(['strip', 'none'])),
   surfaces: v.optional(v.record(id, v.strictObject({ script: asset }))),
   apps: v.optional(v.pipe(v.array(app), v.maxLength(8))),
 })
+
+/** What the package holds: the build of the plugin puts the name in. */
+export const pageManifest = v.strictObject({ name: told, ...pageDescription.entries })
 
 export type PageManifest = v.InferOutput<typeof pageManifest>
 export type PluginIcon = (typeof PLUGIN_ICONS)[number]

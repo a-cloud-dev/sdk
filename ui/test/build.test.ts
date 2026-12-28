@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
 test('a builder that stays answers every line and ends with whoever asks', async () => {
-  writeFileSync(join(root, 'page/page.json'), JSON.stringify({ name: 'Notes', icon: 'note', nav: [] }))
+  writeFileSync(join(root, 'page/page.json'), JSON.stringify({ icon: 'note', nav: [] }))
   writeFileSync(join(root, 'page/index.tsx'), 'const = 1')
   const running = spawn('node', [program, '.', 'out', '--stay'], { cwd: root, stdio: ['pipe', 'pipe', 'inherit'] })
   const ended = new Promise((resolve) => running.on('exit', resolve))
@@ -31,4 +31,15 @@ test('a builder that stays answers every line and ends with whoever asks', async
   running.stdin.end()
 
   expect(await ended).toBe(0)
+})
+
+test('a name in page.json is refused with the place where it stands', async () => {
+  writeFileSync(join(root, 'page/page.json'), JSON.stringify({ name: 'Notes', icon: 'note', nav: [] }))
+  writeFileSync(join(root, 'page/index.tsx'), '')
+  const running = spawn('node', [program, '.', 'out'], { cwd: root, stdio: ['ignore', 'ignore', 'pipe'] })
+  let said = ''
+  running.stderr.on('data', (text) => (said += text))
+
+  expect(await new Promise((resolve) => running.on('close', resolve))).toBe(1)
+  expect(said).toContain('name: delete it, the name of your plugin stands in listing.toml')
 })

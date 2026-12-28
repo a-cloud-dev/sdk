@@ -1,5 +1,4 @@
 {
-  "name": "{{title}}",
   "icon": "folder",
   "nav": [{ "label": "All documents", "icon": "folder", "path": "/" }]
 }

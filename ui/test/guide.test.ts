@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import * as v from 'valibot'
 import { afterAll, describe, expect, test } from 'vitest'
 import { contract } from '../src/contract.ts'
-import { pageManifest } from '../src/manifest.ts'
+import { pageDescription } from '../src/manifest.ts'
 import { openPage, type Options } from '../src/testing.ts'
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -84,7 +84,7 @@ describe('the guide for pages', () => {
   })
 
   test.each(named('json'))('has a valid $file', ({ text }) => {
-    expect(v.safeParse(pageManifest, JSON.parse(text)).success).toBe(true)
+    expect(v.safeParse(pageDescription, JSON.parse(text)).success).toBe(true)
   })
 
   test.each(pages)('draws $file', async ({ file }) => {

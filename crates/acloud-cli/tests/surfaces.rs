@@ -22,11 +22,13 @@ fn refused(workshop: &Workshop, folder: &Path, path: &str, text: &str, command: 
 }
 
 fn mistakes_are_explained(workshop: &Workshop, folder: &Path) {
-    let page = r#"{"name":"Draw","icon":"note","nav":[],"surfaces":{"a":{"script":"a.js"}}}"#;
+    let page = r#"{"icon":"note","nav":[],"surfaces":{"a":{"script":"a.js"}}}"#;
+    let named = r#"{"name":"Draw","icon":"note","nav":[]}"#;
     let wrong_type = SCRIPT.replace("sized(20)", "sized('20')");
     let lost_font = STYLE.replace("hand.woff2", "lost.woff2");
     let cases = [
         ("page/page.json", page, "build", "leave it out"),
+        ("page/page.json", named, "check", "listing.toml"),
         (
             "surface/helper.ts",
             "export const a = 1",

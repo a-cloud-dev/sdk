@@ -38,7 +38,7 @@ see it.
 | File | What it is |
 | --- | --- |
 | `page/index.tsx` | your page |
-| `page/page.json` | name, icon and navigation |
+| `page/page.json` | icon and navigation |
 | `page/generated.ts` | the addresses and rows of your plugin, written by `acloud-plugin build` |
 | `page/page.test.ts` | a test |
 
@@ -1629,7 +1629,6 @@ the page is there.
 
 ```json file=page.json
 {
-  "name": "Notes",
   "icon": "note",
   "nav": [
     { "label": "All notes", "icon": "note", "path": "/" },
@@ -1638,7 +1637,10 @@ the page is there.
 }
 ```
 
-A `name` or `label` is one text, or `{ "en": "All notes", "de": "Alle Notizen" }` in two languages, English required; the person sees theirs, the one `useLocale` names.
+The bar shows the name of your plugin as `listing.toml` has it under `[names]`, in the
+language of the person. It stands only there: `page.json` has no `name`.
+
+A `label` is one text, or `{ "en": "All notes", "de": "Alle Notizen" }` in two languages, English required; the person sees theirs, the one `useLocale` names.
 
 Every address starts with `/` and means a place inside your plugin. A list
 entry with `to` is a link.

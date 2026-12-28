@@ -39,6 +39,8 @@ de = ["Erste Version."]
 
 `video` and `screenshots` may be left out. All other fields are needed.
 `en` is needed. Every language under `[names]` needs all other texts too.
+The name is also what the bar of a.cloud shows while your plugin is open, in English
+or German; people with another language see the English one.
 The version in `Cargo.toml` needs an entry in the changelog.
 
 | What | Kind | Size | Width and height |
