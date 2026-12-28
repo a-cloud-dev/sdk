@@ -448,8 +448,10 @@ There are more: `acloud::blobs` for content and `acloud::search` to be findable.
 entries, as far as the person who asks may see them, and gives the 50 best. To go through
 all of them, the last changed first, there is `search::newest`:
 
-```rust
-#[derive(Deserialize)]
+```rust append=contacts/src/lib.rs
+use acloud::search;
+
+#[acloud::data]
 struct Search {
     words: String,
     after: Option<String>,
