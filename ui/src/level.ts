@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 131
+export const UI_LEVEL = 132
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -69,6 +69,7 @@ SINCE.Attachments = 127
 SINCE.Comment = 128
 Object.assign(SINCE, { 'Section.open': 130, 'Section.short': 130, 'Section.fold': 130, 'Surface.low': 130, 'Attachments.open': 130, 'Attachments.close': 130 })
 SINCE['ListItem.signOnNarrow'] = 131
+SINCE['MultiSelectField.create'] = 132
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -135,6 +136,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Calendar' && /"(lanes|note)":/.test(JSON.stringify([props.entries, props.lanes])))) names.push('Calendar.sideBySide')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && ['edit', 'choose', 'month'].some((event) => events.includes(event)))) names.push('Calendar.edit')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && events.includes('end'))) names.push('Calendar.end')
+  if (nodes.some(([, type, , events]) => type === 'MultiSelectField' && events.includes('create'))) names.push('MultiSelectField.create')
   if (nodes.some(([, type, , events]) => type === 'ListItem' && events.includes('hold'))) names.push('ListItem.hold')
   if (nodes.some(([, type, props]) => type === 'Notice' && /"to":/.test(JSON.stringify(props.actions ?? [])))) names.push('Notice.to')
   for (const icon of ['smile', 'muted']) if (nodes.some(([, , props]) => JSON.stringify(props).includes(`"icon":"${icon}"`))) names.push(`icon:${icon}`)
