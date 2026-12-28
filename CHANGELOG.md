@@ -61,7 +61,7 @@ Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
-Since 0.139.0 at level 135 a surface can keep bytes on the device of the person with `surface.store`:
+Since 0.139.1 at level 135 a surface can keep bytes on the device of the person with `surface.store`:
 `get`, `keys`, `change`, `lock` and `clear`, sealed, apart for each person and app, and emptied when they sign out.
 Say so in `plugin.toml` with `[device]` and `keeps = true`: the administrator reads "Keep data on the devices of people"
 and permits it, and `acloud-plugin check` names a script that uses the store without it. `beforeSignOut(sentence)` gives
