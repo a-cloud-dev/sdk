@@ -870,6 +870,8 @@ function Harbour({ owner, entries }: { owner: Who; entries: Entry[] }) {
 definePlugin({ views: { Harbour } })
 ```
 
+### Stay on the page
+
 A link in the side bar opens its page anew: state is gone, and a `Surface`
 starts again. Give the entry an `onPress` to stay where you are. `useVisit`
 to an address of the same view brings its new data and keeps everything else.
@@ -902,6 +904,8 @@ function Year({ year }: { year: number }) {
 definePlugin({ views: { Year } })
 ```
 
+### The way back on a phone
+
 A page that draws its own list, for example in a `Surface`, gives the header of
 what is open a way back. Leave the `onBack` out while the list itself is shown.
 
@@ -925,6 +929,8 @@ function Talk({ name = null }: { name?: string | null }) {
 
 definePlugin({ views: { Talk } })
 ```
+
+### Side bar, header and side panel
 
 ```tsx file=shell.tsx
 import { AppHeader, definePlugin, IconButton, NavAction, NavItem, NavSection, Page, SidePanel, Tabs, Text, useState } from '@a-cloud/ui'
@@ -954,9 +960,13 @@ function Project() {
 definePlugin({ views: { Project } })
 ```
 
+### Signs for kinds of files
+
 Files are drawn as in Files: `icon` takes `document`, `spreadsheet`, `presentation` and
 `pdf`, in a list (`{ kind: 'icon', icon: 'spreadsheet', label: 'Spreadsheet' }`), a menu
 and a `NavItem`.
+
+### A board of cards
 
 A `Board` is data. A card says its marks above (`leading`, `trailing`) and
 below (`marks`) its title; a move says the column, the lane and the place.
@@ -998,6 +1008,8 @@ function Sprint() {
 definePlugin({ views: { Sprint } })
 ```
 
+### Charts
+
 A `Chart` is numbers. `x` holds the days or words, each series has one number
 per entry, and `null` leaves a gap. `target` is a second line to reach, such as
 the ideal of a burndown; `average` is a level line; `notes` in `x` name single
@@ -1028,6 +1040,8 @@ function Report() {
 
 definePlugin({ views: { Report } })
 ```
+
+### A timeline
 
 A `Timeline` is rows. A row with `parent` stands under it and folds with it.
 Days are `YYYY-MM-DD`; a row without them can be given a bar by drawing one.
@@ -1069,6 +1083,8 @@ function Roadmap() {
 definePlugin({ views: { Roadmap } })
 ```
 
+### A graph
+
 A `Graph` is `nodes` and `edges` from `source` to `target`. A node without `x`
 and `y` is placed by a.cloud. `onMove` says a new place, `onConnect` and
 `onDisconnect` a transition to make or remove, `onOpen` a node and `onAdd` where a
@@ -1099,6 +1115,8 @@ function Workflow() {
 
 definePlugin({ views: { Workflow } })
 ```
+
+### Properties and toolbars
 
 A field inside a `Property` shows as plain text until it is clicked. A toolbar
 is one `Row`.
@@ -1142,6 +1160,8 @@ function Details() {
 definePlugin({ views: { Details } })
 ```
 
+### Choose a file
+
 The person picks the file, so the plugin learns of no other one.
 
 ```tsx file=attach.tsx
@@ -1161,6 +1181,8 @@ function Attachments() {
 
 definePlugin({ views: { Attachments } })
 ```
+
+### Buttons in rows, menus and messages
 
 Rows of a `List` carry their own buttons as `actions`, and `onAction` says
 which one. `autoFocus` puts the cursor into a `TextField` or `SearchField`, and
@@ -1193,6 +1215,8 @@ function Releases() {
 definePlugin({ views: { Releases } })
 ```
 
+### Keys and commands
+
 Keys work while the person is not typing. `enter` leaves a focused button or
 link alone, and `escape` closes an open window before it reaches you.
 
@@ -1216,10 +1240,14 @@ function Commands() {
 definePlugin({ views: { Commands } })
 ```
 
+### Rich text
+
 A `RichText` holds a document as data. With `onSave` the person clicks to edit
 and saves with a button; `/` offers blocks, and `@` and `#` ask with
 `onSearch`, which you answer in `found`. With `onChange` it is edited live and
 `onUpload` says which pictures were added. With neither it is only read.
+
+### Write together
 
 For several people typing at once, add `session={{ kind, id }}`, a live room of
 your plugin. `value` then only fills a room that is still empty, and `onChange`
@@ -1273,6 +1301,8 @@ definePlugin({ views: { Draft } })
 ```
 
 In a test, `openPage({ view: 'Draft', saves: () => false })` answers as without a connection.
+
+### Links, comments and blocks in a text
 
 With `pages`, typing `[[` searches your pages: `onPagesearch` gives the words,
 and you answer in `pages` as `{ query, hits: [{ title, to }] }`, where `to` is
@@ -1345,14 +1375,16 @@ function Passages() {
 definePlugin({ views: { Passages } })
 ```
 
+### Pictures in a text
+
 In your code a text with pictures is a `FormattedText`. It keeps the new
 pictures, lets go of the ones that left the text and shows them again:
 
-  `page.drive_file(key, entry_id, presentation)` does the same with a Drive file the person
-  chose for your plugin, in its newest version.
 - A blob is shown with `page.file(key, &blob, presentation)`, or, when you only
   noted its id, with `page.kept_file(key, &id, presentation)`. Keep it first with
   `blobs::keep`: the browser asks for it later and gets 404 otherwise.
+  `page.drive_file(key, entry_id, presentation)` does the same with a Drive file the person
+  chose for your plugin, in its newest version.
 - Send the text and, as `files`, the ids `onUpload` gave you.
 - In the handler, `note.text = Json(note.text.edited(input.text)?)`.
 - In the view, a field `text: note.text.shown()` of the type
