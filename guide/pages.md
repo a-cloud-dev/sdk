@@ -339,7 +339,7 @@ definePlugin({ views: { Tasks } })
 | `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Keep a `FileField` or a button beside it for people who do not drag |
 | `Crumbs` | where a page is, for the `AppHeader`: links that fold into a menu when there is no room |
 | `Diff` | two texts, `before` and `after`, as one with the added and removed words marked |
-| `PeopleField` | people, addresses or members, one chip each. `value` are the chosen `{ id, title, description, file }` (`file` is a picture of the page), `onChange` gets the new list. While the person types, `onSearch` gets the words; answer with `found={{ query, people }}`. Arrows walk the suggestions, Enter and Tab take one, a comma takes what was typed, several can be pasted at once. A typed entry comes with `typed: true`; send it back with `invalid: true` and it stays marked, or with a title and description and it shows them. With `suggestedOnly` typed entries are marked invalid by the field |
+| `PeopleField` | people, addresses or members, one chip each. `value` are the chosen `{ id, title, description, file }` (`file` is a picture of the page), `onChange` gets the new list. While the person types, `onSearch` gets the words; answer with `found={{ query, people }}`. Arrows walk the suggestions, Enter and Tab take one, a comma takes what was typed. A whole address typed by hand, such as `lea@example.org`, is taken as it stands instead, unless the arrows chose a suggestion or one is exactly it; of `lea@cloud`, without a dot, Tab and the comma take the address and Enter the suggestion. Several can be pasted at once. A typed entry comes with `typed: true`; send it back with `invalid: true` and it stays marked, or with a title and description and it shows them. With `suggestedOnly` typed entries are marked invalid by the field |
 | `NameField` | a name typed in place, saved with Enter and left with Escape |
 | `FileActions` | what a person does with a file of theirs, drawn by the cloud: `node` is the id of the file as text, `actions` a list of at least one of `share`, `versions`, `rename`, `download`; it sends no events |
 | `Stack` | children below each other, in up to three columns or with the last one aside |
@@ -1511,6 +1511,7 @@ The element decides how high the surface is and whether it starts with the keybo
   A number is a height in pixels.
 - `autoFocus` puts the keyboard into it once it has drawn, and `canvas.focus()` does so later, such as after a dialog.
   Both only move the keyboard while the page is in front.
+- The keys of a.cloud work in it as on the page: Ctrl+K or ⌘K, `?` for the list of keys, `g f` and the like, unless somebody is writing. A field, a `contenteditable` and whatever has the role of a textbox, a list box or a menu count as writing by themselves; give a drawing where typing begins at once, such as a cell of a sheet, `data-typing-area`. A key you handle yourself with `preventDefault` stays yours. So you need no window for keys of your own: tell them with `Hotkey` without `onPress`.
 
 ### The bar of an open file
 
