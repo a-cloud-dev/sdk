@@ -55,6 +55,8 @@ export const SelectionBar = ({ resting, children, ...props }: Omit<ComponentProp
   return createElement('SelectionBar', { ...props, rests: resting === null ? 'title' : 'here' }, children, place)
 }
 export const Access = tag('Access')
+/** What somebody wrote: the text and what belongs to it as children, answers as `Comment`s inside it. They stand one step to the right, answers to answers do not go further. */
+export const Comment = tag('Comment')
 export const Reactions = tag('Reactions')
 /** A file with a `picture` opens large by itself. `onOpen` is told of every press, so that the app can fetch what is not there yet or show what is no picture. */
 export const Attachments = tag('Attachments')

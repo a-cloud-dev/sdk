@@ -66,6 +66,7 @@ Object.assign(SINCE, { KeyHelp: 124, 'PeopleField.most': 124, 'ListItem.lines': 
 Object.assign(SINCE, { 'List.choices': 125, 'ListItem.edit': 125, 'copy:text': 125 })
 Object.assign(SINCE, { 'Row.stays': 126, 'AppHeader.tabs': 126, 'RichText.contents': 126, 'tools:marked': 126 })
 SINCE.Attachments = 127
+SINCE.Comment = 128
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)

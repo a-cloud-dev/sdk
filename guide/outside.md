@@ -239,6 +239,11 @@ mod outside {
   be equal, write `repeats = "deliver"`.
 - In a test, `app.report("git", &project.id, br#"{...}"#)` runs it.
 
+A link you give away yourself needs the public address of the cloud:
+`acloud::cloud_address()?` gives `https://cloud.example.com`, without a slash at the
+end. The administrator can change it later, so a name other servers must recognise
+for ever belongs into a table of your own. In a test, `app.set_cloud_address(...)` sets it.
+
 ## Answer programs
 
 A calendar or a phone can sync with your plugin. It answers paths of the server

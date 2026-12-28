@@ -7,6 +7,10 @@ page, so that the bar shows it in the language of the person. Delete `name` from
 `page/page.json`; `build` and `check` say so while it is there. The kit and
 `acloud-plugin` have to be updated together for this.
 
+`acloud::cloud_address()` gives the public address of the cloud as it is set now, for links
+you give away. It needs a cloud that knows `config.address`. In tests
+`app.set_cloud_address("https://cloud.example.com")` sets one.
+
 `directory::time_zones(&["7", "9"])` gives the time zones of people by their ids, also in a
 job, for people who own or were given something of the plugin. It needs a cloud that knows
 `time-zones`. In tests `stand_ins().set_time_zone("7", "Europe/Berlin")` sets one, and
@@ -47,6 +51,10 @@ drawn as the page elements `Menu` and `Dialog`, with typed answers.
 
 Since 0.133.0 at level 129 a surface can keep bytes on the device of the person with `surface.store`:
 `get`, `keys`, `change`, `lock` and `clear`, sealed, apart for each person and app, and emptied when they sign out.
+
+Since 0.132.0 at level 128 `Comment` shows what somebody wrote: author, time, "edited", marks,
+actions, a quoted passage, any content, and answers as `Comment`s inside it. `avatarLook`
+takes initials from letters and digits alone; what stands in brackets does not count.
 
 Since 0.131.0 at level 127 `Attachments` shows the files of a message, a page or a task as tiles
 or rows, with picture or kind, name and size, opens a picture large and has Download, Remove and

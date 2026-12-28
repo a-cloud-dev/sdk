@@ -18,6 +18,7 @@ pub struct Session {
     pub(super) plugin: PathBuf,
     pub(super) actor: Actor,
     pub(super) settings: BTreeMap<String, SettingValue>,
+    pub(super) cloud_address: String,
     pub(super) sharing: Sharing,
     pub(super) people: Vec<Party>,
     pub(super) accounts: Accounts,
@@ -31,6 +32,10 @@ impl Session {
         let database = self.address.borrowed();
         let app = TestApp::on(database, &self.plugin, self.actor.clone())?;
         app.state.borrow_mut().settings = self.settings.clone();
+        app.state
+            .borrow_mut()
+            .cloud_address
+            .clone_from(&self.cloud_address);
         let mut stand_ins = app.stand_ins.borrow_mut();
         stand_ins.sharing = self.sharing.clone();
         stand_ins.people.clone_from(&self.people);
@@ -50,6 +55,7 @@ impl TestApp {
             plugin: self.plugin.clone(),
             actor: state.actor.clone(),
             settings: state.settings.clone(),
+            cloud_address: state.cloud_address.clone(),
             sharing: stand_ins.sharing.clone(),
             people: stand_ins.people.clone(),
             accounts: stand_ins.accounts.clone(),

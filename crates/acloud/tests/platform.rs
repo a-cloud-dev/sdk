@@ -217,6 +217,20 @@ fn a_plugin_is_installed_once_a_test_stands_in_for_it() -> Result<()> {
 }
 
 #[test]
+fn the_address_of_the_cloud_is_the_one_set_now() -> Result<()> {
+    let mut app = app()?;
+    assert_eq!(
+        app.run(acloud::cloud_address)?,
+        "https://cloud.example.test"
+    );
+
+    app.set_cloud_address("https://cloud.example.com");
+
+    assert_eq!(app.run(acloud::cloud_address)?, "https://cloud.example.com");
+    Ok(())
+}
+
+#[test]
 fn pages_take_files_show_them_and_watch() -> Result<()> {
     let mut app = app()?;
     app.stand_ins().visitor = Some("v1".to_owned());
