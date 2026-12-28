@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 125
+export const UI_LEVEL = 126
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -64,6 +64,7 @@ Object.assign(SINCE, { 'List.row': 116, 'ListItem.pick': 116, 'mark:cover': 116,
 Object.assign(SINCE, { 'icon:smile': 123, 'icon:muted': 123, 'Row.cross': 123, 'ListItem.expanded': 123, 'mark:end': 123, 'checked:some': 123, 'Table.choices': 123 })
 Object.assign(SINCE, { KeyHelp: 124, 'PeopleField.most': 124, 'ListItem.lines': 124 })
 Object.assign(SINCE, { 'List.choices': 125, 'ListItem.edit': 125, 'copy:text': 125 })
+Object.assign(SINCE, { 'Row.stays': 126, 'AppHeader.tabs': 126, 'RichText.contents': 126, 'tools:marked': 126 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -131,6 +132,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Notice' && /"to":/.test(JSON.stringify(props.actions ?? [])))) names.push('Notice.to')
   for (const icon of ['smile', 'muted']) if (nodes.some(([, , props]) => JSON.stringify(props).includes(`"icon":"${icon}"`))) names.push(`icon:${icon}`)
   if (nodes.some(([, type, props]) => type === 'Board' && JSON.stringify(props.cards).includes('"end":true'))) names.push('mark:end')
+  if (nodes.some(([, type, props]) => type === 'RichText' && props.tools === 'marked')) names.push('tools:marked')
   if (nodes.some(([, , props]) => props.checked === 'some')) names.push('checked:some')
   if (nodes.some(([, type, props]) => type === 'Table' && choosesIn(props))) names.push('Table.choices')
   if (nodes.some(([, type, props]) => type === 'ListItem' && Array.isArray(props.trailing) && props.trailing.some((mark) => 'key' in mark))) names.push('ListItem.edit')

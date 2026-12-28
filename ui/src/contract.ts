@@ -111,7 +111,7 @@ export const contract = {
     { message: v.strictObject({ type: key, data: json }) },
   ),
   Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), unsaved: flag, heading: v.optional(v.picklist(['page', 'content'])), search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key, settings: v.null() }),
-  AppHeader: component('nodes', { title: short, colour: v.optional(colour), back: v.optional(short) }, { back: v.null() }),
+  AppHeader: component('nodes', { title: short, colour: v.optional(colour), back: v.optional(short), tabs: v.optional(v.picklist(['beside'])) }, { back: v.null() }),
   Tabs: component(
     'none',
     { label: short, items: several(v.strictObject({ id: key, label: short, to: v.optional(address) }), LIMITS.tabs), active: v.optional(key) },
@@ -141,7 +141,7 @@ export const contract = {
     { press: v.null(), hold: v.null(), action: key, check: v.boolean(), pick: uploads },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
-  Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), cross: v.optional(v.picklist(['start', 'center', 'end'])), wrap: flag }, {}),
+  Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), cross: v.optional(v.picklist(['start', 'center', 'end'])), wrap: flag, stays: flag }, {}),
   Text: component('text', { tone: v.optional(v.picklist(tones)), size: v.optional(v.picklist(['small', 'normal', 'large'])), struck: flag }, {}),
   Icon: component('none', iconProps, {}),
   Avatar: component('none', avatarProps, {}),
@@ -181,7 +181,7 @@ export const contract = {
   Toast: component('none', { message: short, action: v.optional(short), second: v.optional(short) }, { action: v.null(), second: v.null() }),
   RichText: component(
     'none',
-    { label: short, value: v.nullable(doc), placeholder: v.optional(short), variant: v.optional(v.picklist(['field'])), tools: v.optional(v.picklist(['below'])), readOnly: flag, autoFocus: flag, blocks: v.optional(several(appBlock, LIMITS.entries)), session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(several(passage, LIMITS.entries)), found: v.optional(found), images: v.optional(several(picture, LIMITS.images)) },
+    { label: short, value: v.nullable(doc), placeholder: v.optional(short), variant: v.optional(v.picklist(['field'])), tools: v.optional(v.picklist(['below', 'marked'])), contents: v.optional(v.picklist(['beside'])), readOnly: flag, autoFocus: flag, blocks: v.optional(several(appBlock, LIMITS.entries)), session: v.optional(v.strictObject({ kind: key, id: key })), pages: v.optional(pages), passages: v.optional(several(passage, LIMITS.entries)), found: v.optional(found), images: v.optional(several(picture, LIMITS.images)) },
     { save: v.nullable(doc), change: v.nullable(doc), check: v.nullable(doc), search: v.strictObject({ kind: v.picklist(['mention', 'issue']), query: exact }), comment: v.strictObject({ quote: long, block: v.nullable(exact) }), passage: passageId, pagesearch: exact, upload },
   ),
   KeyHelp: component('none', { open: v.boolean() }, { close: v.null() }),

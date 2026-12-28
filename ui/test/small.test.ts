@@ -45,6 +45,28 @@ test.each([{ value: 'open' }, { day: null }, { day: '2026-07-01', marks: [] }, {
   expect(missing([row({ key: 'state', ...told })], 124)).toBe('ListItem.edit')
 })
 
+test('a row of actions that stays is known from level 126 on', () => {
+  expect(missing([[2, 'Row', { stays: true }, [], []]], 125)).toBe('Row.stays')
+  expect(missing([[2, 'Row', { stays: true }, [], []]], UI_LEVEL)).toBeNull()
+})
+
+test('the contents beside a text are known from level 126 on', () => {
+  const text: WireNode = [2, 'RichText', { label: 'Page', value: null, readOnly: true, contents: 'beside' }, [], []]
+  expect(missing([text], 125)).toBe('RichText.contents')
+  expect(missing([text], UI_LEVEL)).toBeNull()
+})
+
+test('tabs beside a title are known from level 126 on', () => {
+  expect(missing([[2, 'AppHeader', { title: 'Crew', tabs: 'beside' }, [], []]], 125)).toBe('AppHeader.tabs')
+  expect(missing([[2, 'AppHeader', { title: 'Crew', tabs: 'beside' }, [], []]], UI_LEVEL)).toBeNull()
+})
+
+test('tools only for marked text are known from level 126 on', () => {
+  const short: WireNode = [2, 'RichText', { label: 'Comment', value: null, variant: 'field', tools: 'marked' }, ['change'], []]
+  expect(missing([short], 125)).toBe('tools:marked')
+  expect(missing([short], UI_LEVEL)).toBeNull()
+})
+
 test('words are copied as they stand, also a long text and one that begins like an address', () => {
   const long = { text: `/not an address ${'x'.repeat(50_000)}` }
   expect(applyCommit(emptyTree, { nodes: [menu(long)], roots: [2] }, () => false).nodes.get(2)?.props).toMatchObject({ items: [{ copy: long }] })
