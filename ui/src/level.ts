@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 133
+export const UI_LEVEL = 134
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -71,6 +71,7 @@ Object.assign(SINCE, { 'Section.open': 130, 'Section.short': 130, 'Section.fold'
 SINCE['ListItem.signOnNarrow'] = 131
 SINCE['MultiSelectField.create'] = 132
 SINCE.MomentPicker = 133
+Object.assign(SINCE, { 'Surface.content': 134, 'Surface.most': 134 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -116,6 +117,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => (type === 'Avatar' && ('file' in props || 'size' in props)) || /"kind":"avatar"[^}]*"(file|size)":/.test(JSON.stringify(props)))) names.push('mark:avatar.picture')
   if (nodes.some(([, type, props]) => type === 'Menu' && /"copy":"(?!\/)/.test(JSON.stringify(props)))) names.push('Menu.value')
   if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'fill')) names.push('Surface.fill')
+  if (nodes.some(([, type, props]) => type === 'Surface' && props.height === 'content')) names.push('Surface.content')
   if (nodes.some(([, type, props]) => type === 'Surface' && Number(props.height) < 80)) names.push('Surface.low')
   if (nodes.some(([, type, , events]) => type === 'Section' && events.includes('fold'))) names.push('Section.fold')
   if (nodes.some(([, type, , events]) => type === 'Attachments' && events.includes('close'))) names.push('Attachments.close')

@@ -53,6 +53,7 @@ const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multi
 const choosing = { ...menuEntry, file: wantedFiles }
 const choice = v.strictObject({ ...choosing, items: v.optional(several(v.strictObject(choosing), LIMITS.entries, 'menu')) })
 const soon = v.union([v.strictObject({ label: short, at: instant }), v.strictObject({ label: short, in: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(527_040)) })])
+const pixels = v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(4000))
 const uploads = v.pipe(v.array(upload), v.minLength(1), v.maxLength(LIMITS.files))
 const picked = v.strictObject({ id: key, files: uploads })
 const action = v.strictObject({ id: key, icon, label: short, text: v.optional(v.pipe(shown(40), v.minLength(1))), pressed: flag, disabled: flag, danger: flag })
@@ -109,7 +110,7 @@ const appBlock = v.strictObject({
 const controls = {
   Surface: component(
     'none',
-    { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.literal('fill'), v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(4000))])), autoFocus: flag },
+    { name: key, label: short, data: v.optional(data), files: v.optional(v.record(key, key)), height: v.optional(v.union([v.picklist(['fill', 'content']), pixels])), most: v.optional(pixels), autoFocus: flag },
     { message: v.strictObject({ type: key, data: json }) },
   ),
   Page: component('nodes', { title: short, tabTitle: v.optional(short), lead: v.optional(short), settings: v.optional(address), width: v.optional(v.picklist(['readable', 'full'])), fill: flag, nav: v.optional(v.picklist(['strip', 'none'])), unsaved: flag, heading: v.optional(v.picklist(['page', 'content'])), search: v.optional(pageSearch) }, { search: long, searchchange: long, filter: v.null(), command: key, settings: v.null() }),

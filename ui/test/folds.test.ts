@@ -24,6 +24,8 @@ test('a cloud without folds or low surfaces says so', () => {
   expect(missing([[2, 'Section', { title: 'Sprint 3' }, ['fold'], []]], 129)).toBe('Section.fold')
   expect(missing([[2, 'Surface', { name: 'mail', label: 'Mail', height: 21 }, [], []]], 129)).toBe('Surface.low')
   expect(missing([[2, 'Surface', { name: 'mail', label: 'Mail', height: 80 }, [], []]], 129)).toBeNull()
+  expect(missing([[2, 'Surface', { name: 'mail', label: 'Mail', height: 'content' }, [], []]], 133)).toBe('Surface.content')
+  expect(missing([[2, 'Surface', { name: 'mail', label: 'Mail', height: 'content', most: 600 }, [], []]], UI_LEVEL)).toBeNull()
   expect(missing([[2, 'Section', { title: 'Sprint 3' }, ['fold'], []]], UI_LEVEL)).toBeNull()
 })
 

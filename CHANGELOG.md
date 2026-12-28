@@ -46,7 +46,7 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.137.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.138.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -60,6 +60,9 @@ the image of a release for the `v` in front of its version.
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
+Since 0.138.0 at level 134 `<Surface height="content" most={600}>` is as high as what it draws. Stop
+measuring in the surface and sending the height to the page.
 
 Since 0.137.0 at level 133 there is `MomentPicker`, for a moment that is still to come: named ones,
 then day and time. It is a button, or a dialog your page opens with `open`.
