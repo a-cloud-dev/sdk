@@ -64,7 +64,7 @@ pub fn no_type_checker() -> Failure {
 pub fn keeps_unnamed(place: &str) -> Failure {
     Failure::with_fix(
         format!("{place} uses surface.store, but plugin.toml does not say so"),
-        "Add to plugin.toml:\n[device]\nkeeps = true\nAn administrator then reads \"Keep data on the devices of people\". Without it the store answers `unavailable`.",
+        "Add to plugin.toml:\n[device]\nkeeps = true\nAn administrator then reads \"Keep data on the devices of people\". Without it every call answers `unavailable`.",
     )
 }
 
