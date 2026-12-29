@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use super::StandIns;
 use super::sharing::Thing as Key;
+use crate::Subject;
 use crate::farewell::{GivenTo, Thing};
 use crate::host::{Answer, Fault, FaultKind};
 use crate::identity::Standing;
@@ -43,6 +44,8 @@ impl StandIns {
     pub(super) fn standing_of(&self, person: &str) -> Standing {
         if self.farewells.gone.contains_key(person) {
             Standing::Gone
+        } else if !self.sharing.has_anything(person) {
+            Standing::Unknown
         } else if self.farewells.away.iter().any(|away| away == person) {
             Standing::Away
         } else if self.is_known(person) {
@@ -68,7 +71,10 @@ impl StandIns {
         limit: u32,
     ) -> Answer<(Vec<Thing>, Option<String>)> {
         let from = after.and_then(|at| at.parse().ok()).unwrap_or(0);
-        let things = &self.told_of()?.things;
+        let things = self.told_of()?.things.iter();
+        let things: Vec<&Key> = things
+            .filter(|thing| !self.sharing.is_managed(thing))
+            .collect();
         let page: Vec<Thing> = things
             .iter()
             .skip(from)
@@ -96,8 +102,9 @@ impl StandIns {
     pub(super) fn hand_over(&mut self, kind: &str, id: &str, to: &str) -> Answer<()> {
         let key = (kind.to_owned(), id.to_owned());
         let is_chosen = self.told_of()?.given_to == GivenTo::Person(to.to_owned());
-        let may_get = is_chosen || self.sharing.has_any(to, kind, id);
-        if !may_get || self.standing_of(to) != Standing::Active {
+        let may_get = is_chosen || self.sharing.may_share(to, &key);
+        let is_away = self.farewells.away.iter().any(|away| away == to);
+        if !may_get || is_away || !self.is_known(to) {
             return denied();
         }
         self.settle(&key)?;
@@ -107,11 +114,17 @@ impl StandIns {
 
     pub(super) fn let_go(&mut self, kind: &str, id: &str) -> Answer<()> {
         let key = (kind.to_owned(), id.to_owned());
+        if self.told_of()?.things.contains(&key) && self.sharing.is_shared_out(&key) {
+            let message = "others still have it";
+            return Err(Fault::new(FaultKind::Conflict, message));
+        }
         self.settle(&key)?;
         self.sharing.remove(&key);
+        let sharing = &self.sharing;
         self.search.retain(|_, entry| {
-            let mut about = entry.about.iter();
-            !about.any(|one| one.kind == kind && one.id == id)
+            let is_named = |one: &Subject| one.kind == kind && one.id == id;
+            let stays = |one: &Subject| sharing.exists(&(one.kind.clone(), one.id.clone()));
+            !entry.about.iter().any(is_named) || entry.about.iter().any(stays)
         });
         Ok(())
     }

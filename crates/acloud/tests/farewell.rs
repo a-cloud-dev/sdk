@@ -27,14 +27,14 @@ mod heard {
     fn person_removed(gone: Farewell) -> Result<()> {
         let given_to = gone.given_to()?;
         for thing in gone.things()? {
-            let holder = thing.shares.iter().find_map(|share| match &share.grantee {
-                Grantee::User(id) => Some(id.clone()),
-                _ => None,
-            });
-            match (&given_to, holder) {
-                (GivenTo::Person(to), _) => gone.hand_over(&thing, to)?,
-                (_, Some(holder)) => gone.hand_over(&thing, &holder)?,
-                _ => gone.unregister(&thing)?,
+            match &given_to {
+                GivenTo::Person(to) => gone.hand_over(&thing, to)?,
+                _ if thing.shares.is_empty() => gone.unregister(&thing)?,
+                _ => {
+                    let taken = gone.unregister(&thing).is_ok();
+                    let to = |id: &str| gone.hand_over(&thing, id).is_ok();
+                    acloud::log::info!("taken {taken} reader {} sharer {}", to("8"), to("9"));
+                }
             }
         }
         acloud::log::info!("{} left {}", gone.person(), gone.things()?.len());
@@ -64,6 +64,20 @@ fn may(app: &mut TestApp, person: &str, note: i64, action: &str) -> Result<bool>
     app.run(|| Note::item(note).can(action))
 }
 
+fn entry(id: &str, notes: &[i64]) -> search::Entry {
+    search::Entry {
+        id: id.to_owned(),
+        about: notes
+            .iter()
+            .map(|note| acloud::Subject::new("note", *note))
+            .collect(),
+        title: id.to_owned(),
+        text: String::new(),
+        path: "/".to_owned(),
+        changed_at: Timestamp::now(),
+    }
+}
+
 fn world() -> Result<TestApp> {
     let mut app = TestApp::start(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app"))?;
     for (id, name) in [("7", "Rosa"), ("8", "Ben"), ("9", "Ida")] {
@@ -75,29 +89,45 @@ fn world() -> Result<TestApp> {
             Note::item(id).register()?;
         }
         Note::item(2).share(&Grantee::User("8".to_owned()), &["view"])?;
-        search::put(&[search::Entry {
-            id: "1".to_owned(),
-            about: vec![acloud::Subject::new("note", 1)],
-            title: "own".to_owned(),
-            text: String::new(),
-            path: "/".to_owned(),
-            changed_at: Timestamp::now(),
-        }])
+        Note::item(2).share(&Grantee::User("9".to_owned()), &["view", "share"])?;
+        search::put(&[entry("own", &[1]), entry("both", &[1, 2])])
+    })?;
+    app.sign_in("8", "Ben");
+    app.run(|| {
+        Note::item(3).register()?;
+        Note::item(3).share(&Grantee::User("7".to_owned()), &["view", "share"])
     })?;
     Ok(app)
 }
 
 #[test]
-fn what_nobody_else_has_goes_and_the_rest_gets_an_owner() -> Result<()> {
+fn what_others_have_is_not_taken_from_them_and_goes_only_to_one_who_may_share_it() -> Result<()> {
     let mut app = world()?;
 
     app.stand_ins().remove_person("7", GivenTo::Nobody);
     app.deliver(platform::PERSON_REMOVED, "7")?;
 
-    assert!(app.log().join("\n").contains("7 left 0"));
-    assert!(app.stand_ins().search.is_empty());
-    assert!(may(&mut app, "8", 2, "share")?);
+    let log = app.log().join("\n");
+    assert!(
+        log.contains("taken false reader false sharer true"),
+        "{log}"
+    );
+    assert!(log.contains("7 left 0"), "{log}");
+    assert_eq!(app.stand_ins().search.len(), 1);
+    assert!(may(&mut app, "9", 2, "share")? && may(&mut app, "8", 2, "view")?);
     assert!(!may(&mut app, "8", 1, "view")?);
+    Ok(())
+}
+
+#[test]
+fn a_thing_of_somebody_who_is_still_there_stays_theirs() -> Result<()> {
+    let mut app = world()?;
+
+    app.stand_ins()
+        .remove_person("7", GivenTo::Person("9".to_owned()));
+    app.deliver(platform::PERSON_REMOVED, "7")?;
+
+    assert!(may(&mut app, "8", 3, "share")? && !may(&mut app, "9", 3, "view")?);
     Ok(())
 }
 
@@ -132,7 +162,7 @@ fn a_job_asks_who_is_still_there_and_a_person_does_not() -> Result<()> {
 
     app.run_job("tidy", "")?;
 
-    let told = "[Active, Gone, Away, Active, Unknown]";
+    let told = "[Unknown, Gone, Away, Active, Unknown]";
     assert!(app.log().join("\n").contains(told), "{:?}", app.log());
     assert!(app.run(|| acloud::standing_of(&["7"]).map(|_| ())).is_err());
     Ok(())

@@ -745,27 +745,35 @@ Removing an event, or changing what it is about, needs a new major version.
 ### When a person is gone
 
 `platform::PERSON_REMOVED` comes when somebody is gone for good, not while an administrator
-can still bring them back. Take a `Farewell`, as `person_removed`
-above does, to say what becomes of their things:
+can still bring them back. Take a `Farewell`, as `person_removed` above does, to say what
+becomes of their things:
 
 - `given_to()` is what the administrator chose: a person, a team folder or nobody.
-- `things()` are the things that belonged to them or that only they managed, with who else
-  has each.
-- `hand_over` works for the chosen person and for those who already have the thing.
-- Delete your own rows too. The server removes shares and search entries, not your tables.
+- `things()` are the things that belonged to them, and those shared from the start that
+  nobody else manages, with who else has each. What belongs to somebody else is never among
+  them, also when the person could share it.
+- `hand_over` works for the chosen person and for those who already hold `share`.
+- `unregister` works for what nobody else has.
 - What you leave, the server settles within the hour: what nobody else has goes, the rest
   gets the chosen person as its owner or waits in a list for administrators.
+
+The server removes shares and search entries, not your tables. Delete the rows of a thing
+after `unregister` for that thing, and other rows only by a column that is marked
+`#[person(goes)]`. Rows of a thing you did not let go belong to the others who have it.
 
 All of it works only while this event is handled. In a test,
 `app.stand_ins().remove_person("7", GivenTo::Nobody)` and then
 `app.deliver(platform::PERSON_REMOVED, "7")`.
 
 A nightly job asks `acloud::standing_of(&["7"])`: `Active`, `Away` (they can come back),
-`Gone` or `Unknown`. Delete only for `Gone`.
+`Gone` or `Unknown`. The first two are said only of people who have something in your
+plugin. Delete only for `Gone`.
 
-Say at each column with a person what becomes of the row. `acloud-plugin check` names the
-columns that do not say it. `#[person(goes)]` above `owner` says that the row goes with them, `#[person(stays)]` above
-`created_by` that it stays.
+Say at each column with a person what becomes of the row: `#[person(goes)]` above `owner`
+when it goes with them, `#[person(stays)]` above `created_by` when it stays.
+`acloud-plugin check` names the columns that do not say it.
+
+An administrator sees the kind of a thing nobody can manage, and its id if that is a number.
 
 ## Programs that speak WebDAV
 

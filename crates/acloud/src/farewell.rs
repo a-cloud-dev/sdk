@@ -81,7 +81,8 @@ impl Farewell {
         at(host::given_to(&self.event), Location::caller())
     }
 
-    /// The things that are not settled yet.
+    /// What belonged to the person, and what was shared from the start and nobody else
+    /// manages, as far as it is not settled yet. Never what belongs to somebody else.
     #[track_caller]
     pub fn things(&self) -> Result<Vec<Thing>> {
         let location = Location::caller();
@@ -98,14 +99,14 @@ impl Farewell {
     }
 
     /// Makes somebody the owner, or lets them share what has no owner: the person the
-    /// administrator chose, or one who already has the thing.
+    /// administrator chose, or one who already holds `share` on the thing.
     #[track_caller]
     pub fn hand_over(&self, thing: &Thing, person: &str) -> Result<()> {
         let of = (thing.kind.as_str(), thing.id.as_str());
         at(host::hand_over(&self.event, of, person), Location::caller())
     }
 
-    /// Lets the thing go, with its shares and search entries.
+    /// Lets the thing go with its search entries. Refused while others still have it.
     #[track_caller]
     pub fn unregister(&self, thing: &Thing) -> Result<()> {
         let of = (thing.kind.as_str(), thing.id.as_str());

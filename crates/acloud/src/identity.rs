@@ -39,7 +39,8 @@ pub enum Standing {
     Away,
     /// Deleted for good. What was theirs can go.
     Gone,
-    /// The server cannot say. Never take it for gone.
+    /// Nobody with this id has anything in the plugin, or there never was such a person.
+    /// Never take it for gone.
     Unknown,
 }
 

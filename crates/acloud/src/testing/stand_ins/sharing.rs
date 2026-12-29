@@ -89,6 +89,24 @@ impl Sharing {
         }
     }
 
+    pub(super) fn is_shared_out(&self, thing: &Thing) -> bool {
+        self.shares.iter().any(|(held, _)| held == thing)
+    }
+
+    /// Whether the person was given `share` by name or through a group.
+    pub(super) fn may_share(&self, person: &str, thing: &Thing) -> bool {
+        self.shares.iter().any(|(held, share)| {
+            held == thing
+                && share.grantee != Grantee::Everyone
+                && self.holds(person, &share.grantee)
+                && share.actions.iter().any(|action| action == "share")
+        })
+    }
+
+    pub(super) fn exists(&self, thing: &Thing) -> bool {
+        self.owners.contains_key(thing) || self.is_shared_out(thing)
+    }
+
     pub(super) fn is_managed(&self, thing: &Thing) -> bool {
         !self.owners.contains_key(thing) && self.has_manager(thing)
     }
