@@ -65,6 +65,7 @@ fn everything() -> Result<Json<String>> {
     acloud::log::info!("{} {changed}", shown.id);
     work::COUNT.key("k").enqueue(&5)?;
     acloud::secrets::set_for("key", "value", "api.example.org")?;
+    acloud::secrets::set_mine("mine:3", "value", "api.example.org")?;
     let reply = acloud::fetch::get("https://example.org/")
         .bearer("key")
         .send()?;

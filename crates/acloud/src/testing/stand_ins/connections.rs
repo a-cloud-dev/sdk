@@ -5,10 +5,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::host::Connections;
 use crate::service::dns::LookupKind;
-use crate::service::{Failure, PartEvent, Trust};
+use crate::service::{Failure, PartEvent, SignIn, Trust};
 use crate::testing::declared::Declared;
 
 use super::outward::Certificate;
+use super::signing_in::{self, Talk};
 use super::{Local, StandIns};
 
 const NAMES: usize = 100;
@@ -31,6 +32,7 @@ struct Wire {
     names: BTreeSet<String>,
     /// What the other side is known by, if the plugin connected to it.
     certificate: Option<Certificate>,
+    talk: Talk,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -115,6 +117,7 @@ impl Network {
         {
             wire.is_asked = false;
             let bytes = std::mem::take(&mut wire.typed);
+            wire.talk.heard(&bytes);
             self.events.push(PartEvent::Received { connection, bytes });
         }
     }
@@ -218,6 +221,7 @@ impl Connections for Local {
     fn send(&mut self, connection: u64, bytes: &[u8]) {
         let network = &mut self.0.borrow_mut().network;
         if let Some(wire) = network.wires.get_mut(&connection) {
+            wire.talk.said(bytes);
             wire.answered.extend_from_slice(bytes);
             network.events.push(PartEvent::Sent(connection));
         }
@@ -316,7 +320,13 @@ impl Connections for Local {
         } else {
             Err(Failure::Denied)
         };
-        held.network.answer_connect(entered, trust.is_some())
+        let connection = held.network.answer_connect(entered, trust.is_some());
+        if let Some(wire) = held.network.wires.get_mut(&connection) {
+            let host = server.trim_end_matches('.').to_ascii_lowercase();
+            wire.talk.address = signing_in::address((reach.to_owned(), host, port));
+            wire.talk.is_verified = trust == Some(Trust::Verified);
+        }
+        connection
     }
 
     fn encrypt(&mut self, connection: u64, trust: Trust) {
@@ -334,7 +344,27 @@ impl Connections for Local {
         wire.typed.clear();
         wire.is_asked = false;
         wire.is_secure = true;
+        wire.talk.encrypted(trust == Trust::Verified);
         network.events.push(PartEvent::Secured(connection));
+    }
+
+    fn send_secret(&mut self, connection: u64, name: &str, form: SignIn<'_>) -> u64 {
+        let mut held = self.0.borrow_mut();
+        let step = next_number();
+        let ended = Err("the connection has ended".to_owned());
+        let answer = match held.network.wires.remove(&connection) {
+            None => ended,
+            Some(mut wire) => {
+                let line = held.signed_in(&mut wire.talk, name, form);
+                if let Ok(line) = &line {
+                    wire.answered.extend_from_slice(line.as_bytes());
+                }
+                held.network.wires.insert(connection, wire);
+                line.map(|_| Vec::new()).map_err(str::to_owned)
+            }
+        };
+        held.network.answer(step, answer);
+        step
     }
 
     fn look_up(&mut self, kind: LookupKind, name: &str) -> u64 {

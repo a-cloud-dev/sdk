@@ -1,7 +1,7 @@
 use super::bindings::acloud::service::connections::{self, Event};
 use super::bindings::wasi::clocks::monotonic_clock;
 use crate::service::dns::{Exchange, Finding, LookupKind, RawRecords, Tlsa};
-use crate::service::{Failure, PartEvent, Trust};
+use crate::service::{Failure, PartEvent, SignIn, Trust};
 
 fn failure(found: connections::Failure) -> Failure {
     match found {
@@ -141,6 +141,14 @@ pub(crate) fn part_connect(reach: &str, server: &str, port: u16, trust: Option<T
 
 pub(crate) fn part_encrypt(connection: u64, trust: Trust) {
     connections::encrypt(connection, sent(trust));
+}
+
+pub(crate) fn part_send_secret(connection: u64, name: &str, form: SignIn<'_>) -> u64 {
+    let form = match form {
+        SignIn::Plain(user) => connections::SignInForm::Plain(user.to_owned()),
+        SignIn::Login => connections::SignInForm::Login,
+    };
+    connections::send_secret(connection, name, &form)
 }
 
 pub(crate) fn part_look_up(kind: LookupKind, name: &str) -> u64 {

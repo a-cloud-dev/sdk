@@ -4,7 +4,7 @@
 mod courier {
     use acloud::prelude::*;
     use acloud::service::dns::{self, Mx};
-    use acloud::service::{Connection, Trust, connect, connect_secure};
+    use acloud::service::{Connection, SignIn, Trust, connect, connect_secure};
 
     fn trust(word: &str) -> Trust {
         match word {
@@ -29,6 +29,27 @@ mod courier {
         Ok(format!("{greeting} {} {answer}", server.peer()))
     }
 
+    /// Signs in to a mailbox. `forms` are lines to send before the key leaves.
+    async fn fetch(trusted: &str, key: &str, forms: &[&str]) -> Result<String> {
+        let mut server = connect_secure("mailbox", "imap.example.org", 993, trust(trusted)).await?;
+        for form in forms {
+            server
+                .send(format!("{}\r\n", form.replace('_', " ")))
+                .await?;
+            server.line().await?;
+        }
+        let is_login = forms.iter().any(|form| form.ends_with("LOGIN"));
+        let form = if is_login {
+            SignIn::Login
+        } else {
+            SignIn::Plain("anna")
+        };
+        server.send_secret(key, form).await?;
+        let answer = server.line().await?.unwrap_or_default();
+        let again = server.send_secret(key, form).await;
+        Ok(format!("{answer}, again {}", again.is_ok()))
+    }
+
     async fn names(name: &str) -> Result<String> {
         let Some(found) = dns::addresses(name).await? else {
             return Ok("no address".to_owned());
@@ -41,6 +62,7 @@ mod courier {
         let words: Vec<&str> = line.split(' ').collect();
         match words[..] {
             ["carry", domain, trust] => carry(domain, trust).await,
+            ["fetch", trusted, key, ref forms @ ..] => fetch(trusted, key, forms).await,
             ["names", name] => names(name).await,
             ["to", reach, name, port] => {
                 let port = port.parse().unwrap_or_default();

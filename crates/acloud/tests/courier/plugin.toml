@@ -3,6 +3,11 @@ ports = [7503]
 hosts = "any"
 why = { en = "Delivers letters", de = "Stellt Briefe zu" }
 
+[connects.mailbox]
+ports = [993, 587]
+hosts = "any"
+why = { en = "Fetches your mail", de = "Holt deine E-Mails" }
+
 [connects.inside]
 ports = [7503]
 hosts = ["*.example.org"]

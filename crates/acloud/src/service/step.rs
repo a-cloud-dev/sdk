@@ -44,6 +44,13 @@ impl<T> Step<T> {
     }
 }
 
+/// What the server answers to a step, or to anything else it numbers like one.
+pub(super) async fn answered(step: u64) -> Result<Vec<u8>, String> {
+    let begun = Begun(step);
+    hall::begin_step(begun.0);
+    poll_fn(|context| hall::poll_step(begun.0, context.waker())).await
+}
+
 struct Begun(u64);
 
 impl Drop for Begun {
@@ -58,9 +65,7 @@ impl<T: DeserializeOwned + 'static> IntoFuture for Step<T> {
 
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move {
-            let begun = Begun(host::part_step(self.name, &self.input?, self.by));
-            hall::begin_step(begun.0);
-            let answer = poll_fn(|context| hall::poll_step(begun.0, context.waker())).await;
+            let answer = answered(host::part_step(self.name, &self.input?, self.by)).await;
             let bytes = answer.map_err(|reason| {
                 let detail = format!("{}: step {}: {reason}", self.location, self.name);
                 Error::of(ErrorKind::Unavailable).with_detail(detail)

@@ -87,11 +87,15 @@ const SAME: &[(At, At)] = &[
     ),
     (
         ("testing/stand_ins/outside.rs", "MAX_VALUE"),
-        ("core/src/capabilities/secrets.rs", "MAX_VALUE"),
+        ("platform/src/secrets/mod.rs", "MAX_VALUE"),
     ),
     (
         ("testing/stand_ins/outside.rs", "MAX_SECRETS"),
-        ("core/src/capabilities/secrets.rs", "MAX_SECRETS"),
+        ("platform/src/secrets/mod.rs", "MAX_SECRETS"),
+    ),
+    (
+        ("testing/stand_ins/outside.rs", "MAX_SECRETS_OF_PERSON"),
+        ("platform/src/secrets/mod.rs", "MAX_SECRETS_OF_PERSON"),
     ),
     (
         ("testing/stand_ins/mail.rs", "MAX_ATTACHED"),

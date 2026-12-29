@@ -91,7 +91,7 @@ pub const CHANGING: &[(&str, &[&str])] = &[
     ("mail-submission", &["cancel", "send"]),
     ("notifications", &["send", "withdraw"]),
     ("search", &["put", "remove"]),
-    ("secrets", &["public-key", "remove", "set"]),
+    ("secrets", &["public-key", "remove", "set", "set-mine"]),
     ("sql", &["execute"]),
     ("webhooks", &["close", "open", "set-secret"]),
 ];

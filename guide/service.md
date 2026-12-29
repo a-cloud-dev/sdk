@@ -304,6 +304,60 @@ server.encrypt(Trust::Any).await?;
   Connecting takes at most 30 seconds, and a connection on which nothing happens
   for 10 minutes ends.
 
+### Sign in to another server
+
+A worker that fetches mail needs the password of a mailbox. It never gets it: a
+request keeps the password for one server, and a.cloud writes it into the
+connection itself.
+
+```rust,no_run
+use acloud::prelude::*;
+use acloud::secrets::{self, Reach};
+use acloud::service::{SignIn, Trust, connect_secure};
+
+/// In a request of the person: the password arrives once and is kept.
+fn keep(id: i64, password: &str) -> Result<()> {
+    let mailbox = Reach { name: "mailbox", server: "imap.example.org", port: 993 };
+    secrets::set_mine(&format!("mailbox:{id}"), password, &mailbox)
+}
+
+/// In the running part.
+async fn sign_in(id: i64, user: &str) -> Result<bool> {
+    let mut server = connect_secure("mailbox", "imap.example.org", 993, Trust::Verified).await?;
+    server.line().await?;
+    server.send("a1 AUTHENTICATE PLAIN\r\n").await?;
+    server.line().await?;
+    server.send_secret(&format!("mailbox:{id}"), SignIn::Plain(user)).await?;
+    let answer = server.line().await?.unwrap_or_default();
+    Ok(answer.starts_with("a1 OK"))
+}
+```
+
+- `name` is a line under `[connects]`. The key goes to exactly this name, server
+  and port, and only with `Trust::Verified`.
+- `SignIn::Plain` answers `AUTH PLAIN` of SMTP and `AUTHENTICATE PLAIN` of IMAP.
+  `SignIn::Login` is the second answer of `LOGIN`: send the user name in Base64
+  yourself, read the next question, then call `send_secret`.
+- Before it, only greetings may go over the encrypted connection: `EHLO`,
+  `CAPABILITY`, `ID`, `NOOP`. Send the command alone, not with the user name behind
+  it, and read the question of the server. A key leaves once per connection.
+- Read the answer. After a refusal, wait for the person: trying again and again
+  locks them out of their mailbox.
+- `ErrorKind::NotFound` says that no key is set for this server, or that the account
+  of the person is disabled. `ErrorKind::Invalid` says that nobody asked for a key.
+- `set_mine` binds the key to the person who asks. It goes when their account is
+  deleted. Everyone can keep 20 keys in your plugin. `set_for` keeps a key for the
+  whole plugin, at most 200.
+- A server that repeats the key in its answer is cut off. Still name only servers
+  your users trust: whoever runs the server learns the password.
+
+In a test the server sees what was sent, `AGFubmEAc2VjcmV0` for `anna` and `secret`:
+
+```rust,ignore
+app.run(|| keep(7, "secret"))?;
+let mut far = app.server("imap.example.org", 993, Certificate::Valid);
+```
+
 ### Names
 
 | Call | Answer |

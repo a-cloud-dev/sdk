@@ -9,6 +9,7 @@ dependencies = [
  "acloud",
  "acloud-gate",
  "acloud-macros",
+ "base64",
  "inventory",
  "postgres",
  "serde",

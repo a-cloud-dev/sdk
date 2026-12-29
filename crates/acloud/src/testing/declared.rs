@@ -119,13 +119,23 @@ impl Declared {
         toml::from_str(&text).map(Some).map_err(Error::internal)
     }
 
-    pub(super) fn secret(&self, name: &str) -> Answer<()> {
+    /// A key an administrator can type as well.
+    pub(super) fn typed(&self, name: &str) -> Answer<()> {
         if self.secrets.contains_key(name) || self.signs(name) {
             Ok(())
         } else {
             refused(format!(
                 "name the secret {name} under [secrets] in plugin.toml"
             ))
+        }
+    }
+
+    /// Keys for servers under `[connects]` have no names of their own there.
+    pub(super) fn secret(&self, name: &str) -> Answer<()> {
+        if self.connects.is_empty() {
+            self.typed(name)
+        } else {
+            Ok(())
         }
     }
 
@@ -180,6 +190,16 @@ impl Declared {
                     Hosts::These(all) => all.iter().any(|pattern| fits(pattern, &host)),
                 }
         })
+    }
+
+    pub(super) fn reaches(&self, reach: &str, host: &str, port: u16) -> Answer<()> {
+        if self.connects(reach, host, port) {
+            Ok(())
+        } else {
+            refused(format!(
+                "name {host} and port {port} under [connects.{reach}] in plugin.toml"
+            ))
+        }
     }
 
     pub(super) fn looks_up(&self) -> bool {

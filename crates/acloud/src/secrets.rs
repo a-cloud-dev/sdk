@@ -18,11 +18,26 @@ pub fn set(name: &str, value: &str) -> Result<()> {
 }
 
 /// Keeps a key you name under `[secrets]` for the one server it may be sent to:
-/// an entered [`Server`](crate::servers::Server) or a host from `[fetch]`. A
-/// server on a port of its own gets the key on that port only.
+/// an entered [`Server`](crate::servers::Server), a host from `[fetch]` or a
+/// [`Reach`] from `[connects]`. A server on a port of its own gets the key on that
+/// port only.
 #[track_caller]
 pub fn set_for(name: &str, value: &str, server: &(impl Destination + ?Sized)) -> Result<()> {
     keep(name, value, &server.address())
+}
+
+/// Like [`set_for`], for a key that belongs to the person who asks, such as the
+/// password of their mailbox. It goes when their account is deleted and is not
+/// used while the account is disabled. Put the person or a number of your own into
+/// the name, such as `mailbox:7`, so that nobody overwrites the key of another.
+#[track_caller]
+pub fn set_mine(name: &str, value: &str, server: &(impl Destination + ?Sized)) -> Result<()> {
+    let location = Location::caller();
+    db::changing(location)?;
+    at(
+        host::secret_set_mine(name, value, &server.address()),
+        location,
+    )
 }
 
 #[track_caller]
@@ -35,6 +50,24 @@ fn keep(name: &str, value: &str, server: &str) -> Result<()> {
 /// A server a key can be kept for.
 pub trait Destination {
     fn address(&self) -> Cow<'_, str>;
+}
+
+/// A server under `[connects]`. A key set for it leaves only with
+/// [`send_secret`](crate::service::Connection::send_secret), over a connection
+/// to this name and port. Its name needs no line under `[secrets]`: those are the
+/// keys an administrator can type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Reach<'a> {
+    /// The name under `[connects]` in `plugin.toml`.
+    pub name: &'a str,
+    pub server: &'a str,
+    pub port: u16,
+}
+
+impl Destination for Reach<'_> {
+    fn address(&self) -> Cow<'_, str> {
+        format!("{}@{}:{}", self.name, self.server, self.port).into()
+    }
 }
 
 impl Destination for str {

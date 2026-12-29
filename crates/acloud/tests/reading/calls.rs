@@ -107,6 +107,7 @@ fn other(name: &str) -> Result<()> {
         "search.put" => search::put(&[]),
         "search.remove" => search::remove(&[]),
         "secrets.set" => secrets::set_for("key", "value", "a.test"),
+        "secrets.set-mine" => secrets::set_mine("key", "value", "a.test"),
         "secrets.public-key" => secrets::public_key("key").map(drop),
         "secrets.remove" => secrets::remove("key"),
         "webhooks.open" => webhooks::open("a", 1).map(drop),

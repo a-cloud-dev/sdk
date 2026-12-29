@@ -16,6 +16,7 @@ mod pictures;
 mod seen;
 mod services;
 mod sharing;
+mod signing_in;
 mod sizes;
 mod telling;
 mod versions;
@@ -73,7 +74,14 @@ struct StoredFile {
     preview: Option<(String, Vec<u8>)>,
 }
 
-type Secrets = (BTreeMap<String, String>, BTreeMap<String, String>);
+type Secrets = (BTreeMap<String, String>, BTreeMap<String, Kept>);
+
+/// The one server a key may be sent to, and the person it belongs to.
+#[derive(Clone, Default)]
+struct Kept {
+    server: String,
+    person: Option<String>,
+}
 
 type Effect = Box<dyn FnOnce(&mut StandIns)>;
 
@@ -97,7 +105,7 @@ pub struct StandIns {
     pub webhooks: BTreeMap<(String, String), (String, String)>,
     keys_made: u64,
     hooks_opened: u32,
-    secret_servers: BTreeMap<String, String>,
+    secret_servers: BTreeMap<String, Kept>,
     servers: BTreeMap<String, Vec<(String, u16)>>,
     kept_secrets: Option<Secrets>,
     pub(super) asked: u32,

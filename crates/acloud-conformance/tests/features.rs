@@ -149,6 +149,7 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
             "log: r1 0 ",
             "enqueue count 5",
             "secret key",
+            "secret of a person mine:3",
             "fetch https://example.org/",
             "commit",
         ]

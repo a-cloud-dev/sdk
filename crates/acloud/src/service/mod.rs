@@ -18,6 +18,7 @@ mod hall;
 mod news;
 mod outward;
 mod runner;
+mod sign_in;
 mod step;
 mod tell;
 mod waiting;
@@ -27,6 +28,7 @@ pub use connection::{Connection, Heard, SignedIn};
 pub use event::PartEvent;
 pub use news::News;
 pub use outward::{Trust, connect, connect_secure};
+pub use sign_in::SignIn;
 pub use step::{Answer, Step};
 pub use waiting::{Waiting, within};
 

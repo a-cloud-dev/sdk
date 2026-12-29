@@ -304,6 +304,11 @@ impl secrets::Host for Journal {
         Ok(())
     }
 
+    fn set_mine(&mut self, name: String, _: String, _: String) -> Answer<()> {
+        self.note(format!("secret of a person {name}"));
+        Ok(())
+    }
+
     fn is_set(&mut self, _: String) -> Answer<bool> {
         Ok(true)
     }

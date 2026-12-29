@@ -311,6 +311,10 @@ pub(crate) fn secret_set(name: &str, value: &str, server: &str) -> Answer<()> {
     Ok(wit_secrets::set(name, value, server)?)
 }
 
+pub(crate) fn secret_set_mine(name: &str, value: &str, server: &str) -> Answer<()> {
+    Ok(wit_secrets::set_mine(name, value, server)?)
+}
+
 pub(crate) fn secret_is_set(name: &str) -> Answer<bool> {
     Ok(wit_secrets::is_set(name)?)
 }

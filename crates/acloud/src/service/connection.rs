@@ -14,7 +14,7 @@ const PIECE: usize = 32 * 1024;
 /// One connection to a port of the plugin, or from it to another server. It is
 /// closed when this is dropped.
 pub struct Connection {
-    number: u64,
+    pub(super) number: u64,
     pub(super) peer: String,
     is_outward: bool,
 }

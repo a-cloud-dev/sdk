@@ -13,6 +13,7 @@ enum Kind {
     Signing,
     Own,
     Secret,
+    Kept,
     Either,
 }
 
@@ -21,7 +22,7 @@ const CALLS: [(&str, Kind); 8] = [
     ("sign_jwt(", Kind::Signing),
     ("secrets::sign(", Kind::Own),
     ("secrets::public_key(", Kind::Own),
-    ("set_for(", Kind::Secret),
+    ("set_for(", Kind::Kept),
     (".bearer(", Kind::Secret),
     ("bearer_signed(", Kind::Either),
     ("secrets::is_set(", Kind::Either),
@@ -42,22 +43,21 @@ fn check_code(declared: &Declared, code: &str) -> Result<()> {
             let signs = key.is_some();
             let is_own = key.is_some_and(|key| key.kind.is_some());
             let keeps = declared.secrets.contains_key(name);
+            let connects = !declared.connects.is_empty();
+            let is_unnamed = match kind {
+                Kind::Secret => !keeps,
+                Kind::Kept => !keeps && !connects,
+                Kind::Either => !signs && !keeps && !connects,
+                Kind::Signing | Kind::Own => false,
+            };
+            if is_unnamed {
+                let missing = format!("[secrets] {name}");
+                return Err(messages::not_named("names a key", &missing));
+            }
             match kind {
                 Kind::Signing if !signs => return Err(messages::not_signing(name)),
                 Kind::Signing if is_own => return Err(messages::made_here(name)),
                 Kind::Own if !is_own => return Err(messages::not_own(name)),
-                Kind::Secret if !keeps => {
-                    return Err(messages::not_named(
-                        "names a key",
-                        &format!("[secrets] {name}"),
-                    ));
-                }
-                Kind::Either if !signs && !keeps => {
-                    return Err(messages::not_named(
-                        "names a key",
-                        &format!("[secrets] {name}"),
-                    ));
-                }
                 _ => {}
             }
         }
@@ -94,6 +94,17 @@ mod tests {
     fn declared() -> Result<Declared> {
         let text = "[secrets]\napi_key = \"Key\"\n[signing.ticket_key]\nwhy = { en = \"Calls\" }\n[signing.letters]\nkind = \"rsa-sha256\"\nwhy = { en = \"Letters\" }";
         toml::from_str(text).map_err(|error| messages::unreadable(error.message()))
+    }
+
+    #[test]
+    fn a_key_for_a_connection_has_a_name_of_its_own() -> Result<()> {
+        let text = "[connects.mailbox]\nports = [993]\nhosts = \"any\"\nwhy = { en = \"Mail\" }";
+        let declared: Declared =
+            toml::from_str(text).map_err(|error| messages::unreadable(error.message()))?;
+        check_code(&declared, r#"secrets::set_for("robot", value, &mailbox)?"#)?;
+        check_code(&declared, r#"secrets::is_set("robot")?"#)?;
+        assert!(check_code(&declared, r#".bearer("robot")"#).is_err());
+        Ok(())
     }
 
     fn problem(code: &str) -> Result<String> {

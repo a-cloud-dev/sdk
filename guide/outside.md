@@ -52,7 +52,7 @@ fn main() {}
   to 32 MiB and receive up to 64 MiB. A large answer arrives as a `Blob`, read
   it in pieces with `reader()`.
 - A key is one line of at most 4096 bytes, its name a-z 0-9 `_ - . :`, at most
-  200 keys.
+  200 keys, and 20 more for each person with `secrets::set_mine`.
 
 ## Test it
 

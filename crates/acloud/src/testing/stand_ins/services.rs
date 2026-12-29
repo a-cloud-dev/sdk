@@ -2,7 +2,7 @@ use super::limits;
 use super::outside::secret_name;
 use super::sizes;
 use super::telling::require_seen;
-use super::{QueuedJob, Shared, StandIns};
+use super::{Kept, QueuedJob, Shared, StandIns, signing_in};
 use crate::__private::{DeclaredEvent, DeclaredJob};
 use crate::blobs::Blob;
 use crate::directory::Party;
@@ -33,6 +33,33 @@ impl Local {
 
     fn later(&mut self, bytes: usize, effect: impl FnOnce(&mut StandIns) + 'static) -> Answer<()> {
         self.0.borrow_mut().effect(bytes, effect)
+    }
+
+    fn keep_secret(
+        &mut self,
+        name: &str,
+        value: &str,
+        server: &str,
+        person: Option<String>,
+    ) -> Answer<()> {
+        let place = signing_in::place(server);
+        if place.is_none() {
+            self.declared(|declared| declared.typed(name))?;
+        }
+        self.declared(|declared| declared.typed_key(name))?;
+        self.declared(|declared| declared.kept(name, server))?;
+        if let Some((reach, host, port)) = &place {
+            self.declared(|declared| declared.reaches(reach, host, *port))?;
+        } else if !server.is_empty() {
+            let entered = self.0.borrow().entered_addresses();
+            let hosts: Vec<&str> = entered.iter().map(String::as_str).collect();
+            self.declared(|declared| declared.server(server, &hosts))?;
+        }
+        let bytes = sizes::secret(name, value, server);
+        self.later(bytes, |_| {})?;
+        let server = place.map_or_else(|| server.to_owned(), signing_in::address);
+        let kept = Kept { server, person };
+        self.0.borrow_mut().set_secret(name, value, kept)
     }
 }
 
@@ -300,17 +327,17 @@ impl Services for Local {
     }
 
     fn secret_set(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
-        self.declared(|declared| declared.secret(name))?;
-        self.declared(|declared| declared.typed_key(name))?;
-        self.declared(|declared| declared.kept(name, server))?;
-        if !server.is_empty() {
-            let entered = self.0.borrow().entered_addresses();
-            let hosts: Vec<&str> = entered.iter().map(String::as_str).collect();
-            self.declared(|declared| declared.server(server, &hosts))?;
+        self.keep_secret(name, value, server, None)
+    }
+
+    fn secret_set_mine(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
+        let held = self.0.borrow();
+        if held.background {
+            return Err(Fault::new(FaultKind::Denied, ""));
         }
-        let bytes = sizes::secret(name, value, server);
-        self.later(bytes, |_| {})?;
-        self.0.borrow_mut().set_secret(name, value, server)
+        let person = held.acting.clone();
+        drop(held);
+        self.keep_secret(name, value, server, Some(person))
     }
 
     fn secret_is_set(&mut self, name: &str) -> Answer<bool> {

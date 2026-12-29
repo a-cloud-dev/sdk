@@ -2,7 +2,7 @@
 
 use std::net::IpAddr;
 
-use super::StandIns;
+use super::{Kept, StandIns};
 use crate::fetch::{Body, Content, HeaderValue, Reply, Request};
 use crate::host::{Fault, FaultKind};
 use crate::servers::authority;
@@ -16,6 +16,7 @@ const MOST_SIGNED: usize = 64 * 1024;
 const MIN_SIGNING_KEY: usize = 32;
 const MAX_VALUE: usize = 4096;
 const MAX_SECRETS: usize = 200;
+const MAX_SECRETS_OF_PERSON: usize = 20;
 const MAX_REQUESTS_PER_CALL: u32 = 32;
 const MAX_BODY: usize = 32 * 1024 * 1024;
 const MAX_INLINE: usize = 256 * 1024;
@@ -91,7 +92,7 @@ impl StandIns {
         secret_name(name)?;
         match self.secret_servers.get(name) {
             None => return fault(FaultKind::Denied, "this key is not set"),
-            Some(server) if !server.is_empty() => {
+            Some(kept) if !kept.server.is_empty() => {
                 return fault(FaultKind::Invalid, &undeclared(name));
             }
             Some(_) => {}
@@ -108,7 +109,7 @@ impl StandIns {
         self.keys_made += 1;
         let made = format!("public-{name}-{}", self.keys_made);
         self.secrets.insert(name.to_owned(), made.clone());
-        self.secret_servers.insert(name.to_owned(), String::new());
+        self.secret_servers.insert(name.to_owned(), Kept::default());
         made
     }
 
@@ -165,7 +166,7 @@ impl StandIns {
         Ok(())
     }
 
-    pub(super) fn set_secret(&mut self, name: &str, value: &str, server: &str) -> Answer<()> {
+    pub(super) fn set_secret(&mut self, name: &str, value: &str, kept: Kept) -> Answer<()> {
         secret_name(name)?;
         if value.is_empty() || value.len() > MAX_VALUE || value.chars().any(char::is_control) {
             return fault(
@@ -173,12 +174,17 @@ impl StandIns {
                 "a secret is one line of at most 4096 bytes",
             );
         }
-        if !self.secrets.contains_key(name) && self.secrets.len() >= MAX_SECRETS {
-            return fault(FaultKind::Limit, "200 secrets at most");
+        let others = self.secret_servers.iter();
+        let others = others.filter(|(known, one)| *known != name && one.person == kept.person);
+        let (most, message) = match kept.person {
+            Some(_) => (MAX_SECRETS_OF_PERSON, "20 secrets of one person at most"),
+            None => (MAX_SECRETS, "200 secrets at most"),
+        };
+        if others.count() >= most {
+            return fault(FaultKind::Limit, message);
         }
         self.secrets.insert(name.to_owned(), value.to_owned());
-        self.secret_servers
-            .insert(name.to_owned(), server.to_owned());
+        self.secret_servers.insert(name.to_owned(), kept);
         Ok(())
     }
 
@@ -194,7 +200,10 @@ impl StandIns {
         }
         let server = bound(&request.url);
         let is_entered = self.entered_addresses().iter().any(|one| one == server);
-        let kept_for = |name: &String| self.secret_servers.get(name).map(String::as_str);
+        let kept_for = |name: &String| {
+            let kept = self.secret_servers.get(name);
+            kept.map(|kept| kept.server.as_str())
+        };
         let elsewhere = request.headers.iter().any(|(_, value)| match value {
             HeaderValue::Plain(_) => false,
             HeaderValue::Secret(name) | HeaderValue::Bearer(name) => kept_for(name) != Some(server),

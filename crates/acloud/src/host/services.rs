@@ -163,6 +163,9 @@ pub trait Services {
     fn secret_set(&mut self, _name: &str, _value: &str, _server: &str) -> Answer<()> {
         not_offered()
     }
+    fn secret_set_mine(&mut self, _name: &str, _value: &str, _server: &str) -> Answer<()> {
+        not_offered()
+    }
     fn secret_is_set(&mut self, _name: &str) -> Answer<bool> {
         not_offered()
     }
@@ -265,6 +268,7 @@ forward! {
     changed_all(about: &[Subject]) -> ();
     live_read(about: &Resource) -> (LiveDocument, Option<Blob>);
     secret_set(name: &str, value: &str, server: &str) -> ();
+    secret_set_mine(name: &str, value: &str, server: &str) -> ();
     secret_is_set(name: &str) -> bool;
     secret_remove(name: &str) -> ();
     secret_sign(name: &str, claims: &str) -> String;
