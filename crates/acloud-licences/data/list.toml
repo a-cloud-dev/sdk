@@ -113,6 +113,12 @@ texts = ["ptr-hash.txt"]
 why = "From LICENSE of https://github.com/RagnarGrootKoerkamp/ptrhash at cc5d9231, the package names MIT but carries no text"
 
 [[package]]
+name = "base64-simd"
+kind = "rust"
+texts = ["nugine-simd.txt"]
+why = "From LICENSE of https://github.com/Nugine/simd at d74c030d, the package names MIT but carries no text"
+
+[[package]]
 name = "uuid-simd"
 kind = "rust"
 texts = ["nugine-simd.txt"]
@@ -184,9 +190,9 @@ why = "Every compiled Rust program contains it, and no lock file names it. The t
 
 [[data]]
 name = "pgvector"
-version = "0.8.1"
+version = "0.8.4"
 licence = "PostgreSQL"
-source = "https://github.com/pgvector/pgvector/tree/v0.8.1"
+source = "https://github.com/pgvector/pgvector/tree/v0.8.4"
 texts = ["pgvector.txt"]
 why = "Built into the database image, which takes the text from the checked source archive"
 
