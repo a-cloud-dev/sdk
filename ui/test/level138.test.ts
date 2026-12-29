@@ -11,6 +11,7 @@ const NEW: [string, WireNode][] = [
   ['MultiSelectField.some', [2, 'MultiSelectField', { label: 'Labels', values: ['a'], some: ['b'], options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }, ['turn'], []]],
   ['MultiSelectField.turn', [2, 'MultiSelectField', { label: 'Labels', values: [], options: [] }, ['turn'], []]],
   ['MultiSelectField.open', [2, 'MultiSelectField', { label: 'Labels', values: [], options: [], open: false }, ['change', 'close'], []]],
+  ['TextField.secret', [2, 'TextField', { label: 'Password', value: '', secret: true }, ['change'], []]],
 ]
 
 test.each(NEW)('%s is known from level 138 on', (name, node) => {

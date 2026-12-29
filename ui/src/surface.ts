@@ -100,6 +100,11 @@ export type SurfaceArea<Data extends Json = Json> = {
   readonly open: (address: string) => Promise<void>
   /** Saves one of `files` to the person's device. Only right after a click or key press here. */
   readonly download: (name: string, blob?: Blob) => Promise<void>
+  /**
+   * A small picture of one of `files`, at most `size` pixels wide and high, as Files shows it; `null` where Files has none, such as for an archive.
+   * Quicker than `read` for a list of many. Not on a cloud below level 138, where it is `undefined`.
+   */
+  readonly preview: (name: string, options: { size: number }) => Promise<Blob | null>
   /** The menu of the cloud at `at`; answers the chosen id, or `null`. Only right after a click or key press here. */
   readonly menu: <const Entries extends readonly SurfaceEntry[]>(entries: Entries, options: { at: SurfaceAnchor; label: string }) => Promise<Entries[number]['id'] | null>
   /**

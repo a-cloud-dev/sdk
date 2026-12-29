@@ -357,7 +357,7 @@ definePlugin({ views: { Tasks } })
 | `StatusChip` | a status with its dot; `tinted` gives it a ground of its colour in place of the dot |
 | `Tag` | a short label, with a dot or an icon; `filled` colours the whole chip in its `signal` |
 | `ProgressBar` | how far something is, from 0 to 1 |
-| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back. `variant="line"` is a line without a box, for the head of a letter: one under the other, `TextField` and `PeopleField` with it have a thin rule between them |
+| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back. `variant="line"` is a line without a box, for the head of a letter: one under the other, `TextField` and `PeopleField` with it have a thin rule between them. `secret` hides what is typed, for a password or a key, with a button to look at it; the browser neither fills it nor offers to save it. Do not send it back in the data of your page, and keep it with `acloud::secrets` |
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
 | `MultiSelectField` | several choices out of options, such as labels; with `onCreate` a field above them finds one, and a name that is not there yet is offered as a new one: make it, then give it back in `options` and in `values`. `compact` is one button as wide as its words, for a row of tools. With `open` your page opens it, such as from a menu or a `Hotkey`: `open={false}` draws nothing, `onClose` asks to close it. For several things at once, see [Labels of several things](#labels-of-several-things) |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
@@ -1526,6 +1526,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `data`, `onData(fn)` | the `data` property of the element |
 | `send(type, data)`, `onMessage(fn)` | talks with the page code, `canvas.send` on the other side |
 | `files`, `onFiles(fn)`, `read(name)` | the files named by the element; `read` gives an `ArrayBuffer` |
+| `preview(name, { size })` | a small picture of one of `files`, a `Blob` at most `size` pixels wide and high (16 to 1,024), or `null` where Files has none; for a list of many, in place of `read`. Not on a cloud below level 138, where it is `undefined` |
 | `upload(name, blob)` | keeps a file for the next visit of the page, gives its id |
 | `theme`, `onTheme(fn)` | dark or light and the language |
 | `assets` | the address of what lies in `surface/assets/` |

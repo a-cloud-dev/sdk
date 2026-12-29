@@ -50,6 +50,12 @@ export async function typedWithFacts(surface: SurfaceArea) {
   return factsTyped
 }
 
+export async function typedPreview(surface: SurfaceArea) {
+  const picture = await surface.preview('plan', { size: 256 })
+  const previewTyped: Same<typeof picture, Blob | null> = true
+  return previewTyped
+}
+
 export async function typedEmoji(surface: SurfaceArea, event: MouseEvent) {
   const sign = await surface.emoji({ at: event })
   const emojiTyped: Same<typeof sign, string | null> = true

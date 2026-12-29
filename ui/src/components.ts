@@ -27,6 +27,7 @@ export const Section = tag('Section')
 export const List = tag('List')
 /** `below` stands under the row and belongs to it, such as a question before deleting. */
 export const ListItem = ({ below, ...props }: Omit<ComponentProps<'ListItem'>, 'children'> & { below?: ReactNode }): ReactNode => createElement('ListItem', props, below)
+/** `secret` hides what is typed, for a password or a key. a.cloud never keeps it, and the browser neither fills nor offers to save it. */
 export const TextField = tag('TextField')
 export const Select = tag('Select')
 export const Checkbox = tag('Checkbox')

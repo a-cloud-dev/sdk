@@ -101,6 +101,7 @@ const controls = {
       autoFocus: flag,
       maxLength: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(20_000))),
       variant: v.optional(v.picklist(['line'])),
+      secret: flag,
     },
     { change: long, commit: long },
   ),
