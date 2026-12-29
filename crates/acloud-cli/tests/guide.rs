@@ -7,6 +7,8 @@ use common::{TestResult, Workshop};
 
 const GUIDE: &str = include_str!("../../../guide/README.md");
 
+const FAREWELL: &str = include_str!("guests/farewell_of_the_guide.rs");
+
 struct Block<'a> {
     kind: &'a str,
     lines: Vec<&'a str>,
@@ -85,6 +87,8 @@ fn every_block_of_the_guide_works_as_written() -> TestResult {
         files += 1;
     }
     assert_eq!(files, 10);
+    std::fs::create_dir_all(workshop.root.join("contacts/tests"))?;
+    std::fs::write(workshop.root.join("contacts/tests/farewell.rs"), FAREWELL)?;
     for plugin in ["notes", "contacts"] {
         workshop.succeed(plugin, &["test"]);
         workshop.succeed(plugin, &["check"]);

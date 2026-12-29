@@ -106,7 +106,8 @@ impl Farewell {
         at(host::hand_over(&self.event, of, person), Location::caller())
     }
 
-    /// Lets the thing go with its search entries. Refused while others still have it.
+    /// Lets the thing go with every search entry that names it. Refused while others
+    /// still have it.
     #[track_caller]
     pub fn unregister(&self, thing: &Thing) -> Result<()> {
         let of = (thing.kind.as_str(), thing.id.as_str());

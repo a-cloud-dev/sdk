@@ -103,10 +103,6 @@ impl Sharing {
         })
     }
 
-    pub(super) fn exists(&self, thing: &Thing) -> bool {
-        self.owners.contains_key(thing) || self.is_shared_out(thing)
-    }
-
     pub(super) fn is_managed(&self, thing: &Thing) -> bool {
         !self.owners.contains_key(thing) && self.has_manager(thing)
     }
@@ -128,9 +124,13 @@ impl Sharing {
 
     /// Whether the person owns or was given anything at all.
     pub(super) fn has_anything(&self, person: &str) -> bool {
-        let mut shares = self.shares.iter();
+        let is_theirs =
+            |grantee: &Grantee| *grantee != Grantee::Everyone && self.holds(person, grantee);
         self.owners.values().any(|owner| owner == person)
-            || shares.any(|(_, share)| self.holds(person, &share.grantee))
+            || self
+                .shares
+                .iter()
+                .any(|(_, share)| is_theirs(&share.grantee))
     }
 
     pub(super) fn holds(&self, person: &str, grantee: &Grantee) -> bool {

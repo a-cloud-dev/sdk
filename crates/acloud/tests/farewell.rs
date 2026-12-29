@@ -53,7 +53,7 @@ mod nightly {
 
     #[job]
     fn tidy() -> Result<()> {
-        let found = acloud::standing_of(&["1", "7", "8", "9", "x"])?;
+        let found = acloud::standing_of(&["1", "5", "7", "8", "9", "x"])?;
         acloud::log::info!("{found:?}");
         Ok(())
     }
@@ -90,7 +90,11 @@ fn world() -> Result<TestApp> {
         }
         Note::item(2).share(&Grantee::User("8".to_owned()), &["view"])?;
         Note::item(2).share(&Grantee::User("9".to_owned()), &["view", "share"])?;
-        search::put(&[entry("own", &[1]), entry("both", &[1, 2])])
+        search::put(&[
+            entry("own", &[1]),
+            entry("both", &[1, 2]),
+            entry("others", &[2]),
+        ])
     })?;
     app.sign_in("8", "Ben");
     app.run(|| {
@@ -113,7 +117,8 @@ fn what_others_have_is_not_taken_from_them_and_goes_only_to_one_who_may_share_it
         "{log}"
     );
     assert!(log.contains("7 left 0"), "{log}");
-    assert_eq!(app.stand_ins().search.len(), 1);
+    let entries: Vec<String> = app.stand_ins().search.keys().cloned().collect();
+    assert_eq!(entries, ["others"]);
     assert!(may(&mut app, "9", 2, "share")? && may(&mut app, "8", 2, "view")?);
     assert!(!may(&mut app, "8", 1, "view")?);
     Ok(())
@@ -156,13 +161,19 @@ fn a_farewell_needs_somebody_who_is_gone_and_the_event_about_them() -> Result<()
 #[test]
 fn a_job_asks_who_is_still_there_and_a_person_does_not() -> Result<()> {
     let mut app = world()?;
+    app.stand_ins().add_person("5", "Uma");
+    app.sign_in("9", "Ida");
+    app.run(|| {
+        Note::item(4).register()?;
+        Note::item(4).share(&Grantee::Everyone, &["view"])
+    })?;
     app.sign_in("1", "Ada");
     app.stand_ins().send_away("8");
     app.stand_ins().remove_person("7", GivenTo::Nobody);
 
     app.run_job("tidy", "")?;
 
-    let told = "[Unknown, Gone, Away, Active, Unknown]";
+    let told = "[Unknown, Unknown, Gone, Away, Active, Unknown]";
     assert!(app.log().join("\n").contains(told), "{:?}", app.log());
     assert!(app.run(|| acloud::standing_of(&["7"]).map(|_| ())).is_err());
     Ok(())

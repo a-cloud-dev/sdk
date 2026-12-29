@@ -120,12 +120,9 @@ impl StandIns {
         }
         self.settle(&key)?;
         self.sharing.remove(&key);
-        let sharing = &self.sharing;
-        self.search.retain(|_, entry| {
-            let is_named = |one: &Subject| one.kind == kind && one.id == id;
-            let stays = |one: &Subject| sharing.exists(&(one.kind.clone(), one.id.clone()));
-            !entry.about.iter().any(is_named) || entry.about.iter().any(stays)
-        });
+        let is_named = |one: &Subject| one.kind == kind && one.id == id;
+        self.search
+            .retain(|_, entry| !entry.about.iter().any(is_named));
         Ok(())
     }
 }
