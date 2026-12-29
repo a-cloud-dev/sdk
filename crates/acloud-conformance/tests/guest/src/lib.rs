@@ -108,6 +108,17 @@ mod heard {
         acloud::log::info!("{} {}", event.subject.kind, event.subject.id);
         Ok(())
     }
+
+    #[on(acloud::events::platform::PERSON_REMOVED)]
+    fn person_removed(gone: acloud::farewell::Farewell) -> acloud::Result<()> {
+        let standing = acloud::standing_of(&[gone.person()])?;
+        acloud::log::info!("{:?} {standing:?}", gone.given_to()?);
+        for thing in gone.things()? {
+            gone.hand_over(&thing, "9")?;
+            gone.unregister(&thing)?;
+        }
+        Ok(())
+    }
 }
 
 #[acloud::search_source]

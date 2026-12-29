@@ -6,9 +6,11 @@ use super::{QueuedJob, Shared, StandIns};
 use crate::__private::{DeclaredEvent, DeclaredJob};
 use crate::blobs::Blob;
 use crate::directory::Party;
+use crate::farewell::{GivenTo, Thing};
 use crate::fetch::{Reply, Request};
 use crate::files::{Entry, Grants, Keep, Listing};
 use crate::host::{Answer, Fault, FaultKind, Services};
+use crate::identity::Standing;
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::{Found, Hit, Sifted};
@@ -392,6 +394,36 @@ impl Services for Local {
     fn time_zones(&mut self, people: &[String]) -> Answer<Vec<Option<String>>> {
         limits::lookup(people.len())?;
         self.with(|held| people.iter().map(|id| held.zone_shown(id)).collect())
+    }
+
+    fn standing_of(&mut self, people: &[String]) -> Answer<Vec<Standing>> {
+        if !self.0.borrow().background {
+            let message = "only a job or an event asks for the standing of people";
+            return Err(Fault::new(FaultKind::Denied, message));
+        }
+        limits::asked_people(people.len())?;
+        self.with(|held| people.iter().map(|id| held.standing_of(id)).collect())
+    }
+
+    fn given_to(&mut self, _event: &str) -> Answer<GivenTo> {
+        self.0.borrow().given_to()
+    }
+
+    fn things_left(
+        &mut self,
+        _event: &str,
+        after: Option<&str>,
+        limit: u32,
+    ) -> Answer<(Vec<Thing>, Option<String>)> {
+        self.0.borrow().things_left(after, limit)
+    }
+
+    fn hand_over(&mut self, _event: &str, thing: (&str, &str), person: &str) -> Answer<()> {
+        self.0.borrow_mut().hand_over(thing.0, thing.1, person)
+    }
+
+    fn let_go(&mut self, _event: &str, thing: (&str, &str)) -> Answer<()> {
+        self.0.borrow_mut().let_go(thing.0, thing.1)
     }
 
     fn by_address(&mut self, addresses: &[String]) -> Answer<Vec<Option<Party>>> {

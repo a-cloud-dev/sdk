@@ -397,3 +397,11 @@ pub fn migration_refused(path: &Path, reason: &str) -> Failure {
         "Change that statement. Published migrations cannot be changed: add a new one.",
     )
 }
+
+pub fn unmarked_people(columns: &[String]) -> String {
+    format!(
+        "Warning: {} may hold a person and does not say what becomes of the row when they \
+         are gone for good. Mark the field with #[person(goes)] or #[person(stays)].",
+        columns.join(", ")
+    )
+}

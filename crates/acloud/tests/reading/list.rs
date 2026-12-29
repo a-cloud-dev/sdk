@@ -26,7 +26,8 @@ pub const READING: &[(&str, &[&str])] = &[
         ],
     ),
     ("files", &["get", "children", "granted", "open"]),
-    ("identity", &["caller", "current", "lookup"]),
+    ("farewells", &["given-to", "things"]),
+    ("identity", &["caller", "current", "lookup", "standing-of"]),
     ("live", &["read"]),
     ("log", &["write"]),
     ("mail-submission", &["identities", "submissions"]),
@@ -71,6 +72,7 @@ pub const CHANGING: &[(&str, &[&str])] = &[
         ],
     ),
     ("events", &["publish"]),
+    ("farewells", &["hand-over", "unregister"]),
     (
         "files",
         &["create", "replace", "replace-end", "set-preview"],

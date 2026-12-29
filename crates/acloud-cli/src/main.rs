@@ -4,7 +4,7 @@ use std::process::ExitCode;
 use acloud_cli::build::Bench;
 use acloud_cli::project::Project;
 use acloud_cli::{Result, add, commands, compat, dev, finished, keys, new, package};
-use acloud_cli::{publish, review, surfaces};
+use acloud_cli::{messages, publish, review, schema, surfaces};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -271,6 +271,10 @@ fn check(project: &Project, fix: bool, against: Option<&Path>) -> Result<()> {
     commands::require_untold(&project, &output)?;
     for note in report.notes {
         println!("Note: {note}");
+    }
+    let unmarked = schema::unmarked(&output.built.facts.tables);
+    if !unmarked.is_empty() {
+        println!("{}", messages::unmarked_people(&unmarked));
     }
     println!("Everything fits.");
     Ok(())

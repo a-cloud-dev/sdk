@@ -241,3 +241,33 @@ fn the_server_reaches_each_kind_of_handler() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn a_farewell_is_said_through_its_interface() -> TestResult {
+    let mut plugin = built()?;
+    let event = record(&[
+        ("id", text("e2")),
+        ("source", text("platform")),
+        ("name", text("person.removed")),
+        (
+            "subject",
+            record(&[("kind", text("person")), ("id", text("8"))]),
+        ),
+        ("at", Val::S64(0)),
+    ]);
+
+    let heard = plugin.offered("acloud:platform/event-handler@1.0.0", "handle", &[event])?;
+
+    assert_eq!(heard, [Val::Result(Ok(None))]);
+    assert_eq!(
+        plugin.journal.events,
+        [
+            "given-to e2",
+            "log: Nobody [Gone] ",
+            "things e2",
+            "hand-over note 4 9",
+            "farewell to note 4",
+        ]
+    );
+    Ok(())
+}

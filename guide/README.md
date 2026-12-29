@@ -309,11 +309,18 @@ mod work {
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
+    use acloud::farewell::{Farewell, GivenTo};
     use acloud::prelude::*;
 
     #[on(platform::PERSON_REMOVED)]
-    fn person_removed(person: String) -> Result<()> {
-        acloud::log::info!("{person} is gone");
+    fn person_removed(gone: Farewell) -> Result<()> {
+        for thing in gone.things()? {
+            match gone.given_to()? {
+                GivenTo::Person(to) => gone.hand_over(&thing, &to)?,
+                _ if thing.shares.is_empty() => gone.unregister(&thing)?,
+                _ => acloud::log::info!("{} stays with the others", thing.id),
+            }
+        }
         Ok(())
     }
 }
@@ -734,6 +741,31 @@ The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and `plat
 event as if it was published.
 
 Removing an event, or changing what it is about, needs a new major version.
+
+### When a person is gone
+
+`platform::PERSON_REMOVED` comes when somebody is gone for good, not while an administrator
+can still bring them back. Take a `Farewell`, as `person_removed`
+above does, to say what becomes of their things:
+
+- `given_to()` is what the administrator chose: a person, a team folder or nobody.
+- `things()` are the things that belonged to them or that only they managed, with who else
+  has each.
+- `hand_over` works for the chosen person and for those who already have the thing.
+- Delete your own rows too. The server removes shares and search entries, not your tables.
+- What you leave, the server settles within the hour: what nobody else has goes, the rest
+  gets the chosen person as its owner or waits in a list for administrators.
+
+All of it works only while this event is handled. In a test,
+`app.stand_ins().remove_person("7", GivenTo::Nobody)` and then
+`app.deliver(platform::PERSON_REMOVED, "7")`.
+
+A nightly job asks `acloud::standing_of(&["7"])`: `Active`, `Away` (they can come back),
+`Gone` or `Unknown`. Delete only for `Gone`.
+
+Say at each column with a person what becomes of the row. `acloud-plugin check` names the
+columns that do not say it. `#[person(goes)]` above `owner` says that the row goes with them, `#[person(stays)]` above
+`created_by` that it stays.
 
 ## Programs that speak WebDAV
 

@@ -58,7 +58,10 @@ route_attribute!(
 );
 
 /// Makes a struct a table of the plugin and adds `New<Name>` for new rows.
-#[proc_macro_derive(Table, attributes(table, unique, index, references))]
+///
+/// A field with the id of a person says what becomes of the row when they are gone for
+/// good: `#[person(goes)]` or `#[person(stays)]`.
+#[proc_macro_derive(Table, attributes(table, unique, index, references, person))]
 pub fn table(item: TokenStream) -> TokenStream {
     let input = parse_macro_input!(item as syn::DeriveInput);
     output(table::expand(&input))

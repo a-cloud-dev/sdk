@@ -218,6 +218,7 @@ fn fact(table: &Parsed) -> serde_json::Value {
                 "index": column.index,
                 "references": column.references,
                 "on_delete": column.on_delete,
+                "person": column.person,
             })
         })
         .collect();

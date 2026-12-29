@@ -103,7 +103,7 @@ impl StandIns {
     pub(super) fn zone_shown(&self, person: &str) -> Option<String> {
         let is_shown = match self.background {
             true => self.sharing.has_anything(person),
-            false => self.everybody().any(|party| party.id == person),
+            false => self.is_known(person),
         };
         self.time_zone(person).filter(|_| is_shown)
     }
@@ -127,9 +127,12 @@ impl StandIns {
         users.cloned().chain([me])
     }
 
+    pub(super) fn is_known(&self, person: &str) -> bool {
+        self.everybody().any(|party| party.id == person)
+    }
+
     pub(super) fn account_of(&self, person: &str) -> Option<String> {
-        let known = self.everybody().any(|party| party.id == person);
-        known.then(|| self.account(person))
+        self.is_known(person).then(|| self.account(person))
     }
 
     pub(super) fn at_address(&self, address: &str) -> Option<Party> {

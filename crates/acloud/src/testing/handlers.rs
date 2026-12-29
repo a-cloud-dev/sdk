@@ -120,9 +120,14 @@ impl TestApp {
             at: Timestamp::now(),
         };
         let _installed = self.installed();
-        self.stand_ins.borrow_mut().background = true;
+        let is_farewell = source == "platform" && name == "person.removed";
+        let gone = is_farewell.then(|| delivery.subject.id.clone());
+        let mut held = self.stand_ins.borrow_mut();
+        (held.background, held.farewells.told) = (true, gone);
+        drop(held);
         let mut handlers = inventory::iter::<EventHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(&delivery));
+        self.stand_ins.borrow_mut().farewells.told = None;
         let outcome = outcome.ok_or_else(|| Error::internal("no handler hears this event"))?;
         self.over_limit().map_or_else(|| told(outcome), Err)
     }

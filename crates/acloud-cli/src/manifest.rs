@@ -17,12 +17,12 @@ use crate::project::Project;
 use crate::{Result, messages, surfaces, tools};
 
 /// The first a.cloud that offers everything in `wit/` and in the kit.
-const MIN_ACLOUD: &str = "0.8.2";
+const MIN_ACLOUD: &str = "0.8.3";
 const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.
 const SERVICE: &str = "acloud:service/";
 /// Interfaces of the platform that every plugin may use without approval.
-const FREE: [&str; 4] = ["log", "types", "transactions", "peers"];
+const FREE: [&str; 5] = ["log", "types", "transactions", "peers", "farewells"];
 /// Time and randomness, which are not another plugin.
 const MACHINE: [&str; 2] = ["wasi:clocks/", "wasi:random/"];
 pub const ENTRY: &str = "component.wasm";

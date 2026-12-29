@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+A handler of `platform::PERSON_REMOVED` can take a `farewell::Farewell`: whom the
+administrator chose (`given_to`), what the person leaves (`things`), and `hand_over` or
+`unregister` for each. `acloud::standing_of(&["7"])` tells a job or an event whether people
+are `Active`, `Away`, `Gone` or `Unknown`. Both need a cloud that knows `farewells`, which is
+a.cloud 0.8.3. In tests `stand_ins().remove_person("7", GivenTo::Nobody)` and
+`send_away("8")`.
+
+A column with a person is marked `#[person(goes)]` or `#[person(stays)]`.
+`acloud-plugin check` warns about columns without a mark and still passes.
+
 **Changed:** the name of a plugin stands only in `listing.toml`. The build puts it into the
 page, so that the bar shows it in the language of the person. Delete `name` from
 `page/page.json`; `build` and `check` say so while it is there. The kit and

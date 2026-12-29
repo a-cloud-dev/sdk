@@ -50,7 +50,7 @@ impl Delivery {
 /// What a handler may take: the [`Id`] of the thing the event is about, its id
 /// as text, or the whole [`Delivery`].
 #[diagnostic::on_unimplemented(
-    message = "a handler takes an `Id`, a `String`, a `files::Node` or a `Delivery`",
+    message = "a handler takes an `Id`, a `String`, a `files::Node`, a `farewell::Farewell` or a `Delivery`",
     label = "`{Self}` cannot be taken from an event"
 )]
 pub trait Heard: Sized {

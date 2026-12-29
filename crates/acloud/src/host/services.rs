@@ -5,9 +5,11 @@ use serde::Serialize;
 use super::native::{Answer, not_offered, refuse_reading, with};
 use crate::blobs::Blob;
 use crate::directory::Party;
+use crate::farewell::{GivenTo, Thing};
 use crate::fetch::{Reply, Request};
 use crate::files::{Entry, Grants, Keep, Listing};
 use crate::http::Method;
+use crate::identity::Standing;
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Found, Hit, Sifted};
@@ -202,6 +204,26 @@ pub trait Services {
     fn time_zones(&mut self, _people: &[String]) -> Answer<Vec<Option<String>>> {
         not_offered()
     }
+    fn standing_of(&mut self, _people: &[String]) -> Answer<Vec<Standing>> {
+        not_offered()
+    }
+    fn given_to(&mut self, _event: &str) -> Answer<GivenTo> {
+        not_offered()
+    }
+    fn things_left(
+        &mut self,
+        _event: &str,
+        _after: Option<&str>,
+        _limit: u32,
+    ) -> Answer<(Vec<Thing>, Option<String>)> {
+        not_offered()
+    }
+    fn hand_over(&mut self, _event: &str, _thing: (&str, &str), _person: &str) -> Answer<()> {
+        not_offered()
+    }
+    fn let_go(&mut self, _event: &str, _thing: (&str, &str)) -> Answer<()> {
+        not_offered()
+    }
     fn by_address(&mut self, _addresses: &[String]) -> Answer<Vec<Option<Party>>> {
         not_offered()
     }
@@ -278,11 +300,26 @@ forward! {
     party_lookup(parties: &[Grantee]) -> Vec<Party>;
     accounts(people: &[String]) -> Vec<Option<String>>;
     time_zones(people: &[String]) -> Vec<Option<String>>;
+    standing_of(people: &[String]) -> Vec<Standing>;
+    given_to(event: &str) -> GivenTo;
+    things_left(event: &str, after: Option<&str>, limit: u32) -> (Vec<Thing>, Option<String>);
     by_address(addresses: &[String]) -> Vec<Option<Party>>;
     members(group: &str, after: Option<&str>, limit: u32) -> Vec<Party>;
 }
 
 pub(crate) type UploadHandle = u64;
+
+pub(crate) fn hand_over(event: &str, thing: (&str, &str), person: &str) -> Answer<()> {
+    refuse_reading()?;
+    service((event, thing, person), |services| {
+        services.hand_over(event, thing, person)
+    })
+}
+
+pub(crate) fn let_go(event: &str, thing: (&str, &str)) -> Answer<()> {
+    refuse_reading()?;
+    service((event, thing), |services| services.let_go(event, thing))
+}
 
 pub(crate) fn upload_start(name: &str, media_type: &str) -> Answer<UploadHandle> {
     refuse_reading()?;
