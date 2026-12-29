@@ -32,6 +32,7 @@ mod courier {
     /// Signs in to a mailbox. `forms` are lines to send before the key leaves.
     async fn fetch(trusted: &str, key: &str, forms: &[&str]) -> Result<String> {
         let mut server = connect_secure("mailbox", "imap.example.org", 993, trust(trusted)).await?;
+        server.line().await?;
         for form in forms {
             server
                 .send(format!("{}\r\n", form.replace('_', " ")))
@@ -44,10 +45,48 @@ mod courier {
         } else {
             SignIn::Plain("anna")
         };
+        if key == "mailbox:0" {
+            let long = "a".repeat(321);
+            server.send_secret(key, SignIn::Plain(&long)).await?;
+        }
         server.send_secret(key, form).await?;
-        let answer = server.line().await?.unwrap_or_default();
+        let answer = server.line().await?.unwrap_or_else(|| "gone".to_owned());
         let again = server.send_secret(key, form).await;
         Ok(format!("{answer}, again {}", again.is_ok()))
+    }
+
+    /// Sends the command before the greeting was read, so its question is asked
+    /// while something else is still open.
+    async fn hurry() -> Result<String> {
+        let mut server =
+            connect_secure("mailbox", "imap.example.org", 993, Trust::Verified).await?;
+        for _ in 0..2 {
+            server.send("AUTH PLAIN\r\n").await?;
+            server.line().await?;
+        }
+        server
+            .send_secret("mailbox:7", SignIn::Plain("anna"))
+            .await?;
+        Ok("sent".to_owned())
+    }
+
+    /// Asks for keys that are not there, then for one that is.
+    async fn guess() -> Result<String> {
+        let mut server =
+            connect_secure("mailbox", "imap.example.org", 993, Trust::Verified).await?;
+        server.line().await?;
+        server.send("AUTH PLAIN\r\n").await?;
+        server.line().await?;
+        for _ in 0..3 {
+            let missing = server.send_secret("mailbox:9", SignIn::Plain("anna")).await;
+            if missing.is_ok() {
+                return Ok("a key nobody set".to_owned());
+            }
+        }
+        server
+            .send_secret("mailbox:7", SignIn::Plain("anna"))
+            .await?;
+        Ok("sent".to_owned())
     }
 
     async fn names(name: &str) -> Result<String> {
@@ -63,6 +102,8 @@ mod courier {
         match words[..] {
             ["carry", domain, trust] => carry(domain, trust).await,
             ["fetch", trusted, key, ref forms @ ..] => fetch(trusted, key, forms).await,
+            ["hurry"] => hurry().await,
+            ["guess"] => guess().await,
             ["names", name] => names(name).await,
             ["to", reach, name, port] => {
                 let port = port.parse().unwrap_or_default();

@@ -7,6 +7,7 @@ use super::waiting::Waiting;
 use crate::error::ErrorKind;
 use crate::{Error, Result, host};
 
+const REPEATED_KEY: &str = "the server repeated the key, so a.cloud ended the connection";
 const LINE: usize = 8 * 1024;
 const MOST: usize = 1024 * 1024;
 const PIECE: usize = 32 * 1024;
@@ -45,7 +46,10 @@ impl SignedIn {
     }
 }
 
-fn ended() -> Error {
+fn ended(line: &Line) -> Error {
+    if line.has_repeated_key {
+        return Error::new(ErrorKind::Denied, REPEATED_KEY);
+    }
     Error::new(ErrorKind::Unavailable, "the connection has ended")
 }
 
@@ -129,6 +133,9 @@ impl Connection {
                     return Poll::Ready(found.map(Some));
                 }
                 let is_done = begins && line.is_leaving && line.buffer.is_empty();
+                if line.has_repeated_key {
+                    return Poll::Ready(Err(ended(line)));
+                }
                 if line.has_ended || is_done {
                     return Poll::Ready(Ok(None));
                 }
@@ -145,6 +152,8 @@ impl Connection {
 
     /// The next line without its end, `None` once the other side has gone or the
     /// server is about to stop. At most 8 KiB, a longer one is an error.
+    /// [`ErrorKind::Denied`] says that the other side sent back the key of
+    /// [`send_secret`](Self::send_secret) and was cut off.
     pub fn line(&mut self) -> Waiting<'_, Option<String>> {
         self.line_up_to(LINE)
     }
@@ -200,7 +209,7 @@ impl Connection {
         poll_fn(|context| {
             hall::poll(number, context.waker(), |line| match look(line) {
                 Some(found) => Poll::Ready(Ok(found)),
-                None if line.has_ended => Poll::Ready(Err(ended())),
+                None if line.has_ended => Poll::Ready(Err(ended(line))),
                 None => Poll::Pending,
             })
         })

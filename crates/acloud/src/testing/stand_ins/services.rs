@@ -55,7 +55,7 @@ impl Local {
             let hosts: Vec<&str> = entered.iter().map(String::as_str).collect();
             self.declared(|declared| declared.server(server, &hosts))?;
         }
-        let bytes = sizes::secret(name, value, server);
+        let bytes = sizes::secret(name, value, server, person.as_deref());
         self.later(bytes, |_| {})?;
         let server = place.map_or_else(|| server.to_owned(), signing_in::address);
         let kept = Kept { server, person };
@@ -337,6 +337,7 @@ impl Services for Local {
         }
         let person = held.acting.clone();
         drop(held);
+        self.declared(|declared| declared.of_a_person(name))?;
         self.keep_secret(name, value, server, Some(person))
     }
 
@@ -349,7 +350,10 @@ impl Services for Local {
     fn secret_remove(&mut self, name: &str) -> Answer<()> {
         self.declared(|declared| declared.secret(name))?;
         secret_name(name)?;
-        self.later(sizes::secret_removal(name), |_| {})?;
+        let held = self.0.borrow();
+        let by = (!held.background).then(|| held.acting.clone());
+        drop(held);
+        self.later(sizes::secret_removal(name, by.as_deref()), |_| {})?;
         self.with(|held| {
             held.secrets.remove(name);
             held.secret_servers.remove(name);

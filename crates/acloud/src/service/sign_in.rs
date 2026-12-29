@@ -15,9 +15,16 @@ pub enum SignIn<'a> {
     Login,
 }
 
+const LONGEST_USER: usize = 320;
+const NO_USER: &str = "a user name is one line of 1 to 320 bytes";
 const NOT_ASKED: &str = "a key is sent once on a connection with Trust::Verified, right after \
-    the server asked for the answer to AUTH or AUTHENTICATE";
+    the server asked for the answer to AUTH or AUTHENTICATE, with every answer before it read";
 const NOT_SET: &str = "no key with this name is set for this server";
+
+/// Whether a.cloud signs in with this user name.
+pub(crate) fn is_user(name: &str) -> bool {
+    (1..=LONGEST_USER).contains(&name.len()) && !name.chars().any(char::is_control)
+}
 
 fn refused(reason: String) -> Error {
     match reason.as_str() {
@@ -35,9 +42,10 @@ impl Connection {
     /// [`secrets::set_for`](crate::secrets::set_for). a.cloud writes the whole
     /// line, so you never see the key.
     ///
-    /// Send the command yourself and read the question of the server first. Before
-    /// that only greetings such as `EHLO` or `CAPABILITY` may be sent over the
-    /// encrypted connection. Afterwards read whether the server took the key.
+    /// Read the greeting of the server, send the command yourself and read the
+    /// question. Before that only greetings such as `EHLO` or `CAPABILITY` may be
+    /// sent, one at a time, and the whole answer to each has to be read before the
+    /// next. Afterwards read whether the server took the key.
     pub fn send_secret(&mut self, name: &str, form: SignIn<'_>) -> Waiting<'_, ()> {
         let name = name.to_owned();
         let user = match form {
@@ -45,6 +53,9 @@ impl Connection {
             SignIn::Login => None,
         };
         Waiting::new(async move {
+            if user.as_deref().is_some_and(|user| !is_user(user)) {
+                return Err(Error::new(ErrorKind::Invalid, NO_USER));
+            }
             let form = user.as_deref().map_or(SignIn::Login, SignIn::Plain);
             let asked = host::part_send_secret(self.number, &name, form);
             answered(asked).await.map(drop).map_err(refused)

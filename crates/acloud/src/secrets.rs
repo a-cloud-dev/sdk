@@ -29,7 +29,9 @@ pub fn set_for(name: &str, value: &str, server: &(impl Destination + ?Sized)) ->
 /// Like [`set_for`], for a key that belongs to the person who asks, such as the
 /// password of their mailbox. It goes when their account is deleted and is not
 /// used while the account is disabled. Put the person or a number of your own into
-/// the name, such as `mailbox:7`, so that nobody overwrites the key of another.
+/// the name, such as `mailbox:7`: a name that belongs to somebody else, or to the
+/// plugin, is [`ErrorKind::Conflict`]. Every part of the plugin can use the key by
+/// its name, whoever is asking.
 #[track_caller]
 pub fn set_mine(name: &str, value: &str, server: &(impl Destination + ?Sized)) -> Result<()> {
     let location = Location::caller();

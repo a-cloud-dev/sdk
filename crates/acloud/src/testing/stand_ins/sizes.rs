@@ -3,6 +3,7 @@
 
 use serde_json::{Value, json};
 
+use super::outside::{MAX_SECRETS, MAX_SECRETS_OF_PERSON};
 use crate::Subject;
 use crate::notifications::Notification;
 use crate::search::Entry;
@@ -97,14 +98,15 @@ pub(super) fn release(id: &str) -> usize {
     size("release", Some(id), &json!({}))
 }
 
-pub(super) fn secret(name: &str, value: &str, server: &str) -> usize {
+pub(super) fn secret(name: &str, value: &str, server: &str, person: Option<&str>) -> usize {
+    let most = person.map_or(MAX_SECRETS, |_| MAX_SECRETS_OF_PERSON);
     size(
         "secret",
         Some(name),
-        &json!({ "sealed": value, "host": server }),
+        &json!({ "sealed": value, "host": server, "person": person, "most": most }),
     )
 }
 
-pub(super) fn secret_removal(name: &str) -> usize {
-    size("secret", Some(name), &json!({}))
+pub(super) fn secret_removal(name: &str, by: Option<&str>) -> usize {
+    size("secret", Some(name), &json!({ "by": by }))
 }

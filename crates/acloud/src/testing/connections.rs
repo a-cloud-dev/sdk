@@ -237,7 +237,7 @@ impl Client {
     pub fn line(&mut self) -> Result<String> {
         self.part.hear()?;
         let mut held = self.part.stand_ins.borrow_mut();
-        let sent = held.sent_to(self.number);
+        let sent = held.network.sent_to(self.number);
         let end = sent.iter().position(|byte| *byte == b'\n');
         let end = end.ok_or_else(|| Error::internal("the plugin sent no further line"))?;
         let line: Vec<u8> = sent.drain(..=end).collect();
@@ -249,7 +249,7 @@ impl Client {
     pub fn received(&mut self) -> Result<Vec<u8>> {
         self.part.hear()?;
         let mut held = self.part.stand_ins.borrow_mut();
-        Ok(std::mem::take(held.sent_to(self.number)))
+        Ok(std::mem::take(held.network.sent_to(self.number)))
     }
 
     /// Whether the connection is encrypted.

@@ -130,6 +130,17 @@ impl Declared {
         }
     }
 
+    /// The names under `[secrets]` are those an administrator types.
+    pub(super) fn of_a_person(&self, name: &str) -> Answer<()> {
+        if self.secrets.contains_key(name) {
+            return Err(Fault::new(
+                FaultKind::Conflict,
+                "this secret belongs to somebody else: remove it first",
+            ));
+        }
+        Ok(())
+    }
+
     /// Keys for servers under `[connects]` have no names of their own there.
     pub(super) fn secret(&self, name: &str) -> Answer<()> {
         if self.connects.is_empty() {

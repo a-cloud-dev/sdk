@@ -8,9 +8,9 @@ use crate::service::dns::LookupKind;
 use crate::service::{Failure, PartEvent, SignIn, Trust};
 use crate::testing::declared::Declared;
 
+use super::Local;
 use super::outward::Certificate;
 use super::signing_in::{self, Talk};
-use super::{Local, StandIns};
 
 const NAMES: usize = 100;
 const NAME_BYTES: usize = 200;
@@ -55,6 +55,8 @@ pub(in crate::testing) struct Network {
     events: Vec<PartEvent>,
     asked: VecDeque<Asked>,
     passwords: Vec<(Person, String)>,
+    /// What ended connections were still sent.
+    left_behind: BTreeMap<u64, Vec<u8>>,
     clock: u64,
 }
 
@@ -117,6 +119,9 @@ impl Network {
         {
             wire.is_asked = false;
             let bytes = std::mem::take(&mut wire.typed);
+            if wire.talk.repeats_the_key(&bytes) {
+                return self.end(connection, true);
+            }
             wire.talk.heard(&bytes);
             self.events.push(PartEvent::Received { connection, bytes });
         }
@@ -126,12 +131,26 @@ impl Network {
         self.wires.contains_key(&connection)
     }
 
-    pub(in crate::testing) fn leave(&mut self, connection: u64) -> Vec<u8> {
-        let Some(wire) = self.wires.remove(&connection) else {
-            return Vec::new();
-        };
-        self.events.push(PartEvent::Closed(connection));
-        wire.answered
+    pub(in crate::testing) fn leave(&mut self, connection: u64) {
+        self.end(connection, false);
+    }
+
+    fn end(&mut self, connection: u64, has_repeated_key: bool) {
+        if let Some(wire) = self.wires.remove(&connection) {
+            self.left_behind.insert(connection, wire.answered);
+            self.events.push(PartEvent::Closed {
+                connection,
+                has_repeated_key,
+            });
+        }
+    }
+
+    /// What the part sent and nobody read yet, also after the connection ended.
+    pub(in crate::testing) fn sent_to(&mut self, connection: u64) -> &mut Vec<u8> {
+        match self.wires.get_mut(&connection) {
+            Some(wire) => &mut wire.answered,
+            None => self.left_behind.entry(connection).or_default(),
+        }
     }
 
     pub(in crate::testing) fn stop(&mut self, connection: u64) {
@@ -199,16 +218,6 @@ impl Network {
     }
 }
 
-impl StandIns {
-    /// What the part sent and nobody read yet, also after the connection ended.
-    pub(in crate::testing) fn sent_to(&mut self, connection: u64) -> &mut Vec<u8> {
-        match self.network.wires.get_mut(&connection) {
-            Some(wire) => &mut wire.answered,
-            None => self.left_behind.entry(connection).or_default(),
-        }
-    }
-}
-
 impl Connections for Local {
     fn receive(&mut self, connection: u64) {
         let network = &mut self.0.borrow_mut().network;
@@ -234,8 +243,7 @@ impl Connections for Local {
             return;
         };
         if wire.is_secure || wire.certificate.is_some() {
-            let left = network.leave(connection);
-            held.left_behind.insert(connection, left);
+            network.leave(connection);
             return;
         }
         wire.answered.extend_from_slice(last);
@@ -246,9 +254,7 @@ impl Connections for Local {
     }
 
     fn close(&mut self, connection: u64) {
-        let mut held = self.0.borrow_mut();
-        let left = held.network.leave(connection);
-        held.left_behind.insert(connection, left);
+        self.0.borrow_mut().network.leave(connection);
     }
 
     fn listen(&mut self, connection: u64, name: &str) -> bool {
@@ -337,8 +343,7 @@ impl Connections for Local {
         };
         let is_taken = wire.certificate.is_some_and(|known| known.is_taken(trust));
         if wire.is_secure || !is_taken {
-            let left = network.leave(connection);
-            held.left_behind.insert(connection, left);
+            network.leave(connection);
             return;
         }
         wire.typed.clear();

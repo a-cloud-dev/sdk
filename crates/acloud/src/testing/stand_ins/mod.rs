@@ -136,8 +136,6 @@ pub struct StandIns {
     pub(super) opened: u32,
     pub(super) background: bool,
     pub(super) network: Network,
-    /// What ended connections were still sent.
-    left_behind: BTreeMap<u64, Vec<u8>>,
     /// Who the plugin is asking for.
     pub(super) acting: String,
     pub(super) acting_name: String,

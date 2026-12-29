@@ -29,6 +29,8 @@ pub use event::PartEvent;
 pub use news::News;
 pub use outward::{Trust, connect, connect_secure};
 pub use sign_in::SignIn;
+#[cfg(all(feature = "testing", not(target_family = "wasm")))]
+pub(crate) use sign_in::is_user;
 pub use step::{Answer, Step};
 pub use waiting::{Waiting, within};
 

@@ -15,8 +15,8 @@ const MAX_TOKEN_SECONDS: i64 = 6 * 60 * 60;
 const MOST_SIGNED: usize = 64 * 1024;
 const MIN_SIGNING_KEY: usize = 32;
 const MAX_VALUE: usize = 4096;
-const MAX_SECRETS: usize = 200;
-const MAX_SECRETS_OF_PERSON: usize = 20;
+pub(super) const MAX_SECRETS: usize = 200;
+pub(super) const MAX_SECRETS_OF_PERSON: usize = 20;
 const MAX_REQUESTS_PER_CALL: u32 = 32;
 const MAX_BODY: usize = 32 * 1024 * 1024;
 const MAX_INLINE: usize = 256 * 1024;
@@ -172,6 +172,13 @@ impl StandIns {
             return fault(
                 FaultKind::Invalid,
                 "a secret is one line of at most 4096 bytes",
+            );
+        }
+        let owner = self.secret_servers.get(name).map(|one| &one.person);
+        if owner.is_some_and(|owner| *owner != kept.person) {
+            return fault(
+                FaultKind::Conflict,
+                "this secret belongs to somebody else: remove it first",
             );
         }
         let others = self.secret_servers.iter();

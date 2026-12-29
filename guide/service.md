@@ -326,10 +326,19 @@ async fn sign_in(id: i64, user: &str) -> Result<bool> {
     let mut server = connect_secure("mailbox", "imap.example.org", 993, Trust::Verified).await?;
     server.line().await?;
     server.send("a1 AUTHENTICATE PLAIN\r\n").await?;
-    server.line().await?;
+    answer(&mut server).await?;
     server.send_secret(&format!("mailbox:{id}"), SignIn::Plain(user)).await?;
-    let answer = server.line().await?.unwrap_or_default();
-    Ok(answer.starts_with("a1 OK"))
+    Ok(answer(&mut server).await?.starts_with("a1 OK"))
+}
+
+/// Lines with `*` are news of the server and answer nothing.
+async fn answer(server: &mut Connection) -> Result<String> {
+    while let Some(line) = server.line().await? {
+        if !line.starts_with('*') {
+            return Ok(line);
+        }
+    }
+    Err(ErrorKind::Unavailable.into())
 }
 ```
 
@@ -338,18 +347,41 @@ async fn sign_in(id: i64, user: &str) -> Result<bool> {
 - `SignIn::Plain` answers `AUTH PLAIN` of SMTP and `AUTHENTICATE PLAIN` of IMAP.
   `SignIn::Login` is the second answer of `LOGIN`: send the user name in Base64
   yourself, read the next question, then call `send_secret`.
-- Before it, only greetings may go over the encrypted connection: `EHLO`,
-  `CAPABILITY`, `ID`, `NOOP`. Send the command alone, not with the user name behind
-  it, and read the question of the server. A key leaves once per connection.
+- Before it, talk one step at a time: read the greeting, send one command, read the
+  whole answer, then send the next. An answer of SMTP goes on while a `-` follows its
+  number, one of IMAP ends with the line that begins with your word before the
+  command. Only `EHLO`, `CAPABILITY`, `ID`, `NOOP` and `STARTTLS` may come before,
+  every line ends with `\r\n`. Two commands at once, an unread answer or a refused
+  `AUTH` end it: open a new connection.
+- Send the command alone, not with the user name behind it. A key leaves once per
+  connection, and after three keys that are not there no more is looked for.
 - Read the answer. After a refusal, wait for the person: trying again and again
   locks them out of their mailbox.
-- `ErrorKind::NotFound` says that no key is set for this server, or that the account
-  of the person is disabled. `ErrorKind::Invalid` says that nobody asked for a key.
+- `ErrorKind::Conflict` from `set_mine` means the name is taken, see below.
 - `set_mine` binds the key to the person who asks. It goes when their account is
-  deleted. Everyone can keep 20 keys in your plugin. `set_for` keeps a key for the
-  whole plugin, at most 200.
-- A server that repeats the key in its answer is cut off. Still name only servers
-  your users trust: whoever runs the server learns the password.
+  deleted or your plugin is removed. Everyone can keep 20 keys in your plugin.
+  `set_for` keeps a key for the whole plugin, at most 200.
+- **Every worker of your plugin can use the key of a person by its name**, whoever
+  is asking. a.cloud keeps you from reading it, not from using it for the wrong
+  person. Take the name from your own table, never from what someone sent.
+- Only its owner replaces a key. A name that belongs to somebody else or to the
+  plugin is `ErrorKind::Conflict`: remove it first.
+- A server that repeats the key in its answer is cut off before you hear it. A key
+  of 4 to 7 characters is noticed only as a word of its own in the first 1024 bytes,
+  a shorter one never. Still name only servers your users trust: whoever runs the
+  server learns the password.
+
+Each way to fail needs another sentence for the person:
+
+| What happens | What you hear | What to say |
+| --- | --- | --- |
+| The password is wrong | The line of the server: `a1 NO ...` or `535 ...` | Check user name and password |
+| The server cannot be reached | `connect_secure` answers `NotFound` or `Unavailable` | Check the server, or try again later |
+| It repeated the key | `line()` after the key answers `Denied` | This server shows passwords and is not used |
+| It hung up without a word | `line()` answers `None` | Try again later |
+| No key is set for this server, or the account is disabled | `send_secret` answers `NotFound` | Type the password again |
+| Your plugin may no longer keep keys | `send_secret` answers `Denied` | Ask the administrator |
+| Nobody asked for a key | `send_secret` answers `Invalid` | Nothing: a mistake in your code |
 
 In a test the server sees what was sent, `AGFubmEAc2VjcmV0` for `anna` and `secret`:
 

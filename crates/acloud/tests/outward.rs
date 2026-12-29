@@ -118,6 +118,7 @@ fn a_key_signs_in_without_the_plugin_seeing_it() -> Result<()> {
 
     client.send("fetch verified mailbox:7 a1_CAPABILITY a2_AUTHENTICATE_PLAIN\n")?;
     let mut visitor = far.visitor()?;
+    visitor.send("* OK ready\r\n")?;
     assert_eq!(visitor.line()?, "a1 CAPABILITY");
     visitor.send("a1 OK\r\n")?;
     assert_eq!(visitor.line()?, "a2 AUTHENTICATE PLAIN");
@@ -128,6 +129,7 @@ fn a_key_signs_in_without_the_plugin_seeing_it() -> Result<()> {
 
     client.send("fetch verified mailbox:7 AUTH_LOGIN YW5uYQ==\n")?;
     let mut visitor = far.visitor()?;
+    visitor.send("220 mx\r\n")?;
     for asked in ["AUTH LOGIN", "YW5uYQ=="] {
         assert_eq!(visitor.line()?, asked);
         visitor.send("334 VXNlcm5hbWU6\r\n")?;
@@ -149,7 +151,10 @@ fn a_key_stays_where_it_was_not_set_for_or_nobody_asked() -> Result<()> {
     let not_asked = "Invalid: a key is sent once";
     let not_set = "NotFound: no key with this name is set for this server";
 
+    let too_long = "Invalid: a user name";
+
     for (line, answer, expected) in [
+        ("verified mailbox:0 a1_AUTHENTICATE_PLAIN", "+", too_long),
         ("any mailbox:7 a1_AUTHENTICATE_PLAIN", "+", not_asked),
         (
             "verified mailbox:7 a1_AUTHENTICATE_PLAIN",
@@ -163,6 +168,7 @@ fn a_key_stays_where_it_was_not_set_for_or_nobody_asked() -> Result<()> {
     ] {
         client.send(format!("fetch {line}\n"))?;
         let mut visitor = far.visitor()?;
+        visitor.send("* OK ready\r\n")?;
         visitor.line()?;
         visitor.send(format!("{answer}\r\n"))?;
 
@@ -171,6 +177,99 @@ fn a_key_stays_where_it_was_not_set_for_or_nobody_asked() -> Result<()> {
         assert!(visitor.received()?.is_empty(), "{line}");
     }
     Ok(())
+}
+
+#[test]
+fn a_refusal_a_repeated_key_and_a_lost_server_are_three_answers() -> Result<()> {
+    let (mut app, mut client) = app()?;
+    let mut far = app.server("imap.example.org", 993, Certificate::Valid);
+    let repeated = "Denied: the server repeated the key, so a.cloud ended the connection";
+
+    for (key, answer, expected) in [
+        (
+            "secret-word",
+            Some("a1 NO wrong password"),
+            "a1 NO wrong password, again false",
+        ),
+        ("secret-word", Some("a1 NO no secret-word"), repeated),
+        ("secret-word", Some(PLAIN), repeated),
+        ("anna1", Some("a1 NO <anna1>"), repeated),
+        (
+            "anna1",
+            Some("a1 NO for joanna1"),
+            "a1 NO for joanna1, again false",
+        ),
+        ("secret-word", None, "gone, again false"),
+    ] {
+        app.run(|| secrets::set_mine("mailbox:7", key, &MAILBOX))?;
+        client.send("fetch verified mailbox:7 a1_AUTHENTICATE_PLAIN\n")?;
+        let mut visitor = far.visitor()?;
+        visitor.send("* OK ready\r\n")?;
+        visitor.line()?;
+        visitor.send("+\r\n")?;
+        visitor.line()?;
+        match answer {
+            Some(answer) => visitor.send(format!("{answer}\r\n"))?,
+            None => visitor.leave()?,
+        }
+        assert_eq!(client.line()?, expected, "{answer:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_question_of_an_earlier_command_gets_no_key() -> Result<()> {
+    let (mut app, mut client) = app()?;
+    app.run(|| secrets::set_mine("mailbox:7", "secret-word", &MAILBOX))?;
+    let mut far = app.server("imap.example.org", 993, Certificate::Valid);
+
+    client.send("hurry\n")?;
+    let mut visitor = far.visitor()?;
+    for answer in ["220 mx\r\n", "334 \r\n"] {
+        assert_eq!(visitor.line()?, "AUTH PLAIN");
+        visitor.send(answer)?;
+    }
+
+    let told = client.line()?;
+    assert!(told.starts_with("Invalid: a key is sent once"), "{told}");
+    Ok(())
+}
+
+#[test]
+fn a_connection_that_asked_for_wrong_keys_gets_none_any_more() -> Result<()> {
+    let (mut app, mut client) = app()?;
+    app.run(|| secrets::set_mine("mailbox:7", "secret-word", &MAILBOX))?;
+    let mut far = app.server("imap.example.org", 993, Certificate::Valid);
+
+    client.send("guess\n")?;
+    let mut visitor = far.visitor()?;
+    visitor.send("220 mx\r\n")?;
+    assert_eq!(visitor.line()?, "AUTH PLAIN");
+    visitor.send("334 \r\n")?;
+
+    let told = client.line()?;
+    assert!(told.starts_with("Invalid: a key is sent once"), "{told}");
+    Ok(())
+}
+
+#[test]
+fn a_key_is_replaced_only_by_its_owner() -> Result<()> {
+    let (mut app, _client) = app()?;
+    app.run(|| secrets::set_mine("mailbox:7", "of anna", &MAILBOX))?;
+    app.run(|| secrets::set_mine("mailbox:7", "again of anna", &MAILBOX))?;
+    app.run(|| secrets::set_for("robot", "of the plugin", &MAILBOX))?;
+
+    let by_the_plugin = app.run(|| secrets::set_for("mailbox:7", "value", &MAILBOX));
+    app.sign_in("b", "Ben");
+    let by_another = app.run(|| secrets::set_mine("mailbox:7", "value", &MAILBOX));
+    let of_the_plugin = app.run(|| secrets::set_mine("robot", "value", &MAILBOX));
+
+    for refused in [by_the_plugin, by_another, of_the_plugin] {
+        let kind = refused.err().map(|error| error.kind());
+        assert_eq!(kind, Some(ErrorKind::Conflict));
+    }
+    app.run(|| secrets::remove("mailbox:7"))?;
+    app.run(|| secrets::set_mine("mailbox:7", "of ben", &MAILBOX))
 }
 
 #[test]
