@@ -117,6 +117,10 @@ export const FileBar = ({ title, icon, node, back, status, start, end, search, .
   return createElement('FileBar', { ...useSameParts(structure), ...handlers }, createElement<object>('FileBarState', useSameParts(state)))
 }
 export const IconButton = tag('IconButton')
+/**
+ * `some` are values that only a part of the things has, such as labels of several chosen letters. `onTurn` tells each press by itself,
+ * so that what was not touched stays as it is; a press on one of `some` turns it on. `open` opens it without a button of its own.
+ */
 export const MultiSelectField = tag('MultiSelectField')
 export const DateField = tag('DateField')
 export const TimeField = tag('TimeField')

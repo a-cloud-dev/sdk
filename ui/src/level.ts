@@ -72,7 +72,7 @@ SINCE['ListItem.signOnNarrow'] = 131
 SINCE['MultiSelectField.create'] = 132
 SINCE.MomentPicker = 133
 Object.assign(SINCE, { 'Surface.content': 134, 'Surface.most': 134, 'List.page': 135, 'ListItem.wrap': 136, 'Select.fit': 136 })
-Object.assign(SINCE, { 'NavItem.stays': 138, 'Dialog.cancel': 138 })
+Object.assign(SINCE, { 'NavItem.stays': 138, 'Dialog.cancel': 138, 'MultiSelectField.some': 138, 'MultiSelectField.compact': 138, 'MultiSelectField.open': 138, 'MultiSelectField.turn': 138, 'MultiSelectField.close': 138 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -142,6 +142,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, , events]) => type === 'Calendar' && ['edit', 'choose', 'month'].some((event) => events.includes(event)))) names.push('Calendar.edit')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && events.includes('end'))) names.push('Calendar.end')
   if (nodes.some(([, type, , events]) => type === 'MultiSelectField' && events.includes('create'))) names.push('MultiSelectField.create')
+  for (const event of ['turn', 'close']) if (nodes.some(([, type, , events]) => type === 'MultiSelectField' && events.includes(event))) names.push(`MultiSelectField.${event}`)
   if (nodes.some(([, type, , events]) => type === 'ListItem' && events.includes('hold'))) names.push('ListItem.hold')
   if (nodes.some(([, type, props]) => type === 'Notice' && /"to":/.test(JSON.stringify(props.actions ?? [])))) names.push('Notice.to')
   for (const icon of ['smile', 'muted']) if (written.some((props) => props.includes(`"icon":"${icon}"`))) names.push(`icon:${icon}`)

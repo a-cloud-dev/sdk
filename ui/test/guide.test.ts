@@ -28,6 +28,7 @@ const OPENED: Record<string, Options> = {
   'shell.tsx': { view: 'Project' },
   'sprint.tsx': { view: 'Sprint' },
   'details.tsx': { view: 'Details' },
+  'several.tsx': { view: 'Labels', data: { labels: ['Harbour', 'Bills'], chosen: [{ id: '1', labels: ['Harbour', 'Bills'] }, { id: '2', labels: ['Harbour'] }] } },
   'attach.tsx': { view: 'Attachments' },
   'actions.tsx': { view: 'Releases' },
   'commands.tsx': { view: 'Commands' },

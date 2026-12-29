@@ -105,7 +105,7 @@ const controls = {
     { change: long, commit: long },
   ),
   Select: component('none', { label: short, value: exact, options, disabled: flag, search: flag, compact: flag, fit: flag }, { change: exact }),
-  MultiSelectField: component('none', { label: short, values: chosen, options, disabled: flag }, { change: chosen, create: v.pipe(key, v.minLength(1)) }),
+  MultiSelectField: component('none', { label: short, values: chosen, some: v.optional(chosen), options, compact: flag, open: flag, disabled: flag }, { change: chosen, turn: v.strictObject({ value: exact, on: v.boolean() }), create: v.pipe(key, v.minLength(1)), close: v.null() }),
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short, to: v.optional(address), copy: v.optional(address) }, {}),

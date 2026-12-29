@@ -354,7 +354,7 @@ definePlugin({ views: { Tasks } })
 | `ProgressBar` | how far something is, from 0 to 1 |
 | `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back. `variant="line"` is a line without a box, for the head of a letter: one under the other, `TextField` and `PeopleField` with it have a thin rule between them |
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
-| `MultiSelectField` | several choices out of options, such as labels; with `onCreate` a field above them finds one, and a name that is not there yet is offered as a new one: make it, then give it back in `options` and in `values` |
+| `MultiSelectField` | several choices out of options, such as labels; with `onCreate` a field above them finds one, and a name that is not there yet is offered as a new one: make it, then give it back in `options` and in `values`. `compact` is one button as wide as its words, for a row of tools. With `open` your page opens it, such as from a menu or a `Hotkey`: `open={false}` draws nothing, `onClose` asks to close it. For several things at once, see [Labels of several things](#labels-of-several-things) |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
 | `TimeField` | a time of day, as `HH:MM` or empty; shown as the person's language does, or as `clock` says (`12`, `24`, `auto`, as in `Calendar`). Typed as `16:00`, `1600` or `4 pm`. `compact` keeps the label for screen readers, for a row that says it already |
 | `MomentPicker` | when something shall happen: to send later, to come back, to be reminded. A button (with `icon`, or its words) opens the named moments of `choices`, each with its day and time beside it, and "Day and time" for any other. A choice is `{ label, at }` with a moment as `toISOString()` writes it, or `{ label, in: 20 }` for so many minutes after the press; what has passed is not shown. With `open` there is no button: your page opens it as a dialog, from a key or a menu, and `onClose` tells that it was closed. `onChoose` gets the moment, always one still to come, and closes it by itself. `clock` as in `TimeField` |
@@ -1162,6 +1162,40 @@ function Details() {
 }
 
 definePlugin({ views: { Details } })
+```
+
+### Labels of several things
+
+When several letters are chosen, some labels belong to all of them (`values`) and some only to a part
+(`some`, shown with a dash). `onTurn` tells each press by itself, so you change only what was pressed. A press on one of
+`some` turns it on for all.
+
+```tsx file=several.tsx
+import { definePlugin, Hotkey, MultiSelectField, Page, useAct, useState } from '@a-cloud/ui'
+
+type Letter = { id: string; labels: string[] }
+
+function Labels({ chosen = [], labels = [] }: { chosen?: Letter[]; labels?: string[] }) {
+  const { run } = useAct()
+  const [open, setOpen] = useState(false)
+  const holders = (label: string) => chosen.filter((letter) => letter.labels.includes(label)).length
+  return (
+    <Page title="Letters">
+      <Hotkey keys="l" label="Label" onPress={() => setOpen(true)} />
+      <MultiSelectField
+        label="Labels"
+        open={open}
+        onClose={() => setOpen(false)}
+        values={labels.filter((label) => holders(label) === chosen.length)}
+        some={labels.filter((label) => holders(label) > 0 && holders(label) < chosen.length)}
+        options={labels.map((label) => ({ value: label, label }))}
+        onTurn={({ value, on }) => void run('post', '/labels', { ids: chosen.map((letter) => letter.id), label: value, on })}
+      />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Labels } })
 ```
 
 ### Choose a file
