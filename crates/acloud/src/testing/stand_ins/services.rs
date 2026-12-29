@@ -464,6 +464,28 @@ impl Services for Local {
         self.0.borrow_mut().let_go(thing.0, thing.1)
     }
 
+    fn leave(
+        &mut self,
+        _event: &str,
+        thing: (&str, &str),
+        name: &str,
+        size: Option<u64>,
+    ) -> Answer<()> {
+        self.0.borrow_mut().leave(thing, name, size)
+    }
+
+    fn leave_later(&mut self, thing: (&str, &str), name: &str, size: Option<u64>) -> Answer<()> {
+        self.0.borrow_mut().leave_later(thing, name, size)
+    }
+
+    fn new_owner(&mut self, _event: &str) -> Answer<Option<String>> {
+        self.0.borrow().new_owner()
+    }
+
+    fn settled(&mut self, _event: &str) -> Answer<()> {
+        self.0.borrow_mut().settled()
+    }
+
     fn by_address(&mut self, addresses: &[String]) -> Answer<Vec<Option<Party>>> {
         self.person()?;
         limits::lookup(addresses.len())?;

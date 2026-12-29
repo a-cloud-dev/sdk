@@ -441,6 +441,31 @@ pub(crate) fn let_go(event: &str, thing: (&str, &str)) -> Answer<()> {
     Ok(wit_farewells::unregister(event, thing.0, thing.1)?)
 }
 
+fn left(name: &str, size: Option<u64>) -> wit_farewells::Left {
+    wit_farewells::Left {
+        name: name.to_owned(),
+        size,
+    }
+}
+
+pub(crate) fn leave(event: &str, thing: (&str, &str), name: &str, size: Option<u64>) -> Answer<()> {
+    let left = left(name, size);
+    Ok(wit_farewells::leave(event, thing.0, thing.1, &left)?)
+}
+
+pub(crate) fn leave_later(thing: (&str, &str), name: &str, size: Option<u64>) -> Answer<()> {
+    let left = left(name, size);
+    Ok(wit_farewells::leave_later(thing.0, thing.1, &left)?)
+}
+
+pub(crate) fn new_owner(event: &str) -> Answer<Option<String>> {
+    Ok(wit_farewells::new_owner(event)?)
+}
+
+pub(crate) fn settled(event: &str) -> Answer<()> {
+    Ok(wit_farewells::settled(event)?)
+}
+
 pub(crate) fn time_zones(people: &[String]) -> Answer<Vec<Option<String>>> {
     Ok(wit_directory::time_zones(people)?)
 }

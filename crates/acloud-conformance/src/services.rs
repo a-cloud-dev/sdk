@@ -391,6 +391,26 @@ impl farewells::Host for Journal {
         self.note(format!("farewell to {kind} {id}"));
         Ok(())
     }
+
+    fn leave(&mut self, _: String, kind: String, id: String, left: farewells::Left) -> Answer<()> {
+        self.note(format!("leave {kind} {id} {} {:?}", left.name, left.size));
+        Ok(())
+    }
+
+    fn leave_later(&mut self, kind: String, id: String, left: farewells::Left) -> Answer<()> {
+        self.note(format!("leave later {kind} {id} {}", left.name));
+        Ok(())
+    }
+
+    fn new_owner(&mut self, event: String) -> Answer<Option<String>> {
+        self.note(format!("new-owner {event}"));
+        Ok(Some("9".to_owned()))
+    }
+
+    fn settled(&mut self, event: String) -> Answer<()> {
+        self.note(format!("settled {event}"));
+        Ok(())
+    }
 }
 
 impl directory::Host for Journal {

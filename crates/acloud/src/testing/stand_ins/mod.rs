@@ -40,6 +40,7 @@ use crate::{Result, Subject, Timestamp, search};
 use super::declared::Declared;
 pub(super) use accounts::Accounts;
 pub(super) use connections::{Asked, Network};
+pub use farewells::LeftThing;
 pub(super) use limits::asked_people;
 pub use mail::TestMail;
 pub use outward::{Certificate, TestNames};

@@ -14,11 +14,29 @@ struct Gone {
     things: Vec<Key>,
 }
 
+/// What a plugin left to the administrators, as they see it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LeftThing {
+    pub kind: String,
+    pub id: String,
+    pub name: String,
+    pub size: Option<u64>,
+    is_decided: bool,
+}
+
+impl LeftThing {
+    fn is(&self, key: &Key) -> bool {
+        self.kind == key.0 && self.id == key.1
+    }
+}
+
 #[derive(Default)]
 pub(in crate::testing) struct Farewells {
     gone: BTreeMap<String, Gone>,
     away: Vec<String>,
+    left: Vec<LeftThing>,
     pub(in crate::testing) told: Option<String>,
+    pub(in crate::testing) decided: Option<Key>,
 }
 
 fn denied<T>() -> Answer<T> {
@@ -72,8 +90,9 @@ impl StandIns {
     ) -> Answer<(Vec<Thing>, Option<String>)> {
         let from = after.and_then(|at| at.parse().ok()).unwrap_or(0);
         let things = self.told_of()?.things.iter();
+        let is_left = |thing: &Key| self.farewells.left.iter().any(|one| one.is(thing));
         let things: Vec<&Key> = things
-            .filter(|thing| !self.sharing.is_managed(thing))
+            .filter(|thing| !self.sharing.is_managed(thing) && !is_left(thing))
             .collect();
         let page: Vec<Thing> = things
             .iter()
@@ -120,9 +139,103 @@ impl StandIns {
         }
         self.settle(&key)?;
         self.sharing.remove(&key);
-        let is_named = |one: &Subject| one.kind == kind && one.id == id;
+        self.forget_entries(&key);
+        Ok(())
+    }
+
+    fn forget_entries(&mut self, (kind, id): &Key) {
+        let is_named = |one: &Subject| one.kind == *kind && one.id == *id;
         self.search
             .retain(|_, entry| !entry.about.iter().any(is_named));
+    }
+
+    /// What the plugin left to the administrators and still waits for them.
+    pub fn left(&self) -> Vec<LeftThing> {
+        let waiting = self.farewells.left.iter();
+        waiting.filter(|one| !one.is_decided).cloned().collect()
+    }
+
+    pub(in crate::testing) fn decide(&mut self, key: &Key, to: Option<&str>) -> Result<(), String> {
+        if to.is_some_and(|to| !self.is_known(to)) {
+            return Err("add the person who gets it first".to_owned());
+        }
+        let mut left = self.farewells.left.iter_mut();
+        let Some(found) = left.find(|one| one.is(key) && !one.is_decided) else {
+            return Err("the plugin left no such thing".to_owned());
+        };
+        found.is_decided = true;
+        if let Some(to) = to {
+            self.sharing.give(key, to);
+        }
+        for gone in self.farewells.gone.values_mut() {
+            gone.things.retain(|thing| thing != key);
+        }
+        Ok(())
+    }
+
+    pub(super) fn leave(
+        &mut self,
+        (kind, id): (&str, &str),
+        name: &str,
+        size: Option<u64>,
+    ) -> Answer<()> {
+        let key = (kind.to_owned(), id.to_owned());
+        if !self.told_of()?.things.contains(&key) {
+            return Err(Fault::new(FaultKind::NotFound, ""));
+        }
+        self.keep(&key, name, size)
+    }
+
+    pub(super) fn leave_later(
+        &mut self,
+        (kind, id): (&str, &str),
+        name: &str,
+        size: Option<u64>,
+    ) -> Answer<()> {
+        if !self.background {
+            let message = "only a job or an event leaves something to the administrators";
+            return Err(Fault::new(FaultKind::Denied, message));
+        }
+        self.keep(&(kind.to_owned(), id.to_owned()), name, size)
+    }
+
+    fn keep(&mut self, key: &Key, name: &str, size: Option<u64>) -> Answer<()> {
+        let mut left = self.farewells.left.iter();
+        if left.any(|one| one.is(key) && one.is_decided && self.sharing.owner(key).is_none()) {
+            let message = "an administrator has already decided";
+            return Err(Fault::new(FaultKind::Conflict, message));
+        }
+        self.sharing.keep(key)?;
+        self.farewells.left.retain(|one| !one.is(key));
+        self.farewells.left.push(LeftThing {
+            kind: key.0.clone(),
+            id: key.1.clone(),
+            name: name.split_whitespace().collect::<Vec<_>>().join(" "),
+            size,
+            is_decided: false,
+        });
+        self.forget_entries(key);
+        Ok(())
+    }
+
+    fn decided(&self) -> Answer<&Key> {
+        self.farewells.decided.as_ref().ok_or_else(|| {
+            let message = "only while the decision of an administrator is handled";
+            Fault::new(FaultKind::Denied, message)
+        })
+    }
+
+    pub(super) fn new_owner(&self) -> Answer<Option<String>> {
+        Ok(self.sharing.owner(self.decided()?))
+    }
+
+    pub(super) fn settled(&mut self) -> Answer<()> {
+        let key = self.decided()?.clone();
+        if self.sharing.owner(&key).is_none() {
+            self.sharing.remove(&key);
+            self.forget_entries(&key);
+        }
+        self.farewells.left.retain(|one| !one.is(&key));
         Ok(())
     }
 }

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+`Farewell::leave(&thing, "rosa@example.org", size)` keeps a thing of a person who is gone for
+the administrators, and `farewell::leave_later` does it from a job for what nobody has. They
+hand it over or have it deleted, which handlers of `platform::THING_HANDED_OVER` and
+`platform::THING_DELETED` hear with a `farewell::Decided`. In tests `stand_ins().left()`,
+`hand_over_left` and `delete_left`. It needs a.cloud 0.8.4.
+
 A handler of `platform::PERSON_REMOVED` can take a `farewell::Farewell`: whom the
 administrator chose (`given_to`), what the person leaves (`things`), and `hand_over` or
 `unregister` for each. `acloud::standing_of(&["7"])` tells a job or an event whether people

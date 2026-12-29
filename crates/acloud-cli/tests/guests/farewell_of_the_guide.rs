@@ -63,3 +63,38 @@ fn what_is_let_go_takes_its_rows_with_it() -> Result<()> {
     assert_eq!(left(&mut app)?, (vec!["Ours".to_owned()], vec![2]));
     Ok(())
 }
+
+#[test]
+fn an_administrator_decides_about_what_cannot_go_to_a_team_folder() -> Result<()> {
+    let mut app = two_notes()?;
+    let folder = GivenTo::TeamFolder("3".to_owned());
+    app.stand_ins().remove_person("7", folder);
+    app.deliver(platform::PERSON_REMOVED, "7")?;
+    let waiting = app.stand_ins().left();
+    assert_eq!(waiting.len(), 1);
+    assert_eq!(waiting[0].name, "Mine");
+
+    app.hand_over_left("note", 1, "9")?;
+
+    let of_ida = app.run(|| {
+        let mine = r#"SELECT "note" FROM "reminder" WHERE "person" = '9'"#;
+        acloud::db::statement(mine).rows::<(i64,)>()
+    })?;
+    assert_eq!(of_ida, [(1,)]);
+    assert!(app.stand_ins().left().is_empty());
+    Ok(())
+}
+
+#[test]
+fn what_an_administrator_deletes_takes_its_rows_with_it() -> Result<()> {
+    let mut app = two_notes()?;
+    let folder = GivenTo::TeamFolder("3".to_owned());
+    app.stand_ins().remove_person("7", folder);
+    app.deliver(platform::PERSON_REMOVED, "7")?;
+
+    app.delete_left("note", 1)?;
+
+    app.sign_in("8", "Ben");
+    assert_eq!(left(&mut app)?, (vec!["Ours".to_owned()], vec![2]));
+    Ok(())
+}

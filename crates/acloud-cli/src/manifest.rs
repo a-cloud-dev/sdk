@@ -21,7 +21,7 @@ use crate::{Result, messages, surfaces, tools};
 const MIN_ACLOUD: &str = "0.8.2";
 /// Functions that came later, and the a.cloud that has them. Once every plugin
 /// needs that version anyway, its lines go and `MIN_ACLOUD` rises.
-const NEWER: [(&str, &str, &str); 7] = [
+const NEWER: [(&str, &str, &str); 11] = [
     ("acloud:service/connections@", "send-secret", "0.8.3"),
     ("acloud:platform/secrets@", "set-mine", "0.8.3"),
     ("acloud:platform/identity@", "standing-of", "0.8.3"),
@@ -29,6 +29,10 @@ const NEWER: [(&str, &str, &str); 7] = [
     ("acloud:platform/farewells@", "things", "0.8.3"),
     ("acloud:platform/farewells@", "hand-over", "0.8.3"),
     ("acloud:platform/farewells@", "unregister", "0.8.3"),
+    ("acloud:platform/farewells@", "leave", "0.8.4"),
+    ("acloud:platform/farewells@", "leave-later", "0.8.4"),
+    ("acloud:platform/farewells@", "new-owner", "0.8.4"),
+    ("acloud:platform/farewells@", "settled", "0.8.4"),
 ];
 const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.
@@ -383,6 +387,11 @@ mod tests {
             "0.8.3"
         );
         assert_eq!(first(&["other:plugin/api@0.1.0#send-secret"]), MIN_ACLOUD);
+        let leaving = [
+            "acloud:platform/farewells@1.0.0#things",
+            "acloud:platform/farewells@1.0.0#leave",
+        ];
+        assert_eq!(first(&leaving), "0.8.4");
     }
 
     #[test]

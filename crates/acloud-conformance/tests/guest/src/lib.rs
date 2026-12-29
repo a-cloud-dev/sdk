@@ -117,8 +117,16 @@ mod heard {
         for thing in gone.things()? {
             gone.hand_over(&thing, "9")?;
             gone.unregister(&thing)?;
+            gone.leave(&thing, "rosa@example.org", 7)?;
         }
         Ok(())
+    }
+
+    #[on(acloud::events::platform::THING_HANDED_OVER)]
+    fn thing_handed_over(thing: acloud::farewell::Decided) -> acloud::Result<()> {
+        acloud::log::info!("{} {:?}", thing.id(), thing.new_owner()?);
+        let other = acloud::sharing::Resource::new("board", "note", 5);
+        acloud::farewell::leave_later(&other, "Locked", None)
     }
 }
 

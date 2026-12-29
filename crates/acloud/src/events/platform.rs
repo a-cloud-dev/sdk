@@ -1,6 +1,6 @@
 //! The events of the platform itself.
 
-use super::{Elsewhere, Event};
+use super::{Delivery, Elsewhere, Event};
 
 macro_rules! platform_events {
     ($($(#[$about:meta])* $constant:ident = $name:literal of $subject:literal;)*) => {
@@ -39,4 +39,22 @@ platform_events! {
     /// A given folder is gone, was taken back or is no longer readable by who gave
     /// it.
     FOLDER_WITHDRAWN = "folder.withdrawn" of "folder";
+
+    /// An administrator handed over a thing that the plugin had left to them. Take a
+    /// [`Decided`](crate::farewell::Decided). Comes to plugins that hear
+    /// [`PERSON_REMOVED`].
+    THING_HANDED_OVER = "thing.handed-over" of "thing";
+
+    /// An administrator wants a thing deleted that the plugin had left to them. Take a
+    /// [`Decided`](crate::farewell::Decided). Comes to plugins that hear
+    /// [`PERSON_REMOVED`].
+    THING_DELETED = "thing.deleted" of "thing";
+}
+
+/// What only plugins hear that hear [`PERSON_REMOVED`], without a question of its own.
+#[doc(hidden)]
+pub const DECISIONS: [&str; 2] = [THING_HANDED_OVER.name(), THING_DELETED.name()];
+
+pub(crate) fn is_decision(delivery: &Delivery) -> bool {
+    THING_HANDED_OVER.is(delivery) || THING_DELETED.is(delivery)
 }

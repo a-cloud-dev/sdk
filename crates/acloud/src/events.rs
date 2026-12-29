@@ -50,11 +50,19 @@ impl Delivery {
 /// What a handler may take: the [`Id`] of the thing the event is about, its id
 /// as text, or the whole [`Delivery`].
 #[diagnostic::on_unimplemented(
-    message = "a handler takes an `Id`, a `String`, a `files::Node`, a `farewell::Farewell` or a `Delivery`",
+    message = "a handler takes an `Id`, a `String`, a `files::Node`, a `farewell::Farewell`, a `farewell::Decided` or a `Delivery`",
     label = "`{Self}` cannot be taken from an event"
 )]
 pub trait Heard: Sized {
+    #[doc(hidden)]
+    const CONFIRMS: bool = false;
+
     fn heard(delivery: Delivery) -> Result<Self>;
+
+    #[doc(hidden)]
+    fn confirm(_event: &str) -> Result<()> {
+        Ok(())
+    }
 }
 
 impl Heard for Delivery {
@@ -82,5 +90,13 @@ impl Heard for Id {
 
 #[doc(hidden)]
 pub fn handle<P: Heard>(delivery: Delivery, work: fn(P) -> Result<()>) -> Result<(), String> {
-    crate::handler::run(move || work(P::heard(delivery)?))
+    let event = delivery.id.clone();
+    if platform::is_decision(&delivery) && !P::CONFIRMS {
+        return Err(format!(
+            "the handler of {} takes a `farewell::Decided`",
+            delivery.name
+        ));
+    }
+    crate::handler::run(move || work(P::heard(delivery)?))?;
+    crate::handler::run(|| P::confirm(&event))
 }
