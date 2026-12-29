@@ -1759,7 +1759,7 @@ The element decides how high the surface is and whether it starts with the keybo
 
 `surface.store` keeps bytes on the device of the person: keys that must never reach the
 server, or a draft for a place without a network. It belongs to one person and your plugin.
-Nobody names either, so no plugin can ask for what another keeps. It needs level 135.
+Nobody names either, so no plugin can ask for what another keeps. It needs level 137.
 
 Say in `plugin.toml` that you keep something: a line `[device]` and below it `keeps = true`.
 Whoever installs the plugin then reads "Keep data on the devices of people" and permits it.
