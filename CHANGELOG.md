@@ -66,6 +66,8 @@ The kit is 0.142.0 at level 138, which comes with a.cloud 0.8.4:
 - A `Tree` takes 10,000 nodes instead of 2,000, and a page with thousands is sent in a third of the time.
 - `MultiSelectField` has `compact`, `open` with `onClose`, and `some` with `onTurn` for the labels of several
   things at once.
+- `visit('get', path, data, { asks: true })` asks the person first while the page is `unsaved`. Without it nothing changes.
+- `reasonOf(errors, locale, t)` gives the words `useAct` says, for your own `useVisit` and `useCall`.
 
 Since 0.140.0 at level 136 use `ListItem wrap` to let a title and its marks break across lines and `Select fit` for a field as wide as its text in a row.
 

@@ -21,13 +21,16 @@ const WORDS: Record<'en' | 'de', Record<Reason, string>> = {
 
 const REASONS: Partial<Record<string, Reason>> = { 'failed 0': 'offline', 'failed 401': 'signedOut', 'failed 403': 'forbidden', 'failed 404': 'gone' }
 
+export const STAYED = 'stayed'
+
 const CODE = /^(invalid|failed \d+)$/
 
-/** Words for the first of `errors`: those of a.cloud for a bare code, else what the app answered, looked up in its messages. */
+/** Words for the first of `errors`: those of a.cloud for a bare code, else what the app answered, looked up in its messages. None for a person who chose to stay. */
 export function reasonOf(errors: Errors, locale: string, t: (key: string) => string): string | undefined {
   const [failure] = Object.entries(errors)
   if (failure === undefined) return undefined
   const [name, said] = failure
+  if (name === 'visit' && said === STAYED) return undefined
   if ((name === 'visit' || name === 'call') && CODE.test(said)) return WORDS[locale.startsWith('de') ? 'de' : 'en'][REASONS[said] ?? 'fault']
   return t(said)
 }

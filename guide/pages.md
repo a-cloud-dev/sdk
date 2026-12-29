@@ -136,7 +136,10 @@ Say with `unsaved` that a page holds words nobody has kept yet. a.cloud then ask
 before the person follows a link, goes back, reloads or closes the tab, also in the
 moment before your page heard of the last letter. Give `unsaved={false}` when there
 is nothing to lose. Without `unsaved` nothing is asked. Your own `useVisit` and
-`form.post` never ask.
+`form.post` do not ask: most stay on the page, and what is written stays with them. For one that
+leads away say `visit('get', '/letters', undefined, { asks: true })`. a.cloud then asks while the page is
+`unsaved`, as a link does, and answers `{ visit: 'stayed' }` when the person stays. Take out a question of
+your own. In a test, `openPage({ view: 'Answer', leaves: () => false })` is a person who stays.
 
 ```tsx file=unsaved.tsx
 import { Button, definePlugin, Page, TextField, useState, useVisit } from '@a-cloud/ui'
@@ -200,7 +203,9 @@ whether it was done, `ask` is `useCall` with the answer itself, `busy` is true m
 `message` is what to show: your `done`, what your handler answered, or for no
 connection, no permission, gone and a fault the words of a.cloud. The same change
 pressed twice is sent once. It holds one message: of two changes at once it shows that
-of the later one, so a page with several lists takes one `useAct` for each.
+of the later one, so a page with several lists takes one `useAct` for each. With `useVisit` or
+`useCall`, `reasonOf(errors, locale, t)` gives the same words, from `useLocale()` and `useT()`, and
+`undefined` when there is nothing to say.
 
 `useFormat` writes in the language of the person. `key` is a key of your `messages`.
 

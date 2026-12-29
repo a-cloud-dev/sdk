@@ -40,8 +40,9 @@ export function useAct(): Act {
 
   const told = (errors: Errors, done = ''): boolean => {
     const reason = reasonOf(errors, locale, t)
-    if (reason !== undefined || done !== '') setMessage(reason ?? t(done))
-    return reason === undefined
+    const isDone = Object.keys(errors).length === 0
+    if (reason !== undefined || (isDone && done !== '')) setMessage(reason ?? t(done))
+    return isDone
   }
 
   const run: Act['run'] = (method, path, data, { done, ...options } = {}) => {

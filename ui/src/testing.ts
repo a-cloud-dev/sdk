@@ -3,13 +3,14 @@ import { applyCommit, emptyTree, keptTree, type Tree, type TreeNode } from './ch
 import type { ComponentName } from './contract.ts'
 import { UI_LEVEL } from './level.ts'
 import { guestMessage, type Errors, type HostMessage, type Json, type Method } from './protocol.ts'
+import { STAYED } from './reason.ts'
 import { definedPlugin, servePlugin } from './runtime.ts'
 
 const QUIET_ROUNDS = 3
 
 export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; download?: string; call?: boolean }
 export type Reply = { view?: string; data?: Json; errors?: Errors; value?: Json }
-export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean; saves?: () => boolean }
+export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean; saves?: () => boolean; leaves?: () => boolean }
 
 type Found<K extends ComponentName> = Extract<TreeNode, { type: K }>
 
@@ -62,6 +63,8 @@ export async function openPage(options: Options) {
     post({ t: 'visited', i: asked, id, errors })
   }
 
+  const stays = () => nodes().some((node) => node.type === 'Page' && node.props.unsaved === true) && options.leaves?.() === false
+
   const store = (id: number, node: number) => {
     const found = tree.nodes.get(node)
     const value = written.get(node) ?? (found?.type === 'RichText' ? found.props.value : null)
@@ -85,6 +88,7 @@ export async function openPage(options: Options) {
       }
       else if (message.t === 'visit' || message.t === 'call') {
         if (!local(message.path)) throw new Error(`visit outside of the plugin: ${message.path}`)
+        if (message.t === 'visit' && message.asks && stays()) return post({ t: 'visited', i: instance, id: message.id, errors: { visit: STAYED } })
         answer(message.id, {
           method: message.method,
           path: message.path,

@@ -2,7 +2,7 @@ import { createElement, createContext, Fragment, type ReactNode } from 'react'
 import { createRoot, instanceOf } from './reconciler.ts'
 import { handlerOf, resend, type Container } from './tree.ts'
 import { createStore, type Store } from './store.ts'
-import { missing, notOffered, UNTOLD_LEVEL, DOWNLOAD_LEVEL, FLUSH_LEVEL, FOCUS_LEVEL, type Commit } from './level.ts'
+import { missing, notOffered, UNTOLD_LEVEL, ASKS_LEVEL, DOWNLOAD_LEVEL, FLUSH_LEVEL, FOCUS_LEVEL, type Commit } from './level.ts'
 import { MESSAGE_CHARS, TOO_LARGE, type Errors, type GuestMessage, type HostMessage, type Json, type Method } from './protocol.ts'
 
 type View = { run(props: object): ReactNode }['run']
@@ -15,6 +15,8 @@ export type VisitOptions = Attach & {
   background?: boolean
   /** The key of a file of the page that answers: it is saved right away when a click or key press of the person led to this visit. Otherwise the errors have a `download`, and a `FileLink` gives the file. */
   download?: string
+  /** Asks the person first while the `Page` is `unsaved`, as a link does. Who stays gets `{ visit: 'stayed' }`, and nothing was sent. For a visit that leads away from what is written. */
+  asks?: boolean
 }
 export type Answer = { data: Json | undefined; errors: Errors }
 
@@ -99,7 +101,9 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
     const asking = (kept?: true): Pick<Session, 'visit' | 'call'> => ({
       visit: async (method, path, data, options = {}) => {
         const isOffered = options.download === undefined || kit >= DOWNLOAD_LEVEL
-        const { errors } = await ask((id) => ({ t: 'visit', id, ...request(method, path, data, options), background: options.background, ...(isOffered && { download: options.download }), kept }))
+        const asks = options.asks === true && kit >= ASKS_LEVEL
+        if (asks) await Promise.resolve()
+        const { errors } = await ask((id) => ({ t: 'visit', id, ...request(method, path, data, options), background: options.background, ...(isOffered && { download: options.download }), kept, ...(asks && { asks }) }))
         return isOffered || Object.keys(errors).length > 0 ? errors : { download: 'late' }
       },
       call: (method, path, data, options = {}) => ask((id) => ({ t: 'call', id, ...request(method, path, data, options), kept })),

@@ -148,7 +148,7 @@ export function useShared<T>(key: string, initial: T): [Widened<T>, (next: Widen
   return [value, (next) => shared.set(key, typeof next === 'function' ? (next as (before: Widened<T>) => Widened<T>)(read()) : next)]
 }
 
-type Options = Omit<VisitOptions, 'download'> & { onSuccess?: () => void }
+type Options = Omit<VisitOptions, 'download' | 'asks'> & { onSuccess?: () => void }
 
 export function useForm<T extends object>(initial: T) {
   const session = useSession()
