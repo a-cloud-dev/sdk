@@ -16,8 +16,15 @@ use crate::outgoing::{Connects, Lookups};
 use crate::project::Project;
 use crate::{Result, messages, surfaces, tools};
 
-/// The first a.cloud that offers everything in `wit/` and in the kit.
+/// The first a.cloud that offers everything in `wit/` and in the kit, but for
+/// what is under `NEWER`.
 const MIN_ACLOUD: &str = "0.8.2";
+/// Functions that came later, and the a.cloud that has them. Once every plugin
+/// needs that version anyway, its lines go and `MIN_ACLOUD` rises.
+const NEWER: [(&str, &str, &str); 2] = [
+    ("acloud:service/connections@", "send-secret", "0.8.3"),
+    ("acloud:platform/secrets@", "set-mine", "0.8.3"),
+];
 const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.
 const SERVICE: &str = "acloud:service/";
@@ -211,6 +218,22 @@ fn listened(project: &Project, built: &Built) -> Vec<String> {
     sources.into_iter().cloned().collect()
 }
 
+/// The oldest a.cloud that has every function the plugin calls.
+fn first_acloud(calls: &BTreeSet<String>) -> &'static str {
+    let is_called = |interface: &str, function: &str| {
+        let mut calls = calls.iter();
+        calls.any(|call| {
+            call.starts_with(interface)
+                && call
+                    .rsplit_once('#')
+                    .is_some_and(|(_, name)| name == function)
+        })
+    };
+    let newer = NEWER.iter().rev();
+    let mut needed = newer.filter(|(interface, function, _)| is_called(interface, function));
+    needed.next().map_or(MIN_ACLOUD, |(_, _, version)| version)
+}
+
 pub fn derive(
     project: &Project,
     built: &Built,
@@ -241,7 +264,7 @@ pub fn derive(
         version: project.version.clone(),
         description: english(&listing.summaries),
         author: project.author(),
-        min_acloud: MIN_ACLOUD.to_owned(),
+        min_acloud: first_acloud(&built.calls).to_owned(),
         category: listing.category,
         icon: listing.icon,
         video: listing.video,
@@ -316,7 +339,28 @@ pub fn verify(manifest: &str, component: &[u8], draws: bool) -> Result<Manifest>
 
 #[cfg(test)]
 mod tests {
-    use super::needed;
+    use super::{BTreeSet, MIN_ACLOUD, first_acloud, needed};
+
+    #[test]
+    fn only_a_plugin_that_calls_a_newer_function_asks_for_the_newer_a_cloud() {
+        let calls = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect();
+        let first = |names: &[&str]| {
+            let calls: BTreeSet<String> = calls(names);
+            first_acloud(&calls)
+        };
+
+        let older = [
+            "acloud:platform/secrets@0.1.0#set",
+            "acloud:service/connections@0.1.0#connect",
+        ];
+        assert_eq!(first(&older), MIN_ACLOUD);
+        assert_eq!(first(&["acloud:platform/secrets@0.1.0#set-mine"]), "0.8.3");
+        assert_eq!(
+            first(&["acloud:service/connections@0.1.0#send-secret"]),
+            "0.8.3"
+        );
+        assert_eq!(first(&["other:plugin/api@0.1.0#send-secret"]), MIN_ACLOUD);
+    }
 
     #[test]
     fn migrations_ask_for_the_database_also_without_a_query() {

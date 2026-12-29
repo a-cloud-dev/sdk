@@ -4,10 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
-use wit_parser::WorldItem;
 
 use crate::Result;
-use crate::build::{Built, decoded};
+use crate::build::Built;
 use crate::declared::{Declared, check_texts, is_host, is_name};
 use crate::listing::Translated;
 use crate::messages::declared as messages;
@@ -85,28 +84,12 @@ fn check_why(section: &str, name: &str, why: &Translated) -> Result<()> {
     check_texts(name, why)
 }
 
-/// The functions of the running part's interface that a built plugin calls.
-fn called(component: &[u8]) -> Result<BTreeSet<String>> {
-    let (resolve, world) = decoded(component)?;
-    let mut names = BTreeSet::new();
-    for (_, item) in &resolve.worlds[world].imports {
-        let WorldItem::Interface { id, .. } = item else {
-            continue;
-        };
-        if resolve
-            .id_of(*id)
-            .is_some_and(|name| name.starts_with(CONNECTIONS))
-        {
-            names.extend(resolve.interfaces[*id].functions.keys().cloned());
-        }
-    }
-    Ok(names)
-}
-
 /// Compares the sections with what the built plugin calls.
 pub(crate) fn compare(declared: &Declared, built: &Built) -> Result<()> {
-    let called = called(&built.component)?;
-    matches(declared, &called)
+    let ours = built.calls.iter();
+    let ours = ours.filter(|call| call.starts_with(CONNECTIONS));
+    let called = ours.filter_map(|call| Some(call.rsplit_once('#')?.1.to_owned()));
+    matches(declared, &called.collect())
 }
 
 fn matches(declared: &Declared, called: &BTreeSet<String>) -> Result<()> {

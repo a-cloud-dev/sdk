@@ -31,7 +31,8 @@ fn a_new_interface_or_kit_level_asks_for_the_a_cloud_that_has_it() -> std::io::R
     }
     let hint = "The interfaces in wit/ or UI_LEVEL changed. Do three things together: \
         1. If the last released a.cloud lacks the change, set MIN_ACLOUD in \
-        crates/acloud-cli/src/manifest.rs to the next a.cloud version. \
+        crates/acloud-cli/src/manifest.rs to the next a.cloud version, or name a \
+        new function under NEWER there if only its callers need it. \
         2. Set OFFERS in crates/plugins of a.cloud to the same version and merge both \
         at once, or the server of `acloud-plugin dev` refuses every new app. \
         3. Write the new level and digest into this test.";

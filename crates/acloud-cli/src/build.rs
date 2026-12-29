@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::OnceLock;
@@ -59,6 +60,8 @@ pub struct Built {
     pub component: Vec<u8>,
     pub facts: Facts,
     pub imports: Vec<String>,
+    /// Every function it calls, as `interface@version#function`.
+    pub calls: BTreeSet<String>,
     /// Newest first.
     pub api: Vec<api::Offered>,
     /// The description of the published events.
@@ -153,6 +156,21 @@ pub fn exports(component: &[u8]) -> Result<Vec<String>> {
     Ok(interface_names(&resolve, exports))
 }
 
+/// The functions of other interfaces a built plugin calls.
+fn calls(component: &[u8]) -> Result<BTreeSet<String>> {
+    let (resolve, world) = decoded(component)?;
+    let mut names = BTreeSet::new();
+    for item in resolve.worlds[world].imports.values() {
+        if let WorldItem::Interface { id, .. } = item
+            && let Some(interface) = resolve.id_of(*id)
+        {
+            let functions = resolve.interfaces[*id].functions.keys();
+            names.extend(functions.map(|function| format!("{interface}#{function}")));
+        }
+    }
+    Ok(names)
+}
+
 fn answers_requests(component: &[u8]) -> Result<bool> {
     Ok(exports(component)?
         .iter()
@@ -195,10 +213,12 @@ fn inspect(project: &Project, compiled: Compiled) -> Result<Built> {
     events::require_known(project, &facts)?;
     let api = api::offered(&component, &project.name)?;
     let events = events::describe(project, &facts)?;
+    let calls = calls(&component)?;
     Ok(Built {
         component,
         facts,
         imports,
+        calls,
         api,
         events,
         draws: false,
