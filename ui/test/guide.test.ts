@@ -51,10 +51,13 @@ const OPENED: Record<string, Options> = {
   'chosen.tsx': { view: 'Letters', data: { ids: ['1', '2'], rows: [{ id: '1', subject: 'The north quay' }] } },
   'stay.tsx': { view: 'Year', data: { year: 2027 } },
   'chosenInPlace.tsx': { view: 'Tasks', data: { tasks: [{ id: '1', title: 'Paint the quay', state: 'open', due: '2027-01-09' }] } },
+  'event.tsx': { view: 'NewEvent', begun: { what: 'event', values: { title: 'Offer', files: [{ id: 'begun-1', name: 'Offer.pdf', size: 48_000, type: 'application/pdf' }] } } },
+  'mail.tsx': { view: 'NewMail' },
+  'letter.tsx': { view: 'Letter', data: { id: '5', subject: 'Offer', sender: 'lena@example.com' } },
   'unsaved.tsx': { view: 'Answer', data: { id: 1 } },
 }
 
-const guide = readFileSync(here('../../guide/pages.md'), 'utf8')
+const guide = readFileSync(here('../../guide/pages.md'), 'utf8') + readFileSync(here('../../guide/beginning.md'), 'utf8')
 const fences = [...guide.matchAll(/^```(.*)\n([\s\S]*?)^```$/gm)].map((match) => ({ kind: match[1] ?? '', text: match[2] ?? '' }))
 const named = (language: string) => fences.filter((fence) => fence.kind.startsWith(`${language} file=`)).map((fence) => ({ file: fence.kind.slice(`${language} file=`.length), text: fence.text }))
 const pages = named('tsx')
@@ -73,7 +76,7 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
 describe('the guide for pages', () => {
   test('has no block that nobody checks', () => {
-    const unknown = fences.map((fence) => fence.kind).filter((kind) => kind !== 'sh' && kind !== 'rust,ignore' && !/^(tsx|ts|json) file=/.test(kind))
+    const unknown = fences.map((fence) => fence.kind).filter((kind) => kind !== 'sh' && kind !== 'toml' && kind !== 'rust,ignore' && !/^(tsx|ts|json) file=/.test(kind))
 
     expect(unknown).toEqual([])
     expect(pages.map((page) => page.file).sort()).toEqual(Object.keys(OPENED).sort())

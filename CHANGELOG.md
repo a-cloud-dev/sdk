@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+`[[begins]]` in `plugin.toml` says what can begin in the app: an event, a mail, an issue or a
+kind of your own. `<Begin what="event" with={known} />` in another app opens its form filled,
+`begin` does it in a `Menu` and in `surface.menu`, `cloud: 'begin'` in a `FileBar`. The form
+gets the values with `useBegun('event')` and shows given files with `<BegunFiles>`. Nothing
+is stored before the person saves. See [Begin something in another app](guide/beginning.md).
+It needs a cloud that knows kit level 139.
+
 A handler of `platform::PERSON_REMOVED` can take a `farewell::Farewell`: whom the
 administrator chose (`given_to`), what the person leaves (`things`), and `hand_over` or
 `unregister` for each. `acloud::standing_of(&["7"])` tells a job or an event whether people

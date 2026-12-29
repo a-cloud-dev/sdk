@@ -20,6 +20,9 @@ Your app may change it only if you say `write = true` and the person may write
 it. The person finds the file again under Files in apps and can take it back; it
 is also taken back when it was not opened for 90 days.
 
+To fill a form of your app with a file or with what another app knows, see
+[Begin something in another app](beginning.md).
+
 ## New files
 
 With `[[creates]]` the app offers to make a new file:

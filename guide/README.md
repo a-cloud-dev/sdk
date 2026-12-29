@@ -462,7 +462,8 @@ What happens here:
 To send mail for a person there is `acloud::mail`, see [Mail](mail.md). What
 assistants may do for a person is in
 [Tools for assistants](tools.md). Your
-app can [open files](opening.md) from Files.
+app can [open files](opening.md) from Files, and
+[something can begin in it](beginning.md) with what another app knows.
 
 `directory::find` and `directory::lookup` give people and groups by name and by
 id. `directory::accounts(&["7", "9"])` gives the names they sign in with, and
