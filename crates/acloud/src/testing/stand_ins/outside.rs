@@ -174,7 +174,10 @@ impl StandIns {
                 "a secret is one line of at most 4096 bytes",
             );
         }
-        let owner = self.secret_servers.get(name).map(|one| &one.person);
+        let before = self.kept_secrets.as_ref().filter(|_| self.background);
+        let before = before.and_then(|(_, servers)| servers.get(name));
+        let owner = self.secret_servers.get(name).or(before);
+        let owner = owner.map(|one| &one.person);
         if owner.is_some_and(|owner| *owner != kept.person) {
             return Err(of_another());
         }

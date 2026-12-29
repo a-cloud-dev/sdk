@@ -364,9 +364,12 @@ async fn answer(server: &mut Connection) -> Result<String> {
 - **Every worker of your plugin can use the key of a person by its name**, whoever
   is asking. a.cloud keeps you from reading it, not from using it for the wrong
   person. Take the name from your own table, never from what someone sent.
-- Only its owner replaces or removes a key. For anyone else, also for a worker, a
-  taken name is `ErrorKind::Conflict`: take another one, with the id of the mailbox
-  in it. A key of the plugin itself can be removed by every step.
+- Of all people only the owner replaces or removes a key. For anyone else a taken name
+  is `ErrorKind::Conflict`: take another one, with the id of the mailbox in it. A key
+  of the plugin itself can be removed by every step.
+- A job or a worker, where nobody is asking, removes the key of a person too, such as
+  that of a mailbox switched off long ago. It never sets or replaces one. The audit log
+  names your plugin.
 - Name only servers your users trust: whoever runs the server learns the password,
   and a server that sends it back shows it to your plugin.
 

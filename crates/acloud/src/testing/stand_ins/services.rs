@@ -356,7 +356,7 @@ impl Services for Local {
         drop(held);
         if owner
             .flatten()
-            .is_some_and(|owner| by.as_ref() != Some(&owner))
+            .is_some_and(|owner| by.as_ref().is_some_and(|by| *by != owner))
         {
             return Err(of_another());
         }

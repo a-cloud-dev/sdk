@@ -95,8 +95,9 @@ pub fn is_set(name: &str) -> Result<bool> {
     at(host::secret_is_set(name), Location::caller())
 }
 
-/// A key kept with [`set_mine`] is removed only by its person: for anyone else, also
-/// for a job or a worker, this is [`ErrorKind::Conflict`].
+/// Of all people only the owner removes a key kept with [`set_mine`], for anyone else
+/// this is [`ErrorKind::Conflict`]. A job or a worker, where nobody is asking, removes
+/// it too, but does not set the name again in the same transaction.
 #[track_caller]
 pub fn remove(name: &str) -> Result<()> {
     let location = Location::caller();

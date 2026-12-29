@@ -272,6 +272,48 @@ fn a_key_is_replaced_and_removed_only_by_its_owner() -> Result<()> {
     app.run(|| secrets::set_mine("mailbox:7", "of ben", &MAILBOX))
 }
 
+#[acloud::jobs]
+mod tidying {
+    use acloud::prelude::*;
+    use acloud::secrets;
+
+    #[job]
+    fn forget(name: String) -> Result<()> {
+        secrets::remove(&name)
+    }
+
+    #[job]
+    fn take_over(name: String) -> Result<()> {
+        secrets::set_for(&name, "of the job", &super::MAILBOX)
+    }
+
+    #[job]
+    fn swap(name: String) -> Result<()> {
+        acloud::db::attempt(|| {
+            secrets::remove(&name)?;
+            secrets::set_for(&name, "of the job", &super::MAILBOX)
+        })
+    }
+}
+
+#[test]
+fn a_job_removes_the_key_of_a_person_and_never_replaces_it() -> Result<()> {
+    let (mut app, _client) = app()?;
+    app.run(|| secrets::set_mine("mailbox:7", "of anna", &MAILBOX))?;
+
+    for job in ["take_over", "swap"] {
+        let refused = app.run_job(job, "\"mailbox:7\"");
+        let told = refused.err().map(|error| format!("{error:?}"));
+        let told = told.unwrap_or_default();
+        assert!(told.contains("changed by someone else"), "{job} {told}");
+        assert!(app.run(|| secrets::is_set("mailbox:7"))?);
+    }
+    app.run_job("forget", "\"mailbox:7\"")?;
+
+    assert!(!app.run(|| secrets::is_set("mailbox:7"))?);
+    Ok(())
+}
+
 #[test]
 fn a_key_is_kept_only_for_a_server_the_plugin_names() -> Result<()> {
     let (mut app, _client) = app()?;
