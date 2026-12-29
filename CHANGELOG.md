@@ -63,7 +63,7 @@ The kit is 0.142.0 at level 138, which comes with a.cloud 0.8.4:
 - In a surface, a row, its box and the bar of `selectionBar` are 44 pixels high for a finger. Give the class
   `ac-touch` to your own buttons that should be, too.
 - `<Dialog cancel="Keep it">` is the word of the second button, or of the only one without `confirm`.
-- A `Tree` takes 10,000 nodes instead of 2,000, and a page with thousands is sent in a third of the time.
+- A `Tree` takes 10,000 nodes instead of 2,000, and looking through a page of 5,000 before it is sent takes about 35 ms, not 125.
 - `MultiSelectField` has `compact`, `open` with `onClose`, and `some` with `onTurn` for the labels of several
   things at once.
 - `visit('get', path, data, { asks: true })` asks the person first while the page is `unsaved`. Without it nothing changes.
