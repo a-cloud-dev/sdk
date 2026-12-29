@@ -127,6 +127,8 @@ export const SearchField = tag('SearchField')
 export const ToggleChip = tag('ToggleChip')
 export const Spacer = tag('Spacer')
 export const FilePicker = tag('FilePicker')
+/** a.cloud asks the person whether the app may read all their files of the kinds in `[[reads_all]]`. `onAnswer` says `given`. */
+export const ReadingRequest = tag('ReadingRequest')
 /** `keys` of an item is the key that does the same, shown beside it; a `Hotkey` listens for it. */
 export const Menu = tag('Menu')
 export const Switch = tag('Switch')

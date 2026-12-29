@@ -212,6 +212,7 @@ const controls = {
     { label: short, open: v.boolean(), kind: v.optional(v.picklist(['file', 'folder', 'both'])), write: v.optional(v.union([v.boolean(), v.literal('needed')])), accept: v.optional(v.pipe(v.array(mediaType), v.maxLength(20))) },
     { choose: v.strictObject({ id: nodeId, write: flag }), close: v.null() },
   ),
+  ReadingRequest: component('none', { open: v.boolean() }, { answer: v.strictObject({ given: flag }), close: v.null() }),
   WhenVisible: component('nodes', {}, { visible: v.null() }),
   Hotkey: component('none', { keys: toldKeys, label: short, group: v.optional(short) }, { press: v.null() }),
   Popover: component('nodes', { label: short }, { close: v.null() }),
