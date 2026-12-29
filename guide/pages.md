@@ -1169,6 +1169,36 @@ function Details() {
 definePlugin({ views: { Details } })
 ```
 
+### Bring a place into sight
+
+`usePlace` holds a place of the page. Give it to a `Section`, `Stack`, `ListItem` or `Comment` as
+`place`; `show()` scrolls it into sight, also when the same press has only just put it there. Use it
+after a press of the person, such as the newest answer or the first field that is missing, and leave the
+page alone otherwise. It needs level 138; before it nothing moves. In a test, `page.shown` holds the `id` of
+each element that was shown.
+
+```tsx file=place.tsx
+import { Button, definePlugin, Page, Section, Text, usePlace, useState } from '@a-cloud/ui'
+
+function Voyage() {
+  const crew = usePlace()
+  const [open, setOpen] = useState(false)
+  const look = () => {
+    setOpen(true)
+    crew.show()
+  }
+  return (
+    <Page title="Voyage">
+      <Button onPress={look}>Crew</Button>
+      <Section title="Cargo"><Text>Forty crates of tea</Text></Section>
+      {open ? <Section title="Crew" place={crew}><Text>Mira and Pia</Text></Section> : null}
+    </Page>
+  )
+}
+
+definePlugin({ views: { Voyage } })
+```
+
 ### Labels of several things
 
 When several letters are chosen, some labels belong to all of them (`values`) and some only to a part

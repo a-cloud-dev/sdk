@@ -70,6 +70,7 @@ The kit is 0.142.0 at level 138, which comes with a.cloud 0.8.4:
 - `reasonOf(errors, locale, t)` gives the words `useAct` says, for your own `useVisit` and `useCall`.
 - `<TextField secret />` is a field for a password.
 - `surface.preview(name, { size })` gives a small picture of one of `files`, as Files shows it.
+- `usePlace()` brings a `Section`, `Stack`, `ListItem` or `Comment` into sight: give it as `place` and call `show()`.
 
 Since 0.140.0 at level 136 use `ListItem wrap` to let a title and its marks break across lines and `Select fit` for a field as wide as its text in a row.
 

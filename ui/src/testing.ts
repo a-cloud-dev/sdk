@@ -39,6 +39,7 @@ export async function openPage(options: Options) {
   let sequence = 0
   const surfaced: { node: number; type: string; data: Json }[] = []
   const focused: number[] = []
+  const shown: number[] = []
   const written = new Map<number, Json>()
   let ponged = (): void => undefined
 
@@ -82,6 +83,7 @@ export async function openPage(options: Options) {
       else if (message.t === 'error') failure = message.message
       else if (message.t === 'surface') surfaced.push({ node: message.node, type: message.type, data: message.data })
       else if (message.t === 'surfaceFocus') focused.push(message.node)
+      else if (message.t === 'show') shown.push(message.node)
       else if (message.t === 'flush') store(message.id, message.node)
       else if (message.t === 'commit') {
         if (message.i === instance) tree = applyCommit(tree, message, local, 'strict')
@@ -195,6 +197,7 @@ export async function openPage(options: Options) {
       await settle()
     },
     focused,
+    shown,
     resize: async (next: boolean) => {
       narrow = next
       post({ t: 'narrow', narrow })

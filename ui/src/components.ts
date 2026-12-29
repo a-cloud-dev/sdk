@@ -1,7 +1,7 @@
 import { createElement, Fragment, useMemo, useRef, type ReactNode } from 'react'
 import type { ComponentName, Contract, Detail, PropsOf } from './contract.ts'
 import { apart, type FileBarTold } from './filebar.ts'
-import type { EditorHandle, SurfaceHandle } from './hooks.ts'
+import type { EditorHandle, PlaceHandle, SurfaceHandle } from './hooks.ts'
 
 type Handlers<K extends ComponentName> = {
   [E in keyof Contract[K]['events'] as `on${Capitalize<E & string>}`]?: (detail: Detail<K, E>) => void
@@ -20,13 +20,22 @@ const tag =
   (props: ComponentProps<K>): ReactNode =>
     createElement<object>(name, props)
 
+type Placed = { place?: PlaceHandle }
+
+/** As `tag`, for what a page can bring into sight with `usePlace`. */
+const placed =
+  <K extends ComponentName>(name: K) =>
+  ({ place, ...props }: ComponentProps<K> & Placed): ReactNode =>
+    createElement<object>(name, { ...props, ref: place?.attach })
+
 type PageProps = Omit<ComponentProps<'Page'>, 'onSearchchange'> & { onSearchChange?: (text: string) => void }
 
 export const Page = (props: PageProps): ReactNode => createElement<object>('Page', props)
-export const Section = tag('Section')
+export const Section = placed('Section')
 export const List = tag('List')
 /** `below` stands under the row and belongs to it, such as a question before deleting. */
-export const ListItem = ({ below, ...props }: Omit<ComponentProps<'ListItem'>, 'children'> & { below?: ReactNode }): ReactNode => createElement('ListItem', props, below)
+export const ListItem = ({ below, place, ...props }: Omit<ComponentProps<'ListItem'>, 'children'> & Placed & { below?: ReactNode }): ReactNode =>
+  createElement('ListItem', { ...props, ref: place?.attach }, below)
 /** `secret` hides what is typed, for a password or a key. a.cloud never keeps it, and the browser neither fills nor offers to save it. */
 export const TextField = tag('TextField')
 export const Select = tag('Select')
@@ -57,11 +66,11 @@ export const SelectionBar = ({ resting, children, ...props }: Omit<ComponentProp
 }
 export const Access = tag('Access')
 /** What somebody wrote: the text and what belongs to it as children, answers as `Comment`s inside it. They stand one step to the right, answers to answers do not go further. */
-export const Comment = tag('Comment')
+export const Comment = placed('Comment')
 export const Reactions = tag('Reactions')
 /** A file with a `picture` opens large by itself. `onOpen` is told of every press, so that the app can fetch what is not there yet or show what is no picture. */
 export const Attachments = tag('Attachments')
-export const Stack = tag('Stack')
+export const Stack = placed('Stack')
 export const Row = tag('Row')
 export const Text = tag('Text')
 export const DateText = tag('DateText')

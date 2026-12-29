@@ -104,6 +104,30 @@ export function useSurface(): SurfaceHandle {
   return handle
 }
 
+export type PlaceHandle = {
+  attach: (instance: { id: number } | null) => void
+  /** Scrolls the element into sight, also one that this press has only just put on the page. */
+  show: () => void
+}
+
+/** A place of the page to bring into sight: give it to a `Section`, `Stack`, `ListItem` or `Comment` as `place`. */
+export function usePlace(): PlaceHandle {
+  const session = useSession()
+  const latest = useRef(session)
+  latest.current = session
+  const target = useRef<number | null>(null)
+  const [handle] = useState<PlaceHandle>(() => ({
+    attach: (instance) => {
+      target.current = instance?.id ?? null
+    },
+    show: () =>
+      queueMicrotask(() => {
+        if (target.current !== null) latest.current.show(target.current)
+      }),
+  }))
+  return handle
+}
+
 export type EditorHandle = {
   attach: (instance: { id: number } | null) => void
   /** Stores a text with a `session` now. Answers when it is stored, with the text; `stored` is false without a connection. */

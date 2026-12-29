@@ -2,7 +2,7 @@ import { createElement, createContext, Fragment, type ReactNode } from 'react'
 import { createRoot, instanceOf } from './reconciler.ts'
 import { handlerOf, resend, type Container } from './tree.ts'
 import { createStore, type Store } from './store.ts'
-import { missing, notOffered, UNTOLD_LEVEL, ASKS_LEVEL, DOWNLOAD_LEVEL, FLUSH_LEVEL, FOCUS_LEVEL, type Commit } from './level.ts'
+import { missing, notOffered, UNTOLD_LEVEL, ASKS_LEVEL, DOWNLOAD_LEVEL, FLUSH_LEVEL, FOCUS_LEVEL, SHOW_LEVEL, type Commit } from './level.ts'
 import { MESSAGE_CHARS, TOO_LARGE, type Errors, type GuestMessage, type HostMessage, type Json, type Method } from './protocol.ts'
 
 type View = { run(props: object): ReactNode }['run']
@@ -32,6 +32,7 @@ export type Session = {
   remember: (key: string, value: Json) => void
   toSurface: (node: number, type: string, data: Json) => void
   focusSurface: (node: number) => void
+  show: (node: number) => void
   flush: (node: number) => Promise<Answer>
 }
 
@@ -119,13 +120,17 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
       if (kit >= FOCUS_LEVEL) send({ t: 'surfaceFocus', i: instance, node })
     }
 
+    const showPlace: Session['show'] = (node) => {
+      if (kit >= SHOW_LEVEL) send({ t: 'show', i: instance, node })
+    }
+
     const flush: Session['flush'] = async (node) => (kit >= FLUSH_LEVEL ? ask((id) => ({ t: 'flush', i: instance, id, node })) : { data: null, errors: { flush: 'newer' } })
 
     const render = () => {
       if (!current) return
       const view = plugin.views[current.view]
       if (!view) return report(`unknown view ${current.view}`)
-      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, screen, ...asking(), remember, toSurface, focusSurface, flush, remembered: (key) => remembered[key] }
+      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, screen, ...asking(), remember, toSurface, focusSurface, show: showPlace, flush, remembered: (key) => remembered[key] }
       const data = typeof current.data === 'object' && current.data !== null ? current.data : {}
       const lasting: Session = { ...session, ...asking(true), remember: () => undefined, remembered: () => undefined }
       const windows = plugin.windows && createElement(SessionContext, { key: 'windows', value: lasting }, createElement('Windows', null, createElement(plugin.windows)))
