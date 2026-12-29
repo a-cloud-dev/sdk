@@ -1834,11 +1834,12 @@ at any start, and nobody asks you first:
 | --- | --- |
 | the person signs out in this browser | is emptied before the sign-in page is shown |
 | the person ends this sign-in, or all others, on their account page | is emptied as soon as a page of a.cloud opens here again |
-| your plugin is removed, or no longer permitted to keep data | the same |
+| your plugin is removed | the same |
 | the account is deleted for good | the same |
 | the browser needs room, or the person clears its data | is gone |
 | the session ran out, the password changed, an administrator ended the sign-ins or disabled the account | stays, closed until the same person signs in again |
 | your plugin is switched off | stays, closed until it is switched on |
+| the permission to keep data is taken away, or a version without it is active | stays, closed until it is permitted again |
 | your plugin is updated | stays: old data meets new code, so write a version into it |
 
 Never keep the only copy of something here without telling the person how to get it back.
