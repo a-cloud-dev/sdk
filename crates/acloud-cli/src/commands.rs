@@ -86,7 +86,7 @@ pub fn compare(project: &Project, built: &Built, against: Option<&Path>) -> Resu
 /// Builds and compares what is offered with what was released.
 pub fn check(project: &Project, bench: &mut Bench) -> Result<Output> {
     let output = build(project, bench)?;
-    surfaces::check_types(project)?;
+    surfaces::check(project)?;
     compat::require(&compare(project, &output.built, None)?)?;
     Ok(output)
 }

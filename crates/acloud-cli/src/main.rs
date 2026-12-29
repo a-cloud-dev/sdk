@@ -257,7 +257,7 @@ fn check(project: &Project, fix: bool, against: Option<&Path>) -> Result<()> {
     let mut bench = Bench::quick();
     let mut project = commands::current(Some(&project.root))?;
     let mut output = commands::build(&project, &mut bench)?;
-    surfaces::check_types(&project)?;
+    surfaces::check(&project)?;
     let mut report = commands::compare(&project, &output.built, against)?;
     if fix && !report.problems.is_empty() {
         for line in compat::fix::apply(&project, &report.problems)? {

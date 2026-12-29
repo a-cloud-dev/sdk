@@ -1479,7 +1479,7 @@ its types.
 - Names under `paths` in `page/tsconfig.json`, such as `"@/*": ["../shared/*"]`,
   also lead the build of the page.
 
-The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage, no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`. On a phone the round button of the shell lies on the lower edge of a surface with `height="fill"`: put `padding-bottom: var(--foot-room, 0px)` on what scrolls, and its last row can be scrolled above the button. The variable is `0px` where nothing is covered and changes without a word to your code. `height` in pixels starts at 20. With `height="content"` the frame is as high as what the surface draws and follows it, up to `most` (4,000 px if you say nothing); what is higher scrolls inside. It counts the `body` with its padding, so let nothing in it be as high as the frame (`100vh`, `height: 100%`) or lie outside the flow (`position: absolute`). `avatarLook(name, square)` of `@a-cloud/ui/surface` gives `initials`, `background`, `color` and `radius` to draw a person or a thing as the pages do.
+The surface runs in a sandboxed frame. It has a DOM of its own, so selection, input methods, the clipboard and screen readers work as on any page. It has no network besides the assets of this version, no storage besides [`surface.store`](#keeping-something-on-the-device), no cookies and no way into the a.cloud page. The colours of a.cloud are CSS variables such as `var(--background)`, the font `Inter` is already loaded, `document.documentElement` carries `class="dark"` and `lang`. On a phone the round button of the shell lies on the lower edge of a surface with `height="fill"`: put `padding-bottom: var(--foot-room, 0px)` on what scrolls, and its last row can be scrolled above the button. The variable is `0px` where nothing is covered and changes without a word to your code. `height` in pixels starts at 20. With `height="content"` the frame is as high as what the surface draws and follows it, up to `most` (4,000 px if you say nothing); what is higher scrolls inside. It counts the `body` with its padding, so let nothing in it be as high as the frame (`100vh`, `height: 100%`) or lie outside the flow (`position: absolute`). `avatarLook(name, square)` of `@a-cloud/ui/surface` gives `initials`, `background`, `color` and `radius` to draw a person or a thing as the pages do.
 
 | On `surface` | What it does |
 | --- | --- |
@@ -1498,6 +1498,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `onHold(element, fn)` | a finger or pen held on `element` for half a second and lifted, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `dialog({ title, confirm, fields })`, or `tabs` | asks with a dialog of a.cloud, see [Menus and dialogs](#menus-and-dialogs-of-a-surface) |
 | `live.join(kind, id, handlers)` | a channel several people work in at once, see [Live rooms](#live-rooms) |
+| `surface.store` | keeps bytes on this device, see [Keeping something on the device](#keeping-something-on-the-device) |
 
 ### The look of a surface
 
@@ -1753,6 +1754,118 @@ The element decides how high the surface is and whether it starts with the keybo
   Both only move the keyboard while the page is in front.
 - The first press into it has the focus already, also when you call `preventDefault` on `mousedown`, so it may open a menu or a dialog.
 - The keys of a.cloud work in it as on the page: Ctrl+K or ⌘K, `?` for the list of keys, `g f` and the like, unless somebody is writing. A field, a `contenteditable` and whatever has the role of a textbox, a list box or a menu count as writing by themselves; give a drawing where typing begins at once, such as a cell of a sheet, `data-typing-area`. A key you handle yourself with `preventDefault` stays yours. So you need no window for keys of your own: tell them with `Hotkey` without `onPress`.
+
+### Keeping something on the device
+
+`surface.store` keeps bytes on the device of the person: keys that must never reach the
+server, or a draft for a place without a network. It belongs to one person and your plugin.
+Nobody names either, so no plugin can ask for what another keeps. It needs level 137.
+
+Say in `plugin.toml` that you keep something: a line `[device]` and below it `keeps = true`.
+Whoever installs the plugin then reads "Keep data on the devices of people" and permits it.
+Without the entry or the permission every call answers `unavailable`; `acloud-plugin check`
+tells you when the entry is missing or no longer needed.
+
+```ts file=surface/drafts.ts
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+
+const DRAFT = 'draft/today'
+const reasonOf = (cause: unknown): unknown => (typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : undefined)
+
+export default async function draw(surface: SurfaceArea): Promise<void> {
+  const field = document.createElement('textarea')
+  document.body.append(field)
+
+  const load = async (): Promise<void> => {
+    const [kept] = await surface.store.get([DRAFT])
+    field.value = new TextDecoder().decode(kept)
+  }
+  try {
+    await load()
+  } catch (cause) {
+    if (reasonOf(cause) !== 'emptied') return surface.send('not-kept', String(reasonOf(cause)))
+    surface.send('lost')
+    await surface.store.clear()
+  }
+
+  field.addEventListener('change', () => {
+    surface.store
+      .change({ put: { [DRAFT]: new TextEncoder().encode(field.value) } })
+      .then(() => surface.send('kept'))
+      .catch((cause) => surface.send('not-kept', String(reasonOf(cause))))
+  })
+}
+```
+
+- `get(names)` answers in the order of the names, `undefined` for what is not there.
+  `keys(prefix)` lists names. Ask for everything at once instead of one after the other.
+- `change({ put, delete })` happens as a whole or not at all, also when the tab is closed
+  in the middle. Once it is answered, it is on the disk.
+- Two tabs are one device and share what is kept. Read and change inside
+  `surface.store.lock('name', async () => { … })` when the new value depends on the old one.
+  Do not take the same name again inside: it would wait for itself.
+- At most about 80 calls in a second are sent; more wait. One change can hold many values.
+- `clear()` runs at most once in five seconds, a second one waits. After a refusal every call
+  gets the same answer for five seconds without asking the server, so trying in a loop is no use.
+
+An error has a `code`:
+
+| `code` | What happened | What to do |
+| --- | --- | --- |
+| `invalid`, `too-large` | the name, the value or the message is not allowed | fix the call |
+| `full` | the limit of your plugin, or no room on the device. Nothing was changed | delete something, or say so |
+| `emptied` | something was kept, and the browser threw it away | tell the person, get the data back, then `clear()` |
+| `unavailable` | private window, no network at the first use, session ran out, app switched off, not permitted | say so and try later. Do not begin anew |
+| `ended` | the person signed out, or another one came, or the app was removed | stop |
+| `damaged` | a value was changed by something else than your plugin | take it as lost |
+
+| Limit | |
+| --- | --- |
+| a name | 200 characters |
+| a value | 1 MiB |
+| one change | 16 MiB |
+| everything of one person in your plugin | 64 MiB and 50,000 values |
+| locks held or waited for in a surface | 32 |
+
+**Your plugin must always be able to live with nothing kept.** What was kept can be gone
+at any start, and nobody asks you first:
+
+| What happens | What is kept |
+| --- | --- |
+| the person signs out in this browser | is emptied before the sign-in page is shown |
+| the person ends this sign-in, or all others, on their account page | is emptied as soon as a page of a.cloud opens here again |
+| your plugin is removed | the same |
+| the account is deleted for good | the same |
+| the browser needs room, or the person clears its data | is gone |
+| the session ran out, the password changed, an administrator ended the sign-ins or disabled the account | stays, closed until the same person signs in again |
+| your plugin is switched off | stays, closed until it is switched on |
+| the permission to keep data is taken away, or a version without it is active | stays, closed until it is permitted again |
+| your plugin is updated | stays: old data meets new code, so write a version into it |
+
+Never keep the only copy of something here without telling the person how to get it back.
+When a browser throws its cookies away as well, `emptied` cannot be told
+from never having kept anything.
+
+Is something lost with it that the person can still save? Then say so before they
+sign out:
+
+```ts file=surface/recovery.ts
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+
+export const askBeforeSignOut = (surface: SurfaceArea, hasRecoveryKey: boolean): Promise<void> =>
+  surface.store.beforeSignOut(hasRecoveryKey ? null : 'Without your recovery key old messages are lost.')
+```
+
+a.cloud keeps the sentence and shows it with the name of your plugin, in one question for all
+plugins, also when no page of yours is open. It is one line of plain text with at most 200
+characters, in the language of the person; `null` takes it back. It is not shown while the
+plugin keeps nothing, nor when the sign-in is ended from elsewhere. The person can always sign
+out anyway, so it is a hint and no protection. It is not encrypted: write nothing secret into it.
+
+Values are encrypted with a key that no script can read out, and bound to their name and
+place. That helps against somebody who finds a copied value or swaps two of them. It does not help against
+whoever controls the unlocked browser, nor against the server that delivers the page.
+Names are not encrypted: write nothing secret into them.
 
 ### The bar of an open file
 

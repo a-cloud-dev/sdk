@@ -46,7 +46,9 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.139.0. `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
+The kit is 0.141.0. At level 136, use `ListItem wrap` to let a title and its marks break across lines and `Select fit` for a field as wide as its text in a row.
+
+`NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.
 
 `files::replace_end` and `files::autosave_end` save only the end of a file: its start stays
@@ -60,6 +62,12 @@ the image of a release for the `v` in front of its version.
 Since 0.100.0 a surface asks the cloud for a menu and a dialog:
 `surface.menu(entries, { at, label })` and `surface.dialog({ title, confirm, fields })`,
 drawn as the page elements `Menu` and `Dialog`, with typed answers.
+
+Since 0.141.0 at level 137 a surface can keep bytes on the device of the person with `surface.store`:
+`get`, `keys`, `change`, `lock` and `clear`, sealed, apart for each person and app, and emptied when they sign out.
+Say so in `plugin.toml` with `[device]` and `keeps = true`: the administrator reads "Keep data on the devices of people"
+and permits it, and `acloud-plugin check` names a script that uses the store without it. `beforeSignOut(sentence)` gives
+one line that a.cloud shows before the person signs out while the store holds something.
 
 Since 0.139.0 at level 135 a `List` has `page` and `onPage`, as a `Table` has. Take out the pager you
 built below a list.

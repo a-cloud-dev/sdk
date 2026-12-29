@@ -60,9 +60,11 @@ fn sentences(tokens: TokenStream, out: &mut Vec<String>) {
     }
 }
 
-/// `deps/<plugin>.wit` is a file an author sees, so its name may be said.
+/// `deps/<plugin>.wit` is a file an author sees and `surface.store` a name an author writes,
+/// so both may be said.
 fn hidden_words(text: &str) -> Vec<String> {
     text.replace("}.wit", "}")
+        .replace("surface.store", "surface")
         .split(|c: char| !c.is_alphanumeric() && c != '_')
         .map(str::to_lowercase)
         .filter(|word| HIDDEN.contains(&word.as_str()))

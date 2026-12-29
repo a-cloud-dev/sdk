@@ -125,9 +125,18 @@ pub struct Property {
     pub href: Vec<String>,
 }
 
+/// What a script in `surface/` does on the device of a person.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Device {
+    /// Whether it keeps data there with `surface.store`.
+    pub keeps: bool,
+}
+
 #[derive(Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Declared {
+    pub device: Option<Device>,
     #[serde(default)]
     pub serves: Vec<Serve>,
     pub dav: Option<Dav>,

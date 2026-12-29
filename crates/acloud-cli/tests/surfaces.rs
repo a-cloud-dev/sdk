@@ -67,6 +67,84 @@ fn mistakes_are_explained(workshop: &Workshop, folder: &Path) {
     }
 }
 
+const KEEPS: &str = "[device]\nkeeps = true\n";
+const HAS_ITS_OWN_STORE: &str = "import type { SurfaceArea } from '@a-cloud/ui/surface'
+
+const own = { store: new Map([['store', 1]]) }
+
+export default (surface: SurfaceArea): void => surface.send('size', own.store.size)
+";
+
+fn using(statement: &str) -> String {
+    format!(
+        "import type {{ SurfaceArea }} from '@a-cloud/ui/surface'
+
+export default async function draw(surface: SurfaceArea): Promise<void> {{
+  {statement}
+}}
+"
+    )
+}
+
+#[test]
+fn a_script_that_keeps_data_on_the_device_says_so() -> TestResult {
+    let workshop = Workshop::new("surfaces-keep")?;
+    workshop.succeed("", &["new", "draw"]);
+    let folder = workshop.root.join("draw");
+    drawing::add(&folder)?;
+    let declared = std::fs::read_to_string(folder.join("plugin.toml")).unwrap_or_default();
+
+    for statement in [
+        "await surface.store.keys()",
+        "const { store } = surface; await store.keys()",
+        "const { store: kept } = surface; await kept.keys()",
+        "await surface['store'].keys()",
+        "const { ...all } = surface; await all.store.keys()",
+    ] {
+        let why = refused(
+            &workshop,
+            &folder,
+            "surface/keeper.ts",
+            &using(statement),
+            "check",
+        );
+        assert!(
+            why.contains("surface/keeper.ts:4 uses surface.store"),
+            "{statement}: {why}"
+        );
+        assert!(why.contains("[device]\nkeeps = true"), "{why}");
+    }
+
+    write(&folder, "surface/keeper.ts", HAS_ITS_OWN_STORE)?;
+    workshop.succeed("draw", &["check"]);
+    let idle = refused(
+        &workshop,
+        &folder,
+        "plugin.toml",
+        &format!("{declared}\n{KEEPS}"),
+        "check",
+    );
+    assert!(
+        idle.contains("no script in surface/ uses surface.store"),
+        "{idle}"
+    );
+
+    write(&folder, "plugin.toml", &format!("{declared}\n{KEEPS}"))?;
+    write(
+        &folder,
+        "surface/keeper.ts",
+        &using("await surface.store.keys()"),
+    )?;
+    workshop.succeed("draw", &["check"]);
+    workshop.succeed("draw", &["package"]);
+    let packed = package::unpack(&std::fs::read(
+        folder.join("target/acloud/draw-0.1.0.acpkg"),
+    )?)?;
+    let manifest = String::from_utf8_lossy(&packed["manifest.toml"]).into_owned();
+    assert!(manifest.contains("\"acloud:device-store\""), "{manifest}");
+    Ok(())
+}
+
 #[test]
 fn an_author_writes_the_script_and_nothing_else() -> TestResult {
     let workshop = Workshop::new("surfaces")?;

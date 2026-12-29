@@ -12,3 +12,10 @@ test('a list says which rows it shows and hears which page is wanted', () => {
   expect(missing([[2, 'List', { page }, [], []]], 134)).toBe('List.page')
   expect(missing([[2, 'List', { page }, [], []]], UI_LEVEL)).toBeNull()
 })
+
+test('wrapping rows and fitting selects need level 136', () => {
+  expect(safeParse(contract.ListItem.props, { title: 'Meeting', wrap: true }).output).toMatchObject({ wrap: true })
+  expect(safeParse(contract.Select.props, { label: 'Day', value: 'a', options: [{ label: 'Today', value: 'a' }], fit: true }).output).toMatchObject({ fit: true })
+  expect(missing([[1, 'ListItem', { wrap: true }, [], []]], 135)).toBe('ListItem.wrap')
+  expect(missing([[1, 'Select', { fit: true }, [], []]], 135)).toBe('Select.fit')
+})
