@@ -32,7 +32,7 @@ export const Select = tag('Select')
 export const Checkbox = tag('Checkbox')
 export const Button = tag('Button')
 export const Form = tag('Form')
-/** With `confirm` a.cloud draws the two buttons, says Cancel itself, and Enter in a field confirms; close it in `onConfirm` once it is done. */
+/** With `confirm` a.cloud draws the two buttons, says Cancel itself or your `cancel`, and Enter in a field confirms; close it in `onConfirm` once it is done. */
 export const Dialog = tag('Dialog')
 export const Board = tag('Board')
 const fileField = tag('FileField')

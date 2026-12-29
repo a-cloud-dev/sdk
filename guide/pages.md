@@ -162,7 +162,8 @@ definePlugin({ views: { Answer } })
 
 To ask before something is removed, use a dialog, or in a list the `below` of its `ListItem`.
 Say only what `confirm` does: a.cloud draws that button and Cancel beside it, and
-Enter in a field of the dialog confirms.
+Enter in a field of the dialog confirms. Where Cancel could be misread, as beside "Cancel the
+event", give your own word: `cancel="Keep it"`.
 
 ```tsx file=dialog.tsx
 import { Button, definePlugin, Dialog, Page, Toast, useAct, useFormat, useState } from '@a-cloud/ui'
@@ -374,7 +375,7 @@ definePlugin({ views: { Tasks } })
 | `Checkbox` | yes or no, or `checked="some"` when only a part of what it stands for has it: a press makes it `true`, the next one `false` |
 | `Button` | a button; as wide as its words unless `stretch`; `variant="quiet"` for an action that must not stand out in a form, such as "Add a time zone"; `expanded` says of a button that shows and hides something below it whether that is shown |
 | `Form` | fields that are sent together |
-| `Dialog` | a window above the page; with `confirm` (`label`, `danger`, `disabled`) and `onConfirm` it has that button and Cancel at its foot. One without `confirm` in which nothing can be pressed or filled in has a button Close |
+| `Dialog` | a window above the page; with `confirm` (`label`, `danger`, `disabled`) and `onConfirm` it has that button and Cancel at its foot. One without `confirm` has a button Close there. `cancel` is another word for that second button, such as "Keep it" beside "Cancel the event", or "Done" where everything is saved at once; it tells `onClose` as before |
 | `FileField` | picking files, uploaded before they are sent; in a `Row` with a `Button`, an `IconButton` or a `Menu` it is a paper clip with its `label` as the tooltip, and the files stand below the row; in the last `Row` of a `DockWindow` they stand above the foot. It takes [pasted files](#pasted-files) too |
 | `Image` | a file of the page shown as a picture |
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files; `variant="filled"` where it is what the window is for |

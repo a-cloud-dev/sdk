@@ -6,6 +6,7 @@ import type { WireNode } from '../src/protocol.ts'
 
 const NEW: [string, WireNode][] = [
   ['NavItem.stays', [2, 'NavItem', { label: 'More labels', stays: true }, ['press'], []]],
+  ['Dialog.cancel', [2, 'Dialog', { title: 'Cancel the event?', open: true, confirm: { label: 'Cancel the event', danger: true }, cancel: 'Keep it' }, ['close', 'confirm'], []]],
 ]
 
 test.each(NEW)('%s is known from level 138 on', (name, node) => {

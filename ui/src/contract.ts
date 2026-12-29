@@ -136,7 +136,7 @@ const controls = {
     { press: v.null() },
   ),
   Form: component('nodes', { label: v.optional(short), error: v.optional(short) }, { submit: v.null() }),
-  Dialog: component('nodes', { title: short, description: v.optional(short), open: v.boolean(), confirm: v.optional(v.strictObject({ label: short, danger: flag, disabled: flag })) }, { close: v.null(), confirm: v.null() }),
+  Dialog: component('nodes', { title: short, description: v.optional(short), open: v.boolean(), confirm: v.optional(v.strictObject({ label: short, danger: flag, disabled: flag })), cancel: v.optional(v.pipe(shown(40), v.minLength(1))) }, { close: v.null(), confirm: v.null() }),
   FileField: component('none', { label: short, accept: v.optional(exact), multiple: flag, disabled: flag, error: v.optional(short) }, { change: v.pipe(v.array(upload), v.maxLength(LIMITS.files)) }),
   Image: component('none', { file: key, alt: short }, {}),
   FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(exact), variant: v.optional(v.picklist(['filled', 'text'])) }, {}),
