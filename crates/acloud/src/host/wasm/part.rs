@@ -48,9 +48,6 @@ fn sent(trust: Trust) -> connections::Trust {
     }
 }
 
-/// The reason a.cloud gives for a connection it cut off itself.
-const REPEATED_KEY: &str = "the other side repeated the key";
-
 fn event(found: Event) -> PartEvent {
     match found {
         Event::Arrived(new) => PartEvent::Arrived {
@@ -64,10 +61,7 @@ fn event(found: Event) -> PartEvent {
         },
         Event::Sent(connection) => PartEvent::Sent(connection),
         Event::Secured(connection) => PartEvent::Secured(connection),
-        Event::Closed(ending) => PartEvent::Closed {
-            connection: ending.connection,
-            has_repeated_key: ending.reason == REPEATED_KEY,
-        },
+        Event::Closed(ending) => PartEvent::Closed(ending.connection),
         Event::Told(news) => PartEvent::Told {
             connection: news.connection,
             text: news.text,

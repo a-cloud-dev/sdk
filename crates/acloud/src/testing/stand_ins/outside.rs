@@ -6,7 +6,7 @@ use super::{Kept, StandIns};
 use crate::fetch::{Body, Content, HeaderValue, Reply, Request};
 use crate::host::{Fault, FaultKind};
 use crate::servers::authority;
-use crate::testing::declared::undeclared;
+use crate::testing::declared::{of_another, undeclared};
 
 type Answer<T> = Result<T, Fault>;
 
@@ -176,10 +176,7 @@ impl StandIns {
         }
         let owner = self.secret_servers.get(name).map(|one| &one.person);
         if owner.is_some_and(|owner| *owner != kept.person) {
-            return fault(
-                FaultKind::Conflict,
-                "this secret belongs to somebody else: remove it first",
-            );
+            return Err(of_another());
         }
         let others = self.secret_servers.iter();
         let others = others.filter(|(known, one)| *known != name && one.person == kept.person);

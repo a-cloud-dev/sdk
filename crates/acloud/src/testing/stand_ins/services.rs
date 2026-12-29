@@ -13,7 +13,7 @@ use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::{Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
-use crate::testing::declared::Declared;
+use crate::testing::declared::{Declared, of_another};
 use crate::{Subject, Timestamp, search};
 
 pub(crate) struct Local(pub(crate) Shared);
@@ -352,7 +352,14 @@ impl Services for Local {
         secret_name(name)?;
         let held = self.0.borrow();
         let by = (!held.background).then(|| held.acting.clone());
+        let owner = held.secret_servers.get(name).map(|one| one.person.clone());
         drop(held);
+        if owner
+            .flatten()
+            .is_some_and(|owner| by.as_ref() != Some(&owner))
+        {
+            return Err(of_another());
+        }
         self.later(sizes::secret_removal(name, by.as_deref()), |_| {})?;
         self.with(|held| {
             held.secrets.remove(name);

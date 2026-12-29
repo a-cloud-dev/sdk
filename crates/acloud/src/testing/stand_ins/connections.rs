@@ -119,9 +119,6 @@ impl Network {
         {
             wire.is_asked = false;
             let bytes = std::mem::take(&mut wire.typed);
-            if wire.talk.repeats_the_key(&bytes) {
-                return self.end(connection, true);
-            }
             wire.talk.heard(&bytes);
             self.events.push(PartEvent::Received { connection, bytes });
         }
@@ -132,16 +129,9 @@ impl Network {
     }
 
     pub(in crate::testing) fn leave(&mut self, connection: u64) {
-        self.end(connection, false);
-    }
-
-    fn end(&mut self, connection: u64, has_repeated_key: bool) {
         if let Some(wire) = self.wires.remove(&connection) {
             self.left_behind.insert(connection, wire.answered);
-            self.events.push(PartEvent::Closed {
-                connection,
-                has_repeated_key,
-            });
+            self.events.push(PartEvent::Closed(connection));
         }
     }
 

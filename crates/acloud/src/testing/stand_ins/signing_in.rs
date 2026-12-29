@@ -7,9 +7,6 @@ use crate::service::{SignIn, is_user};
 
 const LONGEST_COMMAND: usize = 510;
 const MOST_MISSES: u8 = 3;
-const WATCHED_FOR_A_WORD: usize = 1024;
-const SHORTEST_ANYWHERE: usize = 8;
-const SHORTEST_WORD: usize = 4;
 
 /// The parts of `reach@host:port`.
 pub(super) fn place(address: &str) -> Option<(String, String, u16)> {
@@ -81,24 +78,6 @@ pub(super) struct Talk {
     said: String,
     heard: String,
     misses: u8,
-    /// The line that signed in and the key in it.
-    sent: Vec<String>,
-    seen: String,
-}
-
-/// Whether a server sent this back. Few letters count only as a word of their own
-/// near the beginning, or every other answer would seem to repeat them.
-fn is_repeated(form: &str, seen: &str) -> bool {
-    let is_of_a_word = |letter: char| letter.is_ascii_alphanumeric() || letter == '_';
-    if form.len() >= SHORTEST_ANYWHERE {
-        return seen.contains(form);
-    }
-    form.len() >= SHORTEST_WORD
-        && seen.match_indices(form).any(|(start, _)| {
-            let is_open = !seen[..start].ends_with(is_of_a_word);
-            let next = seen[start + form.len()..].chars().next();
-            start < WATCHED_FOR_A_WORD && is_open && next.is_some_and(|next| !is_of_a_word(next))
-        })
 }
 
 fn next_line(held: &mut String) -> Option<String> {
@@ -197,14 +176,6 @@ impl Talk {
         }
     }
 
-    pub(super) fn repeats_the_key(&mut self, bytes: &[u8]) -> bool {
-        if self.sent.is_empty() {
-            return false;
-        }
-        self.seen.push_str(&String::from_utf8_lossy(bytes));
-        self.sent.iter().any(|form| is_repeated(form, &self.seen))
-    }
-
     pub(super) fn heard(&mut self, bytes: &[u8]) {
         self.heard.push_str(&String::from_utf8_lossy(bytes));
         while let Some(line) = next_line(&mut self.heard) {
@@ -294,8 +265,6 @@ impl StandIns {
             SignIn::Plain(user) => STANDARD.encode(format!("\0{user}\0{key}")),
             SignIn::Login => STANDARD.encode(key),
         };
-        let line = format!("{answer}\r\n");
-        talk.sent = vec![answer, key.clone()];
-        Ok(line)
+        Ok(format!("{answer}\r\n"))
     }
 }

@@ -18,11 +18,7 @@ pub enum PartEvent {
     },
     Sent(u64),
     Secured(u64),
-    Closed {
-        connection: u64,
-        /// The server cut it off because the other side sent the key back.
-        has_repeated_key: bool,
-    },
+    Closed(u64),
     Told {
         connection: u64,
         text: String,

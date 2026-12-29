@@ -110,18 +110,6 @@ const SAME: &[(At, At)] = &[
         ("runtime/src/service/signing.rs", "MOST_MISSES"),
     ),
     (
-        ("testing/stand_ins/signing_in.rs", "WATCHED_FOR_A_WORD"),
-        ("runtime/src/service/sign_in/echo.rs", "WATCHED_FOR_A_WORD"),
-    ),
-    (
-        ("testing/stand_ins/signing_in.rs", "SHORTEST_ANYWHERE"),
-        ("runtime/src/service/sign_in/echo.rs", "SHORTEST_ANYWHERE"),
-    ),
-    (
-        ("testing/stand_ins/signing_in.rs", "SHORTEST_WORD"),
-        ("runtime/src/service/sign_in/echo.rs", "SHORTEST_WORD"),
-    ),
-    (
         ("service/sign_in.rs", "LONGEST_USER"),
         ("runtime/src/service/sign_in.rs", "LONGEST_USER"),
     ),

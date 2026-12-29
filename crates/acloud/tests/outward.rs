@@ -180,10 +180,9 @@ fn a_key_stays_where_it_was_not_set_for_or_nobody_asked() -> Result<()> {
 }
 
 #[test]
-fn a_refusal_a_repeated_key_and_a_lost_server_are_three_answers() -> Result<()> {
+fn a_refusal_and_a_lost_server_are_two_answers() -> Result<()> {
     let (mut app, mut client) = app()?;
     let mut far = app.server("imap.example.org", 993, Certificate::Valid);
-    let repeated = "Denied: the server repeated the key, so a.cloud ended the connection";
 
     for (key, answer, expected) in [
         (
@@ -191,13 +190,10 @@ fn a_refusal_a_repeated_key_and_a_lost_server_are_three_answers() -> Result<()> 
             Some("a1 NO wrong password"),
             "a1 NO wrong password, again false",
         ),
-        ("secret-word", Some("a1 NO no secret-word"), repeated),
-        ("secret-word", Some(PLAIN), repeated),
-        ("anna1", Some("a1 NO <anna1>"), repeated),
         (
-            "anna1",
-            Some("a1 NO for joanna1"),
-            "a1 NO for joanna1, again false",
+            "secret-word",
+            Some("a1 NO no secret-word"),
+            "a1 NO no secret-word, again false",
         ),
         ("secret-word", None, "gone, again false"),
     ] {
@@ -253,8 +249,9 @@ fn a_connection_that_asked_for_wrong_keys_gets_none_any_more() -> Result<()> {
 }
 
 #[test]
-fn a_key_is_replaced_only_by_its_owner() -> Result<()> {
+fn a_key_is_replaced_and_removed_only_by_its_owner() -> Result<()> {
     let (mut app, _client) = app()?;
+    app.sign_in("a", "Anna");
     app.run(|| secrets::set_mine("mailbox:7", "of anna", &MAILBOX))?;
     app.run(|| secrets::set_mine("mailbox:7", "again of anna", &MAILBOX))?;
     app.run(|| secrets::set_for("robot", "of the plugin", &MAILBOX))?;
@@ -263,12 +260,15 @@ fn a_key_is_replaced_only_by_its_owner() -> Result<()> {
     app.sign_in("b", "Ben");
     let by_another = app.run(|| secrets::set_mine("mailbox:7", "value", &MAILBOX));
     let of_the_plugin = app.run(|| secrets::set_mine("robot", "value", &MAILBOX));
+    let removed = app.run(|| secrets::remove("mailbox:7"));
 
-    for refused in [by_the_plugin, by_another, of_the_plugin] {
+    for refused in [by_the_plugin, by_another, of_the_plugin, removed] {
         let kind = refused.err().map(|error| error.kind());
         assert_eq!(kind, Some(ErrorKind::Conflict));
     }
+    app.sign_in("a", "Anna");
     app.run(|| secrets::remove("mailbox:7"))?;
+    app.sign_in("b", "Ben");
     app.run(|| secrets::set_mine("mailbox:7", "of ben", &MAILBOX))
 }
 

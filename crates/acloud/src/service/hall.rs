@@ -14,7 +14,6 @@ pub(super) struct Line {
     pub(super) buffer: Vec<u8>,
     pub(super) is_asked: bool,
     pub(super) has_ended: bool,
-    pub(super) has_repeated_key: bool,
     /// The server ends soon: what was begun is finished, nothing new begins.
     pub(super) is_leaving: bool,
     pub(super) is_sent: bool,
@@ -186,13 +185,7 @@ pub(super) fn take(event: PartEvent) {
         }),
         PartEvent::Sent(connection) => at(connection, |line| line.is_sent = true),
         PartEvent::Secured(connection) => at(connection, |line| line.is_secured = true),
-        PartEvent::Closed {
-            connection,
-            has_repeated_key,
-        } => at(connection, |line| {
-            line.has_ended = true;
-            line.has_repeated_key = has_repeated_key;
-        }),
+        PartEvent::Closed(connection) => at(connection, |line| line.has_ended = true),
         PartEvent::Told { connection, text } => at(connection, |line| line.news.push_back(text)),
         PartEvent::Missed(connection) => at(connection, |line| line.has_missed = true),
         PartEvent::SignedIn { connection, person } => {

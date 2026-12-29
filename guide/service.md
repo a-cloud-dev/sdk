@@ -364,12 +364,11 @@ async fn answer(server: &mut Connection) -> Result<String> {
 - **Every worker of your plugin can use the key of a person by its name**, whoever
   is asking. a.cloud keeps you from reading it, not from using it for the wrong
   person. Take the name from your own table, never from what someone sent.
-- Only its owner replaces a key. A name that belongs to somebody else or to the
-  plugin is `ErrorKind::Conflict`: remove it first.
-- A server that repeats the key in its answer is cut off before you hear it. A key
-  of 4 to 7 characters is noticed only as a word of its own in the first 1024 bytes,
-  a shorter one never. Still name only servers your users trust: whoever runs the
-  server learns the password.
+- Only its owner replaces or removes a key. For anyone else, also for a worker, a
+  taken name is `ErrorKind::Conflict`: take another one, with the id of the mailbox
+  in it. A key of the plugin itself can be removed by every step.
+- Name only servers your users trust: whoever runs the server learns the password,
+  and a server that sends it back shows it to your plugin.
 
 Each way to fail needs another sentence for the person:
 
@@ -377,7 +376,6 @@ Each way to fail needs another sentence for the person:
 | --- | --- | --- |
 | The password is wrong | The line of the server: `a1 NO ...` or `535 ...` | Check user name and password |
 | The server cannot be reached | `connect_secure` answers `NotFound` or `Unavailable` | Check the server, or try again later |
-| It repeated the key | `line()` after the key answers `Denied` | This server shows passwords and is not used |
 | It hung up without a word | `line()` answers `None` | Try again later |
 | No key is set for this server, or the account is disabled | `send_secret` answers `NotFound` | Type the password again |
 | Your plugin may no longer keep keys | `send_secret` answers `Denied` | Ask the administrator |

@@ -95,6 +95,8 @@ pub fn is_set(name: &str) -> Result<bool> {
     at(host::secret_is_set(name), Location::caller())
 }
 
+/// A key kept with [`set_mine`] is removed only by its person: for anyone else, also
+/// for a job or a worker, this is [`ErrorKind::Conflict`].
 #[track_caller]
 pub fn remove(name: &str) -> Result<()> {
     let location = Location::caller();

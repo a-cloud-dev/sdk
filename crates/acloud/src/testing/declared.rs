@@ -108,6 +108,13 @@ pub(super) fn host(url: &str) -> &str {
     rest.split(['/', ':', '?', '#']).next().unwrap_or_default()
 }
 
+pub(super) fn of_another() -> Fault {
+    Fault::new(
+        FaultKind::Conflict,
+        "this secret belongs to somebody else: take another name",
+    )
+}
+
 impl Declared {
     /// `None` without a `plugin.toml`: then nothing is compared.
     pub(super) fn load(plugin: &Path) -> Result<Option<Self>> {
@@ -133,10 +140,7 @@ impl Declared {
     /// The names under `[secrets]` are those an administrator types.
     pub(super) fn of_a_person(&self, name: &str) -> Answer<()> {
         if self.secrets.contains_key(name) {
-            return Err(Fault::new(
-                FaultKind::Conflict,
-                "this secret belongs to somebody else: remove it first",
-            ));
+            return Err(of_another());
         }
         Ok(())
     }
