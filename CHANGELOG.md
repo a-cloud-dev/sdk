@@ -56,7 +56,14 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.141.0. At level 136, use `ListItem wrap` to let a title and its marks break across lines and `Select fit` for a field as wide as its text in a row.
+The kit is 0.142.0 at level 138, which comes with a.cloud 0.8.4:
+
+- `<NavItem stays />` keeps the side bar of a phone open after a press, for an entry that changes the
+  side bar itself. One with `pressed` does so without it.
+- In a surface, a row, its box and the bar of `selectionBar` are 44 pixels high for a finger. Give the class
+  `ac-touch` to your own buttons that should be, too.
+
+Since 0.140.0 at level 136 use `ListItem wrap` to let a title and its marks break across lines and `Select fit` for a field as wide as its text in a row.
 
 `NavAction` takes `items` and tells `onChoose`, as `Menu` does:
 one button for an app that makes several kinds of things.

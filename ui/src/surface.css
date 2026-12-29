@@ -99,6 +99,14 @@ button.ac-chip:where(:hover) { background: var(--accent); }
 .ac-row:where(:focus-visible) { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--ring) 40%, transparent); }
 .ac-button:where(:focus-visible), .ac-icon-button:where(:focus-visible) { --ac-ring: 0 0 0 1px var(--background), 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent); }
 
+@media (pointer: coarse) {
+  .ac-touch { min-width: calc(var(--spacing) * 11); min-height: calc(var(--spacing) * 11); }
+  .ac-row { min-height: calc(var(--spacing) * 11); }
+  :where(.ac-row) .ac-checkbox::after { inset: calc(var(--spacing) * -3.5) calc(var(--spacing) * -3); }
+  .ac-selection-bar { height: calc(var(--spacing) * 11 + 2px); }
+  .ac-selection-bar :where(button) { min-width: calc(var(--spacing) * 11); min-height: calc(var(--spacing) * 11); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

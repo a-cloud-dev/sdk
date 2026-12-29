@@ -56,7 +56,7 @@ const controls = {
     { change: key },
   ),
   NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
-  NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, count: v.optional(count), strong: flag, signal: v.optional(v.picklist(SIGNALS)), menu: v.optional(several(menuItem, LIMITS.entries, 'menu')), problem: v.optional(v.strictObject({ text: short, action: v.optional(short) })) }, { press: v.null(), choose: key, problem: v.null() }),
+  NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, stays: flag, count: v.optional(count), strong: flag, signal: v.optional(v.picklist(SIGNALS)), menu: v.optional(several(menuItem, LIMITS.entries, 'menu')), problem: v.optional(v.strictObject({ text: short, action: v.optional(short) })) }, { press: v.null(), choose: key, problem: v.null() }),
   MonthPicker: component('none', { label: short, value: shownDay, weekStart: v.optional(weekday), weekNumbers: flag }, { change: shownDay }),
   NavAction: component('none', { label: short, icon: v.optional(icon), items: v.optional(v.pipe(several(choice, LIMITS.entries, 'menu'), v.minLength(1))) }, { press: v.null(), choose: key, file: picked }),
   SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions, menu: v.optional(several(menuItem, LIMITS.entries, 'menu')) }, { close: v.null(), action: key, choose: key }),

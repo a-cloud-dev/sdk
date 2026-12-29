@@ -18,8 +18,9 @@ token = "Token of the other service"
 en = "{title} is done"
 "#;
 
-fn expected() -> [&'static str; 15] {
+fn expected() -> [&'static str; 16] {
     [
+        r#"min_acloud = "0.8.4""#,
         r#""acloud:platform/assistant-tools""#,
         "[[tools]]",
         r#"name = "find_things""#,
@@ -46,28 +47,6 @@ fn packed(file: &std::path::Path) -> Result<Vec<String>, Box<dyn std::error::Err
         .map(|entry| Ok(entry?.path()?.display().to_string()))
         .collect::<std::io::Result<Vec<_>>>()?;
     Ok(names)
-}
-
-fn asks_for_a_newer_acloud_with_a_newer_function(
-    workshop: &Workshop,
-    folder: &std::path::Path,
-) -> TestResult {
-    let code = folder.join("src/lib.rs");
-    let before = std::fs::read_to_string(&code)?;
-    let mut versions = Vec::new();
-    for call in ["secrets::set_for(", "secrets::set_mine("] {
-        std::fs::write(&code, before.replace("secrets::set_for(", call))?;
-        workshop.succeed("notes", &["build"]);
-        let manifest = workshop.file("notes/target/acloud/manifest.toml")?;
-        let asked = manifest.lines().find(|line| line.starts_with("min_acloud"));
-        versions.push(asked.unwrap_or_default().to_owned());
-    }
-    std::fs::write(&code, before)?;
-    assert_eq!(
-        versions,
-        [r#"min_acloud = "0.8.2""#, r#"min_acloud = "0.8.3""#]
-    );
-    Ok(())
 }
 
 #[test]
@@ -109,7 +88,6 @@ fn the_manifest_is_derived_from_code_and_plugin_toml() -> TestResult {
     assert!(acloud_cli::manifest::verify(&manifest, &component, false).is_ok());
 
     workshop.succeed("notes", &["package"]);
-    asks_for_a_newer_acloud_with_a_newer_function(&workshop, &folder)?;
     let packed = packed(&workshop.root.join("notes/target/acloud/notes-0.1.0.acpkg"))?;
     for wanted in ["tools/find_things.json", "tools/file_things.json"] {
         assert!(packed.iter().any(|name| name == wanted), "{packed:?}");

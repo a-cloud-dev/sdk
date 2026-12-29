@@ -82,6 +82,7 @@ export const NavSection = tag('NavSection')
 /**
  * `to` leads to a page. `onPress` acts instead and leaves the page as it is, so a `Surface` in it goes on;
  * with both, a press acts and a new tab opens `to`.
+ * On a phone the side bar lies over the page: a press closes it, but not one of an entry with `pressed` or `stays`.
  */
 export const NavItem = tag('NavItem')
 export const NavAction = tag('NavAction')
