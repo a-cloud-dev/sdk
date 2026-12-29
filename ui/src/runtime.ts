@@ -3,6 +3,7 @@ import { createRoot, instanceOf } from './reconciler.ts'
 import { handlerOf, resend, type Container } from './tree.ts'
 import { createStore, type Store } from './store.ts'
 import { missing, notOffered, UNTOLD_LEVEL, DOWNLOAD_LEVEL, FLUSH_LEVEL, FOCUS_LEVEL, type Commit } from './level.ts'
+import type { BegunMessage } from './begin.ts'
 import { MESSAGE_CHARS, TOO_LARGE, type Errors, type GuestMessage, type HostMessage, type Json, type Method } from './protocol.ts'
 
 type View = { run(props: object): ReactNode }['run']
@@ -31,6 +32,9 @@ export type Session = {
   toSurface: (node: number, type: string, data: Json) => void
   focusSurface: (node: number) => void
   flush: (node: number) => Promise<Answer>
+  /** What another app gave for this opening, until a form took it. */
+  begun: () => BegunMessage | undefined
+  took: () => void
 }
 
 export const SessionContext = createContext<Session | null>(null)
@@ -63,6 +67,7 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
     let kit = UNTOLD_LEVEL
     let blocked: Commit | null = null
     let current: { view: string; data: Json; errors: Errors; locale: string } | null = null
+    let begun: BegunMessage | undefined
     const container: Container = {
       roots: [],
       dirty: new Set(),
@@ -121,9 +126,9 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
       if (!current) return
       const view = plugin.views[current.view]
       if (!view) return report(`unknown view ${current.view}`)
-      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, screen, ...asking(), remember, toSurface, focusSurface, flush, remembered: (key) => remembered[key] }
+      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, screen, ...asking(), remember, toSurface, focusSurface, flush, remembered: (key) => remembered[key], begun: () => begun, took: () => (begun = undefined) }
       const data = typeof current.data === 'object' && current.data !== null ? current.data : {}
-      const lasting: Session = { ...session, ...asking(true), remember: () => undefined, remembered: () => undefined }
+      const lasting: Session = { ...session, ...asking(true), remember: () => undefined, remembered: () => undefined, begun: () => undefined }
       const windows = plugin.windows && createElement(SessionContext, { key: 'windows', value: lasting }, createElement('Windows', null, createElement(plugin.windows)))
       root.render(createElement(Fragment, null, createElement(SessionContext, { key: 'view', value: session }, createElement(view, { ...data, key: instance })), windows))
     }
@@ -146,6 +151,7 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
           blocked = null
           current = message
           remembered = message.remembered ?? {}
+          begun = message.begun
           resend(container, 'Windows')
           screen.set('narrow', message.narrow === true)
           return render()

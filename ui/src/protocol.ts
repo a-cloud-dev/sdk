@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import type { BegunMessage } from './begin.ts'
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 
@@ -41,7 +42,7 @@ export type Method = (typeof METHODS)[number]
 export type Errors = Record<string, string>
 
 export type HostMessage =
-  | { t: 'mount'; i: number; view: string; data: Json; errors: Errors; locale: string; remembered?: Record<string, Json>; kit?: number; narrow?: boolean }
+  | { t: 'mount'; i: number; view: string; data: Json; errors: Errors; locale: string; remembered?: Record<string, Json>; kit?: number; narrow?: boolean; begun?: BegunMessage }
   | { t: 'narrow'; narrow: boolean }
   | { t: 'update'; i: number; data: Json; errors: Errors }
   | { t: 'event'; i: number; node: number; name: string; detail: Json; seq: number }

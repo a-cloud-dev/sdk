@@ -1,5 +1,6 @@
-import { use, useRef, useState, useSyncExternalStore } from 'react'
+import { use, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { SessionContext, type Session, type VisitOptions } from './runtime.ts'
+import type { Begun, BeginWhat } from './begin.ts'
 import type { Doc } from './doc.ts'
 import { formatMoment, type MomentShown } from './moment.ts'
 import type { Errors, Json, Method } from './protocol.ts'
@@ -146,6 +147,22 @@ export function useShared<T>(key: string, initial: T): [Widened<T>, (next: Widen
   const read = () => (shared.has(key) ? (shared.get(key) as Widened<T>) : start)
   const value = useSyncExternalStore(shared.subscribe, read, read)
   return [value, (next) => shared.set(key, typeof next === 'function' ? (next as (before: Widened<T>) => Widened<T>)(read()) : next)]
+}
+
+/**
+ * What another app gave for `what`, or `null` when the page was opened as usual or loaded again.
+ * One form gets it, once: start your fields with it. Nothing is stored until the person saves.
+ */
+export function useBegun<Given extends object = Begun>(what: BeginWhat): Given | null {
+  const session = useSession()
+  const [given] = useState(() => {
+    const begun = session.begun()
+    return begun?.what === what ? begun : undefined
+  })
+  useEffect(() => {
+    if (given && session.begun() === given) session.took()
+  }, [given, session])
+  return given ? (given.values as Given) : null
 }
 
 type Options = Omit<VisitOptions, 'download'> & { onSuccess?: () => void }

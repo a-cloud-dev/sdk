@@ -1,7 +1,17 @@
+import type { BeginValues, BeginWhat } from './begin.ts'
 import type { IconName } from './marks.ts'
 
+/** Begins something in another app: a.cloud names the entry, leaves it out where nothing fits, and the menu answers as if it was closed. */
+export type SurfaceBegin = {
+  readonly id: string
+  readonly begin: { readonly what?: BeginWhat; readonly with: BeginValues }
+  readonly separator?: boolean
+}
+
 /** One choice of a menu, as on the page element `Menu`. */
-export type SurfaceEntry = {
+export type SurfaceEntry = SurfaceChoice | SurfaceBegin
+
+export type SurfaceChoice = {
   readonly id: string
   readonly label: string
   readonly icon?: IconName

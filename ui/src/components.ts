@@ -34,6 +34,15 @@ export const Button = tag('Button')
 export const Form = tag('Form')
 /** With `confirm` a.cloud draws the two buttons, says Cancel itself, and Enter in a field confirms; close it in `onConfirm` once it is done. */
 export const Dialog = tag('Dialog')
+type BeginOne = { what: NonNullable<PropsOf<'Begin'>['what']>; label?: never }
+type BeginAny = { what?: never; label: string }
+/**
+ * Begins something in another app with what is known here. a.cloud draws it, names it after that app and leaves it out where no app takes it.
+ * Without `what` it is a menu of all that fits, and `label` is its name.
+ */
+export const Begin = (props: Omit<PropsOf<'Begin'>, 'what' | 'label'> & (BeginOne | BeginAny) & { key?: string | number }): ReactNode => createElement<object>('Begin', props)
+/** The files of `useBegun` in the form. a.cloud writes beside them what happens to them when the person saves, and only files that stand here are handed over. */
+export const BegunFiles = tag('BegunFiles')
 export const Board = tag('Board')
 const fileField = tag('FileField')
 

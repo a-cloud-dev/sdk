@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 137
+export const UI_LEVEL = 139
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -72,6 +72,7 @@ SINCE['ListItem.signOnNarrow'] = 131
 SINCE['MultiSelectField.create'] = 132
 SINCE.MomentPicker = 133
 Object.assign(SINCE, { 'Surface.content': 134, 'Surface.most': 134, 'List.page': 135, 'ListItem.wrap': 136, 'Select.fit': 136 })
+Object.assign(SINCE, { Begin: 139, BegunFiles: 139, 'Menu.begin': 139, 'FileBar.begin': 139 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -151,6 +152,8 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"copy":{'))) names.push('copy:text')
   const menus = nodes.flatMap(([, type, props]) => (type === 'Menu' ? [props.items] : [props.menu ?? []]))
   if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')
+  if ([...menus, ...nodes.flatMap(([, type, props]) => (type === 'NavAction' ? [props.items ?? []] : []))].some((items) => JSON.stringify(items).includes('"begin":{'))) names.push('Menu.begin')
+  if (nodes.some(([, type, props]) => type === 'FileBar' && JSON.stringify([props.start, props.end]).includes('"cloud":"begin"'))) names.push('FileBar.begin')
   if (menus.some((items) => JSON.stringify(items).includes('"signal":'))) names.push('Menu.signal')
   if (menus.some((items) => JSON.stringify(items).includes('"keys":'))) names.push('Menu.keys')
   if (nodes.some(([, type, props]) => type === 'Page' && JSON.stringify(props.search ?? {}).includes('"hits":'))) names.push('Page.hits')

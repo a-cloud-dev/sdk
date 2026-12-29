@@ -1,4 +1,5 @@
 import { accessEvents, accessProps } from './access.ts'
+import { beginEntry, beginProps, begunFilesEvents, begunFilesProps } from './begin.ts'
 import { attachmentEvents, attachmentProps } from './attachments.ts'
 import { reactionEvents, reactionProps } from './reactions.ts'
 import { calendarEvents, calendarProps, clock, instant, shownDay, weekday } from './calendar.ts'
@@ -48,10 +49,10 @@ const ticked = v.union([v.boolean(), v.literal('some')])
 /** A path of the plugin is copied as the whole link, `{ text }` as it stands, whatever it begins with. */
 const copied = v.optional(v.union([address, v.strictObject({ text: v.pipe(v.string(), v.maxLength(COPIED_CHARS)) })]))
 const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: copied }
-const menuItem = v.strictObject({ ...menuEntry, items: v.optional(several(v.strictObject(menuEntry), LIMITS.entries, 'menu')) })
+const menuItem = v.union([v.strictObject({ ...menuEntry, items: v.optional(several(v.union([v.strictObject(menuEntry), beginEntry]), LIMITS.entries, 'menu')) }), beginEntry])
 const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multiple: flag }))
 const choosing = { ...menuEntry, file: wantedFiles }
-const choice = v.strictObject({ ...choosing, items: v.optional(several(v.strictObject(choosing), LIMITS.entries, 'menu')) })
+const choice = v.union([v.strictObject({ ...choosing, items: v.optional(several(v.union([v.strictObject(choosing), beginEntry]), LIMITS.entries, 'menu')) }), beginEntry])
 const soon = v.union([v.strictObject({ label: short, at: instant }), v.strictObject({ label: short, in: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(527_040)) })])
 const turned = v.picklist(['previous', 'next'])
 const pixels = v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(4000))
@@ -282,6 +283,8 @@ const parts = {
   Attachments: component('none', { ...attachmentProps, menu: v.optional(several(menuItem, LIMITS.entries, 'menu')) }, attachmentEvents),
   Access: component('none', accessProps, accessEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
+  Begin: component('none', beginProps, {}),
+  BegunFiles: component('none', begunFilesProps, begunFilesEvents),
   NameField: component('none', { label: short, initial: v.optional(exact), placeholder: v.optional(short), problem: v.optional(short) }, { save: exact, cancel: v.null() }),
 }
 
