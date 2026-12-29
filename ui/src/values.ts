@@ -6,7 +6,7 @@ import { ICONS, mark, marks, MARK_LIMITS, trailMark, SIGNALS } from './marks.ts'
 
 /** The longest text a press may put on the clipboard. */
 export const COPIED_CHARS = 100_000
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
+export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 10_000 }
 
 export const mediaType = v.pipe(v.string(), v.maxLength(127), v.regex(/^[\w.+-]+\/([\w.+-]+|\*)$/))
 export const short = shown(500)
