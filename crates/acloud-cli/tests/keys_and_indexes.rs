@@ -83,3 +83,23 @@ fn what_the_server_cannot_do_is_refused_while_building() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn check_names_a_person_without_a_mark_and_still_passes() -> TestResult {
+    let workshop = Workshop::new("people")?;
+    let source = SOURCE.replace(
+        "pub number: i32,",
+        "pub number: i32,\n    pub owner: String,",
+    );
+    let folder = workshop.plugin("staff", &source)?;
+    workshop.succeed("staff", &["migrate"]);
+
+    let warned = workshop.succeed("staff", &["check"]);
+    assert!(warned.contains("Warning: task.owner may hold"), "{warned}");
+
+    let marked = source.replace("pub owner", "#[person(goes)]\n    pub owner");
+    std::fs::write(folder.join("src/lib.rs"), marked)?;
+    let quiet = workshop.succeed("staff", &["check"]);
+    assert!(!quiet.contains("Warning"), "{quiet}");
+    Ok(())
+}

@@ -1,11 +1,12 @@
-use acloud::events::Event;
+use acloud::events::{Event, Heard as _};
+use acloud::farewell::{Farewell, Thing};
 use acloud::jobs::Job;
 use acloud::mail::Draft;
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::sharing::{self, Grantee, Resource};
 use acloud::{
-    Error, blobs, db, fetch, files, live, mail, notifications, search, secrets, webhooks,
+    Error, Subject, blobs, db, fetch, files, live, mail, notifications, search, secrets, webhooks,
 };
 
 #[derive(Table)]
@@ -21,6 +22,7 @@ pub fn call(name: &str, upload: Result<blobs::Upload>) -> Result<()> {
     match interface {
         "authorization" => authorization(function),
         "blobs" => blob(function, upload),
+        "farewells" => farewell(function),
         "files" | "live" => content(function),
         "mail-submission" => mailing(function),
         _ => other(name),
@@ -86,6 +88,19 @@ fn mailing(function: &str) -> Result<()> {
     match function {
         "cancel" => mail::cancel("1").map(drop),
         "send" => draft.send("k").map(drop),
+        _ => unnamed(),
+    }
+}
+
+fn farewell(function: &str) -> Result<()> {
+    let of = Subject::new("person", 7);
+    let (source, name) = ("platform".into(), "person.removed".into());
+    let delivery = Delivery::handed("1".into(), source, name, of, Timestamp::now());
+    let gone = Farewell::heard(delivery)?;
+    let thing = Thing::handed("note".into(), "1".into(), true, Vec::new());
+    match function {
+        "hand-over" => gone.hand_over(&thing, "8"),
+        "unregister" => gone.unregister(&thing),
         _ => unnamed(),
     }
 }

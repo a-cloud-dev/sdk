@@ -21,15 +21,20 @@ use crate::{Result, messages, surfaces, tools};
 const MIN_ACLOUD: &str = "0.8.2";
 /// Functions that came later, and the a.cloud that has them. Once every plugin
 /// needs that version anyway, its lines go and `MIN_ACLOUD` rises.
-const NEWER: [(&str, &str, &str); 2] = [
+const NEWER: [(&str, &str, &str); 7] = [
     ("acloud:service/connections@", "send-secret", "0.8.3"),
     ("acloud:platform/secrets@", "set-mine", "0.8.3"),
+    ("acloud:platform/identity@", "standing-of", "0.8.3"),
+    ("acloud:platform/farewells@", "given-to", "0.8.3"),
+    ("acloud:platform/farewells@", "things", "0.8.3"),
+    ("acloud:platform/farewells@", "hand-over", "0.8.3"),
+    ("acloud:platform/farewells@", "unregister", "0.8.3"),
 ];
 const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.
 const SERVICE: &str = "acloud:service/";
 /// Interfaces of the platform that every plugin may use without approval.
-const FREE: [&str; 4] = ["log", "types", "transactions", "peers"];
+const FREE: [&str; 5] = ["log", "types", "transactions", "peers", "farewells"];
 /// Time and randomness, which are not another plugin.
 const MACHINE: [&str; 2] = ["wasi:clocks/", "wasi:random/"];
 pub const ENTRY: &str = "component.wasm";

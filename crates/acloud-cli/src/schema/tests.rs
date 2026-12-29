@@ -4,7 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use postgres::{Config, NoTls};
 
-use super::{Column, Table, changes, next_number, require_distinct, sql};
+use super::{Column, Table, changes, next_number, require_distinct, sql, unmarked};
 
 fn column(name: &str, kind: &str, nullable: bool) -> Column {
     Column {
@@ -15,6 +15,7 @@ fn column(name: &str, kind: &str, nullable: bool) -> Column {
         index: false,
         references: None,
         on_delete: None,
+        person: None,
     }
 }
 
@@ -176,4 +177,22 @@ fn a_number_that_is_there_twice_is_refused() -> Result<(), Box<dyn Error>> {
     assert!(reason.contains("0002_by_hand.sql"), "{reason}");
     assert!(reason.contains("2_change.sql"), "{reason}");
     Ok(())
+}
+
+#[test]
+fn a_column_with_a_person_and_no_mark_is_named() {
+    let marked = Column {
+        person: Some("goes".to_owned()),
+        ..column("owner", "text", false)
+    };
+    let table = event(vec![
+        marked,
+        column("author_id", "text", false),
+        column("created_by", "text", true),
+        column("group_by", "text", false),
+        column("title", "text", false),
+        column("member", "i64", false),
+    ]);
+
+    assert_eq!(unmarked(&[table]), ["event.author_id", "event.created_by"]);
 }

@@ -41,6 +41,7 @@ pub(super) struct Column<'a> {
     pub(super) index: bool,
     pub(super) references: Option<String>,
     pub(super) on_delete: Option<&'static str>,
+    pub(super) person: Option<&'static str>,
 }
 
 pub(super) struct Parsed<'a> {
@@ -135,6 +136,7 @@ fn column(field: &Field) -> Result<Column<'_>> {
         index: false,
         references: None,
         on_delete: None,
+        person: None,
     };
     attributes(&mut column)?;
     Ok(column)
@@ -166,6 +168,19 @@ fn reference(input: ParseStream) -> Result<(String, Option<&'static str>)> {
     }
 }
 
+/// What becomes of a row when the person in this column is gone for good.
+fn person(input: ParseStream) -> Result<&'static str> {
+    let written: Ident = input.parse()?;
+    match written.to_string().as_str() {
+        "goes" => Ok("goes"),
+        "stays" => Ok("stays"),
+        _ => {
+            let message = "use `goes` (the row goes with the person) or `stays`";
+            Err(Error::new(written.span(), message))
+        }
+    }
+}
+
 fn attributes(column: &mut Column<'_>) -> Result<()> {
     for attribute in &column.field.attrs {
         if attribute.path().is_ident("unique") {
@@ -176,6 +191,8 @@ fn attributes(column: &mut Column<'_>) -> Result<()> {
             let (target, on_delete) = attribute.parse_args_with(reference)?;
             column.references = Some(target);
             column.on_delete = on_delete;
+        } else if attribute.path().is_ident("person") {
+            column.person = Some(attribute.parse_args_with(person)?);
         } else {
             continue;
         }

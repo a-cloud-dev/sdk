@@ -10,7 +10,7 @@ fn grantee_out(to: &Grantee) -> wit::Grantee {
     }
 }
 
-fn share_in(found: wit::ShareEntry) -> Share {
+pub(super) fn share_in(found: wit::ShareEntry) -> Share {
     Share {
         id: found.id,
         grantee: match found.grantee {

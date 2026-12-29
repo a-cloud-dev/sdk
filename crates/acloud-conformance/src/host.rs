@@ -132,6 +132,11 @@ impl identity::Host for Journal {
         Ok(Vec::new())
     }
 
+    fn standing_of(&mut self, ids: Vec<String>) -> Result<Vec<identity::Standing>, types::Error> {
+        let gone = |_| identity::Standing::Gone;
+        Ok(ids.into_iter().map(gone).collect())
+    }
+
     fn caller(&mut self) -> Result<Option<String>, types::Error> {
         Ok(None)
     }

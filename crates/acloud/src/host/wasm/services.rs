@@ -1,13 +1,17 @@
+use super::authorization::share_in;
 use super::bindings::acloud::platform::{
-    blobs as wit_blobs, directory as wit_directory, events as wit_events, files as wit_files,
-    jobs as wit_jobs, live as wit_live, notifications as wit_notifications, render as wit_render,
+    blobs as wit_blobs, directory as wit_directory, events as wit_events,
+    farewells as wit_farewells, files as wit_files, identity as wit_identity, jobs as wit_jobs,
+    live as wit_live, notifications as wit_notifications, render as wit_render,
     search as wit_search, secrets as wit_secrets, servers as wit_servers, types,
     webhooks as wit_webhooks,
 };
 use super::{Answer, Fault, FaultKind};
 use crate::blobs::Blob;
 use crate::directory::{Party, PartyKind};
+use crate::farewell::{GivenTo, Thing};
 use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
+use crate::identity::Standing;
 use crate::notifications::Notification;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Found, Hit, Sifted};
@@ -393,6 +397,48 @@ pub(crate) fn party_lookup(parties: &[Grantee]) -> Answer<Vec<Party>> {
 
 pub(crate) fn accounts(people: &[String]) -> Answer<Vec<Option<String>>> {
     Ok(wit_directory::accounts(people)?)
+}
+
+pub(crate) fn standing_of(people: &[String]) -> Answer<Vec<Standing>> {
+    let found = wit_identity::standing_of(people)?.into_iter();
+    let standing = found.map(|one| match one {
+        wit_identity::Standing::Active => Standing::Active,
+        wit_identity::Standing::Away => Standing::Away,
+        wit_identity::Standing::Gone => Standing::Gone,
+        wit_identity::Standing::Unknown => Standing::Unknown,
+    });
+    Ok(standing.collect())
+}
+
+pub(crate) fn given_to(event: &str) -> Answer<GivenTo> {
+    Ok(match wit_farewells::given_to(event)? {
+        wit_farewells::Receiver::Person(id) => GivenTo::Person(id),
+        wit_farewells::Receiver::TeamFolder(id) => GivenTo::TeamFolder(id),
+        wit_farewells::Receiver::Nobody => GivenTo::Nobody,
+    })
+}
+
+pub(crate) fn things_left(
+    event: &str,
+    after: Option<&str>,
+    limit: u32,
+) -> Answer<(Vec<Thing>, Option<String>)> {
+    let page = wit_farewells::things(event, after, limit)?;
+    let things = page.things.into_iter().map(|one| Thing {
+        kind: one.kind,
+        id: one.id,
+        is_owned: one.is_owned,
+        shares: one.shares.into_iter().map(share_in).collect(),
+    });
+    Ok((things.collect(), page.next))
+}
+
+pub(crate) fn hand_over(event: &str, thing: (&str, &str), person: &str) -> Answer<()> {
+    Ok(wit_farewells::hand_over(event, thing.0, thing.1, person)?)
+}
+
+pub(crate) fn let_go(event: &str, thing: (&str, &str)) -> Answer<()> {
+    Ok(wit_farewells::unregister(event, thing.0, thing.1)?)
 }
 
 pub(crate) fn time_zones(people: &[String]) -> Answer<Vec<Option<String>>> {

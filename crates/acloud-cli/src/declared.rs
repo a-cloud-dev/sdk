@@ -305,7 +305,7 @@ impl Declared {
             return Err(messages::not_used("[webhooks]", "opens one"));
         }
         let signing = !self.signing.is_empty();
-        if uses("secrets") && !secrets && !signing {
+        if uses("secrets") && !secrets && !signing && self.connects.is_empty() {
             return Err(messages::not_named("uses secrets", "[secrets]"));
         }
         if secrets && !uses("secrets") && !fetches {
@@ -374,6 +374,12 @@ mod tests {
             assert!(problem(nothing.compare(&imports(&[call]))).contains(section));
         }
         nothing.compare(&imports(&["sql"]))
+    }
+
+    #[test]
+    fn a_key_for_a_server_the_running_part_connects_to_needs_no_line() -> Result<()> {
+        let text = "[connects.mailbox]\nports = [993]\nhosts = \"any\"\nwhy = { en = \"Mail\" }";
+        declared(text)?.compare(&imports(&["secrets"]))
     }
 
     #[test]

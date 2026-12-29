@@ -1,6 +1,7 @@
 //! The tables of a plugin, and the numbered changes that lead to them.
 
 mod diff;
+mod people;
 mod sql;
 #[cfg(test)]
 mod tests;
@@ -13,6 +14,7 @@ use crate::project::Project;
 use crate::{Result, messages};
 
 pub use diff::{Change, changes};
+pub use people::unmarked;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Column {
@@ -26,6 +28,9 @@ pub struct Column {
     /// What happens to the row when the one it refers to is deleted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_delete: Option<String>,
+    /// Whether the row `goes` with the person in this column or `stays`.
+    #[serde(default, skip_serializing)]
+    pub person: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::__private::DeclaredResource;
+use crate::farewell;
 use crate::host::{Fault, FaultKind};
 use crate::sharing::{Grantee, Held, PersonActions, Share};
 
@@ -24,7 +25,7 @@ fn shows(kind: &str, actions: &BTreeSet<String>) -> bool {
 /// The most shares of one thing.
 const SHARES: usize = 200;
 
-type Thing = (String, String);
+pub(super) type Thing = (String, String);
 type Answer<T> = Result<T, Fault>;
 
 #[derive(Clone, Default)]
@@ -57,11 +58,79 @@ impl Sharing {
         shares.any(|(_, share)| matches!(&share.grantee, Grantee::Group(id) if id == group))
     }
 
+    /// Takes a person who is gone from everything. Returns what they owned, which now
+    /// has nobody, and what is shared from the start and they could share.
+    pub(super) fn forget_person(&mut self, person: &str) -> Vec<Thing> {
+        let is_theirs = |share: &Share| matches!(&share.grantee, Grantee::User(id) if id == person);
+        let could_share = |share: &Share| share.actions.iter().any(|action| action == "share");
+        let managed = self.shares.iter().filter(|(thing, share)| {
+            !self.owners.contains_key(thing) && is_theirs(share) && could_share(share)
+        });
+        let managed: Vec<Thing> = managed.map(|(thing, _)| thing.clone()).collect();
+        self.shares.retain(|(_, share)| !is_theirs(share));
+        let mut left = Vec::new();
+        for (thing, owner) in &mut self.owners {
+            if owner == person {
+                owner.clear();
+                left.push(thing.clone());
+            }
+        }
+        left.extend(managed);
+        left
+    }
+
+    pub(super) fn left(&self, thing: &Thing) -> farewell::Thing {
+        let shares = self.shares.iter().filter(|(held, _)| held == thing);
+        farewell::Thing {
+            kind: thing.0.clone(),
+            id: thing.1.clone(),
+            is_owned: self.owners.contains_key(thing),
+            shares: shares.map(|(_, share)| share.clone()).collect(),
+        }
+    }
+
+    pub(super) fn is_shared_out(&self, thing: &Thing) -> bool {
+        self.shares.iter().any(|(held, _)| held == thing)
+    }
+
+    /// Whether the person was given `share` by name or through a group.
+    pub(super) fn may_share(&self, person: &str, thing: &Thing) -> bool {
+        self.shares.iter().any(|(held, share)| {
+            held == thing
+                && share.grantee != Grantee::Everyone
+                && self.holds(person, &share.grantee)
+                && share.actions.iter().any(|action| action == "share")
+        })
+    }
+
+    pub(super) fn is_managed(&self, thing: &Thing) -> bool {
+        !self.owners.contains_key(thing) && self.has_manager(thing)
+    }
+
+    pub(super) fn give(&mut self, thing: &Thing, to: &str) {
+        if let Some(owner) = self.owners.get_mut(thing) {
+            to.clone_into(owner);
+            return;
+        }
+        let all = declared(&thing.0);
+        let all: Vec<&str> = all.iter().map(String::as_str).collect();
+        self.add(thing.clone(), &Grantee::User(to.to_owned()), &all);
+    }
+
+    pub(super) fn remove(&mut self, thing: &Thing) {
+        self.owners.remove(thing);
+        self.shares.retain(|(held, _)| held != thing);
+    }
+
     /// Whether the person owns or was given anything at all.
     pub(super) fn has_anything(&self, person: &str) -> bool {
-        let mut shares = self.shares.iter();
+        let is_theirs =
+            |grantee: &Grantee| *grantee != Grantee::Everyone && self.holds(person, grantee);
         self.owners.values().any(|owner| owner == person)
-            || shares.any(|(_, share)| self.holds(person, &share.grantee))
+            || self
+                .shares
+                .iter()
+                .any(|(_, share)| is_theirs(&share.grantee))
     }
 
     pub(super) fn holds(&self, person: &str, grantee: &Grantee) -> bool {
@@ -117,6 +186,7 @@ impl Sharing {
             Grantee::Everyone => Vec::new(),
         });
         let owner = self.owners.get(&thing).cloned();
+        let owner = owner.filter(|owner| !owner.is_empty());
         let everyone: BTreeSet<String> = known.chain(named).chain(owner).collect();
         let mut people: Vec<PersonActions> = everyone
             .into_iter()
@@ -295,8 +365,7 @@ impl Sharing {
         for action in shared.flat_map(|(_, share)| &share.actions) {
             self.need(person, &thing, action)?;
         }
-        self.owners.remove(&thing);
-        self.shares.retain(|(held, _)| held != &thing);
+        self.remove(&thing);
         Ok(())
     }
 

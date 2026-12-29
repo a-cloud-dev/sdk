@@ -14,6 +14,7 @@ pub mod directory;
 mod error;
 pub mod events;
 mod facts;
+pub mod farewell;
 pub mod fetch;
 pub mod files;
 mod handler;
@@ -58,7 +59,7 @@ pub use acloud_macros::{
     tools, view, webhooks, worker,
 };
 pub use error::{Error, ErrorKind, Result};
-pub use identity::{Actor, Person, caller, me, people};
+pub use identity::{Actor, Person, Standing, caller, me, people, standing_of};
 pub use settings::cloud_address;
 pub use subject::Subject;
 pub use time::Timestamp;

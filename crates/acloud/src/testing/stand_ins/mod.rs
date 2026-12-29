@@ -5,6 +5,7 @@
 mod accounts;
 mod blobs;
 mod connections;
+mod farewells;
 mod files;
 mod finding;
 pub(super) mod limits;
@@ -114,6 +115,7 @@ pub struct StandIns {
     /// Whom `directory::find` can find.
     pub people: Vec<Party>,
     pub(super) accounts: Accounts,
+    pub(super) farewells: farewells::Farewells,
     /// The id of the browser session of the next visit of someone without an
     /// account.
     pub visitor: Option<String>,

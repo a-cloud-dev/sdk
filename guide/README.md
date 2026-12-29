@@ -309,11 +309,46 @@ mod work {
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
+    use acloud::ErrorKind;
+    use acloud::farewell::{Farewell, GivenTo, Thing};
     use acloud::prelude::*;
 
+    use super::Note;
+
     #[on(platform::PERSON_REMOVED)]
-    fn person_removed(person: String) -> Result<()> {
-        acloud::log::info!("{person} is gone");
+    fn person_removed(gone: Farewell) -> Result<()> {
+        let given_to = gone.given_to()?;
+        for thing in gone.things()? {
+            match &given_to {
+                GivenTo::Person(to) => hand_over(&gone, &thing, to)?,
+                _ if thing.shares.is_empty() => {
+                    gone.unregister(&thing)?;
+                    delete_rows(&thing)?;
+                }
+                _ => acloud::log::info!("{} stays with the others", thing.id),
+            }
+        }
+        Ok(())
+    }
+
+    fn hand_over(gone: &Farewell, thing: &Thing, to: &str) -> Result<()> {
+        match gone.hand_over(thing, to) {
+            Err(why) if matches!(why.kind(), ErrorKind::Conflict | ErrorKind::Denied) => {
+                acloud::log::warn!("{} is not handed over: {}", thing.id, why.message());
+                Ok(())
+            }
+            done => done,
+        }
+    }
+
+    fn delete_rows(thing: &Thing) -> Result<()> {
+        if thing.kind == "note" {
+            let note: Id = thing.id.parse()?;
+            acloud::db::statement(r#"DELETE FROM "reminder" WHERE "note" = $1"#)
+                .bind(note)
+                .execute()?;
+            Note::delete(note)?;
+        }
         Ok(())
     }
 }
@@ -734,6 +769,44 @@ The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and `plat
 event as if it was published.
 
 Removing an event, or changing what it is about, needs a new major version.
+
+### When a person is gone
+
+`platform::PERSON_REMOVED` comes when somebody is gone for good, not while an administrator
+can still bring them back. Take a `Farewell`, as `person_removed` above does, to say what
+becomes of their things:
+
+- `given_to()` is what the administrator chose: a person, a team folder or nobody.
+- `things()` are the things that belonged to them, and those shared from the start that
+  nobody else manages, with who else has each. What belongs to somebody else is never among
+  them, also when the person could share it.
+- `hand_over` works for the chosen person and for those who already hold `share`. A rule of
+  the administrator can refuse it, and so can an account that is disabled: write that to the
+  log and go on with the next thing, as above. Any other error goes up with `?`, the event
+  comes again.
+- `unregister` works for what nobody else has.
+- What you leave, the server settles within the hour: what nobody else has goes, the rest
+  gets the chosen person as its owner or waits in a list for administrators.
+
+The server removes shares and search entries, not your tables. An entry that names a removed
+thing goes as a whole, also when it names another one: put it again for what stays.
+Delete the rows of a thing after `unregister` for that thing, and other rows only by a
+column that is marked `#[person(goes)]`. Rows of a thing you did not let go belong to the
+others who have it.
+
+All of it works only while this event is handled. In a test,
+`app.stand_ins().remove_person("7", GivenTo::Nobody)` and then
+`app.deliver(platform::PERSON_REMOVED, "7")`.
+
+A nightly job asks `acloud::standing_of(&["7"])`: `Active`, `Away` (they can come back),
+`Gone` or `Unknown`. The first two are said only of people who have something in your
+plugin; what is open to everyone does not count. Delete only for `Gone`.
+
+Say at each column with a person what becomes of the row: `#[person(goes)]` above `owner`
+when it goes with them, `#[person(stays)]` above `created_by` when it stays.
+`acloud-plugin check` names the columns that do not say it.
+
+An administrator sees the kind of a thing nobody can manage, and its id if that is a number.
 
 ## Programs that speak WebDAV
 

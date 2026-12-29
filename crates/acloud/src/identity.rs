@@ -30,6 +30,20 @@ pub struct Person {
     pub name: String,
 }
 
+/// Whether somebody still is there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
+pub enum Standing {
+    Active,
+    /// Disabled, or deleted and still in the time of grace: they can come back.
+    Away,
+    /// Deleted for good. What was theirs can go.
+    Gone,
+    /// Nobody with this id has anything in the plugin, or there never was such a person.
+    /// Never take it for gone.
+    Unknown,
+}
+
 /// The user of this request.
 #[track_caller]
 pub fn me() -> Result<Actor> {
@@ -53,6 +67,20 @@ pub fn people(ids: &[String]) -> Result<Vec<Person>> {
     let mut found = Vec::with_capacity(ids.len());
     for chunk in ids.chunks(LOOKUP_LIMIT) {
         found.extend(host::people(chunk).map_err(|fault| Error::from_fault(fault, location))?);
+    }
+    Ok(found)
+}
+
+/// Whether these people still are there, in the same order. Only a job and an event
+/// handler may ask.
+#[track_caller]
+pub fn standing_of(people: &[&str]) -> Result<Vec<Standing>> {
+    let location = Location::caller();
+    let mut found = Vec::with_capacity(people.len());
+    for chunk in people.chunks(LOOKUP_LIMIT) {
+        let chunk: Vec<String> = chunk.iter().map(|id| (*id).to_owned()).collect();
+        found
+            .extend(host::standing_of(&chunk).map_err(|fault| Error::from_fault(fault, location))?);
     }
     Ok(found)
 }

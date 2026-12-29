@@ -4,8 +4,8 @@ use wasmtime::component::Resource;
 
 use crate::host::Journal;
 use crate::host::bindings::acloud::platform::{
-    blobs, directory, events, files, http_client, jobs, live, notifications, render, search,
-    secrets, servers, types, webhooks,
+    blobs, directory, events, farewells, files, http_client, jobs, live, notifications, render,
+    search, secrets, servers, types, webhooks,
 };
 
 type Answer<T> = Result<T, types::Error>;
@@ -359,6 +359,37 @@ impl servers::Host for Journal {
             host: "server.example.org".to_owned(),
             port: 443,
         }])
+    }
+}
+
+impl farewells::Host for Journal {
+    fn given_to(&mut self, event: String) -> Answer<farewells::Receiver> {
+        self.note(format!("given-to {event}"));
+        Ok(farewells::Receiver::Nobody)
+    }
+
+    fn things(&mut self, event: String, _: Option<String>, _: u32) -> Answer<farewells::ThingPage> {
+        self.note(format!("things {event}"));
+        let thing = farewells::Thing {
+            kind: "note".to_owned(),
+            id: "4".to_owned(),
+            is_owned: true,
+            shares: Vec::new(),
+        };
+        Ok(farewells::ThingPage {
+            things: vec![thing],
+            next: None,
+        })
+    }
+
+    fn hand_over(&mut self, _: String, kind: String, id: String, to: String) -> Answer<()> {
+        self.note(format!("hand-over {kind} {id} {to}"));
+        Ok(())
+    }
+
+    fn unregister(&mut self, _: String, kind: String, id: String) -> Answer<()> {
+        self.note(format!("farewell to {kind} {id}"));
+        Ok(())
     }
 }
 

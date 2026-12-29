@@ -237,6 +237,7 @@ mod tests {
             index: false,
             references: None,
             on_delete: None,
+            person: None,
         }
     }
 
