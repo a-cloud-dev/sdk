@@ -15,11 +15,11 @@ type At = (&'static str, &'static str);
 const SAME: &[(At, At)] = &[
     (
         ("sharing/live.rs", "MOST_STATE"),
-        ("core/src/capabilities/channel/mod.rs", "MAX_SNAPSHOT_BYTES"),
+        ("platform/src/live/rooms/mod.rs", "MAX_SNAPSHOT_BYTES"),
     ),
     (
         ("sharing/live.rs", "INLINE_STATE"),
-        ("platform/src/live.rs", "INLINE_STATE"),
+        ("platform/src/live/wire.rs", "INLINE_STATE"),
     ),
     (
         ("host/measure.rs", "MOST"),
@@ -27,63 +27,63 @@ const SAME: &[(At, At)] = &[
     ),
     (
         ("testing/stand_ins/limits.rs", "READ"),
-        ("core/src/capabilities/blobs.rs", "MAX_READ"),
+        ("platform/src/blobs/mod.rs", "MAX_READ"),
     ),
     (
         ("testing/stand_ins/limits.rs", "BLOB"),
-        ("core/src/capabilities/staged.rs", "MAX_UPLOAD_BYTES"),
+        ("platform/src/blobs/staged.rs", "MAX_UPLOAD_BYTES"),
     ),
     (
         ("testing/stand_ins/limits.rs", "MEDIA_TYPE"),
-        ("core/src/capabilities/staged.rs", "MAX_MEDIA_TYPE"),
+        ("platform/src/blobs/staged.rs", "MAX_MEDIA_TYPE"),
     ),
     (
         ("testing/stand_ins/limits.rs", "TITLE"),
-        ("core/src/capabilities/notices.rs", "MAX_TITLE"),
+        ("platform/src/notifications/mod.rs", "MAX_TITLE"),
     ),
     (
         ("testing/stand_ins/limits.rs", "PATH"),
-        ("core/src/capabilities/notices.rs", "MAX_PATH"),
+        ("platform/src/notifications/mod.rs", "MAX_PATH"),
     ),
     (
         ("testing/stand_ins/limits.rs", "ARGUMENTS"),
-        ("core/src/capabilities/notices.rs", "MAX_ARGUMENTS"),
+        ("platform/src/notifications/mod.rs", "MAX_ARGUMENTS"),
     ),
     (
         ("testing/stand_ins/limits.rs", "RECIPIENTS"),
-        ("core/src/capabilities/notices.rs", "MAX_RECIPIENTS"),
+        ("platform/src/notifications/mod.rs", "MAX_RECIPIENTS"),
     ),
     (
         ("testing/stand_ins/limits.rs", "SUBJECTS"),
-        ("core/src/capabilities/notices.rs", "MAX_SUBJECTS"),
+        ("platform/src/notifications/mod.rs", "MAX_SUBJECTS"),
     ),
     (
         ("testing/stand_ins/limits.rs", "TEXT"),
-        ("core/src/capabilities/indexing.rs", "MAX_TEXT"),
+        ("platform/src/search/indexing.rs", "MAX_TEXT"),
     ),
     (
         ("testing/stand_ins/limits.rs", "EFFECTS"),
-        ("core/src/capabilities/transaction.rs", "MAX_EFFECTS"),
+        ("platform/src/transactions/mod.rs", "MAX_EFFECTS"),
     ),
     (
         ("testing/stand_ins/limits.rs", "EFFECT_BYTES"),
-        ("core/src/capabilities/transaction.rs", "MAX_EFFECT_BYTES"),
+        ("platform/src/transactions/mod.rs", "MAX_EFFECT_BYTES"),
     ),
     (
         ("testing/stand_ins/limits.rs", "LOOKUP"),
-        ("core/src/capabilities/directory.rs", "MAX_LOOKUP"),
+        ("platform/src/directory/mod.rs", "MAX_LOOKUP"),
     ),
     (
         ("testing/stand_ins/limits.rs", "DIRECTORY_TEXT"),
-        ("core/src/capabilities/directory.rs", "MAX_TEXT"),
+        ("platform/src/directory/mod.rs", "MAX_TEXT"),
     ),
     (
         ("testing/stand_ins/limits.rs", "FOUND"),
-        ("core/src/capabilities/directory.rs", "MAX_FOUND"),
+        ("platform/src/directory/mod.rs", "MAX_FOUND"),
     ),
     (
         ("testing/stand_ins/limits.rs", "ASKED_PEOPLE"),
-        ("core/src/capabilities/identity.rs", "MAX_LOOKUP"),
+        ("rights/src/identity.rs", "MAX_LOOKUP"),
     ),
     (
         ("testing/stand_ins/outside.rs", "MAX_VALUE"),
@@ -99,20 +99,48 @@ const SAME: &[(At, At)] = &[
     ),
     (
         ("testing/stand_ins/mail.rs", "MAX_ATTACHED"),
-        ("core/src/capabilities/outgoing/compose.rs", "MAX_ATTACHED"),
+        ("platform/src/mail_submission/mod.rs", "MAX_ATTACHED"),
+    ),
+    (
+        ("testing/stand_ins/signing_in.rs", "LONGEST_COMMAND"),
+        ("runtime/src/service/sign_in.rs", "LONGEST_COMMAND"),
+    ),
+    (
+        ("testing/stand_ins/signing_in.rs", "MOST_MISSES"),
+        ("runtime/src/service/signing.rs", "MOST_MISSES"),
+    ),
+    (
+        ("testing/stand_ins/signing_in.rs", "WATCHED_FOR_A_WORD"),
+        ("runtime/src/service/sign_in/echo.rs", "WATCHED_FOR_A_WORD"),
+    ),
+    (
+        ("testing/stand_ins/signing_in.rs", "SHORTEST_ANYWHERE"),
+        ("runtime/src/service/sign_in/echo.rs", "SHORTEST_ANYWHERE"),
+    ),
+    (
+        ("testing/stand_ins/signing_in.rs", "SHORTEST_WORD"),
+        ("runtime/src/service/sign_in/echo.rs", "SHORTEST_WORD"),
+    ),
+    (
+        ("service/sign_in.rs", "LONGEST_USER"),
+        ("runtime/src/service/sign_in.rs", "LONGEST_USER"),
     ),
 ];
 
 /// The value of `name` in a file: a product of numbers and `MIB`.
 fn size(source: &str, name: &str) -> Option<i64> {
-    let written = source.lines().find_map(|line| {
+    source.lines().find_map(|line| {
         let line = line.trim();
         let constant = line
             .split_once("const ")
             .and_then(|(_, rest)| rest.strip_prefix(name)?.strip_prefix(':'))
             .and_then(|rest| rest.split_once('=').map(|(_, value)| value));
-        constant.or_else(|| line.strip_prefix(name)?.strip_prefix(':'))
-    })?;
+        let written = constant.or_else(|| line.strip_prefix(name)?.strip_prefix(':'))?;
+        product(written)
+    })
+}
+
+fn product(written: &str) -> Option<i64> {
     written
         .trim()
         .trim_end_matches([';', ','])
