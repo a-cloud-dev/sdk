@@ -27,6 +27,7 @@ pub mod log;
 pub mod mail;
 mod meta;
 pub mod notifications;
+pub mod package;
 pub mod pages;
 pub mod peer;
 #[cfg(feature = "drafts")]

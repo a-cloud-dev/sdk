@@ -17,6 +17,7 @@ world full {
     include plugin;
     import acloud:platform/blobs@1.0.0;
     import acloud:platform/farewells@1.0.0;
+    import acloud:platform/package-files@1.0.0;
     import acloud:platform/files@1.0.0;
     import acloud:platform/events@1.0.0;
     import acloud:platform/jobs@1.0.0;

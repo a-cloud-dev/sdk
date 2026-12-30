@@ -38,6 +38,14 @@ struct Board {
     count: usize,
 }
 
+#[get("/brought", read_only)]
+fn brought() -> Result<Json<String>> {
+    let count = acloud::package::files()?.len();
+    let words = acloud::package::file("words.txt")?;
+    let text = String::from_utf8_lossy(&words.bytes()?).into_owned();
+    Ok(Json(format!("{count} {text} {}", words.edition())))
+}
+
 #[post("/everything")]
 fn everything() -> Result<Json<String>> {
     let blob = acloud::blobs::store("a.txt", "text/plain", b"hi")?;

@@ -1,7 +1,7 @@
 //! What `plugin.toml` names, to refuse in a local test what the server would.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
@@ -54,6 +54,9 @@ struct SigningKey {
 
 #[derive(Default, Deserialize)]
 pub(super) struct Declared {
+    package_files: Option<String>,
+    #[serde(skip)]
+    plugin: PathBuf,
     #[serde(default)]
     fetch: Fetch,
     #[serde(default)]
@@ -123,7 +126,17 @@ impl Declared {
             return Ok(None);
         }
         let text = std::fs::read_to_string(path).map_err(Error::internal)?;
-        toml::from_str(&text).map(Some).map_err(Error::internal)
+        let found: Self = toml::from_str(&text).map_err(Error::internal)?;
+        Ok(Some(Self {
+            plugin: plugin.to_owned(),
+            ..found
+        }))
+    }
+
+    /// The folder with the files the plugin brings.
+    pub(super) fn brought(&self) -> Option<PathBuf> {
+        let folder = self.package_files.as_ref()?;
+        Some(self.plugin.join(folder))
     }
 
     /// A key an administrator can type as well.

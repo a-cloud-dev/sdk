@@ -186,6 +186,7 @@ fn asked(manifest: &Manifest, imports: &[String]) -> Asked {
         video: _,
         runtime: _,
         entry: _,
+        package_files: _,
         capabilities: _,
         config: _,
         database: _,

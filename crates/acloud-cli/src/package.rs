@@ -6,10 +6,13 @@ use crate::listing::Listing;
 use crate::manifest::{ENTRY, Manifest};
 use crate::messages::finish;
 use crate::project::Project;
-use crate::{Result, keys, licences, messages, openers, origin, schema, surfaces, tools};
+use crate::surfaces::Asset;
+use crate::{
+    Result, keys, licences, messages, openers, origin, package_files, schema, surfaces, tools,
+};
 
 const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
-/// What a.cloud unpacks at most: 128 MiB of assets, 48 MiB of the rest and the headers.
+/// What a.cloud unpacks at most: 128 MiB of assets and files the plugin reads, 48 MiB of the rest and the headers.
 const MAX_UNPACKED_BYTES: u64 = 180 * 1024 * 1024;
 
 fn migrations(project: &Project) -> Result<Vec<PathBuf>> {
@@ -99,6 +102,14 @@ fn templates(manifest: &str) -> Result<BTreeSet<String>> {
         .collect())
 }
 
+/// What the surfaces load and what the plugin reads itself.
+pub(crate) fn carried(project: &Project, listed: &[&str]) -> Result<Vec<Asset>> {
+    let mut carried = surfaces::assets(project, listed)?;
+    carried.extend(package_files::brought(project)?);
+    surfaces::require_sizes(project, &carried)?;
+    Ok(carried)
+}
+
 /// Every file of the package, the manifest first.
 pub fn contents(
     project: &Project,
@@ -127,7 +138,7 @@ pub fn contents(
             listed.push(template);
         }
     }
-    for asset in surfaces::assets(project, &listed)? {
+    for asset in carried(project, &listed)? {
         let bytes = std::fs::read(&asset.source).map_err(|e| messages::file(&asset.source, e))?;
         files.push((asset.path, bytes));
     }
@@ -142,7 +153,10 @@ pub fn released(
     listing: &Listing,
 ) -> Result<Vec<u8>> {
     let mut files = contents(project, manifest, component, listing)?;
-    let licences = licences::files(project, &surfaces::brought(project)?)?;
+    let mut brought = surfaces::brought(project)?;
+    let data = package_files::brought(project)?;
+    brought.extend(data.into_iter().map(|file| file.source));
+    let licences = licences::files(project, &brought)?;
     files.extend(licences);
     origin::require_untold(files.iter().map(|(path, bytes)| (path, bytes)))?;
     packed(project, &files)

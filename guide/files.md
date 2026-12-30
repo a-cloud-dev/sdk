@@ -135,3 +135,48 @@ in the picker, `share_file` shares with others. `write_file`, `remove_file` and
 `take_back_file` are what they do later, `pass_time` and `file_versions` show
 what Files keeps, and `app.deliver_file_events()` hands
 your handlers what the server would have told them.
+
+## Files your plugin brings
+
+Words, tables or a model can come in the package. Name their folder at the top of
+`plugin.toml`:
+
+```toml
+package_files = "data"
+```
+
+```rust
+use acloud::package;
+use acloud::prelude::*;
+
+#[get("/words/{language}", read_only)]
+fn words(language: String) -> Result<Json<Vec<String>>> {
+    let words = package::file(&format!("words/{language}.txt"))?;
+    let text = String::from_utf8_lossy(&words.bytes()?).into_owned();
+    Ok(Json(text.lines().map(str::to_owned).collect()))
+}
+
+/// One row of a table whose rows are all 64 bytes long.
+#[get("/row/{number}", read_only)]
+fn row(number: u32) -> Result<Json<Vec<u8>>> {
+    let start = u64::from(number) * 64;
+    Ok(Json(package::read("tables/rows.dat", start, 64)?))
+}
+
+fn main() {}
+```
+
+- Paths start inside the folder. A path that is not in it answers 404, whatever it
+  looks like, so a name from outside needs no check of its own. `package::files()`
+  lists all.
+- No administrator has to approve it: nobody but your plugin reads these files, and
+  they never change while a version runs.
+- `read` takes the part you need, and `reader()` goes through a large file without
+  having it in memory. Every started 1,000,000 bytes are one call to the cloud.
+- Take the `file` once if you read several parts. After an update of your plugin it
+  answers 409 instead of mixing two versions. `edition()` stays the same as long as
+  the content does: a good key for what you made from a file.
+- Names have letters, digits, `.`, `_` and `-`. Name a `.wasm` or `.js` among them in
+  the [list of licences](licences.md).
+- Tests read the folder itself.
+- It needs a.cloud 0.8.4.

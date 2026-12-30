@@ -951,7 +951,8 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 | data your plugin keeps | 1 GiB |
 | the page, compressed | 250 KB when built here; it is loaded once per version and kept by the browser |
 | the built plugin | 8 MiB |
-| the package you publish | 64 MiB, and 48 MiB unpacked without its assets |
+| the package you publish | 64 MiB, and 48 MiB unpacked without its assets and the files it reads |
+| the files your plugin reads from its package | 32 MiB each, 128 MiB together with the assets, 1,500 files |
 
 Local tests stop at the first three. `Blob::read` splits a long read by itself,
 so any length works. Files a person uploads have their own limits, see

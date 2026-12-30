@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+`package_files = "data"` in `plugin.toml` packs a folder that the plugin reads itself:
+`acloud::package::read("words/en.txt", 0, 100)`, or `package::file` for a file that never
+mixes two versions. It needs a.cloud 0.8.4.
+
 `Farewell::leave(&thing, "rosa@example.org", size)` keeps a thing of a person who is gone for
 the administrators, and `farewell::leave_later` does it from a job for what nobody has. They
 hand it over or have it deleted, which handlers of `platform::THING_HANDED_OVER` and

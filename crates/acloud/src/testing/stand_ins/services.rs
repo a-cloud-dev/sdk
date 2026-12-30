@@ -12,6 +12,7 @@ use crate::files::{Entry, Grants, Keep, Listing};
 use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::identity::Standing;
 use crate::notifications::Notification;
+use crate::package::File;
 use crate::render::Format;
 use crate::search::{Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
@@ -112,6 +113,25 @@ impl Services for Local {
 
     fn blob_release(&mut self, id: &str) -> Answer<()> {
         self.keeping(id, false)
+    }
+
+    fn package_get(&mut self, path: &str) -> Answer<File> {
+        self.0.borrow().package_file(path)
+    }
+
+    fn package_list(&mut self, after: Option<&str>, limit: u32) -> Answer<Vec<File>> {
+        self.0.borrow().package_page(after, limit)
+    }
+
+    fn package_read(
+        &mut self,
+        path: &str,
+        edition: &str,
+        offset: u64,
+        length: u32,
+    ) -> Answer<Vec<u8>> {
+        let held = self.0.borrow();
+        held.package_bytes((path, edition), offset, length)
     }
 
     fn file_get(&mut self, id: &str) -> Answer<Entry> {

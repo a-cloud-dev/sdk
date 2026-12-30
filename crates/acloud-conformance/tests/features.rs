@@ -157,6 +157,20 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn files_of_the_package_are_read_through_their_interface() -> TestResult {
+    let mut plugin = built()?;
+
+    let (answer, _) = plugin.request("GET", "/brought", "")?;
+
+    assert_eq!(answer.body, r#""0 hi e1""#);
+    assert_eq!(
+        plugin.journal.events,
+        ["package files None 200", "package read words.txt e1 0 2"]
+    );
+    Ok(())
+}
+
 /// What the server asks the page: with a file and a visitor.
 fn visit() -> Val {
     let file = record(&[

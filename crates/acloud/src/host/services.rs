@@ -11,6 +11,7 @@ use crate::files::{Entry, Grants, Keep, Listing};
 use crate::http::Method;
 use crate::identity::Standing;
 use crate::notifications::Notification;
+use crate::package::File;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
@@ -39,6 +40,21 @@ pub trait Services {
         not_offered()
     }
     fn blob_release(&mut self, _id: &str) -> Answer<()> {
+        not_offered()
+    }
+    fn package_get(&mut self, _path: &str) -> Answer<File> {
+        not_offered()
+    }
+    fn package_list(&mut self, _after: Option<&str>, _limit: u32) -> Answer<Vec<File>> {
+        not_offered()
+    }
+    fn package_read(
+        &mut self,
+        _path: &str,
+        _edition: &str,
+        _offset: u64,
+        _length: u32,
+    ) -> Answer<Vec<u8>> {
         not_offered()
     }
     fn file_get(&mut self, _id: &str) -> Answer<Entry> {
@@ -285,6 +301,9 @@ forward! {
     blob_read(id: &str, offset: u64, length: u32) -> Vec<u8>;
     blob_keep(id: &str) -> ();
     blob_release(id: &str) -> ();
+    package_get(path: &str) -> File;
+    package_list(after: Option<&str>, limit: u32) -> Vec<File>;
+    package_read(path: &str, edition: &str, offset: u64, length: u32) -> Vec<u8>;
     file_get(id: &str) -> Entry;
     file_children(folder: Option<&str>, after: Option<&str>, limit: u32) -> Listing;
     file_open(id: &str) -> Blob;

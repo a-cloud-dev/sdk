@@ -21,7 +21,7 @@ use crate::{Result, messages, surfaces, tools};
 const MIN_ACLOUD: &str = "0.8.2";
 /// Functions that came later, and the a.cloud that has them. Once every plugin
 /// needs that version anyway, its lines go and `MIN_ACLOUD` rises.
-const NEWER: [(&str, &str, &str); 11] = [
+const NEWER: [(&str, &str, &str); 14] = [
     ("acloud:service/connections@", "send-secret", "0.8.3"),
     ("acloud:platform/secrets@", "set-mine", "0.8.3"),
     ("acloud:platform/identity@", "standing-of", "0.8.3"),
@@ -33,12 +33,22 @@ const NEWER: [(&str, &str, &str); 11] = [
     ("acloud:platform/farewells@", "leave-later", "0.8.4"),
     ("acloud:platform/farewells@", "new-owner", "0.8.4"),
     ("acloud:platform/farewells@", "settled", "0.8.4"),
+    ("acloud:platform/package-files@", "list", "0.8.4"),
+    ("acloud:platform/package-files@", "get", "0.8.4"),
+    ("acloud:platform/package-files@", "read", "0.8.4"),
 ];
 const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.
 const SERVICE: &str = "acloud:service/";
 /// Interfaces of the platform that every plugin may use without approval.
-const FREE: [&str; 5] = ["log", "types", "transactions", "peers", "farewells"];
+const FREE: [&str; 6] = [
+    "log",
+    "types",
+    "transactions",
+    "peers",
+    "farewells",
+    "package-files",
+];
 /// Time and randomness, which are not another plugin.
 const MACHINE: [&str; 2] = ["wasi:clocks/", "wasi:random/"];
 pub const ENTRY: &str = "component.wasm";
@@ -100,6 +110,9 @@ pub struct Manifest {
     pub video: Option<String>,
     pub runtime: String,
     pub entry: String,
+    /// The folder of the package whose files the plugin reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package_files: Option<String>,
     pub capabilities: Capabilities,
     #[serde(default)]
     pub config: Config,
@@ -292,6 +305,7 @@ pub fn derive(
         video: listing.video,
         runtime: "component".to_owned(),
         entry: ENTRY.to_owned(),
+        package_files: declared.package_files,
         capabilities: Capabilities {
             scopes: needed(
                 &built.imports,

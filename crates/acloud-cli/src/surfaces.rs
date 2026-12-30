@@ -71,7 +71,7 @@ pub fn are_drawn(project: &Project) -> Result<bool> {
         .is_some_and(|surfaces| !surfaces.is_empty()))
 }
 
-fn walk(folder: &Path, prefix: &str, found: &mut Vec<Asset>) -> Result<()> {
+pub(crate) fn walk(folder: &Path, prefix: &str, found: &mut Vec<Asset>) -> Result<()> {
     let entries = std::fs::read_dir(folder).map_err(|e| general::file(folder, e))?;
     for entry in entries {
         let entry = entry.map_err(|e| general::file(folder, e))?;
@@ -132,11 +132,9 @@ fn require_unique(project: &Project, found: &[Asset], listed: &[&str]) -> Result
     Ok(())
 }
 
-fn require_limits(project: &Project, found: &[Asset]) -> Result<()> {
+/// The server counts the assets and the files the plugin reads together.
+pub(crate) fn require_sizes(project: &Project, found: &[Asset]) -> Result<()> {
     for asset in found {
-        if !is_served(asset.path.trim_start_matches("assets/")) {
-            return Err(messages::cannot_be_served(&shown(project, asset)));
-        }
         if asset.bytes > MAX_FILE_BYTES {
             let file = shown(project, asset);
             return Err(messages::one_too_large(&file, asset.bytes, MAX_FILE_BYTES));
@@ -146,6 +144,15 @@ fn require_limits(project: &Project, found: &[Asset]) -> Result<()> {
     if all > MAX_ALL_BYTES {
         return Err(messages::all_too_large(all, MAX_ALL_BYTES));
     }
+    Ok(())
+}
+
+fn require_limits(project: &Project, found: &[Asset]) -> Result<()> {
+    let is_refused = |asset: &&Asset| !is_served(asset.path.trim_start_matches("assets/"));
+    if let Some(asset) = found.iter().find(is_refused) {
+        return Err(messages::cannot_be_served(&shown(project, asset)));
+    }
+    require_sizes(project, found)?;
     if found.len() > MAX_FILES {
         return Err(messages::too_many(found.len(), MAX_FILES));
     }

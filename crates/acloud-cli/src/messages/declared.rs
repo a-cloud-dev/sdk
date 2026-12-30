@@ -15,6 +15,31 @@ pub fn bad_host(host: &str) -> Failure {
     ))
 }
 
+pub fn bad_folder(name: &str) -> Failure {
+    Failure::new(format!(
+        "package_files = \"{name}\" has to name one folder beside plugin.toml, in small letters, such as \"data\". \
+         The folders a plugin already has are taken: assets, deps, licences, migrations, page, src, surface, target, tests, tools"
+    ))
+}
+
+pub fn no_files_brought(folder: &str) -> Failure {
+    Failure::new(format!(
+        "package_files names {folder}, but there are no files in {folder}/: add them or remove the line"
+    ))
+}
+
+pub fn bad_file_name(file: &str) -> Failure {
+    Failure::new(format!(
+        "{file} cannot be packed: use letters, digits, `.`, `_` and `-`, at most 200 characters, and no `.` in front"
+    ))
+}
+
+pub fn too_many_brought(count: usize, limit: usize) -> Failure {
+    Failure::new(format!(
+        "the plugin brings {count} files, the most is {limit}: join small files into one"
+    ))
+}
+
 pub fn bad_entry(what: &str, name: &str) -> Failure {
     Failure::new(format!(
         "the {what} `{name}` in plugin.toml needs a name in small letters and a text"
