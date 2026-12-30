@@ -835,8 +835,16 @@ thing go and tells the new owner, so send no notification of your own. Until the
 administrators read that it is being handed over or deleted, and the event comes again: cope
 with a repeat, also when the rows are gone already. A kind your handler does not know is an
 error, not `Ok`, or its rows would stay for ever. Until you answer, an administrator can take
-the decision back. Write both handlers if you leave anything. They ask the administrator nothing new, but the plugin has to hear
-`PERSON_REMOVED` too.
+the decision back.
+
+Your own changes and the end of the event are two steps. If the server stops between them,
+your rows are gone and the event comes again; an administrator who takes the decision back in
+that gap has read that your plugin may already have carried it out. So a thing you have
+deleted can wait for a decision again, empty: `handed_over` and `deleted` have to cope with a
+thing that has no rows.
+
+Write both handlers if you leave anything. They ask the administrator nothing new, but the
+plugin has to hear `PERSON_REMOVED` too.
 
 If the new owner is gone for good before you have answered, `new_owner()` is `None`, and the
 thing is among the `things()` of that person when `PERSON_REMOVED` comes for them, before or
@@ -844,7 +852,8 @@ after `handed_over`. What you do not settle there goes to whom their things went
 for administrators again.
 
 At most 1,000 things of a plugin wait at a time, then `leave` is a `Limit`. Return it with
-`?`: nothing is lost, and the event comes again once there is room.
+`?`: nothing of that person is cleared, also not what you had not come to yet, and the event
+comes again once there is room, at most once a day.
 
 What was locked before your plugin could do this, a job leaves with
 `farewell::leave_later(&Mailbox::item(id), "rosa@example.org", size)`: a thing that is not
