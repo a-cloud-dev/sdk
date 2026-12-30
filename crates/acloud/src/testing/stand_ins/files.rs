@@ -1,7 +1,7 @@
 //! Files with an owner and shares, and what people gave the plugin, kept in
 //! memory. A share or gift of a folder holds for what is inside it.
 
-use super::{StandIns, StoredFile, limits, pictures};
+use super::{Asker, StandIns, StoredFile, limits, pictures};
 use crate::Timestamp;
 use crate::blobs::Blob;
 use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
@@ -209,7 +209,8 @@ impl StandIns {
     }
 
     fn entry_of(&self, file: &StoredFile) -> Option<Entry> {
-        let by_consent = !self.background && self.is_read_by(&self.acting, file);
+        let is_person = !self.background && self.asker != Asker::Assistant;
+        let by_consent = is_person && self.is_read_by(&self.acting, file);
         let writable = match self.reach(file) {
             Some(reach) => reach.writable,
             None if by_consent => false,

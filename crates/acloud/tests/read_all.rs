@@ -54,6 +54,39 @@ mod assistant {
     fn pdfs() -> Result<String> {
         names("application/pdf").map(|found| found.join(", "))
     }
+
+    #[tool(read, about = "Look up one file by its id.")]
+    fn look(id: String) -> Result<String> {
+        files::get(&id).map(|entry| entry.name)
+    }
+
+    #[tool(write, about = "Plan the reminder.")]
+    fn plan() -> Result<()> {
+        super::work::REMIND.key("month").enqueue(&2)
+    }
+
+    #[tool(write, about = "Call the reminder off.")]
+    fn forget() -> Result<()> {
+        super::work::REMIND.cancel("month").map(drop)
+    }
+
+    #[tool(write, about = "Read the PDFs later.")]
+    fn later() -> Result<()> {
+        super::work::REMIND.key("later").enqueue(&0)
+    }
+}
+
+#[acloud::jobs]
+mod work {
+    use super::*;
+
+    #[job]
+    fn remind(number: i64) -> Result<()> {
+        if number == 0 {
+            files::mine(Some("1"), Part::of("application/pdf"))?;
+        }
+        Ok(())
+    }
 }
 
 #[acloud::webhooks]
@@ -221,5 +254,58 @@ fn a_manifest_without_reads_all_reads_nothing() -> Result<()> {
 
     assert_eq!(status(state), Some(404));
     assert_eq!(status(listed), Some(404));
+    Ok(())
+}
+
+fn planned(app: &mut TestApp) -> Vec<String> {
+    let jobs = app.stand_ins().jobs.clone();
+    jobs.into_iter().map(|job| job.input).collect()
+}
+
+#[test]
+fn an_assistant_looks_up_nothing_that_only_consent_reaches() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    let bill = app.stand_ins().add_file(None, "bill.pdf", b"bill");
+    app.stand_ins()
+        .allow_reading("1", &["application/pdf"], false);
+
+    let asked = app.tool("look", &acloud::serde_json::json!({ "id": bill }));
+    let own = app.run(|| files::get(&bill));
+
+    assert_eq!(status(asked), Some(404));
+    assert!(own.is_ok(), "{own:?}");
+    Ok(())
+}
+
+#[test]
+fn what_an_assistant_plans_is_a_job_of_its_own() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    let nothing = acloud::serde_json::json!({});
+    app.run(|| work::REMIND.key("month").enqueue(&1))?;
+    app.tool("plan", &nothing)?;
+    let both = planned(&mut app);
+
+    app.tool("forget", &nothing)?;
+    let persons = planned(&mut app);
+    app.tool("plan", &nothing)?;
+    app.run(|| work::REMIND.cancel("month"))?;
+    let assistants = planned(&mut app);
+
+    assert_eq!(both, ["1", "2"]);
+    assert_eq!(persons, ["1"]);
+    assert_eq!(assistants, ["2"]);
+    Ok(())
+}
+
+#[test]
+fn a_job_an_assistant_planned_reads_nothing_by_consent() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    app.stand_ins()
+        .allow_reading("1", &["application/pdf"], false);
+    app.tool("later", &acloud::serde_json::json!({}))?;
+
+    let ran = app.run_jobs();
+
+    assert!(ran.is_err(), "{ran:?}");
     Ok(())
 }

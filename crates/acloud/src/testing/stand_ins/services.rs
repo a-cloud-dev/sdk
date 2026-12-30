@@ -2,7 +2,7 @@ use super::limits;
 use super::outside::secret_name;
 use super::sizes;
 use super::telling::require_seen;
-use super::{Kept, QueuedJob, Shared, StandIns, signing_in};
+use super::{Asker, Kept, QueuedJob, Shared, StandIns, signing_in};
 use crate::__private::{DeclaredEvent, DeclaredJob};
 use crate::blobs::Blob;
 use crate::directory::Party;
@@ -215,11 +215,13 @@ impl Services for Local {
             input: input.to_owned(),
             run_at,
             key: key.map(str::to_owned),
+            by_assistant: self.0.borrow().asker == Asker::Assistant,
         };
         self.later(bytes, |held| {
             if job.key.is_some() {
+                let slot = (&job.name, &job.key, job.by_assistant);
                 held.jobs
-                    .retain(|other| (&other.name, &other.key) != (&job.name, &job.key));
+                    .retain(|other| (&other.name, &other.key, other.by_assistant) != slot);
             }
             held.jobs.push(job);
         })
@@ -230,7 +232,10 @@ impl Services for Local {
         limits::id(key)?;
         let bytes = sizes::cancel(name, key);
         let (name, key) = (name.to_owned(), Some(key.to_owned()));
-        let is_it = move |job: &QueuedJob| job.name == name && job.key == key;
+        let by_assistant = self.0.borrow().asker == Asker::Assistant;
+        let is_it = move |job: &QueuedJob| {
+            job.name == name && job.key == key && job.by_assistant == by_assistant
+        };
         let found = self.0.borrow().jobs.iter().any(&is_it);
         self.later(bytes, move |held| held.jobs.retain(|job| !is_it(job)))?;
         Ok(found)

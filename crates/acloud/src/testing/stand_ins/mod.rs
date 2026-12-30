@@ -55,6 +55,7 @@ pub struct QueuedJob {
     pub input: String,
     pub run_at: Option<Timestamp>,
     pub key: Option<String>,
+    pub(super) by_assistant: bool,
 }
 
 pub(super) struct StoredBlob {

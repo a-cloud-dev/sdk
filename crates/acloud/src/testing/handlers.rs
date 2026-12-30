@@ -52,7 +52,12 @@ impl TestApp {
             };
             let job = held.jobs.remove(at);
             drop(held);
-            if let Err(error) = self.run_job(&job.name, &job.input) {
+            if job.by_assistant {
+                self.stand_ins.borrow_mut().asker = Asker::Assistant;
+            }
+            let outcome = self.run_job(&job.name, &job.input);
+            self.stand_ins.borrow_mut().asker = Asker::Usual;
+            if let Err(error) = outcome {
                 self.stand_ins.borrow_mut().jobs.push(job);
                 return Err(error);
             }
