@@ -1,13 +1,49 @@
-# a.cloud SDK
+<h1 align="center">The a.cloud SDK</h1>
 
-Interfaces, Rust SDK, command line tool and guide for writing [a.cloud](https://github.com/a-cloud-dev/a.cloud) plugins.
+<p align="center">
+  <strong>Write an app for a.cloud in Rust, with pages in React.</strong><br>
+  A library, a command line tool, interface parts and a guide.
+</p>
 
-**Status: in development.** The crates, the `acloud-plugin` command line tool, the guide and templates are here. a.cloud 0.8.1 runs plugins and shows their pages. `acloud-plugin dev` runs yours in a local a.cloud, `acloud-plugin package` and `acloud-plugin publish` sign and publish it. Start with [the guide](guide/README.md) and, for pages, [pages](guide/pages.md). The interfaces may change without notice before 1.0.
+<p align="center">
+  <a href="guide/README.md">Start with the guide</a> &nbsp; · &nbsp;
+  <a href="guide/pages.md">Pages</a> &nbsp; · &nbsp;
+  <a href="https://github.com/a-cloud-dev/plugins">Apps made with it</a> &nbsp; · &nbsp;
+  <a href="CONTRIBUTING.md">Take part</a>
+</p>
 
-The SDK is licensed under Apache-2.0, so a plugin can have any license. a.cloud itself is licensed under AGPL-3.0.
+An app for [a.cloud](https://github.com/a-cloud-dev/a.cloud) is one signed file. Its server part is a WebAssembly component, its pages use the same parts as a.cloud. Sign-in, people, rights, tables, sharing, search and notifications come from the platform.
 
-**For work on the SDK:** a new ability of the platform must never break a plugin that builds today, so every public enum that may grow and every struct plugins only receive is `non_exhaustive`; `crates/acloud/tests/open_types.rs` checks it.
+## What is here
 
-The files in `wit/` are copies of a.cloud's. To check that they are the same text: `ACLOUD_SOURCE=<checkout of a.cloud> cargo test -p acloud --test wit_copies -- --ignored`.
+| Folder | Holds |
+| --- | --- |
+| `guide` | From a new app to a published one. A test runs its examples. |
+| `crates/acloud` | The library an app uses, and its test tools |
+| `crates/acloud-cli` | The tool `acloud-plugin` |
+| `ui` | `@a-cloud/ui`, the interface parts |
+| `templates` | What `acloud-plugin new` writes |
+| `wit` | Copies of the interfaces of a.cloud |
 
-`cargo test` runs everything: the crate turns on its own `testing` feature for its tests.
+## From an idea to an app
+
+| Command | Does |
+| --- | --- |
+| `acloud-plugin new` | writes a small app that works |
+| `acloud-plugin dev` | runs it in an a.cloud on your computer |
+| `acloud-plugin package` | makes one signed file an administrator can install |
+| `acloud-plugin publish` | adds it to a [registry of your own](https://github.com/a-cloud-dev/a.cloud/blob/main/docs/plugin-registry.md) |
+
+The [guide](guide/README.md) says what to install and goes through all four. The official App Store does not take apps of other authors yet.
+
+## Where it stands
+
+Before version 1.0 the interfaces may change without notice. What changed is in the [changelog](CHANGELOG.md).
+
+## Take part
+
+Faults and ideas go into the [issues](https://github.com/a-cloud-dev/sdk/issues), security faults into a [private report](https://github.com/a-cloud-dev/sdk/security/advisories/new). How to change the SDK is in [`CONTRIBUTING.md`](CONTRIBUTING.md), its rules in [`AGENTS.md`](AGENTS.md).
+
+## Licence
+
+[Apache-2.0](LICENSE), so your app can have any licence. a.cloud itself is under AGPL-3.0-or-later.

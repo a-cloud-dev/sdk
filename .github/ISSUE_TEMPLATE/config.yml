@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security fault
+    url: https://github.com/a-cloud-dev/sdk/security/advisories/new
+    about: Report it privately. Never in an issue.
+  - name: Something in a.cloud itself
+    url: https://github.com/a-cloud-dev/a.cloud/issues/new/choose
+    about: Sign-in, files, administration and the App Store.
+  - name: The guide
+    url: https://github.com/a-cloud-dev/sdk/blob/main/guide/README.md
+    about: From a new app to a published one.
