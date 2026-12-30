@@ -127,7 +127,7 @@ impl Finished {
 
 #[cfg(test)]
 mod tests {
-    use super::untold;
+    use super::{require_understood, untold};
 
     fn first(written: &str, understood: &str) -> Option<String> {
         let read = |text: &str| text.parse().map(toml::Value::Table).ok();
@@ -147,5 +147,19 @@ mod tests {
         ] {
             assert_eq!(first(written, understood).as_deref(), expected, "{written}");
         }
+    }
+
+    /// The store compares a new version with the one before, which is older
+    /// than this program.
+    #[test]
+    fn manifests_of_plugins_released_for_an_older_acloud_are_read() -> crate::Result<()> {
+        for written in [
+            include_str!("../tests/signed-before/0.8.0/calendar-3.10.0.toml"),
+            include_str!("../tests/signed-before/0.8.0/projects-3.8.0.toml"),
+        ] {
+            let manifest = toml::from_str(written).map_err(crate::messages::unreadable_build)?;
+            require_understood(written, &manifest)?;
+        }
+        Ok(())
     }
 }

@@ -1,0 +1,469 @@
+id = "projects"
+name = "Projects"
+version = "3.8.0"
+description = "Plan work with issues, boards, sprints and reports."
+min_acloud = "0.8.0"
+category = "productivity"
+icon = "assets/icon.svg"
+runtime = "component"
+entry = "component.wasm"
+
+[capabilities]
+scopes = ["acloud:platform/authorization", "acloud:platform/blobs", "acloud:platform/directory", "acloud:platform/events", "acloud:platform/files", "acloud:platform/http-client", "acloud:platform/identity", "acloud:platform/jobs", "acloud:platform/live", "acloud:platform/notifications", "acloud:platform/search", "acloud:platform/secrets", "acloud:platform/servers", "acloud:platform/sql", "acloud:platform/webhooks", "acloud:surface", "acloud:platform/assistant-tools"]
+http = ["api.github.com", "gitlab.com"]
+
+[config.instance]
+
+[database]
+compatible_from = 42
+
+[names]
+de = "Projekte"
+en = "Projects"
+
+[summaries]
+de = "Arbeit mit Vorgängen, Boards, Sprints und Berichten planen."
+en = "Plan work with issues, boards, sprints and reports."
+
+[descriptions]
+de = """
+Plane und verfolge die Arbeit eines Teams, von der ersten Idee bis zur Version.
+
+- Vorgänge mit Typen, Unteraufgaben, Verknüpfungen, Dateien, Kommentaren, Schätzungen und erfasster Arbeit
+- Boards mit Limits und Bahnen, auch über mehrere Projekte
+- Backlog, parallele Sprints, Kapazität und Punkte je Person
+- Arbeitsabläufe mit Bedingungen und Pflichtfeldern, dazu Regeln für wiederkehrende Schritte
+- Suche mit Abfragesprache, gespeicherte und geteilte Filter, viele Vorgänge auf einmal ändern
+- Roadmap, ein Plan über mehrere Projekte mit Abhängigkeiten und Kapazität, Ziele, Versionen
+- Zwölf Berichte, geteilte Dashboards und ein Zeitnachweis für jede Woche
+- Sicherheitsstufen für Vorgänge, die nur bestimmte Personen sehen dürfen
+- Import und Export als CSV, auch aus einem Jira-Export
+"""
+en = """
+Plan and follow the work of a team, from the first idea to the release.
+
+- Issues with types, subtasks, links, files, comments, estimates and logged work
+- Boards with limits and lanes, also over several projects
+- Backlog, sprints that run side by side, capacity and points per person
+- Workflows with conditions and required fields, and rules that do the routine work
+- Search with a query language, saved and shared filters, changes to many issues at once
+- Roadmap, a plan over several projects with dependencies and capacity, goals, versions
+- Twelve reports, shared dashboards and a time sheet for every week
+- Security levels for issues that only some people may see
+- Import and export as CSV, also from a Jira export
+"""
+
+[[screenshots]]
+file = "assets/board.webp"
+
+[screenshots.alt]
+de = "Ein Sprint-Board mit vier Spalten"
+en = "A sprint board with four columns"
+
+[[screenshots]]
+file = "assets/backlog.webp"
+
+[screenshots.alt]
+de = "Das Backlog mit einem laufenden und einem geplanten Sprint"
+en = "The backlog with a running and a planned sprint"
+
+[[screenshots]]
+file = "assets/issue.webp"
+
+[screenshots.alt]
+de = "Ein Vorgang neben dem Backlog"
+en = "An issue beside the backlog"
+
+[[screenshots]]
+file = "assets/list.webp"
+
+[screenshots.alt]
+de = "Alle Vorgänge eines Projekts als Tabelle"
+en = "All issues of a project as a table"
+
+[[screenshots]]
+file = "assets/plan.webp"
+
+[screenshots.alt]
+de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
+en = "A plan with the epics of three projects and their dependencies"
+
+[[changelog]]
+version = "3.8.0"
+date = "2026-12-28"
+
+[changelog.entries]
+de = ["Die erste Version im neuen App Store."]
+en = ["The first version in the new App Store."]
+
+[[changelog]]
+version = "3.7.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Acht weitere Vorlagen: Fertigung, Prüfungen, Rücksendungen, Auslieferung, Produktstrategie, Partnerschaften, Urlaub und Spenden."]
+en = ["Eight more templates: production, inspections, returns, delivery, product strategy, partnerships, time off and donations."]
+
+[[changelog]]
+version = "3.6.3"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Ein Board mit 2.000 Vorgängen öffnet sich um gut ein Viertel schneller."]
+en = ["A board with 2,000 issues opens a good quarter faster."]
+
+[[changelog]]
+version = "3.6.2"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Ein mit Escape geschlossener neuer Vorgang behält das Geschriebene.", "Was eine Regel nach der eigenen Änderung tut, meldet sich nicht mehr bei einem selbst."]
+en = ["A new issue closed with Escape keeps what was written.", "Nobody is told of what a rule did after their own change."]
+
+[[changelog]]
+version = "3.6.1"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Ein Vorgang öffnet sich deutlich schneller neben großen Boards, Backlogs, Listen, Roadmaps und Kalendern."]
+en = ["An issue opens much faster beside a large board, backlog, list, roadmap or calendar."]
+
+[[changelog]]
+version = "3.6.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Zwanzig weitere Vorlagen, von Dienstreisen bis Datenschutz, nach Bereichen geordnet."]
+en = ["Twenty more templates, from business trips to data protection, sorted into areas."]
+
+[[changelog]]
+version = "3.5.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Ein Board zeigt bis zu 2.000 Vorgänge, doppelt so viele wie bisher."]
+en = ["A board shows up to 2,000 issues, twice as many as before."]
+
+[[changelog]]
+version = "3.4.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Lege einen Branch bei GitHub, GitLab, Gitea oder Forgejo an, ohne den Vorgang zu verlassen, sobald die Administration einen Zugangsschlüssel eingetragen hat."]
+en = ["Create a branch on GitHub, GitLab, Gitea or Forgejo without leaving the issue, once an administrator has entered an access key."]
+
+[[changelog]]
+version = "3.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Zwölf weitere Vorlagen, darunter Bau, Mängel, Abnahmetests, Auslagen, Haushalt, soziale Medien, Ablauf einer Veranstaltung und eigene Aufgaben."]
+en = ["Twelve more templates, among them construction, defects, acceptance tests, expenses, budget, social media, the programme of an event and your own tasks."]
+
+[[changelog]]
+version = "3.2.5"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Ein Titel nahe der erlaubten Länge oder ein sehr langer Text in einem eigenen Feld hält Liste und Suche nicht mehr an; er wird dort gekürzt."]
+en = ["A title close to the longest allowed, or a very long text in an own field, no longer stops the list and the search; it is shortened there."]
+
+[[changelog]]
+version = "3.2.4"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Heute ist der Tag an deinem Ort: Überfälliges, Zeiterfassung, Kalender und Abfragen wie due < startOfDay() folgen deiner Zeitzone."]
+en = ["Today is the day where you are: overdue issues, the time sheet, the calendar and queries such as due < startOfDay() follow your time zone."]
+
+[[changelog]]
+version = "3.2.3"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Was nicht gespeichert werden konnte, bleibt im Feld stehen, und die Meldung sagt, ob der Server nicht geantwortet hat, einen Fehler hatte oder es abgelehnt hat."]
+en = ["What could not be saved stays in its field, and the message says whether the server gave no answer, had a fault or refused it."]
+
+[[changelog]]
+version = "3.2.2"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Bei langsamer Leitung legt ein doppelter Klick Sprint, Version, Ziel oder Board nicht mehr doppelt an."]
+en = ["On a slow line, pressing a button twice no longer creates a sprint, a version, a goal or a board twice."]
+
+[[changelog]]
+version = "3.2.1"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Ein Link zu einem Vorgang neben Board, Liste oder Plan öffnet den Vorgang auch am Telefon."]
+en = ["A link to an issue beside a board, a list or a plan opens the issue on a phone too."]
+
+[[changelog]]
+version = "3.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Ein Schritt im Workflow kann verlangen, dass ein Feld einem Muster folgt.", "Ein Branch beginnt beim Vorgang, auf der Seite seines Repositorys.", "Ohne Projekt führt jede Seite, die eines braucht, zum ersten."]
+en = ["A step of a workflow can ask that a field follows a pattern.", "A branch begins from the issue, on the page of its repository.", "Without a project, every page that needs one leads to the first."]
+
+[[changelog]]
+version = "3.1.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Eigene Felder stehen auf den Karten eines Boards und als Spalten in der Liste und lassen sich dort eintippen.", "Eine Auswahl kann von einer anderen abhängen, und eine Zahl kann eine Einheit haben.", "Regeln hören auf mehrere Ereignisse und können zu einer gewählten Stunde laufen."]
+en = ["Custom fields can be shown on the cards of a board and as columns of the list, and typed into the list.", "A choice can depend on another one, and a number can have a unit.", "Rules listen to several events and can run at a chosen hour."]
+
+[[changelog]]
+version = "3.0.0"
+date = "2026-12-22"
+
+[changelog.entries]
+de = ["Projekte ist jetzt mit dem Plugin-SDK gebaut."]
+en = ["Projects is now built with the plugin SDK."]
+
+[[resources]]
+kind = "dashboard"
+actions = ["view", "edit", "delete", "share"]
+
+[[resources]]
+kind = "project"
+actions = ["view", "edit", "administer", "delete", "share"]
+
+[[resources]]
+kind = "saved_filter"
+actions = ["view", "edit", "delete", "share"]
+
+[[resources]]
+kind = "saved_plan"
+actions = ["view", "edit", "delete", "share"]
+
+[[events]]
+name = "item-changed"
+subject = "issue"
+
+[events.text]
+en = "An issue was created or changed."
+
+[[events]]
+name = "item-removed"
+subject = "issue"
+
+[events.text]
+en = "An issue was removed."
+
+[[events]]
+name = "project-removed"
+subject = "project"
+
+[events.text]
+en = "A project was removed with all its issues."
+
+[[subscriptions]]
+source = "platform"
+name = "person.removed"
+
+[[jobs]]
+name = "drop_export"
+
+[[jobs]]
+name = "remind_due"
+every = "1h"
+
+[[jobs]]
+name = "run_daily_rules"
+daily = "06:00"
+
+[[jobs]]
+name = "run_hourly_rules"
+every = "1h"
+
+[[jobs]]
+name = "run_now"
+
+[[jobs]]
+name = "run_once"
+
+[[jobs]]
+name = "run_rules"
+
+[[jobs]]
+name = "send_filter"
+
+[[jobs]]
+name = "send_filters"
+every = "1h"
+
+[[jobs]]
+name = "send_web"
+
+[peers]
+
+[secrets]
+gitea = "Gitea or Forgejo: an access key that may write repositories"
+github = "GitHub: an access key that may write the contents of the repositories branches are created in"
+gitlab = "GitLab: an access key with the scope api"
+
+[servers.code]
+many = true
+
+[servers.code.why]
+de = "Auf diesen Servern für GitLab, Gitea oder Forgejo werden Branches angelegt"
+en = "Branches are created on these servers for GitLab, Gitea or Forgejo"
+
+[servers.requests]
+many = true
+
+[servers.requests.why]
+de = "Regeln eines Projekts senden Web-Anfragen an diese Server"
+en = "Rules of a project send web requests to these servers"
+
+[webhooks.git.title]
+de = "Von Commits, Branches, Pull Requests und Builds hören"
+en = "Hear about commits, branches, pull requests and builds"
+
+[webhooks.git.signature]
+scheme = "hmac-sha256"
+header = "X-Hub-Signature-256"
+prefix = "sha256="
+
+[webhooks.gitlab.title]
+de = "Von Commits, Branches, Merge Requests und Pipelines aus GitLab hören"
+en = "Hear about commits, branches, merge requests and pipelines of GitLab"
+
+[webhooks.gitlab.signature]
+scheme = "token"
+header = "X-Gitlab-Token"
+
+[webhooks.rule.title]
+de = "Andere Dienste eine Regel eines Projekts starten lassen"
+en = "Let other services start a rule of a project"
+
+[webhooks.rule.signature]
+scheme = "token"
+header = "X-Automation-Webhook-Token"
+
+[notifications.added]
+de = "{actor} hat dich in das Projekt {project} aufgenommen"
+en = "{actor} added you to the project {project}"
+
+[notifications.approval]
+de = "{actor} bittet dich, das Release {release} freizugeben"
+en = "{actor} asks you to approve the release {release}"
+
+[notifications.assigned]
+de = "{actor} hat dir {key} zugewiesen: {summary}"
+en = "{actor} assigned {key} to you: {summary}"
+
+[notifications.assigned_by_rule]
+de = "Eine Regel hat dir {key} zugewiesen: {summary}"
+en = "A rule assigned {key} to you: {summary}"
+
+[notifications.changed]
+de = "{actor} hat {key} geändert: {summary}"
+en = "{actor} changed {key}: {summary}"
+
+[notifications.changed_by_rule]
+de = "Eine Regel hat {key} geändert: {summary}"
+en = "A rule changed {key}: {summary}"
+
+[notifications.commented]
+de = "{actor} hat {key} kommentiert: {summary}"
+en = "{actor} commented on {key}: {summary}"
+
+[notifications.due_past]
+de = "{key} ist überfällig: {summary}"
+en = "{key} is overdue: {summary}"
+
+[notifications.due_today]
+de = "{key} ist heute fällig: {summary}"
+en = "{key} is due today: {summary}"
+
+[notifications.due_tomorrow]
+de = "{key} ist morgen fällig: {summary}"
+en = "{key} is due tomorrow: {summary}"
+
+[notifications.filter]
+de = "Filter {filter}: {count} gefunden"
+en = "Filter {filter}: {count} found"
+
+[notifications.filter_new]
+de = "Filter {filter}: {count} gefunden, {fresh} neu"
+en = "Filter {filter}: {count} found, {fresh} new"
+
+[notifications.mentioned]
+de = "{actor} hat dich bei {key} erwähnt: {summary}"
+en = "{actor} mentioned you on {key}: {summary}"
+
+[notifications.rule]
+de = "{rule}: {key} {summary}"
+en = "{rule}: {key} {summary}"
+
+[notifications.rule_once]
+de = "{rule}: {about}"
+en = "{rule}: {about}"
+
+[[tools]]
+name = "assign_issue"
+access = "write"
+input = "tools/assign_issue.json"
+
+[tools.about]
+de = 'Gibt einen Vorgang einer Person, nach vollem Namen oder "me".'
+en = 'Give an issue to a person, by full name or "me".'
+
+[[tools]]
+name = "comment_on_issue"
+access = "write"
+input = "tools/comment_on_issue.json"
+
+[tools.about]
+de = "Schreibt einen Kommentar zu einem Vorgang."
+en = "Write a comment on an issue."
+
+[[tools]]
+name = "create_issue"
+access = "write"
+input = "tools/create_issue.json"
+
+[tools.about]
+de = 'Legt einen Vorgang in einem Projekt an, genannt nach dessen Schlüssel. Zuständig ist ein voller Name oder "me", die Frist steht als 2027-01-31.'
+en = 'Create an issue in a project, named by its key. The assignee is a full name or "me", the due date is written 2027-01-31.'
+
+[[tools]]
+name = "find_issues"
+access = "read"
+input = "tools/find_issues.json"
+
+[tools.about]
+de = 'Findet Vorgänge mit einer Abfrage wie: project = WEB AND status != Done AND text ~ "Fahrkarte" ORDER BY due.'
+en = 'Find issues with a query such as: project = WEB AND status != Done AND text ~ "ticket" ORDER BY due.'
+
+[[tools]]
+name = "move_issue"
+access = "write"
+input = "tools/move_issue.json"
+
+[tools.about]
+de = "Setzt einen Vorgang auf einen Status seines Projekts, etwa Fertig."
+en = "Move an issue to a status of its project, such as Done."
+
+[[tools]]
+name = "my_open_issues"
+access = "read"
+input = "tools/my_open_issues.json"
+
+[tools.about]
+de = "Zeigt die offenen Vorgänge der Person, die nächste Frist zuerst."
+en = "List the open issues assigned to the person, the next due first."
+
+[[tools]]
+name = "read_issue"
+access = "read"
+input = "tools/read_issue.json"
+
+[tools.about]
+de = "Liest einen Vorgang nach seinem Schlüssel, etwa WEB-12: Beschreibung, letzte Kommentare und mögliche nächste Status."
+en = "Read an issue by its key, such as WEB-12: description, last comments and the statuses it can go to."
