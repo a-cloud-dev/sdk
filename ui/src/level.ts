@@ -76,6 +76,7 @@ SINCE.MomentPicker = 133
 Object.assign(SINCE, { 'Surface.content': 134, 'Surface.most': 134, 'List.page': 135, 'ListItem.wrap': 136, 'Select.fit': 136 })
 Object.assign(SINCE, { 'NavItem.stays': 138, 'Dialog.cancel': 138, 'TextField.secret': 138, 'MultiSelectField.some': 138, 'MultiSelectField.compact': 138, 'MultiSelectField.open': 138, 'MultiSelectField.turn': 138, 'MultiSelectField.close': 138 })
 Object.assign(SINCE, { 'ListItem.indent': 138, 'ListItem.rename': 138, 'ListItem.node': 138, 'ListItem.version': 138, 'ListItem.remove': 138, 'Attachments.node': 138, 'MultiSelectField.autoFocus': 138, 'DateField.autoFocus': 138 })
+Object.assign(SINCE, { 'Calendar.icon': 138, 'PeopleField.blocked': 138, 'Menu.to': 138, 'FileActions.only': 138 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -160,6 +161,9 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')
   if (menus.some((items) => JSON.stringify(items).includes('"signal":'))) names.push('Menu.signal')
   if (menus.some((items) => JSON.stringify(items).includes('"keys":'))) names.push('Menu.keys')
+  if (nodes.some(([, type, props]) => /"to":/.test(JSON.stringify([type === 'Menu' || type === 'NavAction' ? props.items : [], props.menu])))) names.push('Menu.to')
+  if (nodes.some(([, type, props]) => type === 'Calendar' && /"icon":/.test(JSON.stringify(props.entries)))) names.push('Calendar.icon')
+  if (nodes.some(([, type, props]) => type === 'PeopleField' && /"blocked":/.test(JSON.stringify(props.found ?? {})))) names.push('PeopleField.blocked')
   if (nodes.some(([, type, props]) => type === 'Page' && JSON.stringify(props.search ?? {}).includes('"hits":'))) names.push('Page.hits')
   if (nodes.some(([, type, props]) => (type === 'Menu' || type === 'NavAction') && JSON.stringify(props.items ?? []).includes('"file":{'))) names.push('Menu.file')
   if (written.some((props) => SHEET_ICON.test(props))) names.push('icon:sheets')

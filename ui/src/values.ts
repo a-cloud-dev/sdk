@@ -35,7 +35,7 @@ export const toldKeys = v.pipe(v.string(), v.regex(/^((mod\+)?((alt\+)?(shift\+)
 export const ticked = v.union([v.boolean(), v.literal('some')])
 /** A path of the plugin is copied as the whole link, `{ text }` as it stands, whatever it begins with. */
 export const copied = v.optional(v.union([address, v.strictObject({ text: v.pipe(v.string(), v.maxLength(COPIED_CHARS)) })]))
-export const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: copied }
+export const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: copied, to: v.optional(address) }
 export const menuItem = v.strictObject({ ...menuEntry, items: v.optional(several(v.strictObject(menuEntry), LIMITS.entries, 'menu')) })
 export const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multiple: flag }))
 export const choosing = { ...menuEntry, file: wantedFiles }

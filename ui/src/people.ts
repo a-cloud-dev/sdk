@@ -16,7 +16,7 @@ const person = v.strictObject({
   invalid: flag,
 })
 
-const suggested = v.strictObject({ ...person.entries, title: short, description: v.optional(short) })
+const suggested = v.strictObject({ ...person.entries, title: short, description: v.optional(short), blocked: v.optional(short) })
 const chosen = v.pipe(v.array(person), v.maxLength(PEOPLE_LIMITS.chosen))
 
 export const peopleProps = {

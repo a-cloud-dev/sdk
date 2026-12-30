@@ -74,6 +74,10 @@ The kit is 0.142.0 at level 138, which comes with a.cloud 0.8.4:
 - `<ListItem node="7" version={version} />` is a file of Files: its sign or a small picture, a press opens it, "Open in Files"
   and with `onRemove` "Remove" are in its menu. A file of `Attachments` takes `node` and `version`, too.
 - `MultiSelectField` and `DateField` have `autoFocus`.
+- An entry of a `Calendar` takes an `icon` before its title. Where there is little room the title stays and the icon goes.
+- A suggestion of a `PeopleField` with `blocked: 'Has 104 people, at most 99'` is shown with this reason and cannot be chosen.
+- An entry of a `Menu` with `to` leads to an address, as a link does: the middle button opens it in a new tab.
+- `<FileActions node={id} only="share" />` is a button to share a file instead of a menu with one entry.
 - `<TextField secret />` is a field for a password.
 - `surface.preview(name, { size })` gives a small picture of one of `files`, as Files shows it.
 - `usePlace()` brings a `Section`, `Stack`, `ListItem` or `Comment` into sight: give it as `place` and call `show()`.

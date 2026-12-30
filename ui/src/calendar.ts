@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { day, isDay } from './day.ts'
 import { several, shown } from './limits.ts'
-import { SIGNALS } from './marks.ts'
+import { ICONS, SIGNALS } from './marks.ts'
 
 export const CALENDAR_LIMITS = { entries: 2000, lanes: 50, spans: 500, counts: 366 }
 const HOUR_HEIGHTS = { least: 24, most: 120 }
@@ -49,6 +49,7 @@ const moment = { start: when, end: when }
 const entry = v.strictObject({
   id,
   title: short,
+  icon: v.optional(v.picklist(ICONS)),
   ...span,
   signal: v.optional(signal),
   state: v.optional(v.picklist(['firm', 'tentative', 'unanswered', 'free'])),

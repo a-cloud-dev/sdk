@@ -36,7 +36,7 @@ function body(type: ComponentName, raw: Record<string, unknown>): Body {
   throw new Refused(`${type}: ${v.safeParse(schema, raw).issues?.[0].message ?? 'not valid'}`)
 }
 
-const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip', 'NavItem', 'Notice'])
+const LEADS_OUTSIDE: ReadonlySet<string> = new Set<ComponentName>(['ListItem', 'Property', 'IconButton', 'Button', 'Tag', 'StatusChip', 'NavItem', 'Notice', 'Menu', 'NavAction', 'SidePanel', 'Calendar', 'Attachments'])
 
 function addresses(value: unknown, outside: boolean): string[] {
   if (Array.isArray(value)) return value.flatMap((held) => addresses(held, outside))

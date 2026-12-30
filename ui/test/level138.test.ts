@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { expect, test } from 'vitest'
+import { applyCommit, emptyTree } from '../src/check.ts'
 import { contract } from '../src/contract.ts'
 import { missing, UI_LEVEL } from '../src/level.ts'
 import type { WireNode } from '../src/protocol.ts'
@@ -19,6 +20,12 @@ const NEW: [string, WireNode][] = [
   ['ListItem.node', [2, 'ListItem', { title: 'Quay.pdf', node: '7', version: 'a1' }, [], []]],
   ['ListItem.remove', [2, 'ListItem', { title: 'Quay.pdf' }, ['remove'], []]],
   ['Attachments.node', [2, 'Attachments', { files: [{ id: 'a', name: 'Quay.pdf', node: '7', version: 'a1' }] }, [], []]],
+  ['Calendar.icon', [2, 'Calendar', { label: 'Harbour', view: 'week', date: '2026-12-30', entries: [{ id: 'a', title: 'Lea is on leave', icon: 'bookmark', start: '2026-12-30', end: '2026-12-31', allDay: true }] }, [], []]],
+  ['PeopleField.blocked', [2, 'PeopleField', { label: 'Guests', value: [], found: { query: 'cr', people: [{ id: 'crew', title: 'Crew', blocked: '104 people, at most 99' }] } }, ['change', 'search'], []]],
+  ['Menu.to', [2, 'Menu', { label: 'More', items: [{ id: 'map', label: 'Map', to: 'https://maps.example.org/' }] }, [], []]],
+  ['Menu.to', [2, 'Menu', { label: 'More', items: [{ id: 'go', label: 'Go to', items: [{ id: 'quay', label: 'Quay', to: '/quay' }] }] }, [], []]],
+  ['Menu.to', [2, 'NavAction', { label: 'New', items: [{ id: 'quay', label: 'Quay', to: '/quay/new' }] }, [], []]],
+  ['FileActions.only', [2, 'FileActions', { node: '42', only: 'share' }, [], []]],
   ['TextField.secret', [2, 'TextField', { label: 'Password', value: '', secret: true }, ['change'], []]],
 ]
 
@@ -36,4 +43,11 @@ test('a title that was typed is never empty, and a file of Files has a number', 
   expect(v.is(events.rename, '')).toBe(false)
   expect(v.is(events.indent, false)).toBe(true)
   expect(v.is(props, { title: 'Quay.pdf', node: 'quay' })).toBe(false)
+})
+
+test('an entry of a menu leads to the plugin or out of a.cloud, and nowhere else', () => {
+  const led = (to: string) => () => applyCommit(emptyTree, { nodes: [[2, 'Menu', { label: 'More', items: [{ id: 'go', label: 'Go', to }] }, [], []]], roots: [2] }, (path) => path.startsWith('/'))
+  expect(led('/quay')).not.toThrow()
+  expect(led('https://maps.example.org/')).not.toThrow()
+  expect(led('javascript:alert(1)')).toThrow('link leaves the plugin')
 })
