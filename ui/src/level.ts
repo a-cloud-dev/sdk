@@ -72,7 +72,7 @@ SINCE['ListItem.signOnNarrow'] = 131
 SINCE['MultiSelectField.create'] = 132
 SINCE.MomentPicker = 133
 Object.assign(SINCE, { 'Surface.content': 134, 'Surface.most': 134, 'List.page': 135, 'ListItem.wrap': 136, 'Select.fit': 136 })
-SINCE.ReadingRequest = 138
+Object.assign(SINCE, { ReadingRequest: 138, 'FileActions.trash': 138 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -150,6 +150,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Table' && choosesIn(props))) names.push('Table.choices')
   if (nodes.some(([, type, props]) => type === 'ListItem' && Array.isArray(props.trailing) && props.trailing.some((mark) => 'key' in mark))) names.push('ListItem.edit')
   if (nodes.some(([, , props]) => JSON.stringify(props).includes('"copy":{'))) names.push('copy:text')
+  if (nodes.some(([, type, props]) => type === 'FileActions' && JSON.stringify(props.actions).includes('"trash"'))) names.push('FileActions.trash')
   const menus = nodes.flatMap(([, type, props]) => (type === 'Menu' ? [props.items] : [props.menu ?? []]))
   if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')
   if (menus.some((items) => JSON.stringify(items).includes('"signal":'))) names.push('Menu.signal')
