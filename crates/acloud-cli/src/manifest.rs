@@ -20,10 +20,16 @@ use crate::{Result, messages, surfaces, tools};
 
 /// The first a.cloud that offers everything in `wit/` and in the kit, but for
 /// what is under `NEWER`.
-const MIN_ACLOUD: &str = "0.8.4";
+macro_rules! min_acloud {
+    () => {
+        "0.8.4"
+    };
+}
+pub(crate) use min_acloud;
+pub(crate) const MIN_ACLOUD: &str = min_acloud!();
 /// Functions that came later, and the a.cloud that has them. Once every plugin
 /// needs that version anyway, its lines go and `MIN_ACLOUD` rises.
-const NEWER: &[Newer] = &[];
+pub(crate) const NEWER: &[Newer] = &[];
 /// Interface, function and the a.cloud that has it.
 type Newer = (&'static str, &'static str, &'static str);
 const PLATFORM: &str = "acloud:platform/";

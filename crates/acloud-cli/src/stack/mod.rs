@@ -6,6 +6,7 @@ pub mod secrets;
 
 use std::time::{Duration, Instant};
 
+use crate::manifest::min_acloud;
 use crate::messages::stack as messages;
 use crate::{Result, stop};
 
@@ -13,7 +14,7 @@ pub use database::Database;
 use docker::Kind;
 use secrets::Secrets;
 
-pub const SERVER_IMAGE: &str = "ghcr.io/a-cloud-dev/a.cloud:0.8.1";
+pub const SERVER_IMAGE: &str = concat!("ghcr.io/a-cloud-dev/a.cloud:", min_acloud!());
 const DATABASE_IMAGE: &str =
     "postgres:17-alpine@sha256:f2febad71654f3a3a0585a140ec675e31956eb6503418d72f81e5b9a59350ef8";
 const PATIENCE: Duration = Duration::from_secs(120);
@@ -243,6 +244,20 @@ impl Stack {
 #[cfg(test)]
 mod tests {
     use super::SERVER_IMAGE;
+    use crate::manifest::{MIN_ACLOUD, NEWER};
+
+    #[test]
+    fn dev_starts_an_a_cloud_that_takes_what_is_built() {
+        let numbers = |version: &str| -> Vec<u32> {
+            version.split('.').filter_map(|n| n.parse().ok()).collect()
+        };
+        let started = SERVER_IMAGE.rsplit_once(':').map_or("", |(_, tag)| tag);
+        let newer = NEWER.iter().map(|(_, _, version)| *version);
+
+        for needed in std::iter::once(MIN_ACLOUD).chain(newer) {
+            assert!(numbers(started) >= numbers(needed), "{started} < {needed}");
+        }
+    }
 
     #[test]
     fn the_guide_names_the_image_that_dev_starts() {
