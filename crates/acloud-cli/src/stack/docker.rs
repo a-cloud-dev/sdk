@@ -1,4 +1,4 @@
-use std::process::{Command, Output, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 
 use crate::Result;
 use crate::messages::stack as messages;
@@ -35,10 +35,25 @@ pub fn run(arguments: &[&str], hidden: &[(&str, &str)]) -> Result<Output> {
         .envs(hidden.iter().copied())
         .stdin(Stdio::null())
         .output()
-        .map_err(|error| match error.kind() {
-            std::io::ErrorKind::NotFound => messages::docker_missing(),
-            _ => messages::docker_failed(&error.to_string()),
-        })
+        .map_err(|error| not_run(&error))
+}
+
+fn not_run(error: &std::io::Error) -> crate::Failure {
+    match error.kind() {
+        std::io::ErrorKind::NotFound => messages::docker_missing(),
+        _ => messages::docker_failed(&error.to_string()),
+    }
+}
+
+/// What a container writes from now on, until it stops.
+pub fn follow(container: &str) -> Result<Child> {
+    Command::new("docker")
+        .args(["logs", "--follow", "--tail", "0", container])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| not_run(&error))
 }
 
 pub fn succeed(arguments: &[&str], hidden: &[(&str, &str)]) -> Result<String> {

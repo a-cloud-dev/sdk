@@ -79,3 +79,49 @@ fn a_plugin_is_offered_installed_updated_and_withdrawn() -> TestResult {
     assert!(gone(&workshop)?, "a page builder outlived a stop");
     Ok(())
 }
+
+const TIDY: &str = "    #[get(\"/tidy\")]
+    fn tidy() -> Result<Answer> {
+        Note::insert(NewNote { title: \"tidied\".to_owned(), done: false })?;
+        Ok(redirect(\"/\"))
+    }
+
+    #[post(\"/\")]";
+
+fn held(session: &Session, path: &str) -> Result<u16, ureq::Error> {
+    let jar: Vec<String> = session
+        .cookies
+        .iter()
+        .map(|(name, value)| format!("{name}={value}"))
+        .collect();
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let request = agent.get(format!("{}{path}", running::SERVER));
+    let answer = request
+        .header("Cookie", jar.join("; "))
+        .header("X-Begun", "held")
+        .call()?;
+    Ok(answer.status().as_u16())
+}
+
+#[test]
+#[ignore = "needs a.cloud: its program in ACLOUD_BINARY or a built checkout in ACLOUD_SOURCE"]
+fn a_page_that_writes_while_its_form_is_only_begun_is_named_to_the_author() -> TestResult {
+    let workshop = Workshop::new("held")?;
+    workshop.succeed("", &["new", "notes"]);
+    let source = workshop.file("notes/src/lib.rs")?;
+    let source = source.replacen("    #[post(\"/\")]", TIDY, 1);
+    std::fs::write(workshop.root.join("notes/src/lib.rs"), source)?;
+    let developing = Developing::start(&workshop, "notes", &["dev", "--binary", &program()?])?;
+    developing.until("Running after")?;
+    let password = std::fs::read_to_string(workshop.config().join("dev/notes/password"))?;
+    let session = signed_in(&password)?;
+
+    assert_eq!(held(&session, "/apps/notes/tidy")?, 500);
+
+    let said = developing.until("GET /apps/notes/tidy failed")?;
+    assert!(said.iter().all(|line| !line.contains("WARN")), "{said:#?}");
+    developing.interrupt()
+}
