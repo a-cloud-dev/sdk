@@ -62,10 +62,21 @@ on your server what the form sends, as always.
   clearly that the time is your proposal. The text beside it may name another.
 - **`about`** is a title and an address in the app that gave it. Keep both to show
   the way back: `<Button to={about.to}>{about.title}</Button>` leads into that app.
-- **Save nothing by yourself.** Until the person presses something in the form or
-  types in it, a.cloud refuses everything your page sends but `get`. From then on it
-  is your duty: a draft may be kept, but nothing is sent, invited or shared before
-  the person saves.
+- **Save nothing by yourself.** Until the person presses a button in your form or
+  types in it, a.cloud refuses everything your app sends but `get`, on every page of
+  yours, and a `get` runs `read_only`: a route that writes there fails. Mark the route
+  of the form `read_only` and you see it in your tests. Scrolling, arrow keys, a value
+  a password manager fills in and the first half second do not count. From the first
+  press or key on it is your duty: a draft may be kept, but nothing is sent, invited or
+  shared before the person saves.
+- **Stay on the page.** Do not lead on to another page when the form loads: the values
+  are lost then, and the refusing stays.
+- **Keep the values in the form.** Do not put them into `useRemember`: before the first
+  press or key a.cloud keeps nothing of it. Put them into `useShared` only if the form
+  itself lives there, as a window that stays over all pages.
+
+An ordinary link of another app into yours, `/apps/yours/...`, opens with the same line
+above the page and the same rules, but without values. Only your start page opens as always.
 
 `needs = ["people"]` offers it only where people are given, as for a call.
 
@@ -79,9 +90,18 @@ Say what you want with a file:
 | `files = "copies"` | a copy, like a file of a `FileField`. For what leaves the house, such as a mail |
 
 Until then the form has only `id`, `name`, `size` and `type`. `<BegunFiles>` shows
-them, and a.cloud writes beside them what happens when the person saves. Only files
-that stand in `<BegunFiles>` at that moment are handed over; one that was removed is
-not, and leaving the form hands over none.
+them, and a.cloud writes beside them what happens when the person saves. Give it exactly
+the files `useBegun` gave you: a.cloud draws name and size from its own record, and leaves
+out what it did not hand to you.
+
+Files go only with saving:
+
+- The request has to come out of a press on a `Button`, a `Form` that is submitted, or
+  the key `mod+enter`, within ten seconds. A timer, a change of a field or closing a
+  window hands over nothing, and the request is refused with an error for `files`.
+- `<BegunFiles>` has to show them at that moment. One that was removed is not handed over.
+- All go or none. If your server refuses or fails, a.cloud takes them back, and the next
+  press on save hands them over again.
 
 For `"files"`, put the `id` anywhere in the data you send, as above: your server
 gets the id of the file in its place. Leave files out of a draft until the person
