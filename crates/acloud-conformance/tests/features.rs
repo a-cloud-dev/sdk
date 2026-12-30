@@ -171,6 +171,24 @@ fn files_of_the_package_are_read_through_their_interface() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn titles_and_departments_are_read_and_changed_through_their_interfaces() -> TestResult {
+    let mut plugin = built()?;
+
+    let (answer, _) = plugin.request("POST", "/promoted", "")?;
+
+    assert_eq!(answer.body, r#""Admiral Navy Some((true, false))""#);
+    assert_eq!(
+        plugin.journal.events,
+        [
+            "positions 3",
+            "changeable 3",
+            r#"position 3 Some("Rear admiral") None"#
+        ]
+    );
+    Ok(())
+}
+
 /// What the server asks the page: with a file and a visitor.
 fn visit() -> Val {
     let file = record(&[

@@ -58,6 +58,12 @@ impl Sharing {
         shares.any(|(_, share)| matches!(&share.grantee, Grantee::Group(id) if id == group))
     }
 
+    /// Whether a group with this person in it was given something.
+    pub(super) fn is_in_a_given_group(&self, person: &str) -> bool {
+        let mut groups = self.groups.iter();
+        groups.any(|(group, members)| members.contains(person) && self.is_given(group))
+    }
+
     /// Takes a person who is gone from everything. Returns what they owned, which now
     /// has nobody, and what is shared from the start and they could share.
     pub(super) fn forget_person(&mut self, person: &str) -> Vec<Thing> {

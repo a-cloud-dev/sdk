@@ -497,9 +497,23 @@ tell the two apart. Only confirmed email addresses count.
 a reminder of a job is due on the day it is for them, not for the server. A job gets
 the zones of people who own or were given something of yours. `me()?.time_zone` is your
 own person's, `None` until they or their browser have said it.
+`directory::positions(&["7", "9"])` gives their job titles and departments, as the
+administrators or single sign-on keep them; both can be empty.
 `directory::members("4", None, 200)` gives the people in a group, page by page, to
 whoever is in it and to administrators; who left is missing at once. A job reads the
 groups that something of yours is shared with, to tell people, never to show the list.
+
+An app such as an org chart can also change them, while an administrator uses it:
+`profiles::change("7").title("Head of sales").save()?`. An administrator has to allow
+the app this first. It works only in a handler of a page that changes something, asked at
+most 5 seconds after an administrator of the cloud clicked or pressed Enter on your page.
+One click counts for one request, so change many people in one request, not in many. It is
+refused for a request your page sends by itself, a job, an event, a tool for assistants or
+a call of another app. It is saved at once, so call it before the first change in your own
+tables or after `db::save()?`. What single sign-on delivers stays:
+`profiles::changeable(&["7"])` says before what may be changed, so your page can lock the
+field. The audit log names the app and the person. Who reports to whom is not in the
+profile: keep that in a table of your own.
 
 There are more: `acloud::blobs` for content and `acloud::search` to be findable. `search::find` searches your own
 entries, as far as the person who asks may see them, and gives the 50 best. To go through

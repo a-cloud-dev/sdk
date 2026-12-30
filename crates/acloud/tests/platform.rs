@@ -10,7 +10,7 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 use acloud::shell::AgendaEntry;
 use acloud::testing::TestApp;
-use acloud::{db, directory, people};
+use acloud::{ErrorKind, db, directory, people, profiles};
 
 #[acloud::resource("view", "edit", "share")]
 #[derive(Table)]
@@ -347,6 +347,67 @@ fn the_time_zones_of_known_people_come_in_the_order_asked() -> Result<()> {
         assert_eq!(me()?.time_zone.as_deref(), Some("Europe/Berlin"));
         Ok(())
     })
+}
+
+fn titles(app: &mut TestApp, ids: &[&str]) -> Result<Vec<Option<String>>> {
+    app.run(|| {
+        let found = directory::positions(ids)?.into_iter();
+        Ok(found.map(|one| one.map(|held| held.title)).collect())
+    })
+}
+
+#[test]
+fn job_titles_of_known_people_come_in_the_order_asked() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("3", "Grace Hopper");
+    app.stand_ins().set_position("3", "Admiral", "Navy");
+    app.stand_ins().set_position("9", "Ghost", "");
+
+    let found = titles(&mut app, &["9", "3", "1"])?;
+
+    let known = |title: &str| Some(title.to_owned());
+    assert_eq!(found, [None, known("Admiral"), known("")]);
+    Ok(())
+}
+
+#[test]
+fn only_an_administrator_changes_what_single_sign_on_does_not_deliver() -> Result<()> {
+    let mut app = app()?;
+    app.stand_ins().add_person("3", "Grace Hopper");
+    app.stand_ins().set_position("3", "Admiral", "Navy");
+    let promote = |app: &mut TestApp, who: &str, title: &str| {
+        let saved = app.run(|| profiles::change(who).title(title).save());
+        saved.map_err(|error| error.kind())
+    };
+
+    assert_eq!(promote(&mut app, "3", "Boss"), Err(ErrorKind::Denied));
+    app.stand_ins().make_administrator("1");
+    assert_eq!(promote(&mut app, "3", " Rear\nadmiral "), Ok(()));
+    assert_eq!(promote(&mut app, "9", "Boss"), Err(ErrorKind::NotFound));
+    let long = "x".repeat(101);
+    assert_eq!(promote(&mut app, "3", &long), Err(ErrorKind::Invalid));
+    let held = app.stand_ins().position("3");
+    assert_eq!((&*held.title, &*held.department), ("Rear admiral", "Navy"));
+
+    app.stand_ins().deliver_position("3", true, false);
+    assert_eq!(promote(&mut app, "3", "Boss"), Err(ErrorKind::Invalid));
+    app.run(|| {
+        let free = profiles::changeable(&["3", "9"])?;
+        let free: Vec<_> = free
+            .into_iter()
+            .map(|one| one.map(|one| (one.title, one.department)))
+            .collect();
+        assert_eq!(free, [Some((false, true)), None]);
+        profiles::change("3").department("Research").save()
+    })?;
+    let late = app.run(|| {
+        add("Promoted", false)?;
+        profiles::change("3").department("").save()
+    });
+    let told = late.expect_err("changes are unsaved");
+    assert!(told.detail().is_some_and(|text| text.contains("db::save")));
+    assert_eq!(app.stand_ins().position("3").department, "Research");
+    Ok(())
 }
 
 fn count(app: &mut TestApp, group: &str) -> std::result::Result<usize, u16> {

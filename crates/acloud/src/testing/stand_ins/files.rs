@@ -118,6 +118,7 @@ impl StandIns {
         self.opened = 0;
         self.asked = 0;
         self.background = false;
+        self.is_by_hand = false;
         self.begin_blobs();
     }
 

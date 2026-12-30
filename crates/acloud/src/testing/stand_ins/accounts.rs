@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::StandIns;
-use crate::directory::{Party, PartyKind};
+use crate::directory::{Party, PartyKind, Position};
 use crate::host::{Fault, FaultKind};
 
 const MAILTO: &str = "mailto:";
@@ -14,7 +14,10 @@ pub(in crate::testing) struct Account {
     name: Option<String>,
     address: Option<String>,
     time_zone: Option<String>,
-    is_administrator: bool,
+    pub(super) is_administrator: bool,
+    pub(super) position: Position,
+    /// Whether single sign-on delivers the title and the department.
+    pub(super) delivered: (bool, bool),
 }
 
 pub(in crate::testing) type Accounts = BTreeMap<String, Account>;

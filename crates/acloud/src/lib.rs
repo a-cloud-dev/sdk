@@ -30,6 +30,7 @@ pub mod notifications;
 pub mod package;
 pub mod pages;
 pub mod peer;
+pub mod profiles;
 #[cfg(feature = "drafts")]
 pub mod render;
 #[cfg(not(feature = "drafts"))]

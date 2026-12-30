@@ -5,7 +5,7 @@ use super::telling::require_seen;
 use super::{Kept, QueuedJob, Shared, StandIns, signing_in};
 use crate::__private::{DeclaredEvent, DeclaredJob};
 use crate::blobs::Blob;
-use crate::directory::Party;
+use crate::directory::{Party, Position};
 use crate::farewell::{GivenTo, Thing};
 use crate::fetch::{Reply, Request};
 use crate::files::{Entry, Grants, Keep, Listing};
@@ -13,6 +13,7 @@ use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::identity::Standing;
 use crate::notifications::Notification;
 use crate::package::File;
+use crate::profiles::Changeable;
 use crate::render::Format;
 use crate::search::{Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
@@ -447,6 +448,27 @@ impl Services for Local {
         self.person()?;
         limits::lookup(people.len())?;
         self.with(|held| people.iter().map(|id| held.account_of(id)).collect())
+    }
+
+    fn positions(&mut self, people: &[String]) -> Answer<Vec<Option<Position>>> {
+        limits::lookup(people.len())?;
+        self.with(|held| people.iter().map(|id| held.position_shown(id)).collect())
+    }
+
+    fn changeable(&mut self, people: &[String]) -> Answer<Vec<Option<Changeable>>> {
+        limits::lookup(people.len())?;
+        let held = self.0.borrow();
+        people.iter().map(|id| held.changeable(id)).collect()
+    }
+
+    fn set_position(
+        &mut self,
+        person: &str,
+        title: Option<&str>,
+        department: Option<&str>,
+    ) -> Answer<()> {
+        let mut held = self.0.borrow_mut();
+        held.change_position(person, title, department)
     }
 
     fn time_zones(&mut self, people: &[String]) -> Answer<Vec<Option<String>>> {

@@ -15,6 +15,7 @@ mod outside;
 mod outward;
 mod package;
 mod pictures;
+mod profiles;
 mod seen;
 mod services;
 mod sharing;
@@ -139,6 +140,10 @@ pub struct StandIns {
     made_files: u32,
     pub(super) opened: u32,
     pub(super) background: bool,
+    /// The person does it on a page of the plugin, in a request that changes something.
+    pub(super) is_by_hand: bool,
+    /// Another plugin is asking.
+    pub(super) is_called: bool,
     pub(super) network: Network,
     /// Who the plugin is asking for.
     pub(super) acting: String,

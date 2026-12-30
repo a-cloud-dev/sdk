@@ -214,6 +214,7 @@ impl TestApp {
         }
         let _installed = self.installed();
         self.stand_ins.borrow_mut().hand_blobs(&files);
+        self.stand_ins.borrow_mut().is_by_hand = method != Method::Get;
         let visit = || {
             Some(Visit {
                 method,
