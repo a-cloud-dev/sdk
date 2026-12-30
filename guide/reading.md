@@ -104,6 +104,8 @@ An agent never reads by this consent, neither directly nor by a job it caused.
 A person can give an agent your tools again, and then it gets at what you
 stored. So in a tool call, ask `files::still` for the files behind your answer:
 for an agent it names only those in the agent's folders.
+The test kit does not: in `app.tool` it answers as for the person, so a local
+test says nothing about what an agent's folders leave out.
 
 a.cloud marks a job that an agent caused and keeps consent from it. It cannot
 follow what you write down yourself: a tool can leave a note in your tables, and
