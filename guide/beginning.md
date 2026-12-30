@@ -61,7 +61,7 @@ on your server what the form sends, as always.
   `{ day: '2027-01-14' }`. If none was given, leave the field empty, or show
   clearly that the time is your proposal. The text beside it may name another.
 - **`about`** is a title and an address in the app that gave it. Keep both to show
-  the way back.
+  the way back: `<Button to={about.to}>{about.title}</Button>` leads into that app.
 - **Save nothing by yourself.** Until the person presses something in the form or
   types in it, a.cloud refuses everything your page sends but `get`. From then on it
   is your duty: a draft may be kept, but nothing is sent, invited or shared before
