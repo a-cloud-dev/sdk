@@ -145,7 +145,7 @@ you read it does the same.
 A request body is bytes. Refuse what you cannot keep as it is; do not turn it
 into text by replacing characters.
 
-One database answer holds at most 1 MiB. A listing therefore selects what it
+One database answer holds at most 5,000 rows and 512 KiB. A listing therefore selects what it
 shows, here the length of a text and not the text; where even that grows too
 large, read it page by page.
 

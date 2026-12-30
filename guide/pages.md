@@ -3,9 +3,6 @@
 A page is what people see of your plugin. You write it in TypeScript with the
 building blocks of a.cloud. It looks and behaves like the rest of a.cloud.
 
-**Not finished:** pages can be written, tested and built. No released server
-shows them yet. Until then your tests hand over the data.
-
 ## How a page gets its data
 
 A page handler in Rust answers each visit. It does one of these.
@@ -30,8 +27,8 @@ you have not.
 ## Your first page
 
 While `acloud-plugin dev` runs, the page of the plugin `notes` is at `/apps/notes` of
-the address it printed. Saving a file in `page` builds the page again; reload to
-see it.
+the address it printed. Saving a file in `page` builds the page again, and an
+open page shows it by itself.
 
 `acloud-plugin new notes` creates these files.
 
@@ -278,8 +275,8 @@ fn import() -> Result<Answer> {
 such as `csv`, takes the reader as it is. Inserting row by row instead would meet
 the limit of 10000 calls to the server in one request.
 
-A file has at most 64 MiB, a request brings at most 20, and a person has at most
-40 files and 256 MiB waiting to be used. Only a request that sends something
+A file has at most 256 MiB, a request brings at most 20, and a person has at most
+40 files and 512 MiB waiting to be used. Only a request that sends something
 brings files. In a test, `app.stand_ins().attach(..)` is the file of the next one.
 
 ## A board
@@ -339,7 +336,7 @@ definePlugin({ views: { Tasks } })
 | `Calendar` | a day, a week, a month, a year or a list of entries: dragged, stretched and drawn by pointer and keys. `entries` have `id`, `title`, `start`, `end` (all day: dates, the end is the day after the last), `signal`, `editable`; an entry is filled with its `signal`, quieter once it is over, an outline while it is `unanswered`, hatched while it is `tentative`; `icon` stands before the title, for a kind of entry such as a leave, and goes where there is too little room, so the title has to say it as well; `also` names further signals of the same entry, for one meeting in several calendars, and `check` (`open`, `done`) draws a tick that tells `onCheck`. A time is an instant with a zone (`2026-06-17T08:00:00Z`, `+02:00`), between 1900 and 2200; `end` is not before `start`, and `timeZone` is a zone the person's device knows. Anything else stops the page with a message that names the entry. `onCreate` gets the span drawn or the day pressed, `onChange` `{ id, start, end, allDay, kind, copy }`; the entry stays where it was dropped until you send the entries again. `onDate` moves to another day, `onDay` asks to show one day; `timeZone` and `weekStart` (1 is Monday) default to the person's device and Monday. Its children are a card the shell shows beside the entry opened or the span drawn; `onClose` says it was put away, then draw no children: it comes back only after the person did something. On a phone it covers the page, so one that is there when the page is opened is closed unless `linked`, which says that the address asked for it. The card stands beside the `draft` while there is one and beside `selected` where nothing was pressed, on the side with more room. `days` is the number of days of a `day` view, at most 7, or of a `list`; `onEnd` tells that the end of the list comes into view, then give more `days`. `clock` is `12`, `24` or `auto`, `workHours` may be a list with hours per weekday. On a phone a week shows three days with arrows of its own, `phoneDays` shows more, and `pager={false}` leaves the arrows to your header; a swipe goes on in either. `hourHeight` (24 to 120 pixels, 48 without it) is the height of an hour in a day and a week; with `onZoom`, which gets the new height, the wheel changes it while ctrl or cmd is held, and so does a pinch on a touch pad. The wheel over a month turns to the next or the one before, once for each movement and only when nothing there can scroll that way. A `year` shows twelve small months; `counts` (`{ '2026-06-17': 3 }`) marks the days that have something, `onDay` and `onMonth` get the day or the month pressed. With `sideBySide` a `day` view has a column for each of its `lanes`, under its `name` and a short `note`, with the entries whose `lanes` name it and the rest of its busy times. `menu` is the menu of the `selected` entry, opened with a right click, which selects first; `onChoose` gets `{ id, item }`. `onEdit` is a double click on an entry |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room and needs 256 pixels, one with `grow: 'small'` takes it too and needs 160, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed; a cell `{ text, edit: true }` is a field in place, and `onEdit` gets `{ row, column, text }` when Enter is pressed or the field is left; it shows what you send, so send the new value back. Status, priority, a person or a day are chosen in place the same way, see [Cells that are chosen in place](#cells-that-are-chosen-in-place) |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title; `mark` shows an emoji beside it, and `onMark` asks for another |
-| `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action`. Up to 10,000 nodes, 2,000 on a cloud before level 138; only the rows in sight are drawn, so give them all and leave out `load`. `current` is opened to and stands in the middle when the page opens |
+| `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action`. Up to 10,000 nodes; only the rows in sight are drawn, so give them all and leave out `load`. `current` is opened to and stands in the middle when the page opens |
 | `Callout` | a note that stands out: information, success, a warning or a danger |
 | `Banner` | the cover of a page: a `colour`, or a picture of the page by its `file` key with `alt`, shown at `position` (0 is its top, 100 its bottom). With `onChoose` the person picks a picture from their device (you get its upload, as from a `FileField`), with `onMove` they drag it up or down and you keep the new `position`, with `onRemove` they take it away |
 | `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Files from the clipboard are taken the same way, see [Pasted files](#pasted-files). Keep a `FileField` or a button beside it for people who do not drag |
@@ -402,7 +399,7 @@ definePlugin({ views: { Tasks } })
 | `ColourField` | a choice from the named colours |
 | `Chart` | lines, bars, areas or single points over days or words, stacked, with a target and an average; `curve: 'step'` keeps a line or area level until the next value; `kind: 'ring'` draws the first series as the parts of a whole, one for each word of `x` (in the colour `x.signals` names for it), with the number (or the word of `x.notes`) and share beside it and `whole` (`label` and `text`) in the middle instead of the sum, and `onPress` gets the part as `at`; a legend that switches series, exact values on hover and with the keyboard |
 
-A `to` is a path of your plugin, or `mailto:`, `tel:` or `https://`, which the shell opens itself (on `ListItem`, `Property`, `Button`, `IconButton` and marks, so in table cells too). A `Tag` or `StatusChip` element with such an address is drawn as text. Every other address stops the page.
+A `to` is a path of your plugin, or `mailto:`, `tel:`, `sms:` or `https://`, which the shell opens itself (on `ListItem`, `Property`, `Button`, `IconButton`, `NavItem`, `Menu` and marks, so in table cells too). A `Tag` or `StatusChip` element with such an address is drawn as text. Every other address stops the page.
 
 A row that gets too narrow puts its marks on a second line under the title, and all
 rows of the list keep the same height. With `oneLine` a row stays on one line and
@@ -1245,7 +1242,7 @@ definePlugin({ views: { Details } })
 `usePlace` holds a place of the page. Give it to a `Section`, `Stack`, `ListItem` or `Comment` as
 `place`; `show()` scrolls it into sight, also when the same press has only just put it there. Use it
 after a press of the person, such as the newest answer or the first field that is missing, and leave the
-page alone otherwise. It needs level 138; before it nothing moves. In a test, `page.shown` holds the `id` of
+page alone otherwise. In a test, `page.shown` holds the `id` of
 each element that was shown.
 
 ```tsx file=place.tsx
@@ -1420,7 +1417,7 @@ answers `stored: false`. In your plugin compare with
 
 `useEditor` saves the text now, for a button such as "Publish". `flush` answers
 when everything typed is stored, with the text to use. `stored` is `false`
-without a connection, and on an a.cloud before level 87.
+without a connection.
 
 ```tsx file=together.tsx
 import { Button, Callout, definePlugin, Page, RichText, useEditor, useState, useVisit, type Doc } from '@a-cloud/ui'
@@ -1627,12 +1624,12 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `data`, `onData(fn)` | the `data` property of the element |
 | `send(type, data)`, `onMessage(fn)` | talks with the page code, `canvas.send` on the other side |
 | `files`, `onFiles(fn)`, `read(name)` | the files named by the element; `read` gives an `ArrayBuffer` |
-| `preview(name, { size })` | a small picture of one of `files`, a `Blob` at most `size` pixels wide and high (16 to 1,024), or `null` where Files has none; for a list of many, in place of `read`. Not on a cloud below level 138, where it is `undefined` |
+| `preview(name, { size })` | a small picture of one of `files`, a `Blob` at most `size` pixels wide and high (16 to 1,024), or `null` where Files has none; for a list of many, in place of `read` |
 | `upload(name, blob)` | keeps a file for the next visit of the page, gives its id |
 | `theme`, `onTheme(fn)` | dark or light and the language |
 | `assets` | the address of what lies in `surface/assets/` |
 | `print()` | prints what the surface shows |
-| `open(address)` | opens a `https:`, `mailto:` or `tel:` address; only right after a click or a key press in the surface |
+| `open(address)` | opens a `https:`, `mailto:`, `tel:` or `sms:` address; only right after a click or a key press in the surface |
 | `download(name, blob?)` | saves one of `files` to the device of the person, or with `blob` what the surface made itself, under `name`; only right after a click or a key press in the surface |
 | `onFocus(fn)` | the page put the keyboard here: focus your own field then |
 | `onStay(fn)` | somebody was asked whether to leave with something unsaved, by the browser or by a.cloud, and stayed: save at once. Told once for each question, about half a second after the browser asked. After "leave" it is not told, unless the next page takes longer than that to answer, so only save in it |
@@ -1854,9 +1851,6 @@ used twice is an error. `columns: 2` puts two fields side by side where there is
   in the fields and `errors`, or with `error` for what is wrong with the whole dialog.
   A password starts empty again.
 
-What this section says of `password`, `fact`, `example`, `error` and `between` needs level 118.
-A cloud below it refuses such a dialog.
-
 Check what a person confirmed, then ask again with their values and `errors`:
 
 ```ts file=surface/rename.ts
@@ -1905,7 +1899,7 @@ The element decides how high the surface is and whether it starts with the keybo
 
 `surface.store` keeps bytes on the device of the person: keys that must never reach the
 server, or a draft for a place without a network. It belongs to one person and your plugin.
-Nobody names either, so no plugin can ask for what another keeps. It needs level 137.
+Nobody names either, so no plugin can ask for what another keeps.
 
 Say in `plugin.toml` that you keep something: a line `[device]` and below it `keeps = true`.
 Whoever installs the plugin then reads "Keep data on the devices of people" and permits it.
@@ -2244,7 +2238,7 @@ person, fits small screens and works with the keyboard and a screen reader.
 - Your own styles, colors or HTML elements. `<div>` is refused.
 - Anything that needs the browser window: `document`, `window`, `localStorage`.
 - Requests to other servers. A page only talks to its own plugin.
-- Drawing areas and editors.
+- Drawing areas and editors of your own among the elements. They are a [surface](#surfaces).
 - More than 5000 elements, 2000 cards, 20 columns or 500 choices. Content from outside does not stop a page:
   a text that is only shown is cut with "…", a link of more than 2,000 characters is left out and its text
   stays, a long list shows its first ones and says how many there are. What a person can type and what names

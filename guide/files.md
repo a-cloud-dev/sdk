@@ -184,4 +184,3 @@ fn main() {}
 - Names have letters, digits, `.`, `_` and `-`. Name a `.wasm` or `.js` among them in
   the [list of licences](licences.md).
 - Tests read the folder itself.
-- It needs a.cloud 0.8.4.

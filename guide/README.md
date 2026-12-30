@@ -49,7 +49,7 @@ acloud-plugin test
 
 The tests use a real PostgreSQL. `acloud-plugin test` starts the one of this computer for this plugin, or one in Docker, and needs no setup. To use another, set `DATABASE_URL`, for example `DATABASE_URL=postgres://user@localhost/postgres`.
 
-You now have a plugin with one table, two routes and one test.
+You now have a plugin with one table, two routes, a page and three tests.
 Name and version are in `Cargo.toml`. What people see is in `listing.toml`,
 see [Your page in the catalog](listing.md).
 
@@ -809,7 +809,7 @@ An event tells other plugins that something happened.
   The handler takes the `Id`, the id as `String` or the whole `Delivery`. A wrong
   name does not build. Listening does not need the other plugin to be installed.
 
-The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and `platform::GROUP_CHANGED` in `acloud::events`; after the last one read the group again if you keep its people. In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
+The platform has `platform::PERSON_REMOVED`, `platform::GROUP_REMOVED` and `platform::GROUP_CHANGED` in `acloud::events`; after the last one read the group again if you keep its people. There are more for things [an administrator decides about](#when-a-person-is-gone), [files](files.md) and [read texts](reading.md). In a test, `app.deliver(contacts::NOTE_ADDED, 4)` delivers an
 event as if it was published.
 
 Removing an event, or changing what it is about, needs a new major version.
@@ -889,8 +889,7 @@ page, person, assistant or guest of a server part can do that.
 
 In a test `app.stand_ins().left()` lists what waits, and `app.hand_over_left("note", 1, "9")`
 and `app.delete_left("note", 1)` decide and call your handler. `app.repeat_decision("note", 1)`
-calls it again after it failed. All of this needs
-a.cloud 0.8.4.
+calls it again after it failed.
 
 #### Afterwards
 
@@ -1001,9 +1000,9 @@ acloud-plugin package
 acloud-plugin publish --to ../published --url https://plugins.example.com/
 ```
 
-To try the folder on your own computer, publish with `--url http://127.0.0.1:8099/`, serve it with `python3 -m http.server --bind 127.0.0.1 --directory ../published 8099`, and add it in the administration of your a.cloud as a source, with your public key. Trust the source, then install the plugin from the catalog.
+To try the folder on your own computer, publish with `--url http://127.0.0.1:8099/`, serve it with `python3 -m http.server --bind 127.0.0.1 --directory ../published 8099`, and add it in the administration of your a.cloud under *Advanced > Registries*, with your public key. Trust it, then install the plugin from the catalog.
 
-`acloud-plugin package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud-plugin publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a source. The address is only needed the first time.
+`acloud-plugin package` writes one signed file to `target/acloud`, which you can hand to an administrator. `acloud-plugin publish` checks the plugin and adds it to a folder. Serve that folder with any web server under the address you gave; administrators add `<address>index.json` and your public key as a registry. The address is only needed the first time.
 
 A package built on a computer that must not hold your key is signed afterwards: `acloud-plugin sign <file>.acpkg`, run where the key is, writes the signature beside the file.
 
