@@ -12,6 +12,8 @@ export type SurfaceEntry = {
   readonly keys?: string
   /** Puts the whole link of an address of yours that begins with `/` on the clipboard in the press itself, or with `{ text }` these words as they stand, up to 100,000 characters. a.cloud says that it is copied; the `id` is told as always. */
   readonly copy?: string | { readonly text: string }
+  /** Leads to an address in the press itself, a path of yours or one outside (`https:`, `mailto:`, `tel:`, `sms:`): a link, so the middle button or Ctrl opens it in a new tab. The answer is `null`. Since level 138. */
+  readonly to?: string
   /** A line above this entry. */
   readonly separator?: boolean
 }

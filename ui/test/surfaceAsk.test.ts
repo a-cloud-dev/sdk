@@ -63,7 +63,7 @@ export async function typedEmoji(surface: SurfaceArea, event: MouseEvent) {
 }
 
 export function typedHold(surface: SurfaceArea, row: Element) {
-  const entries = [{ id: 'reply', label: 'Reply', keys: 'r' }, { id: 'copy', label: 'Copy', keys: 'mod+c' }] as const
+  const entries = [{ id: 'reply', label: 'Reply', keys: 'r' }, { id: 'copy', label: 'Copy', keys: 'mod+c' }, { id: 'open', label: 'Open', to: '/letters/7' }] as const
   const stop: () => void = surface.onHold(row, (event) => void surface.menu(entries, { at: event, label: 'Message' }))
   return stop
 }

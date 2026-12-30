@@ -77,6 +77,7 @@ The kit is 0.142.0 at level 138, which comes with a.cloud 0.8.4:
 - An entry of a `Calendar` takes an `icon` before its title. Where there is little room the title stays and the icon goes.
 - A suggestion of a `PeopleField` with `blocked: 'Has 104 people, at most 99'` is shown with this reason and cannot be chosen.
 - An entry of a `Menu` with `to` leads to an address, as a link does: the middle button opens it in a new tab.
+  An entry of `surface.menu` takes `to` as well; the answer is `null` then.
 - `<FileActions node={id} only="share" />` is a button to share a file instead of a menu with one entry.
 - `<TextField secret />` is a field for a password.
 - `surface.preview(name, { size })` gives a small picture of one of `files`, as Files shows it.

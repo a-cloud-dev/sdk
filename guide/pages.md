@@ -1783,6 +1783,9 @@ An entry of a menu with `copy: { text }` puts these words on the clipboard, up t
 characters, and with an address of your plugin such as `/letters/7` the whole link, and a.cloud says so. Do not copy yourself after the
 answer: by then the press is over and the browser refuses.
 
+An entry with `to` leads to an address, a path of your plugin such as `/letters/7` or one outside, as an entry of
+a `Menu` does. a.cloud goes there in the press, or opens a tab for the middle button and Ctrl; the answer is `null`.
+
 A field that counts only for one choice stands behind `when`:
 
 ```ts file=surface/split.ts
