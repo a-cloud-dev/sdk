@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+`directory::positions(&["7"])` gives the job titles and departments of people, and
+`profiles::change("7").title("Head of sales").save()` changes them while an administrator
+uses the plugin. `profiles::changeable` says what single sign-on delivers and nobody may
+change. In tests `stand_ins().set_position`, `deliver_position` and `position`. It needs
+a.cloud 0.8.4.
+
 `package_files = "data"` in `plugin.toml` packs a folder that the plugin reads itself:
 `acloud::package::read("words/en.txt", 0, 100)`, or `package::file` for a file that never
 mixes two versions. It needs a.cloud 0.8.4.

@@ -35,6 +35,14 @@ impl Party {
     }
 }
 
+/// The job title and the department of a person. Both can be empty.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(not(feature = "host-side"), non_exhaustive)]
+pub struct Position {
+    pub title: String,
+    pub department: String,
+}
+
 #[track_caller]
 pub fn find(text: &str, limit: u32) -> Result<Vec<Party>> {
     at(host::find(text, limit), Location::caller())
@@ -57,6 +65,15 @@ pub fn lookup(parties: &[Grantee]) -> Result<Vec<Party>> {
 #[track_caller]
 pub fn accounts(people: &[&str]) -> Result<Vec<Option<String>>> {
     in_chunks(people, host::accounts, Location::caller())
+}
+
+/// What these people do and in which department, in the same order. `None` for ids
+/// nobody has and for people the one who asks may not see. A job and an event handler
+/// have no person: they read the people of groups that something of this plugin is
+/// shared with. To change them there is [`profiles`](crate::profiles).
+#[track_caller]
+pub fn positions(people: &[&str]) -> Result<Vec<Option<Position>>> {
+    in_chunks(people, host::positions, Location::caller())
 }
 
 /// The time zones these people keep, such as `Europe/Berlin`, in the same order, to
@@ -112,7 +129,7 @@ pub fn members(group: &str, after: Option<&str>, limit: u32) -> Result<Vec<Party
     at(host::members(group, after, limit), Location::caller())
 }
 
-fn in_chunks<T, Ask>(
+pub(crate) fn in_chunks<T, Ask>(
     asked: &[&str],
     ask: Ask,
     location: &'static Location<'static>,

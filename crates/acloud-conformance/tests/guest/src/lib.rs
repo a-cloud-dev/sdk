@@ -46,6 +46,20 @@ fn brought() -> Result<Json<String>> {
     Ok(Json(format!("{count} {text} {}", words.edition())))
 }
 
+#[post("/promoted")]
+fn promoted() -> Result<Json<String>> {
+    let known = acloud::directory::positions(&["3"])?;
+    let known = known.into_iter().flatten().next().ok_or_else(acloud::Error::not_found)?;
+    let free = acloud::profiles::changeable(&["3"])?;
+    acloud::profiles::change("3").title("Rear admiral").save()?;
+    Ok(Json(format!(
+        "{} {} {:?}",
+        known.title,
+        known.department,
+        free[0].map(|free| (free.title, free.department))
+    )))
+}
+
 #[post("/everything")]
 fn everything() -> Result<Json<String>> {
     let blob = acloud::blobs::store("a.txt", "text/plain", b"hi")?;

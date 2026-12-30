@@ -5,7 +5,7 @@ use wasmtime::component::Resource;
 use crate::host::Journal;
 use crate::host::bindings::acloud::platform::{
     blobs, directory, events, farewells, files, http_client, jobs, live, notifications,
-    package_files, render, search, secrets, servers, types, webhooks,
+    package_files, profiles, render, search, secrets, servers, types, webhooks,
 };
 
 type Answer<T> = Result<T, types::Error>;
@@ -433,6 +433,24 @@ impl package_files::Host for Journal {
     }
 }
 
+impl profiles::Host for Journal {
+    fn allowed(&mut self, people: Vec<String>) -> Answer<Vec<Option<profiles::AllowedChanges>>> {
+        self.note(format!("changeable {}", people.join(",")));
+        Ok(vec![Some(profiles::AllowedChanges {
+            title: true,
+            department: false,
+        })])
+    }
+
+    fn set_position(&mut self, person: String, change: profiles::PositionChange) -> Answer<()> {
+        self.note(format!(
+            "position {person} {:?} {:?}",
+            change.title, change.department
+        ));
+        Ok(())
+    }
+}
+
 impl directory::Host for Journal {
     fn find(&mut self, text: String, _: u32) -> Answer<Vec<directory::Party>> {
         Ok(vec![directory::Party {
@@ -455,6 +473,14 @@ impl directory::Host for Journal {
     fn time_zones(&mut self, people: Vec<String>) -> Answer<Vec<Option<String>>> {
         self.note(format!("time-zones {}", people.join(" ")));
         Ok(people.iter().map(|_| None).collect())
+    }
+
+    fn positions(&mut self, people: Vec<String>) -> Answer<Vec<Option<directory::Position>>> {
+        self.note(format!("positions {}", people.join(",")));
+        Ok(vec![Some(directory::Position {
+            title: "Admiral".to_owned(),
+            department: "Navy".to_owned(),
+        })])
     }
 
     fn by_address(&mut self, addresses: Vec<String>) -> Answer<Vec<Option<directory::Party>>> {

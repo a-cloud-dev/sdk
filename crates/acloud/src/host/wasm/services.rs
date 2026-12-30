@@ -3,17 +3,18 @@ use super::bindings::acloud::platform::{
     blobs as wit_blobs, directory as wit_directory, events as wit_events,
     farewells as wit_farewells, files as wit_files, identity as wit_identity, jobs as wit_jobs,
     live as wit_live, notifications as wit_notifications, package_files as wit_package,
-    render as wit_render, search as wit_search, secrets as wit_secrets, servers as wit_servers,
-    types, webhooks as wit_webhooks,
+    profiles as wit_profiles, render as wit_render, search as wit_search, secrets as wit_secrets,
+    servers as wit_servers, types, webhooks as wit_webhooks,
 };
 use super::{Answer, Fault, FaultKind};
 use crate::blobs::Blob;
-use crate::directory::{Party, PartyKind};
+use crate::directory::{Party, PartyKind, Position};
 use crate::farewell::{GivenTo, Thing};
 use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
 use crate::identity::Standing;
 use crate::notifications::Notification;
 use crate::package::File;
+use crate::profiles::Changeable;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
@@ -486,6 +487,36 @@ pub(crate) fn new_owner(event: &str) -> Answer<Option<String>> {
 
 pub(crate) fn settled(event: &str) -> Answer<()> {
     Ok(wit_farewells::settled(event)?)
+}
+
+pub(crate) fn positions(people: &[String]) -> Answer<Vec<Option<Position>>> {
+    let shown = |found: wit_directory::Position| Position {
+        title: found.title,
+        department: found.department,
+    };
+    let found = wit_directory::positions(people)?;
+    Ok(found.into_iter().map(|one| one.map(shown)).collect())
+}
+
+pub(crate) fn changeable(people: &[String]) -> Answer<Vec<Option<Changeable>>> {
+    let shown = |found: wit_profiles::AllowedChanges| Changeable {
+        title: found.title,
+        department: found.department,
+    };
+    let found = wit_profiles::allowed(people)?;
+    Ok(found.into_iter().map(|one| one.map(shown)).collect())
+}
+
+pub(crate) fn set_position(
+    person: &str,
+    title: Option<&str>,
+    department: Option<&str>,
+) -> Answer<()> {
+    let change = wit_profiles::PositionChange {
+        title: title.map(str::to_owned),
+        department: department.map(str::to_owned),
+    };
+    Ok(wit_profiles::set_position(person, &change)?)
 }
 
 pub(crate) fn time_zones(people: &[String]) -> Answer<Vec<Option<String>>> {

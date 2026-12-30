@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 const LEVEL: &str = "137";
-const INTERFACES: &str = "c7ca28e0d553e71bc940e1ef40741216546d873c091e7c9bbb5e24044cb55385";
+const INTERFACES: &str = "cf720fdaaed2e36509d8d9c797bb6f8160aa48185303ad73cb58b47d6a685729";
 
 fn files(folder: &Path, found: &mut Vec<PathBuf>) -> std::io::Result<()> {
     for entry in std::fs::read_dir(folder)? {

@@ -6,7 +6,8 @@ use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::sharing::{self, Grantee, Resource};
 use acloud::{
-    Error, Subject, blobs, db, fetch, files, live, mail, notifications, search, secrets, webhooks,
+    Error, Subject, blobs, db, fetch, files, live, mail, notifications, profiles, search, secrets,
+    webhooks,
 };
 
 #[derive(Table)]
@@ -124,6 +125,7 @@ fn other(name: &str) -> Result<()> {
         "notifications.withdraw" => notifications::withdraw(&thing()),
         "search.put" => search::put(&[]),
         "search.remove" => search::remove(&[]),
+        "profiles.set-position" => profiles::change("3").title("Cook").save(),
         "secrets.set" => secrets::set_for("key", "value", "a.test"),
         "secrets.set-mine" => secrets::set_mine("key", "value", "a.test"),
         "secrets.public-key" => secrets::public_key("key").map(drop),

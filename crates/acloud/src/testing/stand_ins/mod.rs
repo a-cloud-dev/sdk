@@ -15,6 +15,7 @@ mod outside;
 mod outward;
 mod package;
 mod pictures;
+mod profiles;
 mod seen;
 mod services;
 mod sharing;

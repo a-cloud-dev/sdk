@@ -21,7 +21,7 @@ use crate::{Result, messages, surfaces, tools};
 const MIN_ACLOUD: &str = "0.8.2";
 /// Functions that came later, and the a.cloud that has them. Once every plugin
 /// needs that version anyway, its lines go and `MIN_ACLOUD` rises.
-const NEWER: [(&str, &str, &str); 14] = [
+const NEWER: [(&str, &str, &str); 17] = [
     ("acloud:service/connections@", "send-secret", "0.8.3"),
     ("acloud:platform/secrets@", "set-mine", "0.8.3"),
     ("acloud:platform/identity@", "standing-of", "0.8.3"),
@@ -36,6 +36,9 @@ const NEWER: [(&str, &str, &str); 14] = [
     ("acloud:platform/package-files@", "list", "0.8.4"),
     ("acloud:platform/package-files@", "get", "0.8.4"),
     ("acloud:platform/package-files@", "read", "0.8.4"),
+    ("acloud:platform/directory@", "positions", "0.8.4"),
+    ("acloud:platform/profiles@", "allowed", "0.8.4"),
+    ("acloud:platform/profiles@", "set-position", "0.8.4"),
 ];
 const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.

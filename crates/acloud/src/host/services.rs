@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use super::native::{Answer, not_offered, refuse_reading, with};
 use crate::blobs::Blob;
-use crate::directory::Party;
+use crate::directory::{Party, Position};
 use crate::farewell::{GivenTo, Thing};
 use crate::fetch::{Reply, Request};
 use crate::files::{Entry, Grants, Keep, Listing};
@@ -12,6 +12,7 @@ use crate::http::Method;
 use crate::identity::Standing;
 use crate::notifications::Notification;
 use crate::package::File;
+use crate::profiles::Changeable;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
@@ -220,6 +221,20 @@ pub trait Services {
     fn accounts(&mut self, _people: &[String]) -> Answer<Vec<Option<String>>> {
         not_offered()
     }
+    fn positions(&mut self, _people: &[String]) -> Answer<Vec<Option<Position>>> {
+        not_offered()
+    }
+    fn changeable(&mut self, _people: &[String]) -> Answer<Vec<Option<Changeable>>> {
+        not_offered()
+    }
+    fn set_position(
+        &mut self,
+        _person: &str,
+        _title: Option<&str>,
+        _department: Option<&str>,
+    ) -> Answer<()> {
+        not_offered()
+    }
     fn time_zones(&mut self, _people: &[String]) -> Answer<Vec<Option<String>>> {
         not_offered()
     }
@@ -340,6 +355,8 @@ forward! {
     find(text: &str, limit: u32) -> Vec<Party>;
     party_lookup(parties: &[Grantee]) -> Vec<Party>;
     accounts(people: &[String]) -> Vec<Option<String>>;
+    positions(people: &[String]) -> Vec<Option<Position>>;
+    changeable(people: &[String]) -> Vec<Option<Changeable>>;
     time_zones(people: &[String]) -> Vec<Option<String>>;
     standing_of(people: &[String]) -> Vec<Standing>;
     given_to(event: &str) -> GivenTo;
@@ -350,6 +367,17 @@ forward! {
 }
 
 pub(crate) type UploadHandle = u64;
+
+pub(crate) fn set_position(
+    person: &str,
+    title: Option<&str>,
+    department: Option<&str>,
+) -> Answer<()> {
+    refuse_reading()?;
+    service((person, title, department), |services| {
+        services.set_position(person, title, department)
+    })
+}
 
 pub(crate) fn hand_over(event: &str, thing: (&str, &str), person: &str) -> Answer<()> {
     refuse_reading()?;
