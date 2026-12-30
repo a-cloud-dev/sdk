@@ -54,6 +54,11 @@ impl StandIns {
         if self.background {
             return Err(denied("only a person changes profiles, not a job or event"));
         }
+        if self.is_called {
+            return Err(denied(
+                "another plugin does not change profiles through yours",
+            ));
+        }
         let mine = self.accounts.get(&self.acting);
         if mine.is_some_and(|mine| mine.is_administrator) {
             return Ok(());
@@ -80,6 +85,11 @@ impl StandIns {
         department: Option<&str>,
     ) -> Answer<()> {
         self.require_administrator()?;
+        if !self.is_by_hand {
+            let message =
+                "a profile changes only in a `post`, `put`, `patch` or `delete` of a page";
+            return Err(denied(message));
+        }
         if self.open {
             let message = "not inside a transaction";
             return Err(Fault::new(FaultKind::Invalid, message));

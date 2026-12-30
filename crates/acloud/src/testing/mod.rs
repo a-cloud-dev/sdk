@@ -137,9 +137,11 @@ impl TestApp {
         self.state.borrow().calls.platform_count()
     }
 
-    /// Runs code the way a request does: saved on success, undone on error.
+    /// Runs code the way a request of a page does that changes something: saved on
+    /// success, undone on error.
     pub fn run<T>(&mut self, work: impl FnOnce() -> Result<T>) -> Result<T> {
         let _installed = self.installed();
+        self.stand_ins.borrow_mut().is_by_hand = true;
         let outcome = crate::db::run(false, work);
         self.over_limit().map_or(outcome, Err)
     }

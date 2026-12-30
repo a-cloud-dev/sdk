@@ -504,9 +504,11 @@ groups that something of yours is shared with, to tell people, never to show the
 
 An app such as an org chart can also change them, while an administrator uses it:
 `profiles::change("7").title("Head of sales").save()?`. An administrator has to allow
-the app this first. It works only in a handler that changes something, for a person who is
-an administrator of the cloud, and never from a job, an event, a tool for assistants or a
-call of another app. It is saved at once, so call it before the first change in your own
+the app this first. It works only in a handler of a page that changes something, asked at
+most 5 seconds after an administrator of the cloud clicked or pressed Enter on your page.
+One click counts for one request, so change many people in one request, not in many. It is
+refused for a request your page sends by itself, a job, an event, a tool for assistants or
+a call of another app. It is saved at once, so call it before the first change in your own
 tables or after `db::save()?`. What single sign-on delivers stays:
 `profiles::changeable(&["7"])` says before what may be changed, so your page can lock the
 field. The audit log names the app and the person. Who reports to whom is not in the

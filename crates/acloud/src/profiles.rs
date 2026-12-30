@@ -1,9 +1,11 @@
 //! Changes the job title and the department of people, for an administrator.
 //!
-//! An administrator of the cloud has to allow the plugin this, and it works only
-//! while an administrator uses it: in the handler of a request that changes
-//! something, never in a `get`, a job, an event, a tool for assistants or a call from
-//! another plugin. Reading is [`directory::positions`](crate::directory::positions).
+//! An administrator of the cloud has to allow the plugin this, and it works only when
+//! an administrator does it: in the handler of a page that changes something, asked at
+//! most 5 seconds after a click or Enter on your page. One click counts for one
+//! request, which may change many people. It is refused in a `get`, a request your page
+//! sends by itself, a job, an event, a tool for assistants and a call from another
+//! plugin. Reading is [`directory::positions`](crate::directory::positions).
 
 use std::panic::Location;
 

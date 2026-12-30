@@ -197,8 +197,12 @@ type Typed<'a> = [(&'a (dyn ToSql + Sync), Type)];
 impl PostgresHost {
     /// The stand-ins, told who the plugin is asking for.
     fn acting(&mut self) -> &mut Local {
-        let actor = self.state.borrow().actor.clone();
+        let (actor, is_called) = {
+            let state = self.state.borrow();
+            (state.actor.clone(), state.caller.is_some())
+        };
         let mut held = self.services.0.borrow_mut();
+        held.is_called = is_called;
         (held.acting, held.acting_name) = (actor.id, actor.name);
         drop(held);
         &mut self.services
