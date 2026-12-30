@@ -51,8 +51,9 @@ function NewEvent() {
 definePlugin({ views: { NewEvent } })
 ```
 
-The values come once. After a reload, after another page or in a second form
-there are none. They are what another app wrote: put them into fields, and check
+The values are there as long as the line above the form is: a form that is drawn anew
+before the person did anything gets them again. After that, after a reload or in a second
+form there are none. They are what another app wrote: put them into fields, and check
 on your server what the form sends, as always.
 
 - **People** are ids of people here or mail addresses, never names. Look them up.
@@ -75,16 +76,19 @@ on your server what the form sends, as always.
   names only the route of a form you declared, since the address of another page may tell
   something about the person. Marked `read_only`, it also names the line that writes, and
   your tests show it.
-- **Stay on the page.** Do not lead on to another page when the form loads: the values
-  are lost then, and the refusing stays.
+- **Stay on the page.** Do not lead on to another page when the form loads. That page
+  gets the values too as long as nobody touched the form, but the refusing stays.
 - **Another page of yours ends it.** If the person has done nothing in the form and presses
   something that leads to another path of your app, the form is gone: a.cloud drops values
-  and files, starts your page anew and opens the path as always. What the form wanted to
-  share live or to keep on the device until then is dropped as well. A button counts as
-  something done in the form when your app sends something for it, or after three seconds.
-  A form of several steps stays on one path. If a window of yours was already open before
-  the form began, your page is not started anew, so that nothing in that window is lost; the
-  form then stays, and a press that leads on does not lift the refusing.
+  and files, starts your page anew and opens the path as always. It does not matter what was
+  pressed, a button, a tab or a search, nor whether you ask your server or the person first.
+  What the form wanted to share live or to keep on the device until then is dropped as well.
+  It goes on once the person types, once your app sends something for a press, or once your
+  app has handled a press without a question, a `get` or another page. Time alone frees
+  nothing. A form of several steps stays on one path. If a window of yours was already open
+  before the form began, your page is not started anew, so that nothing in that window is
+  lost; the form then stays, and a press that leads on does not lift the refusing. When the
+  person leaves your app, the window of the form gets `close`, and the older one stays.
 - **Never write values into addresses.** If a value of the untouched form stands in the query
   of an address of yours, a.cloud opens it without the query, on the same path too. That is a
   net, not a promise: a.cloud finds only texts of four characters and more that stand there
@@ -99,6 +103,9 @@ address has no query. With a query, which may fill a form, the same line stands 
 page, and nothing but `get` is let through before the person presses or types something.
 That holds for every way to your address: a link in a text, one with the whole address of
 this a.cloud, one a surface opens, one in a file or in an answer of the assistant.
+One way is a limit: a link in an answer of the assistant that is opened in a new tab by the
+menu of the browser is only held in the form you declared if the answer did not stand over
+Files or another page of a.cloud itself.
 A `get` runs as always there.
 
 `needs = ["people"]` offers it only where people are given, as for a call.
@@ -119,15 +126,16 @@ out what it did not hand to you.
 
 Files go only with saving:
 
-- They go with the first request after the press, and with no later one. A `get` counts as
-  well, so do not ask your server for something first. A request that was already on its way
-  does not count.
-- After saving, that request may take ten seconds to begin: a `Form` that is submitted, also
-  by its `Button` with `type="submit"` or the key `mod+enter` in it, or the button of a
-  `Dialog`. One whose button is `danger` hands over nothing.
-- Any other `Button` or `IconButton`, and `mod+enter` outside of a `Form`, hands over what it
-  sends within a second. A button with `pressed` or `expanded` and one in a `Ribbon`, a
-  `FileBar` or a `SelectionBar` never does, not even with `type="submit"`.
+- They go once with a press that saves, with the request that names them. What else your app
+  asks or stores in between does not matter, so you may wait for a draft first. The request
+  may take thirty seconds to begin, and the next press ends it.
+- Two requests at once with the same file: the second waits for the first.
+- A press that saves is a `Form` that is submitted, also by its `Button` with `type="submit"`
+  or the key `mod+enter` in it, or the button of a `Dialog`. One whose button is `danger`
+  hands over nothing.
+- Any other `Button` or `IconButton`, and `mod+enter` outside of a `Form`, hands over as well,
+  until the person types something. A button with `pressed` or `expanded` and one in a
+  `Ribbon`, a `FileBar` or a `SelectionBar` never does, not even with `type="submit"`.
 - A `MomentPicker` hands over only as the "send later" of a button: in one `Row` with a
   `Button` that is `filled` or submits the form. Anywhere else it is a date.
 - A timer, a change of a field or closing a window hands over nothing, and the request is
