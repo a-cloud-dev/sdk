@@ -144,5 +144,6 @@ pub fn connect_own(address: &str, secrets: &Secrets) -> Result<Session> {
         return Err(messages::own_sign_in_refused(&answer.reason()));
     }
     confirm(&mut session)?;
+    session.confirms_with(&secrets.admin);
     Ok(session)
 }

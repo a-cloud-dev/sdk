@@ -53,6 +53,7 @@ pub fn signed_in_at(server: &str, password: &str) -> Result<Session, Box<dyn std
     let body = json!({ "login": "admin", "password": password, "remember": false });
     let answer = session.post("/login", &body)?;
     assert!(answer.is_done(), "{} {}", answer.status, answer.reason());
+    session.confirms_with(password);
     Ok(session)
 }
 

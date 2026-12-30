@@ -74,6 +74,10 @@ job, for people who own or were given something of the plugin. It needs a cloud 
 `time-zones`. In tests `stand_ins().set_time_zone("7", "Europe/Berlin")` sets one, and
 `me()?.time_zone` gives it too.
 
+`acloud-plugin dev` installs changes also long after its start. a.cloud 0.8.4 asks its
+administrator to confirm the password after five minutes; `dev` now does that itself, only for
+the a.cloud it started. With `--server` nothing changes.
+
 `acloud-plugin dev` stops at once with Ctrl-C, also while it builds or your a.cloud is still installing.
 
 `acloud-plugin dev` takes another free port when the one of its last run is in use, so any number

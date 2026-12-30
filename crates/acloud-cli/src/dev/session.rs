@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use ureq::http::{HeaderMap, Response, header};
 
 use crate::messages::dev as messages;
@@ -12,6 +12,7 @@ use crate::{Result, stop};
 const PATIENCE: Duration = Duration::from_secs(600);
 const FAREWELL: Duration = Duration::from_secs(5);
 const TOKEN_COOKIE: &str = "XSRF-TOKEN";
+const CONFIRM: &str = "/account/security/confirm";
 
 pub type Cookies = BTreeMap<String, String>;
 
@@ -33,6 +34,10 @@ impl Answer {
             Some(message) => format!("{message} (answer {}, see its log)", self.status),
             None => format!("answer {}", self.status),
         }
+    }
+
+    fn asks_to_confirm(&self) -> bool {
+        self.body["code"] == "confirmation_required"
     }
 
     pub fn is_busy(&self) -> bool {
@@ -80,6 +85,7 @@ pub struct Session {
     pub cookies: Cookies,
     until: Option<Instant>,
     was_left: bool,
+    own_password: Option<String>,
 }
 
 fn percent_decoded(text: &str) -> String {
@@ -138,7 +144,13 @@ impl Session {
             cookies,
             until: None,
             was_left: false,
+            own_password: None,
         }
+    }
+
+    /// Only for a server this tool started, with the password it made itself.
+    pub fn confirms_with(&mut self, password: &str) {
+        self.own_password = Some(password.to_owned());
     }
 
     /// From now on only a short wait for an answer, also after Ctrl-C.
@@ -222,14 +234,42 @@ impl Session {
         self.answered(|| request.send(body)).map(Answer::from)
     }
 
-    pub fn post(&mut self, path: &str, body: &Value) -> Result<Answer> {
+    fn post_once(&mut self, path: &str, body: &Value) -> Result<Answer> {
         let request = self.agent.post(format!("{}{path}", self.server));
         self.send(request, body)
     }
 
-    pub fn put(&mut self, path: &str, body: &Value) -> Result<Answer> {
+    fn put_once(&mut self, path: &str, body: &Value) -> Result<Answer> {
         let request = self.agent.put(format!("{}{path}", self.server));
         self.send(request, body)
+    }
+
+    /// a.cloud takes a confirmation for five minutes, a run of `dev` lasts longer.
+    fn write(
+        &mut self,
+        once: fn(&mut Self, &str, &Value) -> Result<Answer>,
+        path: &str,
+        body: &Value,
+    ) -> Result<Answer> {
+        let answer = once(self, path, body)?;
+        let password = self.own_password.as_ref();
+        let Some(password) = password.filter(|_| answer.asks_to_confirm()) else {
+            return Ok(answer);
+        };
+        let proof = json!({ "currentPassword": password });
+        let confirmed = self.post_once(CONFIRM, &proof)?;
+        if !confirmed.is_done() {
+            return Ok(confirmed);
+        }
+        once(self, path, body)
+    }
+
+    pub fn post(&mut self, path: &str, body: &Value) -> Result<Answer> {
+        self.write(Self::post_once, path, body)
+    }
+
+    pub fn put(&mut self, path: &str, body: &Value) -> Result<Answer> {
+        self.write(Self::put_once, path, body)
     }
 
     /// Reads a page or a file as it is, the way a browser gets it.
