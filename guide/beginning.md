@@ -68,20 +68,27 @@ on your server what the form sends, as always.
   fills in and the first half second do not count. From the first press or key on it is
   your duty: a draft may be kept, but nothing is sent, invited or shared before the
   person saves.
-- **Mark the route of the form `read_only`.** One that writes, to count a visit or to tidy
-  up, fails while the form is only begun. The person sees your page with its ordinary
-  error, no more. You find the route in the console of the browser and in the output of
-  `acloud-plugin dev`, or with `--server` in the log of that a.cloud. Marked `read_only`,
-  it also names the line that writes, and your tests show it.
+- **Loading a page never writes.** Mark the route of the form, and of every page, `read_only`.
+  One that writes, to count a visit or to tidy up, fails while the form is only begun. The
+  person sees your page with its ordinary error, no more. The console of the browser names
+  the page. The output of `acloud-plugin dev`, or with `--server` the log of that a.cloud,
+  names only the route of a form you declared, since the address of another page may tell
+  something about the person. Marked `read_only`, it also names the line that writes, and
+  your tests show it.
 - **Stay on the page.** Do not lead on to another page when the form loads: the values
   are lost then, and the refusing stays.
 - **Another page of yours ends it.** If the person has done nothing in the form and presses
   something that leads to another path of your app, the form is gone: a.cloud drops values
-  and files, starts your page anew and opens the path as always. If a value of the form
-  stands in the query of that address, it opens without the query. A form of several steps
-  stays on one path. If a window of yours was already open before the form began, your page
-  is not started anew, so that nothing in that window is lost; the form then stays, and so
-  does the refusing.
+  and files, starts your page anew and opens the path as always. What the form wanted to
+  share live or to keep on the device until then is dropped as well. A button counts as
+  something done in the form when your app sends something for it, or after three seconds.
+  A form of several steps stays on one path. If a window of yours was already open before
+  the form began, your page is not started anew, so that nothing in that window is lost; the
+  form then stays, and a press that leads on does not lift the refusing.
+- **Never write values into addresses.** If a value of the untouched form stands in the query
+  of an address of yours, a.cloud opens it without the query, on the same path too. That is a
+  net, not a promise: a.cloud finds only texts of four characters and more that stand there
+  unchanged, and none in a path.
 - **Keep the values in the form.** Do not put them into `useRemember`: before the first
   press or key a.cloud keeps nothing of it. Put them into `useShared` only if the form
   itself lives there, as a window that stays over all pages. The head of that window says
@@ -90,6 +97,8 @@ on your server what the form sends, as always.
 An ordinary link of another app into yours, `/apps/yours/...`, opens as always if the
 address has no query. With a query, which may fill a form, the same line stands above the
 page, and nothing but `get` is let through before the person presses or types something.
+That holds for every way to your address: a link in a text, one with the whole address of
+this a.cloud, one a surface opens, one in a file or in an answer of the assistant.
 A `get` runs as always there.
 
 `needs = ["people"]` offers it only where people are given, as for a call.
@@ -110,12 +119,17 @@ out what it did not hand to you.
 
 Files go only with saving:
 
-- The request has to come out of saving, within ten seconds: a `Form` that is submitted, a
-  `Button` with `type="submit"`, the button of a `Dialog`, or the key `mod+enter`.
-- Any other `Button`, `IconButton` or `MomentPicker` hands over too, if it sends by itself:
-  its first request has to begin within a second, and each further one within a second of
-  the last. A button with `pressed` or `expanded` and one in a `Ribbon`, a `FileBar` or a
-  `SelectionBar` never does.
+- They go with the first request after the press, and with no later one. A `get` counts as
+  well, so do not ask your server for something first. A request that was already on its way
+  does not count.
+- After saving, that request may take ten seconds to begin: a `Form` that is submitted, also
+  by its `Button` with `type="submit"` or the key `mod+enter` in it, or the button of a
+  `Dialog`. One whose button is `danger` hands over nothing.
+- Any other `Button` or `IconButton`, and `mod+enter` outside of a `Form`, hands over what it
+  sends within a second. A button with `pressed` or `expanded` and one in a `Ribbon`, a
+  `FileBar` or a `SelectionBar` never does, not even with `type="submit"`.
+- A `MomentPicker` hands over only as the "send later" of a button: in one `Row` with a
+  `Button` that is `filled` or submits the form. Anywhere else it is a date.
 - A timer, a change of a field or closing a window hands over nothing, and the request is
   refused with an error for `files`.
 - `<BegunFiles>` has to show them at that moment. One that was removed is not handed over.
