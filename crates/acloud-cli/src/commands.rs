@@ -10,6 +10,7 @@ use crate::manifest::{self, ENTRY};
 use crate::messages::compat as compat_messages;
 use crate::outgoing;
 use crate::project::Project;
+use crate::reads_all;
 use crate::stack::{Database, secrets};
 use crate::{
     Failure, Result, declared, events, licences, listing, messages, openers, origin, package, page,
@@ -33,6 +34,7 @@ pub fn build(project: &Project, bench: &mut Bench) -> Result<Output> {
     declared.compare_settings(&built.facts.settings)?;
     key_names::check(project, &declared)?;
     openers::check(project, &declared.opens, &declared.creates, &built.imports)?;
+    reads_all::check(&declared.reads_all, &built.imports)?;
     let recorded = schema::require_recorded(project, &built.facts.tables)?;
     schema::require_runnable(project)?;
     let floor = (recorded.migration > 0).then_some(recorded.floor);

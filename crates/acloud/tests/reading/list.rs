@@ -25,7 +25,13 @@ pub const READING: &[(&str, &[&str])] = &[
             "time-zones",
         ],
     ),
-    ("files", &["get", "children", "granted", "open"]),
+    (
+        "files",
+        &[
+            "get", "children", "granted", "open", "reading", "readers", "mine", "open-for",
+            "still", "picture",
+        ],
+    ),
     ("farewells", &["given-to", "things"]),
     ("identity", &["caller", "current", "lookup", "standing-of"]),
     ("live", &["read"]),
@@ -75,7 +81,7 @@ pub const CHANGING: &[(&str, &[&str])] = &[
     ("farewells", &["hand-over", "unregister"]),
     (
         "files",
-        &["create", "replace", "replace-end", "set-preview"],
+        &["changes", "create", "replace", "replace-end", "set-preview"],
     ),
     ("jobs", &["cancel", "enqueue"]),
     (

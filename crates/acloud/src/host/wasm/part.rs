@@ -95,6 +95,10 @@ pub(crate) fn part_wait(milliseconds: Option<u32>) -> Vec<PartEvent> {
     found.into_iter().map(event).collect()
 }
 
+pub(crate) fn part_breathe() {
+    connections::breathe();
+}
+
 pub(crate) fn part_receive(connection: u64) {
     connections::receive(connection);
 }

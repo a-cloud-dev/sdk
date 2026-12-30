@@ -527,6 +527,8 @@ for example because they read something, name them:
 `acloud::live::changed(&Subject::person(&id))?`. Only their pages ask again.
 
 The files a person has in Files are reached through [`acloud::files`](files.md).
+To read all of a person's PDFs or photos, see [Read all files of a
+kind](reading.md).
 
 Other servers and their keys are [`acloud::fetch`](outside.md). A plugin that takes
 connections itself, from devices or mail programs, has [a part that keeps

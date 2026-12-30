@@ -12,6 +12,7 @@ use crate::messages::declared as messages;
 use crate::openers::{Creates, Opens};
 use crate::outgoing::{self, Connects, Lookups};
 use crate::project::Project;
+use crate::reads_all::ReadsAll;
 use crate::{Result, messages as general};
 
 pub const FILE: &str = "plugin.toml";
@@ -171,6 +172,9 @@ pub struct Declared {
     /// The kinds of files a person can make with it.
     #[serde(default)]
     pub creates: Vec<Creates>,
+    /// The kinds of all of a person's files it asks to read.
+    #[serde(default)]
+    pub reads_all: Vec<ReadsAll>,
 }
 
 pub(crate) fn is_host(host: &str) -> bool {

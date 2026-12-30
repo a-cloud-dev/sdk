@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+A plugin can ask to read all of a person's files of some kinds, such as all PDFs or photos:
+`[[reads_all]]` in `plugin.toml`, `ReadingRequest` on a page, then `files::mine`, `changes`,
+`still`, `open_for` and `picture`, and the events `reads.changed` and `reading.ended`. See
+`guide/reading.md`. In tests `stand_ins().allow_reading("1", &["application/pdf"], false)`.
+`service::breathe()` lets the running part work longer than one event, and `FileActions`
+can put a file into the trash (kit 0.144.0). All need a cloud from a.cloud 0.8.4.
+
+**Changed:** in tests `add_file` gives a file the media type of its ending for `pdf`, `jpg`,
+`png` and `mp4`.
+
 A handler of `platform::PERSON_REMOVED` can take a `farewell::Farewell`: whom the
 administrator chose (`given_to`), what the person leaves (`things`), and `hand_over` or
 `unregister` for each. `acloud::standing_of(&["7"])` tells a job or an event whether people

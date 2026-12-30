@@ -14,14 +14,17 @@ use crate::listing::{Change, Listing, Screenshot, Translated};
 use crate::openers::{Creates, Opens};
 use crate::outgoing::{Connects, Lookups};
 use crate::project::Project;
+use crate::reads_all::ReadsAll;
 use crate::{Result, messages, surfaces, tools};
 
 /// The first a.cloud that offers everything in `wit/` and in the kit, but for
 /// what is under `NEWER`.
 const MIN_ACLOUD: &str = "0.8.2";
+/// The first a.cloud where a plugin can ask to read all files of a kind.
+const ALL_FILES: &str = "0.8.4";
 /// Functions that came later, and the a.cloud that has them. Once every plugin
 /// needs that version anyway, its lines go and `MIN_ACLOUD` rises.
-const NEWER: [(&str, &str, &str); 7] = [
+const NEWER: [(&str, &str, &str); 15] = [
     ("acloud:service/connections@", "send-secret", "0.8.3"),
     ("acloud:platform/secrets@", "set-mine", "0.8.3"),
     ("acloud:platform/identity@", "standing-of", "0.8.3"),
@@ -29,6 +32,14 @@ const NEWER: [(&str, &str, &str); 7] = [
     ("acloud:platform/farewells@", "things", "0.8.3"),
     ("acloud:platform/farewells@", "hand-over", "0.8.3"),
     ("acloud:platform/farewells@", "unregister", "0.8.3"),
+    ("acloud:platform/files@", "reading", ALL_FILES),
+    ("acloud:platform/files@", "readers", ALL_FILES),
+    ("acloud:platform/files@", "mine", ALL_FILES),
+    ("acloud:platform/files@", "open-for", ALL_FILES),
+    ("acloud:platform/files@", "picture", ALL_FILES),
+    ("acloud:platform/files@", "still", ALL_FILES),
+    ("acloud:platform/files@", "changes", ALL_FILES),
+    ("acloud:service/connections@", "breathe", ALL_FILES),
 ];
 const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.
@@ -142,6 +153,8 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub creates: Vec<Creates>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reads_all: Vec<ReadsAll>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub serves: Vec<Serve>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dav: Option<Dav>,
@@ -252,6 +265,13 @@ fn first_acloud(calls: &BTreeSet<String>) -> &'static str {
     needed.next().map_or(MIN_ACLOUD, |(_, _, version)| version)
 }
 
+fn asked_of_acloud(calls: &BTreeSet<String>, reads_all: &[ReadsAll]) -> &'static str {
+    match reads_all {
+        [] => first_acloud(calls),
+        _ => ALL_FILES,
+    }
+}
+
 pub fn derive(
     project: &Project,
     built: &Built,
@@ -282,7 +302,7 @@ pub fn derive(
         version: project.version.clone(),
         description: english(&listing.summaries),
         author: project.author(),
-        min_acloud: first_acloud(&built.calls).to_owned(),
+        min_acloud: asked_of_acloud(&built.calls, &declared.reads_all).to_owned(),
         category: listing.category,
         icon: listing.icon,
         video: listing.video,
@@ -327,6 +347,7 @@ pub fn derive(
         tools: tools::listed(&built.facts),
         opens: declared.opens,
         creates: declared.creates,
+        reads_all: declared.reads_all,
         serves: declared.serves,
         dav: declared.dav,
     }
@@ -382,6 +403,7 @@ mod tests {
             first(&["acloud:service/connections@0.1.0#send-secret"]),
             "0.8.3"
         );
+        assert_eq!(first(&["acloud:platform/files@0.1.0#still"]), "0.8.4");
         assert_eq!(first(&["other:plugin/api@0.1.0#send-secret"]), MIN_ACLOUD);
     }
 

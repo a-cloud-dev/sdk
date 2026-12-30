@@ -42,6 +42,17 @@ fn read_only<T>() -> Answer<T> {
     fault(FaultKind::Denied, "this was not given for changes")
 }
 
+fn media_of(name: &str) -> &'static str {
+    let ending = name.rsplit_once('.').map(|(_, ending)| ending);
+    match ending {
+        Some("pdf") => "application/pdf",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("png") => "image/png",
+        Some("mp4") => "video/mp4",
+        _ => "application/octet-stream",
+    }
+}
+
 fn page<T>(mut found: Vec<T>, limit: u32, cursor: impl Fn(&T) -> &str) -> (Vec<T>, Option<String>) {
     let limit = limit.clamp(1, MAX_PAGE) as usize;
     let more = found.len() > limit;
@@ -56,7 +67,7 @@ impl StandIns {
     /// It belongs to the owner of the folder, or to the first user, `"1"`. The
     /// plugin sees it once it is given.
     pub fn add_file(&mut self, folder: Option<&str>, name: &str, content: &[u8]) -> String {
-        let blob = self.new_blob(name, "application/octet-stream", content.to_vec());
+        let blob = self.new_blob(name, media_of(name), content.to_vec());
         let owner = self.owner_of(folder, FIRST_USER);
         let made = self.new_entry(EntryKind::File, folder, name, (&blob, owner));
         self.noticed(&made.id);
@@ -112,6 +123,7 @@ impl StandIns {
             found.shares.retain(|(grantee, _)| grantee != &with);
             found.shares.push((with, writable));
         }
+        self.tell_readers(id);
     }
 
     pub(crate) fn begin_call(&mut self) {
@@ -190,8 +202,19 @@ impl StandIns {
         found
     }
 
+    pub(super) fn is_given_by(&self, person: &str, file: &StoredFile) -> bool {
+        let is_under = |given: &Given| self.lineage(file).any(|at| at.entry.id == given.id);
+        let mine = |given: &&Given| given.person == person && is_under(given);
+        self.given.iter().any(|given| mine(&given)) && self.opens(person, &file.entry.id)
+    }
+
     fn entry_of(&self, file: &StoredFile) -> Option<Entry> {
-        let writable = self.reach(file)?.writable;
+        let by_consent = !self.background && self.is_read_by(&self.acting, file);
+        let writable = match self.reach(file) {
+            Some(reach) => reach.writable,
+            None if by_consent => false,
+            None => return None,
+        };
         Some(Entry {
             writable,
             ..file.entry.clone()

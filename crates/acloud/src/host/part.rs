@@ -30,6 +30,8 @@ pub(crate) fn part_wait(_milliseconds: Option<u32>) -> Vec<PartEvent> {
     Vec::new()
 }
 
+pub(crate) fn part_breathe() {}
+
 pub(crate) fn part_receive(connection: u64) {
     with(|part| part.receive(connection));
 }

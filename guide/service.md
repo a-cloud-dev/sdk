@@ -104,6 +104,13 @@ and `PLUGIN_TLS_KEY` to use another one. Without `--binary` your ports stay shut
   slow reader slows only itself.
 - `.within(Duration::from_secs(30))` on any of them ends the wait with an error.
 
+## Long work
+
+One event may take only so long. A first walk over very many files calls
+`acloud::service::breathe()` between steps: the time for the event begins again,
+the share of the processor stays the same, and what arrives meanwhile waits for
+the next turn.
+
 ## Updates and restarts
 
 Before the server stops or your plugin is updated, `line()` and `next()` answer

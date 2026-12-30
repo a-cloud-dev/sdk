@@ -105,6 +105,10 @@ pub mod prelude {
 struct GuideFiles;
 
 #[cfg(doctest)]
+#[doc = include_str!("../../../guide/reading.md")]
+struct GuideReading;
+
+#[cfg(doctest)]
 #[doc = include_str!("../../../guide/outside.md")]
 struct GuideOutside;
 

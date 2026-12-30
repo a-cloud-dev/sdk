@@ -39,4 +39,12 @@ platform_events! {
     /// A given folder is gone, was taken back or is no longer readable by who gave
     /// it.
     FOLDER_WITHDRAWN = "folder.withdrawn" of "folder";
+
+    /// Files a person lets you read are new, changed or gone. The id is the
+    /// person's. Take what happened with [`files::changes`](crate::files::changes).
+    READS_CHANGED = "reads.changed" of "person";
+
+    /// A person, or the administrator, took back that you read their files. The
+    /// id is the person's. Delete what you kept.
+    READING_ENDED = "reading.ended" of "person";
 }

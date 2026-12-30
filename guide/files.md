@@ -16,6 +16,11 @@ what your plugin gets, and decides whether it may change it.
 The person can take it back at any time under Account, Files in apps. From then
 on the file is not found.
 
+## Read all files of a kind
+
+A plugin that needs every PDF or photo of a person asks for that: see
+[reading.md](reading.md).
+
 ## Read and write
 
 ```rust,no_run

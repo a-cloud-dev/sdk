@@ -14,6 +14,7 @@ mod mail;
 mod outside;
 mod outward;
 mod pictures;
+mod reading;
 mod seen;
 mod services;
 mod sharing;
@@ -133,6 +134,7 @@ pub struct StandIns {
     uploads: Vec<(String, String, Vec<u8>)>,
     files: Vec<StoredFile>,
     given: Vec<files::Given>,
+    consents: BTreeMap<String, reading::Consent>,
     told: Vec<watch::Told>,
     made_files: u32,
     pub(super) opened: u32,

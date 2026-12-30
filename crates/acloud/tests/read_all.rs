@@ -1,0 +1,142 @@
+#![cfg(feature = "testing")]
+//! A plugin reads all files of a kind of a person who agreed, and no longer.
+
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+
+use acloud::events::{Delivery, platform};
+use acloud::files::{self, Part, ReadingState};
+use acloud::prelude::*;
+use acloud::sharing::Grantee;
+use acloud::testing::TestApp;
+
+thread_local! {
+    static SEEN: RefCell<Seen> = RefCell::new(Seen::default());
+}
+
+#[derive(Clone, Default)]
+struct Seen {
+    cursor: Option<String>,
+    changed: Vec<String>,
+    gone: Vec<String>,
+    ended: Vec<String>,
+}
+
+#[acloud::events]
+mod reading {
+    use super::*;
+
+    #[on(platform::READS_CHANGED)]
+    fn changed(delivery: Delivery) -> Result<()> {
+        let person = delivery.subject.id;
+        let cursor = SEEN.with_borrow(|seen| seen.cursor.clone());
+        let found = files::changes(Some(&person), cursor.as_deref(), 500)?;
+        SEEN.with_borrow_mut(|seen| {
+            seen.changed = found.changed.into_iter().map(|entry| entry.id).collect();
+            seen.gone = found.gone;
+            seen.cursor = Some(found.cursor);
+        });
+        Ok(())
+    }
+
+    #[on(platform::READING_ENDED)]
+    fn ended(delivery: Delivery) -> Result<()> {
+        SEEN.with_borrow_mut(|seen| seen.ended.push(delivery.subject.id));
+        Ok(())
+    }
+}
+
+fn folder() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app")
+}
+
+fn heard(app: &mut TestApp) -> Result<Seen> {
+    SEEN.with_borrow_mut(|seen| (seen.changed, seen.gone) = (Vec::new(), Vec::new()));
+    app.deliver_file_events()?;
+    Ok(SEEN.with_borrow(Clone::clone))
+}
+
+fn names(kind: &str) -> Result<Vec<String>> {
+    let found = files::mine(None, Part::of(kind))?;
+    Ok(found.entries.into_iter().map(|entry| entry.name).collect())
+}
+
+fn status<T>(outcome: Result<T>) -> Option<u16> {
+    outcome.err().map(|error| error.kind().status())
+}
+
+#[test]
+fn only_the_kind_a_person_agreed_to_is_read() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    let bill = app.stand_ins().add_file(None, "bill.pdf", b"%PDF bill");
+    app.stand_ins().add_file(None, "sea.jpg", b"sea");
+
+    let before = app.run(|| names("application/pdf"))?;
+    let hidden = app.run(|| files::get(&bill));
+    app.stand_ins()
+        .allow_reading("1", &["application/pdf"], false);
+    let pdfs = app.run(|| names("application/pdf"))?;
+    let pictures = app.run(|| names("image/*"))?;
+    let entry = app.run(|| files::get(&bill))?;
+    let content = app.run(|| files::get(&bill)?.open()?.bytes());
+    let state = app.run(|| files::reading(None))?.state;
+
+    assert!(before.is_empty(), "{before:?}");
+    assert_eq!(status(hidden), Some(404));
+    assert_eq!(pdfs, ["bill.pdf"]);
+    assert!(pictures.is_empty(), "{pictures:?}");
+    assert!(!entry.writable);
+    assert!(content.is_ok(), "{content:?}");
+    assert_eq!(state, ReadingState::Given);
+    Ok(())
+}
+
+#[test]
+fn the_feed_tells_what_is_new_and_what_is_gone_until_it_ends() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    let old = app.stand_ins().add_file(None, "old.pdf", b"old");
+    app.stand_ins()
+        .allow_reading("1", &["application/pdf"], false);
+    let first = heard(&mut app)?;
+
+    let new = app.stand_ins().add_file(None, "new.pdf", b"new");
+    app.stand_ins().write_file(&new, b"newer");
+    let second = heard(&mut app)?;
+    app.stand_ins().remove_file(&old);
+    let third = heard(&mut app)?;
+    let kept = app.run(|| files::still(None, &[old.clone(), new.clone()]))?;
+    app.stand_ins().take_back_reading("1");
+    let last = heard(&mut app)?;
+    let after = app.run(|| files::still(None, std::slice::from_ref(&new)))?;
+
+    assert_eq!(first.changed, std::slice::from_ref(&old));
+    assert_eq!(second.changed, std::slice::from_ref(&new));
+    assert_eq!(third.gone, std::slice::from_ref(&old));
+    assert_eq!(kept, std::slice::from_ref(&new));
+    assert_eq!(last.ended, ["1"]);
+    assert!(after.is_empty(), "{after:?}");
+    Ok(())
+}
+
+#[test]
+fn files_shared_with_a_person_count_only_if_they_said_so() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    let file = app.stand_ins().add_file(None, "theirs.pdf", b"x");
+    app.stand_ins().add_person("2", "Ben");
+    app.stand_ins()
+        .share_file(&file, Grantee::User("2".to_owned()), false);
+
+    app.stand_ins()
+        .allow_reading("2", &["application/pdf"], false);
+    app.sign_in("2", "Ben");
+    let own_only = app.run(|| names("application/pdf"))?;
+    app.stand_ins()
+        .allow_reading("2", &["application/pdf"], true);
+    let with_shared = app.run(|| names("application/pdf"))?;
+    let of_another = app.run(|| files::reading(Some("1")));
+
+    assert!(own_only.is_empty(), "{own_only:?}");
+    assert_eq!(with_shared, ["theirs.pdf"]);
+    assert_eq!(status(of_another), Some(403));
+    Ok(())
+}
