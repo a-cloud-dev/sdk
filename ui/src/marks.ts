@@ -185,7 +185,8 @@ export const marks = several(mark, MARK_LIMITS.marks, 'marks')
 /** On a card one of them may stand at the right end of its line. */
 export const cardMarks = several(markOf({ end: flag }, {}), MARK_LIMITS.marks, 'marks')
 
-const fileId = v.pipe(v.string(), v.regex(/^\d{1,15}$/))
+/** A file of Files, as `FilePicker` names it. */
+export const fileId = v.pipe(v.string(), v.regex(/^\d{1,15}$/))
 
 const place = v.strictObject({ kind: v.literal('place'), file: fileId, hideOnNarrow: flag })
 

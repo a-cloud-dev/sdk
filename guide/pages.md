@@ -333,7 +333,7 @@ definePlugin({ views: { Tasks } })
 | `IconButton` | a button that is only an icon, with a label; `count` puts a number on it, as on comments; `copy` copies the address of this page of the plugin when pressed, or with `{ text }` any words |
 | `Section` | a titled part of a page, with buttons in its head line as `actions` and short `facts` (marks: avatars, chips, texts) beside them. With `onFold` the whole title row opens and closes it: keep `open` as you are told, and say in `short` what a closed one holds, such as `Sprint 3 · Payments and refunds` |
 | `List` | a list, with a text for when it is empty; `loading` shows the shape of its rows while there are none; `aligned` puts the `trailing` marks of all rows into columns, so give every row the same number of marks, an empty text where there is none. Its rows are one stop of Tab: the arrows, Home and End lead through them and Enter opens one, while the buttons inside a row stay stops of their own. `choices` names the marks of its rows that are changed in place, see [Marks chosen in place](#marks-chosen-in-place). `page={{ from, to, total }}` says below the list which rows these are, as on a `Table`, and `onPage` gets `previous` or `next`; send the rows of that page then. Leave `page` out while everything fits on one |
-| `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions, one of which may have a `text`: it is then a button that always stands in the row and the others go into its menu; with `file` it downloads a file of the page; `copy` puts a button on the row that copies this text; `marked` is a list of words (of a search) set off in `title` and `description` wherever one of them begins a word; `checked` puts a box to tick before the row, told with `onCheck(checked)`; send the new value back; `checked="some"` says that only a part of what the row stands for has it, and a press makes it `true`; `strong` says there is something new; `below` stands under the row and belongs to it, such as a question before deleting; for a row whose press opens and closes `below`, `expanded` (`true` or `false`) tells a screen reader which it is; in a list of tiles `lines={2}` gives the description two lines |
+| `ListItem` | one row: title, description, marks before and after it, a link or a press, row actions, one of which may have a `text`: it is then a button that always stands in the row and the others go into its menu; with `file` it downloads a file of the page; `copy` puts a button on the row that copies this text; `marked` is a list of words (of a search) set off in `title` and `description` wherever one of them begins a word; `checked` puts a box to tick before the row, told with `onCheck(checked)`; send the new value back; `checked="some"` says that only a part of what the row stands for has it, and a press makes it `true`; `strong` says there is something new; `below` stands under the row and belongs to it, such as a question before deleting; for a row whose press opens and closes `below`, `expanded` (`true` or `false`) tells a screen reader which it is; `indent`, `onIndent` and `onRename` are for [Subtasks and titles typed in place](#subtasks-and-titles-typed-in-place), `node` and `onRemove` for [A row that is a file](#a-row-that-is-a-file); in a list of tiles `lines={2}` gives the description two lines |
 | `List` with `group`, `id` | rows with an `id` are dragged within and between the lists of one group, also several checked ones (`selectable`); `onMove` says `items`, `list`, `before`; `onAdd` gets the words of a new line |
 | `Print` | what goes on paper: while it is there, the shell opens the print dialog and prints its children under its `title` instead of the page, always light; `onClose` comes afterwards, then take it away. A `Calendar` in it is drawn for paper: a table of a week or a month, a list for a day, the year |
 | `Calendar` | a day, a week, a month, a year or a list of entries: dragged, stretched and drawn by pointer and keys. `entries` have `id`, `title`, `start`, `end` (all day: dates, the end is the day after the last), `signal`, `editable`; an entry is filled with its `signal`, quieter once it is over, an outline while it is `unanswered`, hatched while it is `tentative`; `also` names further signals of the same entry, for one meeting in several calendars, and `check` (`open`, `done`) draws a tick that tells `onCheck`. A time is an instant with a zone (`2026-06-17T08:00:00Z`, `+02:00`), between 1900 and 2200; `end` is not before `start`, and `timeZone` is a zone the person's device knows. Anything else stops the page with a message that names the entry. `onCreate` gets the span drawn or the day pressed, `onChange` `{ id, start, end, allDay, kind, copy }`; the entry stays where it was dropped until you send the entries again. `onDate` moves to another day, `onDay` asks to show one day; `timeZone` and `weekStart` (1 is Monday) default to the person's device and Monday. Its children are a card the shell shows beside the entry opened or the span drawn; `onClose` says it was put away, then draw no children: it comes back only after the person did something. On a phone it covers the page, so one that is there when the page is opened is closed unless `linked`, which says that the address asked for it. The card stands beside the `draft` while there is one and beside `selected` where nothing was pressed, on the side with more room. `days` is the number of days of a `day` view, at most 7, or of a `list`; `onEnd` tells that the end of the list comes into view, then give more `days`. `clock` is `12`, `24` or `auto`, `workHours` may be a list with hours per weekday. On a phone a week shows three days with arrows of its own, `phoneDays` shows more, and `pager={false}` leaves the arrows to your header; a swipe goes on in either. `hourHeight` (24 to 120 pixels, 48 without it) is the height of an hour in a day and a week; with `onZoom`, which gets the new height, the wheel changes it while ctrl or cmd is held, and so does a pinch on a touch pad. The wheel over a month turns to the next or the one before, once for each movement and only when nothing there can scroll that way. A `year` shows twelve small months; `counts` (`{ '2026-06-17': 3 }`) marks the days that have something, `onDay` and `onMonth` get the day or the month pressed. With `sideBySide` a `day` view has a column for each of its `lanes`, under its `name` and a short `note`, with the entries whose `lanes` name it and the rest of its busy times. `menu` is the menu of the `selected` entry, opened with a right click, which selects first; `onChoose` gets `{ id, item }`. `onEdit` is a double click on an entry |
@@ -359,8 +359,8 @@ definePlugin({ views: { Tasks } })
 | `ProgressBar` | how far something is, from 0 to 1 |
 | `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back. `variant="line"` is a line without a box, for the head of a letter: one under the other, `TextField` and `PeopleField` with it have a thin rule between them. `secret` hides what is typed, for a password or a key, with a button to look at it; the browser neither fills it nor offers to save it. Do not send it back in the data of your page, and keep it with `acloud::secrets` |
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
-| `MultiSelectField` | several choices out of options, such as labels; with `onCreate` a field above them finds one, and a name that is not there yet is offered as a new one: make it, then give it back in `options` and in `values`. `compact` is one button as wide as its words, for a row of tools. With `open` your page opens it, such as from a menu or a `Hotkey`: `open={false}` draws nothing, `onClose` asks to close it. For several things at once, see [Labels of several things](#labels-of-several-things) |
-| `DateField` | a day, as `YYYY-MM-DD` or empty |
+| `MultiSelectField` | several choices out of options, such as labels; with `onCreate` a field above them finds one, and a name that is not there yet is offered as a new one: make it, then give it back in `options` and in `values`. `compact` is one button as wide as its words, for a row of tools. With `open` your page opens it, such as from a menu or a `Hotkey`: `open={false}` draws nothing, `onClose` asks to close it. `autoFocus` puts the person into it when it appears. For several things at once, see [Labels of several things](#labels-of-several-things) |
+| `DateField` | a day, as `YYYY-MM-DD` or empty. It is at least 144 pixels wide, 160 for a finger, so that its date is never cut. `autoFocus` puts the person into it when it appears |
 | `TimeField` | a time of day, as `HH:MM` or empty; shown as the person's language does, or as `clock` says (`12`, `24`, `auto`, as in `Calendar`). Typed as `16:00`, `1600` or `4 pm`. `compact` keeps the label for screen readers, for a row that says it already |
 | `MomentPicker` | when something shall happen: to send later, to come back, to be reminded. A button (with `icon`, or its words) opens the named moments of `choices`, each with its day and time beside it, and "Day and time" for any other. A choice is `{ label, at }` with a moment as `toISOString()` writes it, or `{ label, in: 20 }` for so many minutes after the press; what has passed is not shown. With `open` there is no button: your page opens it as a dialog, from a key or a menu, and `onClose` tells that it was closed. `onChoose` gets the moment, always one still to come, and closes it by itself. `clock` as in `TimeField` |
 | `Properties` | rows of a thing, each with its label beside the value |
@@ -689,7 +689,73 @@ definePlugin({ views: { Backlog } })
 `marks` on such a mark says what is drawn while the value is as you sent it, and `choices` on it
 replaces those of the `List` for this row. A press on it neither opens nor drags the row, and the
 arrows lead to the same mark of the next one. Without `onEdit`, and in a list of `tiles`, it is only shown.
-The title is not typed in place: a press on it opens the row.
+The title is typed in place with `onRename`, see below.
+
+### Subtasks and titles typed in place
+
+`onRename` gets the new title of a `ListItem`, never an empty one. A press on the title makes it a
+field; Enter or leaving it keeps what was typed, Escape does not. A row that is opened with `to` or
+`onPress` keeps its press: there F2 and Rename in its menu begin the typing. The row shows the new
+title at once, so send it back.
+
+`indent` puts a row one step in, below the one it belongs to, without a sign. With `onIndent` people
+move it: Shift and the right arrow on the row move it in, Shift and the left arrow out, as in a
+`Tree`, and its menu has both for a finger. `onIndent` gets `true` for in and `false` for out. Leave
+it out for a row that cannot move, such as the first one.
+
+```tsx file=subtasks.tsx
+import { definePlugin, List, ListItem, Page, useState } from '@a-cloud/ui'
+
+const FIRST = [
+  { id: '1', title: 'Repair the crane', below: false },
+  { id: '2', title: 'Order the rope', below: true },
+]
+
+function Subtasks() {
+  const [tasks, setTasks] = useState(FIRST)
+  const change = (id: string, next: object) => setTasks(tasks.map((task) => (task.id === id ? { ...task, ...next } : task)))
+  return (
+    <Page title="Tasks">
+      <List label="Tasks">
+        {tasks.map(({ id, title, below }, at) => (
+          <ListItem key={id} id={id} title={title} indent={below} onRename={(words) => change(id, { title: words })} onIndent={at === 0 ? undefined : (into) => change(id, { below: into })} />
+        ))}
+      </List>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Subtasks } })
+```
+
+### A row that is a file
+
+A `ListItem` with `node`, the id from `FilePicker` as a text, is a file of Files. Its `title` is the
+name, and the sign of its kind stands before it. With the `version` of the file a photo or a film
+shows a small picture instead. A press opens the file, unless you take `onPress`. Its menu has
+"Open in Files", and "Remove" with `onRemove`; nobody is asked, so offer Undo. This is for rows, not
+for a list of `tiles`.
+
+```tsx file=rowfiles.tsx
+import { definePlugin, List, ListItem, Page, useAct } from '@a-cloud/ui'
+
+type File = { node: string; name: string; version: string }
+
+function Files({ files }: { files: File[] }) {
+  const act = useAct()
+  return (
+    <Page title="Berth plan">
+      <List label="Files">
+        {files.map(({ node, name, version }) => (
+          <ListItem key={node} title={name} node={node} version={version} onRemove={() => void act.run('delete', `/files/${node}`)} />
+        ))}
+      </List>
+    </Page>
+  )
+}
+
+definePlugin({ views: { Files } })
+```
 
 ### Comments
 
@@ -753,6 +819,8 @@ them; without a `picture` it stands there with the sign of its kind.
   appears in the open window.
 - **`file`** is the file of the page to download. With it the menu of the file has Download, and
   a press on one that is no picture downloads it, unless you take `onOpen`.
+- **`node`** is the id of a file of Files instead, with its `version` for the small picture. A press
+  opens it there, and its menu has "Open in Files".
 - **`onOpen`** says the `id` of every pressed file, also of a picture. Open a window of your own
   only for those without a `picture`.
 - **`open`** is the `id` of a file whose picture is open large, for one that is named somewhere else

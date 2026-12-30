@@ -13,7 +13,7 @@ import type { Json } from './protocol.ts'
 import { several, shown, sought } from './limits.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
-import { avatarProps, cardMarks, chipProps, colour, iconProps, leadMarks, mark, marks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
+import { avatarProps, cardMarks, chipProps, colour, fileId, iconProps, leadMarks, mark, marks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
 import { LIMITS, mediaType, short, exact, long, flag, key, address, icon, windowSize, gap, upload, date, time, options, nodeId, chosen, toldKeys, ticked, copied, menuItem, wantedFiles, choice, soon, turned, pixels, uploads, picked, action, found, picture, pages, passageId, passage, choices, rowMarks, sorting, count, pageShown, column, row, branch, move, rowKeys } from './values.ts'
 
 export { COPIED_CHARS, LIMITS, PRESSED_KEYS, toldKeys } from './values.ts'
@@ -75,8 +75,8 @@ const controls = {
   ),
   ListItem: component(
     'nodes',
-    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(rowMarks), wrap: flag, oneLine: flag, struck: flag, strong: flag, selected: flag, checked: v.optional(ticked), expanded: flag, lines: v.optional(v.literal(2)), copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
-    { press: v.null(), hold: v.null(), action: key, check: v.boolean(), pick: uploads },
+    { id: v.optional(key), title: short, description: v.optional(short), marked: v.optional(several(sought, 20)), meta: v.optional(short), to: v.optional(address), file: v.optional(key), node: v.optional(fileId), version: v.optional(key), indent: flag, pick: wantedFiles, leading: v.optional(leadMarks), trailing: v.optional(rowMarks), wrap: flag, oneLine: flag, struck: flag, strong: flag, selected: flag, checked: v.optional(ticked), expanded: flag, lines: v.optional(v.literal(2)), copy: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) },
+    { press: v.null(), hold: v.null(), action: key, check: v.boolean(), pick: uploads, rename: v.pipe(exact, v.minLength(1)), indent: v.boolean(), remove: v.null() },
   ),
   Stack: component('nodes', { gap, columns: v.optional(v.picklist([1, 2, 3])), aside: flag }, {}),
   Row: component('nodes', { gap, align: v.optional(v.picklist(['start', 'end', 'between'])), cross: v.optional(v.picklist(['start', 'center', 'end'])), wrap: flag, stays: flag }, {}),
@@ -106,8 +106,8 @@ const controls = {
     { change: long, commit: long },
   ),
   Select: component('none', { label: short, value: exact, options, disabled: flag, search: flag, compact: flag, fit: flag }, { change: exact }),
-  MultiSelectField: component('none', { label: short, values: chosen, some: v.optional(chosen), options, compact: flag, open: flag, disabled: flag }, { change: chosen, turn: v.strictObject({ value: exact, on: v.boolean() }), create: v.pipe(key, v.minLength(1)), close: v.null() }),
-  DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
+  MultiSelectField: component('none', { label: short, values: chosen, some: v.optional(chosen), options, compact: flag, open: flag, disabled: flag, autoFocus: flag }, { change: chosen, turn: v.strictObject({ value: exact, on: v.boolean() }), create: v.pipe(key, v.minLength(1)), close: v.null() }),
+  DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag, autoFocus: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short, to: v.optional(address), copy: v.optional(address) }, {}),
   TimeField: component('none', { label: short, value: time, error: v.optional(short), disabled: flag, clock, compact: flag }, { change: time }),

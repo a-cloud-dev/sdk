@@ -68,6 +68,12 @@ The kit is 0.142.0 at level 138, which comes with a.cloud 0.8.4:
   things at once.
 - `visit('get', path, data, { asks: true })` asks the person first while the page is `unsaved`. Without it nothing changes.
 - `reasonOf(errors, locale, t)` gives the words `useAct` says, for your own `useVisit` and `useCall`.
+- `<ListItem indent />` stands one step in, for a subtask, and `onIndent` lets people move it in and out: with Shift
+  and the right or left arrow on the row, or in its menu.
+- `<ListItem onRename />` types the title where it stands.
+- `<ListItem node="7" version={version} />` is a file of Files: its sign or a small picture, a press opens it, "Open in Files"
+  and with `onRemove` "Remove" are in its menu. A file of `Attachments` takes `node` and `version`, too.
+- `MultiSelectField` and `DateField` have `autoFocus`.
 - `<TextField secret />` is a field for a password.
 - `surface.preview(name, { size })` gives a small picture of one of `files`, as Files shows it.
 - `usePlace()` brings a `Section`, `Stack`, `ListItem` or `Comment` into sight: give it as `place` and call `show()`.

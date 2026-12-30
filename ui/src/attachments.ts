@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { several, shown } from './limits.ts'
+import { fileId } from './marks.ts'
 
 export const ATTACHMENT_LIMITS = { files: 200 }
 
@@ -13,6 +14,8 @@ const file = v.strictObject({
   type: v.optional(v.pipe(v.string(), v.maxLength(127))),
   picture: v.optional(key),
   file: v.optional(key),
+  node: v.optional(fileId),
+  version: v.optional(key),
   note: v.optional(short),
 })
 

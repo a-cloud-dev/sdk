@@ -41,6 +41,8 @@ const OPENED: Record<string, Options> = {
   'search.tsx': { view: 'Inbox' },
   'narrow.tsx': { view: 'Backlog' },
   'backlog.tsx': { view: 'Backlog' },
+  'subtasks.tsx': { view: 'Subtasks' },
+  'rowfiles.tsx': { view: 'Files', data: { files: [{ node: '7', name: 'Quay.jpg', version: 'a1' }] } },
   'passages.tsx': { view: 'Passages' },
   'blocks.tsx': { view: 'Blocks' },
   'together.tsx': { view: 'Draft', data: { id: 1, text: null } },
