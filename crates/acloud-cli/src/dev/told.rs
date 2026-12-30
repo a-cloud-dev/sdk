@@ -78,9 +78,9 @@ mod tests {
 
     #[test]
     fn only_what_is_meant_for_the_author_is_told() {
-        let line = "2027-01-14T10:00:00Z  WARN request{id=1}: acloud::plugin: a begun form only reads: GET /apps/notes/sent failed\n";
+        let line = "2027-01-14T10:00:00Z  WARN request{id=1}: acloud::plugin: a begun form only reads: GET /apps/notes/new failed\n";
 
-        assert_eq!(told(line), Some("GET /apps/notes/sent failed"));
+        assert_eq!(told(line), Some("GET /apps/notes/new failed"));
         assert_eq!(told("2027-01-14T10:00:00Z  WARN acloud: slow\n"), None);
     }
 }

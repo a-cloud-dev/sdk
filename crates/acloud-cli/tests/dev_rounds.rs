@@ -121,7 +121,11 @@ fn a_page_that_writes_while_its_form_is_only_begun_is_named_to_the_author() -> T
 
     assert_eq!(held(&session, "/apps/notes/tidy")?, 500);
 
-    let said = developing.until("GET /apps/notes/tidy failed")?;
-    assert!(said.iter().all(|line| !line.contains("WARN")), "{said:#?}");
+    let said = developing.until("a GET of /apps/notes that is not its form failed")?;
+    assert!(
+        said.iter()
+            .all(|line| !line.contains("WARN") && !line.contains("tidy")),
+        "{said:#?}"
+    );
     developing.interrupt()
 }
