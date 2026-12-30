@@ -9,6 +9,9 @@ use crate::farewell::{GivenTo, Thing};
 use crate::host::{Answer, Fault, FaultKind};
 use crate::identity::Standing;
 
+/// The server lets administrators decide about so many things of one plugin at a time.
+const MOST_LEFT: usize = 1000;
+
 struct Gone {
     given_to: GivenTo,
     things: Vec<Key>,
@@ -21,7 +24,13 @@ pub struct LeftThing {
     pub id: String,
     pub name: String,
     pub size: Option<u64>,
-    is_decided: bool,
+    decision: Option<Decision>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Decision {
+    Given,
+    Delete,
 }
 
 impl LeftThing {
@@ -90,7 +99,10 @@ impl StandIns {
     ) -> Answer<(Vec<Thing>, Option<String>)> {
         let from = after.and_then(|at| at.parse().ok()).unwrap_or(0);
         let things = self.told_of()?.things.iter();
-        let is_left = |thing: &Key| self.farewells.left.iter().any(|one| one.is(thing));
+        let is_left = |thing: &Key| {
+            let mut left = self.farewells.left.iter();
+            left.any(|one| one.is(thing) && one.decision != Some(Decision::Given))
+        };
         let things: Vec<&Key> = things
             .filter(|thing| !self.sharing.is_managed(thing) && !is_left(thing))
             .collect();
@@ -115,6 +127,7 @@ impl StandIns {
         for gone in self.farewells.gone.values_mut() {
             gone.things.retain(|thing| thing != key);
         }
+        self.farewells.left.retain(|one| !one.is(key));
         Ok(())
     }
 
@@ -149,21 +162,42 @@ impl StandIns {
             .retain(|_, entry| !entry.about.iter().any(is_named));
     }
 
-    /// What the plugin left to the administrators and still waits for them.
+    /// What the plugin left to the administrators and still waits for them, also because
+    /// the person who got it is gone before the plugin answered.
     pub fn left(&self) -> Vec<LeftThing> {
-        let waiting = self.farewells.left.iter();
-        waiting.filter(|one| !one.is_decided).cloned().collect()
+        let left = self.farewells.left.iter();
+        left.filter(|one| self.is_waiting(one)).cloned().collect()
+    }
+
+    fn is_waiting(&self, one: &LeftThing) -> bool {
+        let owner = || self.sharing.owner(&(one.kind.clone(), one.id.clone()));
+        match one.decision {
+            None => true,
+            Some(Decision::Given) => owner().is_none(),
+            Some(Decision::Delete) => false,
+        }
+    }
+
+    pub(in crate::testing) fn decision(&self, key: &Key) -> Option<bool> {
+        let found = self.farewells.left.iter().find(|one| one.is(key))?;
+        found.decision.map(|decision| decision == Decision::Given)
     }
 
     pub(in crate::testing) fn decide(&mut self, key: &Key, to: Option<&str>) -> Result<(), String> {
         if to.is_some_and(|to| !self.is_known(to)) {
             return Err("add the person who gets it first".to_owned());
         }
-        let mut left = self.farewells.left.iter_mut();
-        let Some(found) = left.find(|one| one.is(key) && !one.is_decided) else {
+        let left = self.farewells.left.iter();
+        let Some(at) = left
+            .clone()
+            .position(|one| one.is(key) && self.is_waiting(one))
+        else {
             return Err("the plugin left no such thing".to_owned());
         };
-        found.is_decided = true;
+        self.farewells.left[at].decision = Some(match to {
+            Some(_) => Decision::Given,
+            None => Decision::Delete,
+        });
         if let Some(to) = to {
             self.sharing.give(key, to);
         }
@@ -196,14 +230,28 @@ impl StandIns {
             let message = "only a job or an event leaves something to the administrators";
             return Err(Fault::new(FaultKind::Denied, message));
         }
-        self.keep(&(kind.to_owned(), id.to_owned()), name, size)
+        let key = (kind.to_owned(), id.to_owned());
+        let is_left = self.farewells.left.iter().any(|one| one.is(&key));
+        let is_chosen_for = |gone: &Gone| {
+            let to = matches!(&gone.given_to, GivenTo::Person(to) if self.is_known(to));
+            to && gone.things.contains(&key)
+        };
+        if !is_left && self.farewells.gone.values().any(is_chosen_for) {
+            let message = "somebody was chosen to get it";
+            return Err(Fault::new(FaultKind::Conflict, message));
+        }
+        self.keep(&key, name, size)
     }
 
     fn keep(&mut self, key: &Key, name: &str, size: Option<u64>) -> Answer<()> {
-        let mut left = self.farewells.left.iter();
-        if left.any(|one| one.is(key) && one.is_decided && self.sharing.owner(key).is_none()) {
+        let known = self.farewells.left.iter().find(|one| one.is(key));
+        if known.is_some_and(|one| one.decision == Some(Decision::Delete)) {
             let message = "an administrator has already decided";
             return Err(Fault::new(FaultKind::Conflict, message));
+        }
+        if known.is_none() && self.farewells.left.len() >= MOST_LEFT {
+            let message = "administrators have to decide about 1000 things of this app first";
+            return Err(Fault::new(FaultKind::Limit, message));
         }
         self.sharing.keep(key)?;
         self.farewells.left.retain(|one| !one.is(key));
@@ -212,7 +260,7 @@ impl StandIns {
             id: key.1.clone(),
             name: name.split_whitespace().collect::<Vec<_>>().join(" "),
             size,
-            is_decided: false,
+            decision: None,
         });
         self.forget_entries(key);
         Ok(())
@@ -231,7 +279,12 @@ impl StandIns {
 
     pub(super) fn settled(&mut self) -> Answer<()> {
         let key = self.decided()?.clone();
-        if self.sharing.owner(&key).is_none() {
+        let is_given = self.decision(&key) == Some(true);
+        let is_owned = self.sharing.owner(&key).is_some();
+        if is_given && !is_owned {
+            return Ok(());
+        }
+        if self.decision(&key) == Some(false) {
             self.sharing.remove(&key);
             self.forget_entries(&key);
         }

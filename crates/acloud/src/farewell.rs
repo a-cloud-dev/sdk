@@ -108,7 +108,8 @@ impl Farewell {
 
     /// Keeps a thing that nobody else has until an administrator hands it over or has it
     /// deleted, which [`Decided`] tells. They see the name, such as an address, and the
-    /// size in bytes, never what is inside.
+    /// size in bytes, never what is inside. When 1,000 things of the plugin wait for them
+    /// it is a `Limit`: return it, and the event comes again until there is room.
     #[track_caller]
     pub fn leave(&self, thing: &Thing, name: &str, size: impl Into<Option<u64>>) -> Result<()> {
         let of = (thing.kind.as_str(), thing.id.as_str());
@@ -126,8 +127,8 @@ impl Farewell {
 }
 
 /// Leaves something to the administrators outside of a farewell, from a job or an event:
-/// what is not registered, or what nobody has any more. Again with another name or size it
-/// corrects them.
+/// what is not registered, or what nobody has any more and nobody was chosen to get. Again
+/// with another name or size it corrects them.
 #[track_caller]
 pub fn leave_later(thing: &Resource, name: &str, size: impl Into<Option<u64>>) -> Result<()> {
     let of = (thing.kind(), thing.id());
@@ -178,7 +179,8 @@ impl Decided {
     }
 
     /// Who has the thing now. Nobody when it is to be deleted, or when that person is gone
-    /// as well: then `platform::PERSON_REMOVED` comes for them.
+    /// as well. The thing is then among the [`Farewell::things`] of that person, before or
+    /// after this event. Do nothing about it here.
     #[track_caller]
     pub fn new_owner(&self) -> Result<Option<String>> {
         at(host::new_owner(&self.event), Location::caller())

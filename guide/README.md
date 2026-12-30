@@ -362,13 +362,14 @@ mod heard {
     }
 
     fn delete_rows(kind: &str, id: &str) -> Result<()> {
-        if kind == "note" {
-            let note: Id = id.parse()?;
-            acloud::db::statement(r#"DELETE FROM "reminder" WHERE "note" = $1"#)
-                .bind(note)
-                .execute()?;
-            Note::delete(note)?;
+        if kind != "note" {
+            return Err(Error::internal(format!("nothing is deleted for a {kind}")));
         }
+        let note: Id = id.parse()?;
+        acloud::db::statement(r#"DELETE FROM "reminder" WHERE "note" = $1"#)
+            .bind(note)
+            .execute()?;
+        Note::delete(note)?;
         Ok(())
     }
 }
@@ -832,17 +833,27 @@ and `deleted` do what the administrator decided about it.
 `Ok` tells the server that it is done: it ends the row of the administrators, lets a deleted
 thing go and tells the new owner, so send no notification of your own. Until then the
 administrators read that it is being handed over or deleted, and the event comes again: cope
-with a repeat, also when the rows are gone already. Write both handlers if you leave
-anything. They ask the administrator nothing new, but the plugin has to hear
+with a repeat, also when the rows are gone already. A kind your handler does not know is an
+error, not `Ok`, or its rows would stay for ever. Until you answer, an administrator can take
+the decision back. Write both handlers if you leave anything. They ask the administrator nothing new, but the plugin has to hear
 `PERSON_REMOVED` too.
+
+If the new owner is gone for good before you have answered, `new_owner()` is `None`, and the
+thing is among the `things()` of that person when `PERSON_REMOVED` comes for them, before or
+after `handed_over`. What you do not settle there goes to whom their things went, or waits
+for administrators again.
+
+At most 1,000 things of a plugin wait at a time, then `leave` is a `Limit`. Return it with
+`?`: nothing is lost, and the event comes again once there is room.
 
 What was locked before your plugin could do this, a job leaves with
 `farewell::leave_later(&Mailbox::item(id), "rosa@example.org", size)`: a thing that is not
-registered, or that nobody has any more. Called again it corrects the name and the size. No
-page, person or assistant can do that.
+registered, or that nobody has any more and nobody was chosen to get. Called again it corrects the name and the size. No
+page, person, assistant or guest of a server part can do that.
 
 In a test `app.stand_ins().left()` lists what waits, and `app.hand_over_left("note", 1, "9")`
-and `app.delete_left("note", 1)` decide and call your handler. All of this needs
+and `app.delete_left("note", 1)` decide and call your handler. `app.repeat_decision("note", 1)`
+calls it again after it failed. All of this needs
 a.cloud 0.8.4.
 
 #### Afterwards

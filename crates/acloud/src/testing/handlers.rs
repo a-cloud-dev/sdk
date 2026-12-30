@@ -127,6 +127,19 @@ impl TestApp {
         self.decide(&platform::THING_DELETED, (kind, id.to_string()), None)
     }
 
+    /// The plugin hears again what an administrator decided, as it does until its handler
+    /// has returned `Ok`.
+    pub fn repeat_decision(&mut self, kind: &str, id: impl Display) -> Result<()> {
+        let key = (kind.to_owned(), id.to_string());
+        let decision = self.stand_ins.borrow().decision(&key);
+        let name = match decision {
+            Some(true) => platform::THING_HANDED_OVER.name(),
+            Some(false) => platform::THING_DELETED.name(),
+            None => return Err(Error::internal("no decision waits for an answer")),
+        };
+        self.hand_over("platform", name, Subject::new(kind, key.1))
+    }
+
     fn decide<T>(
         &mut self,
         event: &Event<T>,

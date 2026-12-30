@@ -49,7 +49,10 @@ mod heard {
     fn handed_over(thing: Decided) -> Result<()> {
         let owner = thing.new_owner()?;
         acloud::log::info!("{} {} goes to {owner:?}", thing.kind(), thing.id());
-        Ok(())
+        match (thing.id(), owner) {
+            ("13", Some(_)) => Err(Error::invalid("not yet")),
+            _ => Ok(()),
+        }
     }
 
     #[on(platform::THING_DELETED)]
@@ -250,4 +253,55 @@ fn a_job_leaves_what_nobody_has_and_its_deletion_is_confirmed_by_the_handler() -
         "it is still to be deleted"
     );
     Ok(())
+}
+
+fn given_to_ben_without_an_answer(then: GivenTo) -> Result<TestApp> {
+    let mut app = world()?;
+    app.run_job("leave", "13")?;
+    assert!(app.hand_over_left("note", 13, "8").is_err());
+    assert!(left(&mut app).is_empty());
+    app.stand_ins().remove_person("8", then);
+    Ok(app)
+}
+
+#[test]
+fn a_thing_whose_new_owner_goes_before_the_answer_is_left_again() -> Result<()> {
+    let folder = || GivenTo::TeamFolder("3".to_owned());
+    let mut app = given_to_ben_without_an_answer(folder())?;
+    app.deliver(platform::PERSON_REMOVED, "8")?;
+    assert_eq!(left(&mut app), ["note 13 rosa@example.org Some(2048)"]);
+    assert!(app.repeat_decision("note", 13).is_err());
+
+    let mut app = given_to_ben_without_an_answer(folder())?;
+    app.repeat_decision("note", 13)?;
+    assert_eq!(left(&mut app), ["note 13 Locked None"]);
+    app.deliver(platform::PERSON_REMOVED, "8")?;
+    assert_eq!(left(&mut app), ["note 13 rosa@example.org Some(2048)"]);
+    Ok(())
+}
+
+#[test]
+fn a_thing_whose_new_owner_goes_belongs_to_whom_their_things_went() -> Result<()> {
+    let mut app = given_to_ben_without_an_answer(GivenTo::Person("9".to_owned()))?;
+
+    app.deliver(platform::PERSON_REMOVED, "8")?;
+
+    assert!(may(&mut app, "9", 13, "share")?);
+    assert!(left(&mut app).is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_job_leaves_nothing_a_chosen_person_gets_and_no_more_than_the_list_takes() -> Result<()> {
+    let mut app = world()?;
+    app.stand_ins()
+        .remove_person("7", GivenTo::Person("9".to_owned()));
+    assert!(app.run_job("leave", "1").is_err());
+
+    for id in 100..1100 {
+        app.run_job("leave", &id.to_string())?;
+    }
+
+    assert!(app.run_job("leave", "1100").is_err());
+    app.run_job("leave", "100")
 }
