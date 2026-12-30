@@ -85,6 +85,9 @@ fn main() {}
 - Keep `cursor` with what you took from the answer, in your own table. While
   `more` is true, call again. When `anew` is true, forget what you know of this
   person first.
+- `files::picture` draws what Files draws of a picture: JPEG, PNG, WebP, GIF,
+  BMP and TIFF up to 64 MiB and 50 megapixels, turned upright. Any other file
+  has none, and a picture that could not be drawn is not tried again for an hour.
 - `reads.changed` can arrive up to a day late after some changes. Before you show
   what you kept, a text, a face, a title, ask `files::still` for those files and
   leave out the rest.
