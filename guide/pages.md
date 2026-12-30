@@ -2132,6 +2132,19 @@ After a long time away `onSnapshot` brings the whole state instead of the operat
 whether an unanswered batch of yours is in it, so do not send it again blindly: merge it in a way where merging twice
 has no effect, or ask the person.
 
+`onClosed(reason)` says that the room is over. Nothing you still hold goes out through it, so keep unsent work whatever
+the reason is:
+
+| Reason | What happened | What to do |
+|---|---|---|
+| `updated` | the page is older than the cloud expects, mostly because your plugin was updated | keep unsent work, for example in `surface.store`, set `unsaved` on the `Page` until it is kept, and ask the person to load the page again; after the next `join` merge it in |
+| `reverted` | your code took the room back or emptied it | join again and start from the new state; ask the person before you put unsent work on top |
+| `revoked` | the person may no longer read it, or the plugin is off | stop writing and say so; let the person copy what was not sent |
+| `full` | there is no free seat, also not after a second try | say so, keep unsent work, and offer to join again |
+
+`updated` can come long after the update: somebody who worked without a connection hears it when they are back. A
+`RichText` handles every reason by itself.
+
 ## Navigation
 
 The entries in the side bar are in `page/page.json`. They are shown before your

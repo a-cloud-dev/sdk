@@ -1,0 +1,331 @@
+id = "calendar"
+name = "Calendar"
+version = "3.10.0"
+description = "Plan days and weeks, invite people and share calendars."
+min_acloud = "0.8.0"
+category = "productivity"
+icon = "assets/icon.svg"
+runtime = "component"
+entry = "component.wasm"
+
+[capabilities]
+scopes = ["acloud:platform/authorization", "acloud:platform/blobs", "acloud:platform/directory", "acloud:platform/events", "acloud:platform/files", "acloud:platform/http-client", "acloud:platform/identity", "acloud:platform/jobs", "acloud:platform/live", "acloud:platform/mail-submission", "acloud:platform/notifications", "acloud:platform/servers", "acloud:platform/sql"]
+http = ["calendar.google.com", "date.nager.at", "openholidaysapi.org", "outlook.live.com", "outlook.office365.com"]
+
+[config.instance]
+
+[database]
+compatible_from = 6
+
+[names]
+de = "Kalender"
+en = "Calendar"
+
+[summaries]
+de = "Tage und Wochen planen, Personen einladen und Kalender teilen."
+en = "Plan days and weeks, invite people and share calendars."
+
+[descriptions]
+de = """
+Der Kalender, mit dem dein Telefon schon abgleicht, im Browser.
+
+- Tag, Woche, Monat, Jahr und Terminplan, mit zweiter Zeitzone
+- „Mittagessen mit Ben morgen um 12:30“ schreiben, und Ben ist eingeladen
+- Verschieben, verlängern und rückgängig machen mit Maus oder Tastatur
+- Wiederkehrende Termine einmal, ab hier oder alle zusammen ändern
+- Aufgaben neben den Terminen, abgehakt in der Liste oder im Kalender
+- Mehrere Kalender in eigenen Farben, geteilt mit Personen und Gruppen
+- Einladungen mit Antworten, und eine Zeit, die allen passt
+- Sehen, wohin deine Zeit geht, nach Kalender oder Farbe
+- Termine aus einer .ics- oder .csv-Datei mitbringen und alle wieder mitnehmen
+"""
+en = """
+The calendar your phone already syncs with, in the browser.
+
+- Day, week, month, year and schedule, with a second time zone
+- Type "Lunch with Ben tomorrow at 12:30" and Ben is invited
+- Move, stretch and undo with the mouse or the keyboard
+- Repeating events, changed once, from here on or all at once
+- Tasks beside the events, ticked in the list or in the calendar
+- Several calendars in their own colours, shared with people and groups
+- Invitations with answers, and a time that suits everybody
+- See where your time goes, by calendar or colour
+- Bring your events along from an .ics or .csv file, and take them all with you
+"""
+
+[[screenshots]]
+file = "assets/screenshots/week.webp"
+
+[screenshots.alt]
+de = "Eine Woche mit Arbeit, Familie und Sport in eigenen Farben"
+en = "A week with work, family and sports in their own colours"
+
+[[screenshots]]
+file = "assets/screenshots/create.webp"
+
+[screenshots.alt]
+de = "„Coffee with Ben at Casa Verde“ schreiben, und Ort und Gast sind eingetragen"
+en = 'Writing "Coffee with Ben at Casa Verde" fills in the place and the guest'
+
+[[screenshots]]
+file = "assets/screenshots/month-dark.webp"
+
+[screenshots.alt]
+de = "Der Monat in dunklen Farben"
+en = "The month in dark colours"
+
+[[screenshots]]
+file = "assets/screenshots/event.webp"
+
+[screenshots.alt]
+de = "Ein Termin mit Ort, Beschreibung, Benachrichtigungen und Gästen"
+en = "An event with place, description, notifications and guests"
+
+[[screenshots]]
+file = "assets/screenshots/phone.webp"
+
+[screenshots.alt]
+de = "Die nächsten Tage als Liste auf dem Telefon"
+en = "The coming days as a list on a phone"
+
+[[changelog]]
+version = "3.10.0"
+date = "2026-12-28"
+
+[changelog.entries]
+de = ["Termine öffnen sich in einer Leiste neben dem Kalender, und der Kalender bleibt dabei benutzbar. Ein Rechtsklick zeigt das Menü eines Termins, mit deiner Antwort auf eine Einladung.", "Auf dem Telefon öffnen sich drei Tage. Tag, Woche, Monat und Terminplan sind ein Tippen entfernt.", "Ist ein Gast belegt, nennt der Termin die nächste Zeit, die allen passt, und ein Klick übernimmt sie.", "Die Suche zeigt schon beim Tippen alles, was sie findet, mit Farbe und Tag.", "Mehrere Änderungen lassen sich nacheinander rückgängig machen, und ein Termin kommt in einem Schritt in einen anderen Kalender und auf eine andere Zeit.", "Große Kalenderdateien werden bis zum Ende importiert und exportiert, und das Fenster sagt, wie weit es ist."]
+en = ["Events open in a panel beside the calendar, and the calendar stays usable meanwhile. A right click has the menu of an event, with your answer to an invitation.", "A phone opens with three days. Day, week, month and schedule are one tap away.", "When a guest is busy, the event names the next time that works for everyone, and one press takes it.", "The search shows all it finds while you type, each with its colour and its day.", "Several changes can be undone one after the other, and an event goes to another calendar and another time in one step.", "Large calendar files are imported and exported to the end, and the window says how far it is."]
+
+[[changelog]]
+version = "3.9.1"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Die Suche findet auch Aufgaben."]
+en = ["The search finds tasks too."]
+
+[[changelog]]
+version = "3.9.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Aufgaben neben deinem Kalender, mit Datum, Uhrzeit und Wiederholung, auch auf einem Handy, das sie abgleicht."]
+en = ["Tasks beside your calendar, with a date, a time and repeating, also on a phone that syncs them."]
+
+[[changelog]]
+version = "3.8.1"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Eine andere App kann nur die Termine ändern, die sie selbst geplant hat."]
+en = ["Another app can change only the meetings it planned itself."]
+
+[[changelog]]
+version = "3.8.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Hänge Dateien an einen Termin, vom Gerät oder aus Dateien."]
+en = ["Add files to an event, from your device or from Files."]
+
+[[changelog]]
+version = "3.7.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Feiertage aus 204 Ländern, für viele auch nach Region und mit Schulferien.", "Abonniere Kalender von Google, Outlook und anderen Servern über ihre Webadresse."]
+en = ["Holidays of 204 countries, for many also by region and with the school holidays.", "Subscribe to calendars from Google, Outlook and other servers by their web address."]
+
+[[changelog]]
+version = "3.6.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Ein Papierkorb bewahrt gelöschte Termine 30 Tage auf, egal auf welchem Gerät sie gelöscht wurden."]
+en = ["A trash keeps deleted events for 30 days, whichever device they were deleted on."]
+
+[[changelog]]
+version = "3.5.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Die Suche findet Termine auch über Ort, Beschreibung und Gäste, mit mehreren Wörtern in beliebiger Reihenfolge."]
+en = ["The search finds events by place, description and guests too, with several words in any order."]
+
+[[changelog]]
+version = "3.4.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Ein leerer Kalender sagt, wie es losgeht, und nimmt die Termine eines anderen Kalenders aus einer Datei.", "Große Dateien werden schneller und bis zum Ende importiert, und das Jahr öffnet sich auch mit sehr vielen Serien.", "Gäste werden so erinnert, wie sie es im eigenen Kalender eingestellt haben, und Abgesagtes bleibt still.", "Schreib allen Gästen eines Termins eine kurze Nachricht."]
+en = ["An empty calendar says how to start, and takes the events of another calendar from a file.", "Large files are imported faster and to the end, and the year opens with very many series.", "Guests are reminded as set in their own calendar, and what was declined stays silent.", "Write a short message to all guests of an event."]
+
+[[changelog]]
+version = "3.3.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Der Kalender kann Einladungen außerhalb deiner Arbeitszeit für dich ablehnen, mit einer Nachricht."]
+en = ["Calendar can decline invitations outside of your working hours for you, with a message."]
+
+[[changelog]]
+version = "3.2.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Du kannst Gästen erlauben, einen Termin zu ändern: Sie verschieben oder bearbeiten ihn für alle und können es rückgängig machen.", "Heute und die Pfeile stehen links neben dem Monat."]
+en = ["You can allow guests to change an event: they move or edit it for everyone, and can undo it.", "Today and the arrows stand on the left, beside the month."]
+
+[[changelog]]
+version = "3.1.0"
+date = "2026-12-25"
+
+[changelog.entries]
+de = ["Personen in derselben a.cloud laden sich ohne Mailserver ein und antworten einander.", "Zahnrad, Ansichten und Kalender öffnen sich, ohne die Seite neu zu laden.", "Gäste können für ganztägige Termine andere Tage vorschlagen."]
+en = ["People on the same a.cloud invite and answer each other without a mail server.", "The gear, the views and the calendars open without loading the page again.", "Guests can propose other days for whole-day events."]
+
+[[changelog]]
+version = "3.0.0"
+date = "2026-12-23"
+
+[changelog.entries]
+de = ["Kalender ist jetzt eine eigene App, mit Teilen, Einladungen, Suche und Rückgängig."]
+en = ["Calendar is now an app of its own, with sharing, invitations, search and undo."]
+
+[[resources]]
+kind = "calendar"
+actions = ["busy", "view", "edit", "share"]
+to_see = "busy"
+
+[[events]]
+name = "dates-changed"
+subject = "calendar"
+
+[events.text]
+en = "Dates in a calendar changed."
+
+[[subscriptions]]
+source = "platform"
+name = "person.removed"
+
+[[jobs]]
+name = "drop_export"
+
+[[jobs]]
+name = "look_at_feeds"
+every = "5m"
+
+[[jobs]]
+name = "read_again"
+every = "1m"
+
+[[jobs]]
+name = "read_feed"
+
+[[jobs]]
+name = "ring"
+every = "1m"
+
+[[jobs]]
+name = "take_feed"
+
+[[jobs]]
+name = "tidy"
+daily = "03:10"
+
+[peers]
+optional = ["contacts"]
+
+[servers.calendars]
+many = true
+
+[servers.calendars.why]
+de = "Alle dürfen Kalender abonnieren, die auf diesem Server liegen"
+en = "People may subscribe to calendars that stand on this server"
+
+[notifications.added]
+de = "{who} hat {title} in {calendar} eingetragen"
+en = "{who} added {title} to {calendar}"
+
+[notifications.answered]
+de = "{who} hat auf {title} geantwortet"
+en = "{who} answered {title}"
+
+[notifications.cancelled]
+de = "{who} hat {title} abgesagt"
+en = "{who} cancelled {title}"
+
+[notifications.changed]
+de = "{who} hat {title} geändert"
+en = "{who} changed {title}"
+
+[notifications.edited]
+de = "{who} hat {title} in {calendar} geändert"
+en = "{who} changed {title} in {calendar}"
+
+[notifications.forwarded]
+de = "{who} hat {guests} zu {title} eingeladen"
+en = "{who} invited {guests} to {title}"
+
+[notifications.invited]
+de = "{who} hat dich zu {title} eingeladen"
+en = "{who} invited you to {title}"
+
+[notifications.proposed]
+de = "{who} schlägt für {title} eine andere Zeit vor"
+en = "{who} proposes another time for {title}"
+
+[notifications.reminder]
+de = "Gleich: {title}"
+en = "Soon: {title}"
+
+[notifications.removed]
+de = "{who} hat {title} aus {calendar} gelöscht"
+en = "{who} removed {title} from {calendar}"
+
+[notifications.wrote]
+de = "{who}, {title}: {text}"
+en = "{who}, {title}: {text}"
+
+[[serves]]
+path = "/remote.php/dav/calendars"
+
+[serves.name]
+de = "Kalender auf Handys und in anderen Programmen"
+en = "Calendars on phones and other programs"
+
+[[serves]]
+path = "/.well-known/caldav"
+redirect = "/remote.php/dav/"
+
+[serves.name]
+de = "Finden der Kalender über die Adresse des Servers"
+en = "Finding the calendars by the address of the server"
+
+[dav]
+compliance = ["calendar-access", "extended-mkcol", "calendar-auto-schedule"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "calendar-home-set"
+href = ["/remote.php/dav/calendars/{user}/"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "calendar-user-address-set"
+href = ["mailto:{email}"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "schedule-default-calendar-URL"
+href = ["/remote.php/dav/calendars/{user}/personal/"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "schedule-inbox-URL"
+href = ["/remote.php/dav/calendars/{user}/inbox/"]
+
+[[dav.principal]]
+namespace = "urn:ietf:params:xml:ns:caldav"
+name = "schedule-outbox-URL"
+href = ["/remote.php/dav/calendars/{user}/outbox/"]

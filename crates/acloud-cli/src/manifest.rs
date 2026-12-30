@@ -155,6 +155,7 @@ pub struct Manifest {
     pub creates: Vec<Creates>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub begins: Vec<Begins>,
+    #[serde(default)]
     pub reads_all: Vec<ReadsAll>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub serves: Vec<Serve>,

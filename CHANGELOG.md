@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+`onClosed` of a live room can also say `full`: there was no free seat. The type `LiveEnd` names all
+reasons, and `guide/pages.md` says what to do with unsent work for each. Code that lists every
+reason has to add this one. `SurfaceChoice`, one choice of `surface.menu`, is exported from
+`@a-cloud/ui/surface`.
+
 The kit is 0.145.0 at level 141, which comes with a.cloud 0.8.4. What is new since 0.141.0
 follows.
 
