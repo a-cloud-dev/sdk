@@ -127,7 +127,7 @@ out what it did not hand to you.
 Files go only with saving:
 
 - They go once with a press that saves, with the request that names them. What else your app
-  asks or stores in between does not matter, so you may wait for a draft first. The request
+  asks or saves in between does not matter, so you may wait for a draft first. The request
   may take thirty seconds to begin, and the next press ends it.
 - Two requests at once with the same file: the second waits for the first.
 - A press that saves is a `Form` that is submitted, also by its `Button` with `type="submit"`
