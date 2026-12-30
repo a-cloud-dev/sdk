@@ -855,6 +855,10 @@ At most 1,000 things of a plugin wait at a time, then `leave` is a `Limit`. Retu
 `?`: nothing of that person is cleared, also not what you had not come to yet, and the event
 comes again once there is room, at most once a day.
 
+When it comes again, settle all you still want to settle. A handler that then ends well has
+answered: what it passed over and nobody else has is cleared, as always. If your plugin does
+not answer for 7 days, administrators decide about what waits, without a name and a size.
+
 What was locked before your plugin could do this, a job leaves with
 `farewell::leave_later(&Mailbox::item(id), "rosa@example.org", size)`: a thing that is not
 registered, or that nobody has any more and nobody was chosen to get. Called again it corrects the name and the size. No
