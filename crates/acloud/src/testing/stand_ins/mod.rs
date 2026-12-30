@@ -139,6 +139,7 @@ pub struct StandIns {
     made_files: u32,
     pub(super) opened: u32,
     pub(super) background: bool,
+    pub(super) asker: Asker,
     pub(super) network: Network,
     /// Who the plugin is asking for.
     pub(super) acting: String,
@@ -146,6 +147,15 @@ pub struct StandIns {
     pending: Vec<(usize, Effect)>,
     marks: Vec<(usize, Secrets)>,
     open: bool,
+}
+
+/// Calls the cloud treats unlike those of a person or a job.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum Asker {
+    #[default]
+    Usual,
+    Assistant,
+    Webhook,
 }
 
 impl StandIns {

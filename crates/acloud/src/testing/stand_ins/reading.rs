@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{StandIns, StoredFile, watch};
+use super::{Asker, StandIns, StoredFile, watch};
 use crate::Timestamp;
 use crate::blobs::Blob;
 use crate::files::{
@@ -83,7 +83,34 @@ impl StandIns {
         }
     }
 
+    fn declared_to_read(&self) -> Answer<()> {
+        let is_silent = self.declared.as_ref().is_some_and(|one| !one.reads_all());
+        if is_silent {
+            return refused(FaultKind::NotFound, "name the kinds in [[reads_all]]");
+        }
+        Ok(())
+    }
+
+    fn by_consent(&self, named: Option<&str>) -> Answer<String> {
+        if self.asker == Asker::Assistant {
+            return refused(FaultKind::Denied, "an assistant reads nothing this way");
+        }
+        self.declared_to_read()?;
+        self.holder(named)
+    }
+
+    fn agreed(&self, named: Option<&str>) -> Answer<String> {
+        let person = self.by_consent(named)?;
+        if !self.consents.contains_key(&person) {
+            return refused(FaultKind::Denied, "this person has not agreed");
+        }
+        Ok(person)
+    }
+
     fn holder(&self, named: Option<&str>) -> Answer<String> {
+        if self.asker == Asker::Webhook && named.is_some() {
+            return refused(FaultKind::Denied, "a webhook acts for nobody");
+        }
         match (self.background, named) {
             (true, Some(named)) => Ok(named.to_owned()),
             (true, None) => refused(FaultKind::Invalid, "name the person"),
@@ -105,7 +132,7 @@ impl StandIns {
     }
 
     pub(super) fn reading(&self, person: Option<&str>) -> Answer<Reading> {
-        let consent = self.consents.get(&self.holder(person)?);
+        let consent = self.consents.get(&self.by_consent(person)?);
         Ok(Reading {
             state: match consent {
                 Some(_) => ReadingState::Given,
@@ -134,7 +161,11 @@ impl StandIns {
     }
 
     pub(super) fn mine(&self, person: Option<&str>, part: Part<'_>) -> Answer<Listing> {
-        let person = self.holder(person)?;
+        let person = self.agreed(person)?;
+        let consent = self.consents.get(&person);
+        if !consent.is_some_and(|one| one.kinds.iter().any(|kind| kind == part.kind)) {
+            return refused(FaultKind::Denied, "this kind was not agreed to");
+        }
         let mut found: Vec<Entry> = self
             .read_of(&person)
             .filter(|entry| is_of(part.kind, &entry.media_type))
@@ -158,7 +189,7 @@ impl StandIns {
     }
 
     pub(super) fn open_for(&mut self, person: &str, id: &str) -> Answer<Blob> {
-        let person = self.holder(Some(person))?;
+        let person = self.by_consent(Some(person))?;
         let file = self.stored_file(id);
         let Some(blob) = file
             .filter(|file| self.is_read_by(&person, file))
@@ -170,7 +201,14 @@ impl StandIns {
     }
 
     pub(super) fn picture(&self, person: Option<&str>, id: &str) -> Answer<Vec<u8>> {
-        let file = self.reached(&self.holder(person)?, id);
+        let file = match person {
+            Some(named) => {
+                let person = self.by_consent(Some(named))?;
+                let file = self.stored_file(id);
+                file.filter(|file| self.is_read_by(&person, file))
+            }
+            None => self.reached(&self.holder(None)?, id),
+        };
         let Some(file) = file else {
             return refused(FaultKind::NotFound, "there is no such file");
         };
@@ -209,16 +247,10 @@ impl StandIns {
         if self.open {
             return refused(FaultKind::Invalid, "not inside a transaction");
         }
-        let person = self.holder(person)?;
+        let person = self.agreed(person)?;
         let current: Vec<Entry> = self.read_of(&person).collect();
         let Some(consent) = self.consents.get_mut(&person) else {
-            return Ok(Changes {
-                changed: Vec::new(),
-                gone: Vec::new(),
-                cursor: String::new(),
-                more: false,
-                anew: false,
-            });
+            return refused(FaultKind::Denied, "this person has not agreed");
         };
         let is_known = cursor.is_some_and(|cursor| cursor == consent.cursor.to_string());
         if !is_known {

@@ -46,6 +46,26 @@ mod reading {
     }
 }
 
+#[acloud::tools]
+mod assistant {
+    use super::*;
+
+    #[tool(read, about = "List the PDFs the person let the app read.")]
+    fn pdfs() -> Result<String> {
+        names("application/pdf").map(|found| found.join(", "))
+    }
+}
+
+#[acloud::webhooks]
+mod outside {
+    use super::*;
+
+    #[webhook(raw)]
+    fn scan(person: String, _body: Vec<u8>) -> Result<()> {
+        files::mine(Some(&person), Part::of("application/pdf")).map(drop)
+    }
+}
+
 fn folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/app")
 }
@@ -71,20 +91,20 @@ fn only_the_kind_a_person_agreed_to_is_read() -> Result<()> {
     let bill = app.stand_ins().add_file(None, "bill.pdf", b"%PDF bill");
     app.stand_ins().add_file(None, "sea.jpg", b"sea");
 
-    let before = app.run(|| names("application/pdf"))?;
+    let before = app.run(|| names("application/pdf"));
     let hidden = app.run(|| files::get(&bill));
     app.stand_ins()
         .allow_reading("1", &["application/pdf"], false);
     let pdfs = app.run(|| names("application/pdf"))?;
-    let pictures = app.run(|| names("image/*"))?;
+    let pictures = app.run(|| names("image/*"));
     let entry = app.run(|| files::get(&bill))?;
     let content = app.run(|| files::get(&bill)?.open()?.bytes());
     let state = app.run(|| files::reading(None))?.state;
 
-    assert!(before.is_empty(), "{before:?}");
+    assert_eq!(status(before), Some(403));
     assert_eq!(status(hidden), Some(404));
     assert_eq!(pdfs, ["bill.pdf"]);
-    assert!(pictures.is_empty(), "{pictures:?}");
+    assert_eq!(status(pictures), Some(403));
     assert!(!entry.writable);
     assert!(content.is_ok(), "{content:?}");
     assert_eq!(state, ReadingState::Given);
@@ -138,5 +158,68 @@ fn files_shared_with_a_person_count_only_if_they_said_so() -> Result<()> {
     assert!(own_only.is_empty(), "{own_only:?}");
     assert_eq!(with_shared, ["theirs.pdf"]);
     assert_eq!(status(of_another), Some(403));
+    Ok(())
+}
+
+#[test]
+fn an_assistant_and_a_webhook_read_nothing_by_consent() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    app.stand_ins().add_file(None, "bill.pdf", b"bill");
+    app.stand_ins()
+        .allow_reading("1", &["application/pdf"], false);
+
+    let asked = app.tool("pdfs", &acloud::serde_json::json!({}));
+    let reported = app.report("scan", "1", b"");
+    let own = app.run(|| names("application/pdf"))?;
+
+    assert_eq!(status(asked), Some(403));
+    assert_eq!(status(reported), Some(500));
+    assert_eq!(own, ["bill.pdf"]);
+    Ok(())
+}
+
+#[test]
+fn without_consent_reading_is_denied() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    let bill = app.stand_ins().add_file(None, "bill.pdf", b"bill");
+
+    let listed = app.run(|| names("application/pdf"));
+    let fed = app.run(|| files::changes(None, None, 500));
+    app.stand_ins()
+        .allow_reading("1", &["application/pdf"], false);
+    let other_kind = app.run(|| names("image/*"));
+
+    assert_eq!(status(listed), Some(403), "{bill}");
+    assert_eq!(status(fed), Some(403));
+    assert_eq!(status(other_kind), Some(403));
+    Ok(())
+}
+
+#[test]
+fn a_chosen_file_is_not_pictured_in_the_name_of_a_consent() -> Result<()> {
+    let mut app = TestApp::start(folder())?;
+    let sea = app.stand_ins().add_file(None, "sea.jpg", b"sea");
+    app.stand_ins().give_file("1", &sea, false);
+
+    let chosen = app.run(|| files::picture(None, &sea));
+    let named = app.run(|| files::picture(Some("1"), &sea));
+
+    assert!(chosen.is_ok(), "{chosen:?}");
+    assert_eq!(status(named), Some(404));
+    Ok(())
+}
+
+#[test]
+fn a_manifest_without_reads_all_reads_nothing() -> Result<()> {
+    let undeclared = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/declared");
+    let mut app = TestApp::start(undeclared)?;
+    app.stand_ins()
+        .allow_reading("1", &["application/pdf"], false);
+
+    let state = app.run(|| files::reading(None));
+    let listed = app.run(|| names("application/pdf"));
+
+    assert_eq!(status(state), Some(404));
+    assert_eq!(status(listed), Some(404));
     Ok(())
 }

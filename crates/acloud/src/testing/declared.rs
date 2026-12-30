@@ -69,6 +69,8 @@ pub(super) struct Declared {
     #[serde(default)]
     connects: BTreeMap<String, Connects>,
     lookups: Option<serde::de::IgnoredAny>,
+    #[serde(default)]
+    reads_all: Vec<serde::de::IgnoredAny>,
 }
 
 fn refused<T>(message: String) -> Answer<T> {
@@ -215,6 +217,10 @@ impl Declared {
                 "name {host} and port {port} under [connects.{reach}] in plugin.toml"
             ))
         }
+    }
+
+    pub(super) fn reads_all(&self) -> bool {
+        !self.reads_all.is_empty()
     }
 
     pub(super) fn looks_up(&self) -> bool {

@@ -105,6 +105,12 @@ A person can give an agent your tools again, and then it gets at what you
 stored. So in a tool call, ask `files::still` for the files behind your answer:
 for an agent it names only those in the agent's folders.
 
+a.cloud marks a job that an agent caused and keeps consent from it. It cannot
+follow what you write down yourself: a tool can leave a note in your tables, and
+a scheduled job, which nobody marks, reads the note later with the consent. Do
+not let what a tool wrote decide which files such a job reads or what it shows
+of them to the agent.
+
 ## Test it
 
 ```rust,ignore
