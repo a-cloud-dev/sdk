@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+The kit is 0.145.0 at level 141, which comes with a.cloud 0.8.4. What is new since 0.141.0
+follows.
+
 `directory::positions(&["7"])` gives the job titles and departments of people, and
 `profiles::change("7").title("Head of sales").save()` changes them while an administrator
 uses the plugin. `profiles::changeable` says what single sign-on delivers and nobody may
@@ -23,7 +26,17 @@ kind of your own. `<Begin what="event" with={known} />` in another app opens its
 `begin` does it in a `Menu` and in `surface.menu`, `cloud: 'begin'` in a `FileBar`. The form
 gets the values with `useBegun('event')` and shows given files with `<BegunFiles>`. Nothing
 is stored before the person saves, and `acloud-plugin dev` names a route that tries. See
-[Begin something in another app](guide/beginning.md). It needs a cloud that knows kit level 139.
+[Begin something in another app](guide/beginning.md). It needs a cloud that knows kit level 139, which a.cloud 0.8.4 does.
+
+A plugin can ask to read all of a person's files of some kinds, such as all PDFs or photos:
+`[[reads_all]]` in `plugin.toml`, `ReadingRequest` on a page, then `files::mine`, `changes`,
+`still`, `open_for` and `picture`, and the events `reads.changed` and `reading.ended`. See
+`guide/reading.md`. In tests `stand_ins().allow_reading("1", &["application/pdf"], false)`.
+`service::breathe()` lets the running part work longer than one event, and `FileActions`
+can put a file into the trash. All need a cloud from a.cloud 0.8.4.
+
+**Changed:** in tests `add_file` gives a file the media type of its ending for `pdf`, `jpg`,
+`png` and `mp4`.
 
 A handler of `platform::PERSON_REMOVED` can take a `farewell::Farewell`: whom the
 administrator chose (`given_to`), what the person leaves (`things`), and `hand_over` or
@@ -79,7 +92,11 @@ named in the list, as every `.wasm` already had to.
 `package`, `publish` and `check` stop when a file of the package holds the path of your home
 folder, and name the file. The plugin itself is now compiled without that path.
 
-The kit is 0.142.0 at level 138, which comes with a.cloud 0.8.4:
+In the kit:
+
+- `<Begin>`, `<BegunFiles>`, `begin` in a `Menu` and `cloud: 'begin'` in a `FileBar`, see above.
+- `<ReadingRequest />` asks a person whether your plugin may read their files of the kinds in the manifest.
+- `FileActions` takes `trash`.
 
 - `<NavItem stays />` keeps the side bar of a phone open after a press, for an entry that changes the
   side bar itself. One with `pressed` does so without it.

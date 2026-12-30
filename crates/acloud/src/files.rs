@@ -5,9 +5,18 @@
 //! Writing needs a folder or file given for changes, happens outside
 //! transactions, and never from a job or an event handler.
 
+mod reading;
+
 use std::panic::Location;
 
 use serde::Serialize;
+
+#[doc(hidden)]
+pub use reading::Readers;
+pub use reading::{
+    Changes, Part, Reader, Reading, ReadingState, changes, mine, open_for, picture, readers,
+    reading, still,
+};
 
 use crate::blobs::Blob;
 use crate::events::{Delivery, Heard};

@@ -112,6 +112,63 @@ impl files::Host for Journal {
         Ok(blob(&id, "a.txt"))
     }
 
+    fn reading(&mut self, _: Option<String>) -> Answer<files::ReadingGrant> {
+        Ok(files::ReadingGrant {
+            state: files::ReadingState::Given,
+            kinds: vec!["application/pdf".to_owned()],
+            with_shared: false,
+            since: Some(0),
+        })
+    }
+
+    fn readers(&mut self, _: Option<String>, _: u32) -> Answer<files::ReaderPage> {
+        Ok(files::ReaderPage {
+            readers: Vec::new(),
+            next: None,
+        })
+    }
+
+    fn mine(
+        &mut self,
+        _: Option<String>,
+        _: String,
+        _: Option<String>,
+        _: u32,
+        _: bool,
+    ) -> Answer<files::EntryPage> {
+        Ok(files::EntryPage {
+            entries: vec![entry("f1")],
+            next: None,
+        })
+    }
+
+    fn open_for(&mut self, _: String, id: String) -> Answer<types::Blob> {
+        Ok(blob(&id, "a.txt"))
+    }
+
+    fn picture(&mut self, _: Option<String>, _: String) -> Answer<Vec<u8>> {
+        Ok(Vec::new())
+    }
+
+    fn still(&mut self, _: Option<String>, ids: Vec<String>) -> Answer<Vec<String>> {
+        Ok(ids)
+    }
+
+    fn changes(
+        &mut self,
+        _: Option<String>,
+        _: Option<String>,
+        _: u32,
+    ) -> Answer<files::ChangePage> {
+        Ok(files::ChangePage {
+            changed: vec![entry("f1")],
+            gone: Vec::new(),
+            cursor: "1".to_owned(),
+            more: false,
+            anew: false,
+        })
+    }
+
     fn create(&mut self, _: String, name: String, blob: String) -> Answer<files::Entry> {
         self.note(format!("create {name} from {blob}"));
         Ok(entry("f2"))

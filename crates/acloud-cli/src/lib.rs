@@ -30,6 +30,7 @@ mod package_files;
 mod page;
 pub mod project;
 pub mod publish;
+pub mod reads_all;
 pub mod review;
 pub mod schema;
 pub mod stack;

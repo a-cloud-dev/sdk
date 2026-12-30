@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 140
+export const UI_LEVEL = 141
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -78,6 +78,7 @@ Object.assign(SINCE, { 'NavItem.stays': 138, 'Dialog.cancel': 138, 'TextField.se
 Object.assign(SINCE, { 'ListItem.indent': 138, 'ListItem.rename': 138, 'ListItem.node': 138, 'ListItem.version': 138, 'ListItem.remove': 138, 'Attachments.node': 138, 'MultiSelectField.autoFocus': 138, 'DateField.autoFocus': 138 })
 Object.assign(SINCE, { 'Calendar.icon': 138, 'PeopleField.blocked': 138, 'Menu.to': 138, 'FileActions.only': 138 })
 Object.assign(SINCE, { Begin: 139, BegunFiles: 139, 'Menu.begin': 139, 'FileBar.begin': 139 })
+Object.assign(SINCE, { ReadingRequest: 141, 'FileActions.trash': 141 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -158,6 +159,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Table' && choosesIn(props))) names.push('Table.choices')
   if (nodes.some(([, type, props]) => type === 'ListItem' && Array.isArray(props.trailing) && props.trailing.some((mark) => 'key' in mark))) names.push('ListItem.edit')
   if (written.some((props) => props.includes('"copy":{'))) names.push('copy:text')
+  if (nodes.some(([, type, props]) => type === 'FileActions' && JSON.stringify(props.actions ?? []).includes('"trash"'))) names.push('FileActions.trash')
   const menus = nodes.flatMap(([, type, props]) => (type === 'Menu' ? [props.items] : [props.menu ?? []]))
   if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')
   if ([...menus, ...nodes.flatMap(([, type, props]) => (type === 'NavAction' ? [props.items ?? []] : []))].some((items) => JSON.stringify(items).includes('"begin":{'))) names.push('Menu.begin')

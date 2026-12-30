@@ -157,6 +157,18 @@ pub fn bad_opens() -> Failure {
     )
 }
 
+pub fn reading_needs_files() -> Failure {
+    Failure::new("[[reads_all]] needs code that reads files with acloud::files")
+}
+
+pub fn bad_reads_all() -> Failure {
+    Failure::with_fix(
+        "a [[reads_all]] in plugin.toml is not right",
+        "It names up to 16 kinds like \"application/pdf\", \"image/*\", \"video/*\" or \
+         \"audio/*\", each once, and why in English.",
+    )
+}
+
 pub fn bad_creates() -> Failure {
     Failure::with_fix(
         "a [[creates]] in plugin.toml is not right",

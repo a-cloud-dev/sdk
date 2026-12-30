@@ -22,7 +22,7 @@ use crate::{
 };
 use crate::{Error, Result, Subject, Timestamp};
 
-use super::stand_ins::{QueuedJob, StandIns};
+use super::stand_ins::{Asker, QueuedJob, StandIns};
 
 const AGENDA: u32 = 100;
 
@@ -52,7 +52,12 @@ impl TestApp {
             };
             let job = held.jobs.remove(at);
             drop(held);
-            if let Err(error) = self.run_job(&job.name, &job.input) {
+            if job.by_assistant {
+                self.stand_ins.borrow_mut().asker = Asker::Assistant;
+            }
+            let outcome = self.run_job(&job.name, &job.input);
+            self.stand_ins.borrow_mut().asker = Asker::Usual;
+            if let Err(error) = outcome {
                 self.stand_ins.borrow_mut().jobs.push(job);
                 return Err(error);
             }
@@ -74,10 +79,13 @@ impl TestApp {
     /// signature has been checked.
     pub fn report(&mut self, name: &str, about: impl Display, body: &[u8]) -> Result<()> {
         let _installed = self.installed();
-        self.stand_ins.borrow_mut().background = true;
+        let mut held = self.stand_ins.borrow_mut();
+        (held.background, held.asker) = (true, Asker::Webhook);
+        drop(held);
         let about = about.to_string();
         let mut handlers = inventory::iter::<WebhookHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(name, &about, body));
+        self.stand_ins.borrow_mut().asker = Asker::Usual;
         let outcome = outcome.ok_or_else(|| Error::internal("there is no webhook of this name"))?;
         self.over_limit().map_or_else(|| told(outcome), Err)
     }
@@ -86,8 +94,12 @@ impl TestApp {
     pub fn tool(&mut self, name: &str, input: &impl Serialize) -> Result<Outcome> {
         let input = serde_json::to_string(input).map_err(Error::internal)?;
         let _installed = self.installed();
+        let mut held = self.stand_ins.borrow_mut();
+        (held.background, held.asker) = (false, Asker::Assistant);
+        drop(held);
         let mut handlers = inventory::iter::<ToolHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(name, &input));
+        self.stand_ins.borrow_mut().asker = Asker::Usual;
         let outcome = outcome.unwrap_or_else(|| Err(tools::unknown()));
         self.over_limit().map_or(outcome, Err)
     }

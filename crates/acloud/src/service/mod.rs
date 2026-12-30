@@ -47,3 +47,11 @@ pub use workers::Worker;
 
 #[cfg(all(feature = "testing", not(target_family = "wasm")))]
 pub(crate) use runner::Runner;
+
+/// A pause in long work of the running part. It gives the part its time for one
+/// event anew, so a first walk over many files may take longer than one event
+/// may. The part computes no faster than before: it still has its share of the
+/// processor. Events that arrive meanwhile wait for the next turn.
+pub fn breathe() {
+    crate::host::part_breathe();
+}

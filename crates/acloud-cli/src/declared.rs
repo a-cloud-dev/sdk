@@ -13,6 +13,7 @@ use crate::messages::declared as messages;
 use crate::openers::{Creates, Opens};
 use crate::outgoing::{self, Connects, Lookups};
 use crate::project::Project;
+use crate::reads_all::ReadsAll;
 use crate::{Result, messages as general, package_files};
 
 pub const FILE: &str = "plugin.toml";
@@ -177,6 +178,9 @@ pub struct Declared {
     /// What can begin in the plugin with values of another app.
     #[serde(default)]
     pub begins: Vec<Begins>,
+    /// The kinds of all of a person's files it asks to read.
+    #[serde(default)]
+    pub reads_all: Vec<ReadsAll>,
 }
 
 pub(crate) fn is_host(host: &str) -> bool {

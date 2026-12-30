@@ -169,6 +169,10 @@ fn inside(manifest: &Manifest, imports: &[String]) -> Asked {
         let how = if one.write { "changes" } else { "reads" };
         add(Kind::Files, format!("{how} {}", one.extensions.join(" ")));
     }
+    for one in &manifest.reads_all {
+        let kinds = one.kinds.join(" ");
+        add(Kind::Files, format!("asks to read every file of {kinds}"));
+    }
     asked
 }
 
@@ -213,6 +217,7 @@ fn asked(manifest: &Manifest, imports: &[String]) -> Asked {
         opens: _,
         creates: _,
         begins: _,
+        reads_all: _,
         serves: _,
         dav: _,
     } = manifest;

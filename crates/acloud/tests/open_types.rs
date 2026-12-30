@@ -11,6 +11,7 @@ const CLOSED_OR_BUILT_BY_PLUGINS: &[&str] = &[
     "files.rs Grants",
     "files.rs Keep",
     "files.rs Node",
+    "files/reading.rs Part",
     "host/mod.rs Level",
     "http/mod.rs Method",
     "http/mod.rs Page",

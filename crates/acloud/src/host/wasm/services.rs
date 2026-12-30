@@ -10,7 +10,10 @@ use super::{Answer, Fault, FaultKind};
 use crate::blobs::Blob;
 use crate::directory::{Party, PartyKind, Position};
 use crate::farewell::{GivenTo, Thing};
-use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
+use crate::files::{
+    Changes, Entry, EntryKind, FolderGrant, Grants, Keep, Listing, Part, Reader, Readers, Reading,
+    ReadingState,
+};
 use crate::identity::Standing;
 use crate::notifications::Notification;
 use crate::package::File;
@@ -137,6 +140,74 @@ pub(crate) fn file_granted(after: Option<&str>, limit: u32) -> Answer<Grants> {
     Ok(Grants {
         grants: found.grants.into_iter().map(grant).collect(),
         next: found.next,
+    })
+}
+
+fn moment(micros: i64) -> Timestamp {
+    Timestamp::from_unix_micros(micros)
+}
+
+pub(crate) fn file_reading(person: Option<&str>) -> Answer<Reading> {
+    let found = wit_files::reading(person)?;
+    Ok(Reading {
+        state: match found.state {
+            wit_files::ReadingState::NotAsked => ReadingState::NotAsked,
+            wit_files::ReadingState::Refused => ReadingState::Refused,
+            wit_files::ReadingState::Given => ReadingState::Given,
+            wit_files::ReadingState::SwitchedOff => ReadingState::SwitchedOff,
+        },
+        kinds: found.kinds,
+        with_shared: found.with_shared,
+        since: found.since.map(moment),
+    })
+}
+
+pub(crate) fn file_readers(after: Option<&str>, limit: u32) -> Answer<Readers> {
+    let found = wit_files::readers(after, limit)?;
+    let reader = |one: wit_files::Reader| Reader {
+        person: one.person,
+        kinds: one.kinds,
+        with_shared: one.with_shared,
+        since: moment(one.since),
+    };
+    Ok(Readers {
+        readers: found.readers.into_iter().map(reader).collect(),
+        next: found.next,
+    })
+}
+
+pub(crate) fn file_mine(person: Option<&str>, part: Part<'_>) -> Answer<Listing> {
+    let found = wit_files::mine(person, part.kind, part.after, part.limit, part.newest_first)?;
+    Ok(Listing {
+        entries: found.entries.into_iter().map(entry).collect(),
+        next: found.next,
+    })
+}
+
+pub(crate) fn file_open_for(person: &str, id: &str) -> Answer<Blob> {
+    Ok(blob(wit_files::open_for(person, id)?))
+}
+
+pub(crate) fn file_picture(person: Option<&str>, id: &str) -> Answer<Vec<u8>> {
+    Ok(wit_files::picture(person, id)?)
+}
+
+pub(crate) fn file_still(person: Option<&str>, ids: &[String]) -> Answer<Vec<String>> {
+    Ok(wit_files::still(person, ids)?)
+}
+
+pub(crate) fn file_changes(
+    person: Option<&str>,
+    cursor: Option<&str>,
+    limit: u32,
+) -> Answer<Changes> {
+    let found = wit_files::changes(person, cursor, limit)?;
+    Ok(Changes {
+        changed: found.changed.into_iter().map(entry).collect(),
+        gone: found.gone,
+        cursor: found.cursor,
+        more: found.more,
+        anew: found.anew,
     })
 }
 

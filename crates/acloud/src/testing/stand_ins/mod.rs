@@ -16,6 +16,7 @@ mod outward;
 mod package;
 mod pictures;
 mod profiles;
+mod reading;
 mod seen;
 mod services;
 mod sharing;
@@ -57,6 +58,7 @@ pub struct QueuedJob {
     pub input: String,
     pub run_at: Option<Timestamp>,
     pub key: Option<String>,
+    pub(super) by_assistant: bool,
 }
 
 pub(super) struct StoredBlob {
@@ -136,6 +138,7 @@ pub struct StandIns {
     uploads: Vec<(String, String, Vec<u8>)>,
     files: Vec<StoredFile>,
     given: Vec<files::Given>,
+    consents: BTreeMap<String, reading::Consent>,
     told: Vec<watch::Told>,
     made_files: u32,
     pub(super) opened: u32,
@@ -144,6 +147,7 @@ pub struct StandIns {
     pub(super) is_by_hand: bool,
     /// Another plugin is asking.
     pub(super) is_called: bool,
+    pub(super) asker: Asker,
     pub(super) network: Network,
     /// Who the plugin is asking for.
     pub(super) acting: String,
@@ -151,6 +155,15 @@ pub struct StandIns {
     pending: Vec<(usize, Effect)>,
     marks: Vec<(usize, Secrets)>,
     open: bool,
+}
+
+/// Calls the cloud treats unlike those of a person or a job.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum Asker {
+    #[default]
+    Usual,
+    Assistant,
+    Webhook,
 }
 
 impl StandIns {

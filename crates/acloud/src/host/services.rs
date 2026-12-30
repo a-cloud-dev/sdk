@@ -7,7 +7,7 @@ use crate::blobs::Blob;
 use crate::directory::{Party, Position};
 use crate::farewell::{GivenTo, Thing};
 use crate::fetch::{Reply, Request};
-use crate::files::{Entry, Grants, Keep, Listing};
+use crate::files::{Changes, Entry, Grants, Keep, Listing, Part, Readers, Reading};
 use crate::http::Method;
 use crate::identity::Standing;
 use crate::notifications::Notification;
@@ -73,6 +73,32 @@ pub trait Services {
         not_offered()
     }
     fn file_open(&mut self, _id: &str) -> Answer<Blob> {
+        not_offered()
+    }
+    fn file_reading(&mut self, _person: Option<&str>) -> Answer<Reading> {
+        not_offered()
+    }
+    fn file_readers(&mut self, _after: Option<&str>, _limit: u32) -> Answer<Readers> {
+        not_offered()
+    }
+    fn file_mine(&mut self, _person: Option<&str>, _part: Part<'_>) -> Answer<Listing> {
+        not_offered()
+    }
+    fn file_open_for(&mut self, _person: &str, _id: &str) -> Answer<Blob> {
+        not_offered()
+    }
+    fn file_picture(&mut self, _person: Option<&str>, _id: &str) -> Answer<Vec<u8>> {
+        not_offered()
+    }
+    fn file_still(&mut self, _person: Option<&str>, _ids: &[String]) -> Answer<Vec<String>> {
+        not_offered()
+    }
+    fn file_changes(
+        &mut self,
+        _person: Option<&str>,
+        _cursor: Option<&str>,
+        _limit: u32,
+    ) -> Answer<Changes> {
         not_offered()
     }
     fn file_create(&mut self, _folder: &str, _name: &str, _blob: &str) -> Answer<Entry> {
@@ -322,6 +348,12 @@ forward! {
     file_get(id: &str) -> Entry;
     file_children(folder: Option<&str>, after: Option<&str>, limit: u32) -> Listing;
     file_open(id: &str) -> Blob;
+    file_reading(person: Option<&str>) -> Reading;
+    file_readers(after: Option<&str>, limit: u32) -> Readers;
+    file_mine(person: Option<&str>, part: Part<'_>) -> Listing;
+    file_open_for(person: &str, id: &str) -> Blob;
+    file_picture(person: Option<&str>, id: &str) -> Vec<u8>;
+    file_still(person: Option<&str>, ids: &[String]) -> Vec<String>;
     file_create(folder: &str, name: &str, blob: &str) -> Entry;
     file_granted(after: Option<&str>, limit: u32) -> Grants;
     file_replace(id: &str, blob: &str, version: &str, keep: Keep) -> Entry;
@@ -376,6 +408,17 @@ pub(crate) fn set_position(
     refuse_reading()?;
     service((person, title, department), |services| {
         services.set_position(person, title, department)
+    })
+}
+
+pub(crate) fn file_changes(
+    person: Option<&str>,
+    cursor: Option<&str>,
+    limit: u32,
+) -> Answer<Changes> {
+    refuse_reading()?;
+    service((person, cursor, limit), |services| {
+        services.file_changes(person, cursor, limit)
     })
 }
 

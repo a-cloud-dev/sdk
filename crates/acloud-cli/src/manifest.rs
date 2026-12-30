@@ -15,6 +15,7 @@ use crate::listing::{Change, Listing, Screenshot, Translated};
 use crate::openers::{Creates, Opens};
 use crate::outgoing::{Connects, Lookups};
 use crate::project::Project;
+use crate::reads_all::ReadsAll;
 use crate::{Result, messages, surfaces, tools};
 
 /// The first a.cloud that offers everything in `wit/` and in the kit, but for
@@ -148,6 +149,7 @@ pub struct Manifest {
     pub creates: Vec<Creates>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub begins: Vec<Begins>,
+    pub reads_all: Vec<ReadsAll>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub serves: Vec<Serve>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -336,6 +338,7 @@ pub fn derive(
         opens: declared.opens,
         creates: declared.creates,
         begins: declared.begins,
+        reads_all: declared.reads_all,
         serves: declared.serves,
         dav: declared.dav,
     }
@@ -396,6 +399,7 @@ mod tests {
             first(&["acloud:service/connections@0.1.0#send-secret"]),
             "0.9.0"
         );
+        assert_eq!(first(&["acloud:platform/files@0.1.0#still"]), "0.8.4");
         assert_eq!(first(&["other:plugin/api@0.1.0#send-secret"]), MIN_ACLOUD);
         let both = [
             "acloud:service/connections@0.1.0#send-secret",

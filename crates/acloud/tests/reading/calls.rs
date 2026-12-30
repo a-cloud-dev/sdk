@@ -73,6 +73,7 @@ fn content(function: &str) -> Result<()> {
         "replace" => files::replace("1", &blob, "v").map(drop),
         "replace-end" => files::replace_end("1", 1, &blob, "v").map(drop),
         "set-preview" => files::set_preview("1", &blob, "v"),
+        "changes" => files::changes(None, None, 1).map(drop),
         "changed" => live::changed(&thing()),
         "changed-all" => live::changed_all(&[&thing()]),
         "clear" => thing().live().clear(),

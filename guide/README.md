@@ -477,6 +477,12 @@ What happens here:
 - A job gets a constant of its name, `work::REMIND`. With `.key(..)`, a second
   run replaces the first. A job may run twice, so it must cope with that. A job
   marked `#[job(every = "1h")]` or `#[job(daily = "03:00")]` also runs on its own.
+- What an assistant plans is a job of its own, even under the same key. Planning
+  again and `cancel` reach only the runs planned the same way: by the assistant,
+  or by a person and your app. So after an assistant planned a reminder and the
+  person moved it, two runs wait, and cancelling one leaves the other. Read in
+  the handler what is due now, do nothing if it is no longer due or already done,
+  and note that it is done in the same transaction.
 - A page handler shows a view of your page by name, sends the person elsewhere or
   says which field is wrong. `Overview` is the view `Overview` of your page.
 
@@ -563,6 +569,8 @@ for example because they read something, name them:
 `acloud::live::changed(&Subject::person(&id))?`. Only their pages ask again.
 
 The files a person has in Files are reached through [`acloud::files`](files.md).
+To read all of a person's PDFs or photos, see [Read all files of a
+kind](reading.md).
 
 Other servers and their keys are [`acloud::fetch`](outside.md). A plugin that takes
 connections itself, from devices or mail programs, has [a part that keeps

@@ -27,7 +27,11 @@ impl StandIns {
         let Some(name) = self.stored_file(id).map(|file| file.entry.name.clone()) else {
             return;
         };
-        let blob = self.new_blob(&name, "application/octet-stream", content.to_vec());
+        let media = self
+            .stored_file(id)
+            .map(|file| file.entry.media_type.clone());
+        let media = media.unwrap_or_default();
+        let blob = self.new_blob(&name, &media, content.to_vec());
         if let Some(file) = self.files.iter_mut().find(|file| file.entry.id == id) {
             file.save(blob, None);
         }
@@ -36,6 +40,7 @@ impl StandIns {
 
     /// A person deletes a file, or a folder with what is in it.
     pub fn remove_file(&mut self, id: &str) {
+        self.tell_readers(id);
         let inside: Vec<(String, &'static str, Vec<String>)> = self
             .files
             .iter()
@@ -69,6 +74,7 @@ impl StandIns {
     }
 
     pub(super) fn noticed(&mut self, id: &str) {
+        self.tell_readers(id);
         let Some(file) = self.stored_file(id) else {
             return;
         };
@@ -112,7 +118,13 @@ impl StandIns {
     }
 }
 
-fn tell(told: &mut Vec<Told>, name: &'static str, kind: &'static str, id: &str, root: &str) {
+pub(super) fn tell(
+    told: &mut Vec<Told>,
+    name: &'static str,
+    kind: &'static str,
+    id: &str,
+    root: &str,
+) {
     told.retain(|one| one.id != id || (one.name != name && one.name != "file.changed"));
     told.push(Told {
         name,
