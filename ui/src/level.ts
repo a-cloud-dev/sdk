@@ -6,6 +6,8 @@ export const UI_LEVEL = 139
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
+export const ASKS_LEVEL = 138
+export const SHOW_LEVEL = 138
 export const UNTOLD_LEVEL = 13
 
 const SINCE: Record<string, number> = { Table: 14, Callout: 14, NameField: 14, 'ListItem.file': 14, TitleField: 14, Tree: 14, 'Page.width': 14, 'Button.stretch': 14, 'icon:file': 14, 'Tree.actions': 15, 'List.id': 16, 'List.group': 16, 'List.selectable': 16, 'List.selected': 16, 'List.add': 16, 'ListItem.id': 16, 'FilePicker.kind': 16, 'FilePicker.write': 16, 'FilePicker.accept': 16, 'Hotkey.mod': 18, 'Table.current': 18, 'Table.below': 18 }
@@ -72,6 +74,7 @@ SINCE['ListItem.signOnNarrow'] = 131
 SINCE['MultiSelectField.create'] = 132
 SINCE.MomentPicker = 133
 Object.assign(SINCE, { 'Surface.content': 134, 'Surface.most': 134, 'List.page': 135, 'ListItem.wrap': 136, 'Select.fit': 136 })
+Object.assign(SINCE, { 'NavItem.stays': 138, 'Dialog.cancel': 138, 'TextField.secret': 138, 'MultiSelectField.some': 138, 'MultiSelectField.compact': 138, 'MultiSelectField.open': 138, 'MultiSelectField.turn': 138, 'MultiSelectField.close': 138 })
 Object.assign(SINCE, { Begin: 139, BegunFiles: 139, 'Menu.begin': 139, 'FileBar.begin': 139 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
@@ -97,9 +100,10 @@ const WORDS = {
 }
 
 export function missing(nodes: readonly WireNode[], level: number): string | null {
+  const written = nodes.map(([, , props]) => JSON.stringify(props))
   const names = nodes.flatMap(([, type, props]) => [type, ...Object.keys(props).map((prop) => `${type}.${prop}`)])
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"file"'))) names.push('icon:file')
-  if (nodes.some(([, type, props]) => type === 'Tree' && JSON.stringify(props).includes('"actions"'))) names.push('Tree.actions')
+  if (written.some((props) => props.includes('"icon":"file"'))) names.push('icon:file')
+  if (nodes.some(([, type, props]) => type === 'Tree' && Array.isArray(props.nodes) && props.nodes.some((node) => 'actions' in node))) names.push('Tree.actions')
   if (nodes.some(([, type, props]) => type === 'Hotkey' && String(props.keys).startsWith('mod+'))) names.push('Hotkey.mod')
   if (nodes.some(([, type, props]) => type === 'Hotkey' && /^[A-Z#!*[\]_]( |$)/.test(String(props.keys)))) names.push('Hotkey.signs')
   if (nodes.some(([, type, props]) => type === 'Hotkey' && /^\+|\+[zp]$/.test(String(props.keys)))) names.push('Hotkey.edits')
@@ -107,12 +111,12 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"below":'))) names.push('Table.below')
   if (nodes.some(([, type, props]) => type === 'Table' && JSON.stringify(props).includes('"edit":true'))) names.push('Table.edit')
   if (nodes.some(([, type, props]) => type === 'Board' && JSON.stringify(props.cards).includes('"signal":'))) names.push('Board.cardSignal')
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"kind":"dots"'))) names.push('mark:dots')
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"kind":"date"'))) names.push('mark:date')
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"comment"'))) names.push('icon:comment')
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"phone"'))) names.push('icon:phone')
+  if (written.some((props) => props.includes('"kind":"dots"'))) names.push('mark:dots')
+  if (written.some((props) => props.includes('"kind":"date"'))) names.push('mark:date')
+  if (written.some((props) => props.includes('"icon":"comment"'))) names.push('icon:comment')
+  if (written.some((props) => props.includes('"icon":"phone"'))) names.push('icon:phone')
   if (nodes.some(([, type, props]) => type !== 'Ribbon' && RIBBON_ICON.test(JSON.stringify(props)))) names.push('icon:ribbon')
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"filled":true'))) names.push('mark:filled')
+  if (written.some((props) => props.includes('"filled":true'))) names.push('mark:filled')
   if (nodes.some(([, type, props]) => type === 'Callout' && props.tone === 'success')) names.push('Callout.success')
   if (nodes.some(([, type, , events]) => type === 'Banner' && events.length > 0)) names.push('Banner.choose')
   if (nodes.some(([, type, props]) => (type === 'Avatar' && ('file' in props || 'size' in props)) || /"kind":"avatar"[^}]*"(file|size)":/.test(JSON.stringify(props)))) names.push('mark:avatar.picture')
@@ -124,10 +128,10 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, , events]) => type === 'Attachments' && events.includes('close'))) names.push('Attachments.close')
   if (nodes.some(([, type, props]) => type === 'Chart' && props.kind === 'ring')) names.push('Chart.ring')
   if (nodes.some(([, type, props]) => type === 'FilePicker' && props.write === 'needed')) names.push('FilePicker.needed')
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"tinted":true'))) names.push('StatusChip.tinted')
-  if (nodes.some(([, , props]) => ACTION_ICON.test(JSON.stringify(props)))) names.push('icon:actions')
-  if (nodes.some(([, , props]) => FILE_ICON.test(JSON.stringify(props)))) names.push('icon:files')
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"icon":"restore"'))) names.push('icon:restore')
+  if (written.some((props) => props.includes('"tinted":true'))) names.push('StatusChip.tinted')
+  if (written.some((props) => ACTION_ICON.test(props))) names.push('icon:actions')
+  if (written.some((props) => FILE_ICON.test(props))) names.push('icon:files')
+  if (written.some((props) => props.includes('"icon":"restore"'))) names.push('icon:restore')
   if (nodes.some(([, type, props]) => type !== 'FileBar' && TYPE_ICON.test(JSON.stringify(props)))) names.push('icon:types')
   if (nodes.some(([, type, , , children]) => type === 'ListItem' && children.length > 0)) names.push('ListItem.below')
   if (nodes.some(([, , props]) => JSON.stringify(props.actions ?? []).includes('"primary":true'))) names.push('SidePanel.primary')
@@ -141,15 +145,16 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (nodes.some(([, type, , events]) => type === 'Calendar' && ['edit', 'choose', 'month'].some((event) => events.includes(event)))) names.push('Calendar.edit')
   if (nodes.some(([, type, , events]) => type === 'Calendar' && events.includes('end'))) names.push('Calendar.end')
   if (nodes.some(([, type, , events]) => type === 'MultiSelectField' && events.includes('create'))) names.push('MultiSelectField.create')
+  for (const event of ['turn', 'close']) if (nodes.some(([, type, , events]) => type === 'MultiSelectField' && events.includes(event))) names.push(`MultiSelectField.${event}`)
   if (nodes.some(([, type, , events]) => type === 'ListItem' && events.includes('hold'))) names.push('ListItem.hold')
   if (nodes.some(([, type, props]) => type === 'Notice' && /"to":/.test(JSON.stringify(props.actions ?? [])))) names.push('Notice.to')
-  for (const icon of ['smile', 'muted']) if (nodes.some(([, , props]) => JSON.stringify(props).includes(`"icon":"${icon}"`))) names.push(`icon:${icon}`)
+  for (const icon of ['smile', 'muted']) if (written.some((props) => props.includes(`"icon":"${icon}"`))) names.push(`icon:${icon}`)
   if (nodes.some(([, type, props]) => type === 'Board' && JSON.stringify(props.cards).includes('"end":true'))) names.push('mark:end')
   if (nodes.some(([, type, props]) => type === 'RichText' && props.tools === 'marked')) names.push('tools:marked')
   if (nodes.some(([, , props]) => props.checked === 'some')) names.push('checked:some')
   if (nodes.some(([, type, props]) => type === 'Table' && choosesIn(props))) names.push('Table.choices')
   if (nodes.some(([, type, props]) => type === 'ListItem' && Array.isArray(props.trailing) && props.trailing.some((mark) => 'key' in mark))) names.push('ListItem.edit')
-  if (nodes.some(([, , props]) => JSON.stringify(props).includes('"copy":{'))) names.push('copy:text')
+  if (written.some((props) => props.includes('"copy":{'))) names.push('copy:text')
   const menus = nodes.flatMap(([, type, props]) => (type === 'Menu' ? [props.items] : [props.menu ?? []]))
   if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')
   if ([...menus, ...nodes.flatMap(([, type, props]) => (type === 'NavAction' ? [props.items ?? []] : []))].some((items) => JSON.stringify(items).includes('"begin":{'))) names.push('Menu.begin')
@@ -158,7 +163,7 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (menus.some((items) => JSON.stringify(items).includes('"keys":'))) names.push('Menu.keys')
   if (nodes.some(([, type, props]) => type === 'Page' && JSON.stringify(props.search ?? {}).includes('"hits":'))) names.push('Page.hits')
   if (nodes.some(([, type, props]) => (type === 'Menu' || type === 'NavAction') && JSON.stringify(props.items ?? []).includes('"file":{'))) names.push('Menu.file')
-  if (nodes.some(([, , props]) => SHEET_ICON.test(JSON.stringify(props)))) names.push('icon:sheets')
+  if (written.some((props) => SHEET_ICON.test(props))) names.push('icon:sheets')
   const spacers = new Set(nodes.flatMap(([id, type]) => (type === 'Spacer' ? [id] : [])))
   if (nodes.some(([, type, , , children]) => type === 'AppHeader' && children.some((child) => typeof child === 'number' && spacers.has(child)))) names.push('AppHeader.actions')
   nodes.forEach(([, type, props]) => {

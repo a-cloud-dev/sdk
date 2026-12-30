@@ -1,90 +1,23 @@
+import * as v from 'valibot'
 import { accessEvents, accessProps } from './access.ts'
-import { beginEntry, beginProps, begunFilesEvents, begunFilesProps } from './begin.ts'
+import { beginProps, begunFilesEvents, begunFilesProps } from './begin.ts'
 import { attachmentEvents, attachmentProps } from './attachments.ts'
 import { reactionEvents, reactionProps } from './reactions.ts'
 import { calendarEvents, calendarProps, clock, instant, shownDay, weekday } from './calendar.ts'
-import * as v from 'valibot'
 import { chartEvents, chartProps } from './chart.ts'
-import { isDay } from './day.ts'
 import { peopleEvents, peopleProps } from './people.ts'
 import { ribbonEvents, ribbonProps, ribbonStateProps } from './ribbon.ts'
 import { fileBarEvents, fileBarProps, fileBarStateProps, pageSearch } from './filebar.ts'
 import { graphEvents, graphProps } from './graph.ts'
 import { colourFieldEvents, colourFieldProps, sectionActions, timelineEvents, timelineProps } from './timeline.ts'
 import type { Json } from './protocol.ts'
-import { link, several, shown, sought } from './limits.ts'
+import { several, shown, sought } from './limits.ts'
 import { doc } from './doc.ts'
 import { UI_LEVEL } from './level.ts'
-import { avatarProps, cardMarks, chipProps, colour, iconProps, ICONS, leadMarks, mark, marks, MARK_LIMITS, trailMark, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
+import { avatarProps, cardMarks, chipProps, colour, iconProps, leadMarks, mark, marks, progressProps, SIGNALS, momentProps, tagProps, tones } from './marks.ts'
+import { LIMITS, mediaType, short, exact, long, flag, key, address, icon, windowSize, gap, upload, date, time, options, nodeId, chosen, toldKeys, ticked, copied, menuItem, wantedFiles, choice, soon, turned, pixels, uploads, picked, action, found, picture, pages, passageId, passage, choices, rowMarks, sorting, count, pageShown, column, row, branch, move, rowKeys } from './values.ts'
 
-/** The longest text a press may put on the clipboard. */
-export const COPIED_CHARS = 100_000
-export const LIMITS = { options: 500, columns: 20, cards: 2000, files: 20, tabs: 20, lanes: 100, limit: 9999, chosen: 100, entries: 50, actions: 5, images: 100, hits: 20, rows: 2000, branches: 2000 }
-
-const mediaType = v.pipe(v.string(), v.maxLength(127), v.regex(/^[\w.+-]+\/([\w.+-]+|\*)$/))
-const short = shown(500)
-const exact = v.pipe(v.string(), v.maxLength(500))
-const long = v.pipe(v.string(), v.maxLength(20_000))
-const flag = v.optional(v.boolean())
-const key = v.pipe(v.string(), v.maxLength(200))
-const address = link
-const icon = v.picklist(ICONS)
-const windowSize = v.picklist(['small', 'normal', 'large'])
-const gap = v.optional(v.picklist([0, 1, 2, 3, 4, 6]))
-const upload = v.strictObject({ id: key, name: exact, size: v.pipe(v.number(), v.integer(), v.minValue(0)) })
-
-const isDate = (value: string): boolean => value === '' || isDay(value)
-const date = v.pipe(v.string(), v.maxLength(10), v.check(isDate, 'not a date'))
-const time = v.pipe(v.string(), v.regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/, 'not a time of day'))
-const option = v.strictObject({ value: exact, label: short, signal: v.optional(v.picklist(SIGNALS)), mark: v.optional(mark) })
-const options = several(option, LIMITS.options)
-
-/** The keys a page may take; any other can only be told. */
-export const PRESSED_KEYS = /^(escape|(mod\+(shift\+)?)?enter|mod\+(shift\+)?z|mod\+p|[a-zA-Z0-9/?.,#!*[\]_+]( [a-z0-9])?)$/
-
-const nodeId = v.pipe(v.number(), v.integer(), v.minValue(1))
-const chosen = v.pipe(v.array(exact), v.maxLength(LIMITS.chosen))
-export const toldKeys = v.pipe(v.string(), v.regex(/^((mod\+)?((alt\+)?(shift\+)?|shift\+alt\+)(enter|escape|tab|space|delete|arrows|up|down|left|right|f\d{1,2}|[^\s+])|\+)( [a-z0-9])?$/, 'not a key'))
-const ticked = v.union([v.boolean(), v.literal('some')])
-/** A path of the plugin is copied as the whole link, `{ text }` as it stands, whatever it begins with. */
-const copied = v.optional(v.union([address, v.strictObject({ text: v.pipe(v.string(), v.maxLength(COPIED_CHARS)) })]))
-const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: copied }
-const menuItem = v.union([v.strictObject({ ...menuEntry, items: v.optional(several(v.union([v.strictObject(menuEntry), beginEntry]), LIMITS.entries, 'menu')) }), beginEntry])
-const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multiple: flag }))
-const choosing = { ...menuEntry, file: wantedFiles }
-const choice = v.union([v.strictObject({ ...choosing, items: v.optional(several(v.union([v.strictObject(choosing), beginEntry]), LIMITS.entries, 'menu')) }), beginEntry])
-const soon = v.union([v.strictObject({ label: short, at: instant }), v.strictObject({ label: short, in: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(527_040)) })])
-const turned = v.picklist(['previous', 'next'])
-const pixels = v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(4000))
-const uploads = v.pipe(v.array(upload), v.minLength(1), v.maxLength(LIMITS.files))
-const picked = v.strictObject({ id: key, files: uploads })
-const action = v.strictObject({ id: key, icon, label: short, text: v.optional(v.pipe(shown(40), v.minLength(1))), pressed: flag, disabled: flag, danger: flag })
-const hit = v.strictObject({ id: nodeId, label: short, text: short })
-const found = v.strictObject({ kind: v.picklist(['mention', 'issue']), query: exact, hits: several(hit, LIMITS.hits) })
-const picture = v.strictObject({ src: v.pipe(v.string(), v.maxLength(2000)), file: key })
-const pages = v.strictObject({ query: exact, hits: several(v.strictObject({ title: short, to: address }), LIMITS.hits) })
-const passageId = v.pipe(v.number(), v.integer())
-const passage = v.strictObject({ id: passageId, quote: long, block: v.optional(exact), active: flag })
-
-const choices = v.optional(options)
-const cell = v.union([short, mark, marks, v.strictObject({ text: short, below: short }), v.strictObject({ text: exact, edit: v.literal(true) }), v.strictObject({ value: exact, marks: v.optional(marks), choices }), v.strictObject({ day: v.nullable(date), marks: v.optional(marks) })])
-const ofRow = { key, hideOnNarrow: flag }
-/** A mark after a row that is chosen or typed where it stands. */
-const rowMark = v.union([
-  v.strictObject({ ...ofRow, value: exact, marks: v.optional(marks), choices }),
-  v.strictObject({ ...ofRow, day: v.nullable(date), marks: v.optional(marks) }),
-  v.strictObject({ ...ofRow, text: exact, edit: v.literal(true) }),
-])
-const rowMarks = several(v.union([trailMark, rowMark]), MARK_LIMITS.marks, 'marks')
-const sorting = v.strictObject({ column: key, descending: v.boolean() })
-const count = v.pipe(v.number(), v.integer(), v.minValue(0))
-const pageShown = v.strictObject({ from: count, to: count, total: count })
-const column = v.strictObject({ key, title: short, align: v.optional(v.picklist(['start', 'end'])), grow: v.optional(v.union([v.boolean(), v.literal('small')])), sortable: flag, hideOnNarrow: flag, choices })
-const row = v.strictObject({ id: key, cells: several(cell, LIMITS.columns), to: v.optional(address), struck: flag, actions: v.optional(several(action, LIMITS.actions)) })
-const branch = v.strictObject({ key, parent: v.optional(key), title: short, mark: v.optional(shown(8)), icon: v.optional(icon), children: flag, muted: flag, to: v.optional(address), actions: v.optional(several(action, LIMITS.actions)) })
-const move = v.strictObject({ key, parent: v.nullable(key), before: v.nullable(key) })
-const rowKeys = v.pipe(v.array(key), v.maxLength(LIMITS.rows))
-
+export { COPIED_CHARS, LIMITS, PRESSED_KEYS, toldKeys } from './values.ts'
 export { UI_LEVEL }
 
 type Children = 'none' | 'nodes' | 'text'
@@ -124,7 +57,7 @@ const controls = {
     { change: key },
   ),
   NavSection: component('nodes', { title: v.optional(short), action: v.optional(short) }, { action: v.null() }),
-  NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, count: v.optional(count), strong: flag, signal: v.optional(v.picklist(SIGNALS)), menu: v.optional(several(menuItem, LIMITS.entries, 'menu')), problem: v.optional(v.strictObject({ text: short, action: v.optional(short) })) }, { press: v.null(), choose: key, problem: v.null() }),
+  NavItem: component('none', { label: short, to: v.optional(address), icon: v.optional(icon), colour: v.optional(colour), active: flag, pressed: flag, stays: flag, count: v.optional(count), strong: flag, signal: v.optional(v.picklist(SIGNALS)), menu: v.optional(several(menuItem, LIMITS.entries, 'menu')), problem: v.optional(v.strictObject({ text: short, action: v.optional(short) })) }, { press: v.null(), choose: key, problem: v.null() }),
   MonthPicker: component('none', { label: short, value: shownDay, weekStart: v.optional(weekday), weekNumbers: flag }, { change: shownDay }),
   NavAction: component('none', { label: short, icon: v.optional(icon), items: v.optional(v.pipe(several(choice, LIMITS.entries, 'menu'), v.minLength(1))) }, { press: v.null(), choose: key, file: picked }),
   SidePanel: component('nodes', { label: short, linked: flag, actions: sectionActions, menu: v.optional(several(menuItem, LIMITS.entries, 'menu')) }, { close: v.null(), action: key, choose: key }),
@@ -169,11 +102,12 @@ const controls = {
       autoFocus: flag,
       maxLength: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(20_000))),
       variant: v.optional(v.picklist(['line'])),
+      secret: flag,
     },
     { change: long, commit: long },
   ),
   Select: component('none', { label: short, value: exact, options, disabled: flag, search: flag, compact: flag, fit: flag }, { change: exact }),
-  MultiSelectField: component('none', { label: short, values: chosen, options, disabled: flag }, { change: chosen, create: v.pipe(key, v.minLength(1)) }),
+  MultiSelectField: component('none', { label: short, values: chosen, some: v.optional(chosen), options, compact: flag, open: flag, disabled: flag }, { change: chosen, turn: v.strictObject({ value: exact, on: v.boolean() }), create: v.pipe(key, v.minLength(1)), close: v.null() }),
   DateField: component('none', { label: short, value: date, min: v.optional(date), error: v.optional(short), disabled: flag }, { change: date }),
   Properties: component('nodes', { label: v.optional(short) }, {}),
   Property: component('nodes', { label: short, to: v.optional(address), copy: v.optional(address) }, {}),
@@ -204,7 +138,7 @@ const controls = {
     { press: v.null() },
   ),
   Form: component('nodes', { label: v.optional(short), error: v.optional(short) }, { submit: v.null() }),
-  Dialog: component('nodes', { title: short, description: v.optional(short), open: v.boolean(), confirm: v.optional(v.strictObject({ label: short, danger: flag, disabled: flag })) }, { close: v.null(), confirm: v.null() }),
+  Dialog: component('nodes', { title: short, description: v.optional(short), open: v.boolean(), confirm: v.optional(v.strictObject({ label: short, danger: flag, disabled: flag })), cancel: v.optional(v.pipe(shown(40), v.minLength(1))) }, { close: v.null(), confirm: v.null() }),
   FileField: component('none', { label: short, accept: v.optional(exact), multiple: flag, disabled: flag, error: v.optional(short) }, { change: v.pipe(v.array(upload), v.maxLength(LIMITS.files)) }),
   Image: component('none', { file: key, alt: short }, {}),
   FileLink: component('none', { label: short, file: v.optional(key), node: v.optional(nodeId), name: v.optional(exact), variant: v.optional(v.picklist(['filled', 'text'])) }, {}),

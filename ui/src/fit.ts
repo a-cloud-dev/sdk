@@ -53,7 +53,7 @@ function fitList(schema: unknown, value: readonly unknown[], prop: string, tell:
 
 function fitObject(schema: unknown, value: Record<string, unknown>, prop: string, tell: Tell): unknown {
   const entries = part(schema, 'entries')
-  const chosen = new Set([value.value, ...listed(value.values)].filter((one) => typeof one === 'string' && one !== ''))
+  const chosen = new Set([value.value, ...listed(value.values), ...listed(value.some)].filter((one) => typeof one === 'string' && one !== ''))
   const next: Record<string, unknown> = {}
   for (const [key, held] of Object.entries(value)) {
     const entry = part(entries, key)

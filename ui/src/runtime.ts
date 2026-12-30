@@ -2,7 +2,7 @@ import { createElement, createContext, Fragment, type ReactNode } from 'react'
 import { createRoot, instanceOf } from './reconciler.ts'
 import { handlerOf, resend, type Container } from './tree.ts'
 import { createStore, type Store } from './store.ts'
-import { missing, notOffered, UNTOLD_LEVEL, DOWNLOAD_LEVEL, FLUSH_LEVEL, FOCUS_LEVEL, type Commit } from './level.ts'
+import { missing, notOffered, UNTOLD_LEVEL, ASKS_LEVEL, DOWNLOAD_LEVEL, FLUSH_LEVEL, FOCUS_LEVEL, SHOW_LEVEL, type Commit } from './level.ts'
 import type { BegunMessage } from './begin.ts'
 import { MESSAGE_CHARS, TOO_LARGE, type Errors, type GuestMessage, type HostMessage, type Json, type Method } from './protocol.ts'
 
@@ -16,6 +16,8 @@ export type VisitOptions = Attach & {
   background?: boolean
   /** The key of a file of the page that answers: it is saved right away when a click or key press of the person led to this visit. Otherwise the errors have a `download`, and a `FileLink` gives the file. */
   download?: string
+  /** Asks the person first while the `Page` is `unsaved`, as a link does. Who stays gets `{ visit: 'stayed' }`, and nothing was sent. For a visit that leads away from what is written. */
+  asks?: boolean
 }
 export type Answer = { data: Json | undefined; errors: Errors }
 
@@ -31,6 +33,7 @@ export type Session = {
   remember: (key: string, value: Json) => void
   toSurface: (node: number, type: string, data: Json) => void
   focusSurface: (node: number) => void
+  show: (node: number) => void
   flush: (node: number) => Promise<Answer>
   /** What another app gave for this opening, until a form took it. */
   begun: () => BegunMessage | undefined
@@ -104,7 +107,9 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
     const asking = (kept?: true): Pick<Session, 'visit' | 'call'> => ({
       visit: async (method, path, data, options = {}) => {
         const isOffered = options.download === undefined || kit >= DOWNLOAD_LEVEL
-        const { errors } = await ask((id) => ({ t: 'visit', id, ...request(method, path, data, options), background: options.background, ...(isOffered && { download: options.download }), kept }))
+        const asks = options.asks === true && kit >= ASKS_LEVEL
+        if (asks) await Promise.resolve()
+        const { errors } = await ask((id) => ({ t: 'visit', id, ...request(method, path, data, options), background: options.background, ...(isOffered && { download: options.download }), kept, ...(asks && { asks }) }))
         return isOffered || Object.keys(errors).length > 0 ? errors : { download: 'late' }
       },
       call: (method, path, data, options = {}) => ask((id) => ({ t: 'call', id, ...request(method, path, data, options), kept })),
@@ -120,13 +125,17 @@ export function servePlugin(plugin: Plugin, port: MessagePort): void {
       if (kit >= FOCUS_LEVEL) send({ t: 'surfaceFocus', i: instance, node })
     }
 
+    const showPlace: Session['show'] = (node) => {
+      if (kit >= SHOW_LEVEL) send({ t: 'show', i: instance, node })
+    }
+
     const flush: Session['flush'] = async (node) => (kit >= FLUSH_LEVEL ? ask((id) => ({ t: 'flush', i: instance, id, node })) : { data: null, errors: { flush: 'newer' } })
 
     const render = () => {
       if (!current) return
       const view = plugin.views[current.view]
       if (!view) return report(`unknown view ${current.view}`)
-      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, screen, ...asking(), remember, toSurface, focusSurface, flush, remembered: (key) => remembered[key], begun: () => begun, took: () => (begun = undefined) }
+      const session: Session = { errors: current.errors, locale: current.locale, messages: plugin.messages ?? {}, shared, screen, ...asking(), remember, toSurface, focusSurface, show: showPlace, flush, remembered: (key) => remembered[key], begun: () => begun, took: () => (begun = undefined) }
       const data = typeof current.data === 'object' && current.data !== null ? current.data : {}
       const lasting: Session = { ...session, ...asking(true), remember: () => undefined, remembered: () => undefined, begun: () => undefined }
       const windows = plugin.windows && createElement(SessionContext, { key: 'windows', value: lasting }, createElement('Windows', null, createElement(plugin.windows)))

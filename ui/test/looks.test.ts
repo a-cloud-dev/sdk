@@ -34,3 +34,10 @@ test('a surface that draws with React gets the same picture', () => {
   expect(type).toBe('svg')
   expect(props).toEqual(createElement('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false, dangerouslySetInnerHTML: { __html: GLYPHS.star } }).props)
 })
+
+test('a finger finds 44 pixels where a.cloud draws, and an app says where else', () => {
+  const [, coarse = ''] = /@media \(pointer: coarse\) \{\n([\s\S]*?)\n\}/.exec(styles) ?? []
+  const roomy = coarse.split('\n').filter((line) => line.includes('min-height: calc(var(--spacing) * 11)'))
+  expect(roomy.map((line) => line.split('{')[0]?.trim())).toEqual(['.ac-touch', '.ac-row', '.ac-selection-bar :where(button)'])
+  expect(styles.replace(coarse, '')).not.toContain('.ac-touch')
+})

@@ -117,6 +117,8 @@ test('every limit of the contract says whether its content is shown or decides s
       "Select.options[].mark.value",
       "MultiSelectField.values",
       "MultiSelectField.values[]",
+      "MultiSelectField.some",
+      "MultiSelectField.some[]",
       "MultiSelectField.options[].value",
       "MultiSelectField.options[].mark.file",
       "MultiSelectField.options[].mark.value",

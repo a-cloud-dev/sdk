@@ -136,7 +136,10 @@ Say with `unsaved` that a page holds words nobody has kept yet. a.cloud then ask
 before the person follows a link, goes back, reloads or closes the tab, also in the
 moment before your page heard of the last letter. Give `unsaved={false}` when there
 is nothing to lose. Without `unsaved` nothing is asked. Your own `useVisit` and
-`form.post` never ask.
+`form.post` do not ask: most stay on the page, and what is written stays with them. For one that
+leads away say `visit('get', '/letters', undefined, { asks: true })`. a.cloud then asks while the page is
+`unsaved`, as a link does, and answers `{ visit: 'stayed' }` when the person stays. Take out a question of
+your own. In a test, `openPage({ view: 'Answer', leaves: () => false })` is a person who stays.
 
 ```tsx file=unsaved.tsx
 import { Button, definePlugin, Page, TextField, useState, useVisit } from '@a-cloud/ui'
@@ -162,7 +165,8 @@ definePlugin({ views: { Answer } })
 
 To ask before something is removed, use a dialog, or in a list the `below` of its `ListItem`.
 Say only what `confirm` does: a.cloud draws that button and Cancel beside it, and
-Enter in a field of the dialog confirms.
+Enter in a field of the dialog confirms. Where Cancel could be misread, as beside "Cancel the
+event", give your own word: `cancel="Keep it"`.
 
 ```tsx file=dialog.tsx
 import { Button, definePlugin, Dialog, Page, Toast, useAct, useFormat, useState } from '@a-cloud/ui'
@@ -199,7 +203,9 @@ whether it was done, `ask` is `useCall` with the answer itself, `busy` is true m
 `message` is what to show: your `done`, what your handler answered, or for no
 connection, no permission, gone and a fault the words of a.cloud. The same change
 pressed twice is sent once. It holds one message: of two changes at once it shows that
-of the later one, so a page with several lists takes one `useAct` for each.
+of the later one, so a page with several lists takes one `useAct` for each. With `useVisit` or
+`useCall`, `reasonOf(errors, locale, t)` gives the same words, from `useLocale()` and `useT()`, and
+`undefined` when there is nothing to say.
 
 `useFormat` writes in the language of the person. `key` is a key of your `messages`.
 
@@ -241,7 +247,7 @@ document. These are the parts.
 - **Save at once.** `await visit('get', '/export', undefined, { download: 'export' })`
   saves the file `export` of the page that answers, and the address stays. It needs
   a click or a key press on one of your elements, serves one file for each, and waits
-  five seconds. If it was not saved, the errors have `download`: `late` when the
+  30 seconds, while the person sees that the file is being made. If it was not saved, the errors have `download`: `late` when the
   file is there, so show a `FileLink` for it; anything else when there is none.
 
 A large file, such as a table of some megabytes to import, is read in pieces.
@@ -313,7 +319,7 @@ definePlugin({ views: { Tasks } })
 | `AppHeader` | the head of a page: title, the square of a thing in its `colour`, tabs and buttons. The title is the heading of the content and scrolls away with it. Buttons, icon buttons and menus stand in the bar of a.cloud, always in reach; on a wide screen those before a `Spacer` stay in the row of the title, such as the arrows beside a month, and in a page with `fill` they stand at the left of the bar, between the name of the app and the title; on a phone the first `filled` button stays and the rest goes under More. In a page with `fill` the title stands in the bar too. `onBack` is for a page that draws its own list beside or before what is open: on a phone the bar shows an arrow in place of the menu, and the back button of the browser does the same; `back` is the name of the list, read as "Back to Chats". On a wide screen neither shows. Without a list of your own use `ListColumn`. `tabs="beside"` makes it one line on a wide screen, also in a page with `fill`: the `Avatar`s in it, the title, its `Tabs`, and the tools at the right in the bar. Below 768 pixels the `Tabs` have a line of their own, and in a page with `fill` the `Avatar`s are left out there |
 | `Tabs` | tabs that are links with `to`, or say which one was chosen |
 | `NavSection` | a part of the side bar, with a `+` when it has an `action` |
-| `NavItem` | an entry in a `NavSection`: a link with `to`, to a page of the plugin or outside (`https:` opens a tab of its own, `mailto:`, `tel:`, `sms:`), or something that acts with `onPress`, such as a filter or a calendar shown and hidden (`pressed` says it is on); `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot); with `signal` it is a tick in that colour, on while `pressed`; `menu` puts a menu at its end and `onChoose` tells the choice; `problem` (`text`, `action`) puts a warning sign beside the name that tells the text on a press, with a button that tells `onProblem` |
+| `NavItem` | an entry in a `NavSection`: a link with `to`, to a page of the plugin or outside (`https:` opens a tab of its own, `mailto:`, `tel:`, `sms:`), or something that acts with `onPress`, such as a filter or a calendar shown and hidden (`pressed` says it is on); on a phone a press closes the side bar, so that the page is seen, but not one of an entry with `pressed`, nor with `stays`, for one that changes the side bar itself, such as "More labels"; `count` puts a number on it (any whole number, shown short when it is large), `strong` says there is something new (without a number a dot); with `signal` it is a tick in that colour, on while `pressed`; `menu` puts a menu at its end and `onChoose` tells the choice; `problem` (`text`, `action`) puts a warning sign beside the name that tells the text on a press, with a button that tells `onProblem` |
 | `MonthPicker` | a small month to press a day in, for the side bar, also in a `NavSection`: `value` is the day marked, `weekStart` and `weekNumbers` as in `Calendar`; `onChange` gets the day pressed; walking with the arrow keys tells nothing until Enter or Space |
 | `NavAction` | the main action of your app: the button above the side bar, on a phone the round button at the lower right. With `items` (as of a `Menu`) it opens them and `onChoose` tells the choice, for an app that makes several kinds of things; an entry with `file` opens the file chooser, as in a `Menu`. Nothing to do for that; lists keep room below their last row |
 | `ListColumn` | a list between the side bar and the content, directly in the page, as wide as the person drags it: `label`, `actions` (as of a `Section`, told with `onAction`), any elements as children, mostly `List`s of rows. On a phone only one of the two is shown: the column, or with `open` the content with a way back (`onBack`). A `Surface height="fill"` as its only child takes the whole column, and `label` is then said to screen readers only |
@@ -333,7 +339,7 @@ definePlugin({ views: { Tasks } })
 | `Calendar` | a day, a week, a month, a year or a list of entries: dragged, stretched and drawn by pointer and keys. `entries` have `id`, `title`, `start`, `end` (all day: dates, the end is the day after the last), `signal`, `editable`; an entry is filled with its `signal`, quieter once it is over, an outline while it is `unanswered`, hatched while it is `tentative`; `also` names further signals of the same entry, for one meeting in several calendars, and `check` (`open`, `done`) draws a tick that tells `onCheck`. A time is an instant with a zone (`2026-06-17T08:00:00Z`, `+02:00`), between 1900 and 2200; `end` is not before `start`, and `timeZone` is a zone the person's device knows. Anything else stops the page with a message that names the entry. `onCreate` gets the span drawn or the day pressed, `onChange` `{ id, start, end, allDay, kind, copy }`; the entry stays where it was dropped until you send the entries again. `onDate` moves to another day, `onDay` asks to show one day; `timeZone` and `weekStart` (1 is Monday) default to the person's device and Monday. Its children are a card the shell shows beside the entry opened or the span drawn; `onClose` says it was put away, then draw no children: it comes back only after the person did something. On a phone it covers the page, so one that is there when the page is opened is closed unless `linked`, which says that the address asked for it. The card stands beside the `draft` while there is one and beside `selected` where nothing was pressed, on the side with more room. `days` is the number of days of a `day` view, at most 7, or of a `list`; `onEnd` tells that the end of the list comes into view, then give more `days`. `clock` is `12`, `24` or `auto`, `workHours` may be a list with hours per weekday. On a phone a week shows three days with arrows of its own, `phoneDays` shows more, and `pager={false}` leaves the arrows to your header; a swipe goes on in either. `hourHeight` (24 to 120 pixels, 48 without it) is the height of an hour in a day and a week; with `onZoom`, which gets the new height, the wheel changes it while ctrl or cmd is held, and so does a pinch on a touch pad. The wheel over a month turns to the next or the one before, once for each movement and only when nothing there can scroll that way. A `year` shows twelve small months; `counts` (`{ '2026-06-17': 3 }`) marks the days that have something, `onDay` and `onMonth` get the day or the month pressed. With `sideBySide` a `day` view has a column for each of its `lanes`, under its `name` and a short `note`, with the entries whose `lanes` name it and the rest of its busy times. `menu` is the menu of the `selected` entry, opened with a right click, which selects first; `onChoose` gets `{ id, item }`. `onEdit` is a double click on an entry |
 | `Table` | rows and columns with marks in the cells: sorting, choosing rows, row actions, paging; a cell `{ text, below }` has a quiet second line, `current` marks the open row, shift chooses a range, the `grow` column takes the room and needs 256 pixels, one with `grow: 'small'` takes it too and needs 160, `hideOnNarrow` leaves one out while the table has no room; `adding` is the words of an entry line below the rows, and `onAdd` gets what was typed; a cell `{ text, edit: true }` is a field in place, and `onEdit` gets `{ row, column, text }` when Enter is pressed or the field is left; it shows what you send, so send the new value back. Status, priority, a person or a day are chosen in place the same way, see [Cells that are chosen in place](#cells-that-are-chosen-in-place) |
 | `TitleField` | the large title of a document: typed in place, Enter goes on to the text; `readOnly` shows the same title; `mark` shows an emoji beside it, and `onMark` asks for another |
-| `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action` |
+| `Tree` | pages in pages: one mark each, arrows to open, keys to move; `open`, `move`, `add` and `load` events; a node may have `actions` for its menu, told with `action`. Up to 10,000 nodes, 2,000 on a cloud before level 138; only the rows in sight are drawn, so give them all and leave out `load`. `current` is opened to and stands in the middle when the page opens |
 | `Callout` | a note that stands out: information, success, a warning or a danger |
 | `Banner` | the cover of a page: a `colour`, or a picture of the page by its `file` key with `alt`, shown at `position` (0 is its top, 100 its bottom). With `onChoose` the person picks a picture from their device (you get its upload, as from a `FileField`), with `onMove` they drag it up or down and you keep the new `position`, with `onRemove` they take it away |
 | `DropArea` | files dropped anywhere on the page are sent ahead, with progress and errors shown; `onDrop` hands you the uploads, as a `FileField` does. `label` says what dropping does, `accept` what is taken. Files from the clipboard are taken the same way, see [Pasted files](#pasted-files). Keep a `FileField` or a button beside it for people who do not drag |
@@ -353,9 +359,9 @@ definePlugin({ views: { Tasks } })
 | `StatusChip` | a status with its dot; `tinted` gives it a ground of its colour in place of the dot |
 | `Tag` | a short label, with a dot or an icon; `filled` colours the whole chip in its `signal` |
 | `ProgressBar` | how far something is, from 0 to 1 |
-| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back. `variant="line"` is a line without a box, for the head of a letter: one under the other, `TextField` and `PeopleField` with it have a thin rule between them |
+| `TextField` | a text input; with `onCommit` it saves on Enter or when left, and Escape takes the edit back. `variant="line"` is a line without a box, for the head of a letter: one under the other, `TextField` and `PeopleField` with it have a thin rule between them. `secret` hides what is typed, for a password or a key, with a button to look at it; the browser neither fills it nor offers to save it. Do not send it back in the data of your page, and keep it with `acloud::secrets` |
 | `Select` | a choice out of options, each with an optional `signal` or mark; `search` to type, `compact` for a toolbar |
-| `MultiSelectField` | several choices out of options, such as labels; with `onCreate` a field above them finds one, and a name that is not there yet is offered as a new one: make it, then give it back in `options` and in `values` |
+| `MultiSelectField` | several choices out of options, such as labels; with `onCreate` a field above them finds one, and a name that is not there yet is offered as a new one: make it, then give it back in `options` and in `values`. `compact` is one button as wide as its words, for a row of tools. With `open` your page opens it, such as from a menu or a `Hotkey`: `open={false}` draws nothing, `onClose` asks to close it. For several things at once, see [Labels of several things](#labels-of-several-things) |
 | `DateField` | a day, as `YYYY-MM-DD` or empty |
 | `TimeField` | a time of day, as `HH:MM` or empty; shown as the person's language does, or as `clock` says (`12`, `24`, `auto`, as in `Calendar`). Typed as `16:00`, `1600` or `4 pm`. `compact` keeps the label for screen readers, for a row that says it already |
 | `MomentPicker` | when something shall happen: to send later, to come back, to be reminded. A button (with `icon`, or its words) opens the named moments of `choices`, each with its day and time beside it, and "Day and time" for any other. A choice is `{ label, at }` with a moment as `toISOString()` writes it, or `{ label, in: 20 }` for so many minutes after the press; what has passed is not shown. With `open` there is no button: your page opens it as a dialog, from a key or a menu, and `onClose` tells that it was closed. `onChoose` gets the moment, always one still to come, and closes it by itself. `clock` as in `TimeField` |
@@ -376,7 +382,7 @@ definePlugin({ views: { Tasks } })
 | `Checkbox` | yes or no, or `checked="some"` when only a part of what it stands for has it: a press makes it `true`, the next one `false` |
 | `Button` | a button; as wide as its words unless `stretch`; `variant="quiet"` for an action that must not stand out in a form, such as "Add a time zone"; `expanded` says of a button that shows and hides something below it whether that is shown |
 | `Form` | fields that are sent together |
-| `Dialog` | a window above the page; with `confirm` (`label`, `danger`, `disabled`) and `onConfirm` it has that button and Cancel at its foot. One without `confirm` in which nothing can be pressed or filled in has a button Close |
+| `Dialog` | a window above the page; with `confirm` (`label`, `danger`, `disabled`) and `onConfirm` it has that button and Cancel at its foot. One without `confirm` has a button Close there. `cancel` is another word for that second button, such as "Keep it" beside "Cancel the event", or "Done" where everything is saved at once; it tells `onClose` as before |
 | `FileField` | picking files, uploaded before they are sent; in a `Row` with a `Button`, an `IconButton` or a `Menu` it is a paper clip with its `label` as the tooltip, and the files stand below the row; in the last `Row` of a `DockWindow` they stand above the foot. It takes [pasted files](#pasted-files) too |
 | `Image` | a file of the page shown as a picture |
 | `FileLink` | a link that downloads a file of the page, or with `node` and `name` opens a file in Files; `variant="filled"` where it is what the window is for |
@@ -1165,6 +1171,70 @@ function Details() {
 definePlugin({ views: { Details } })
 ```
 
+### Bring a place into sight
+
+`usePlace` holds a place of the page. Give it to a `Section`, `Stack`, `ListItem` or `Comment` as
+`place`; `show()` scrolls it into sight, also when the same press has only just put it there. Use it
+after a press of the person, such as the newest answer or the first field that is missing, and leave the
+page alone otherwise. It needs level 138; before it nothing moves. In a test, `page.shown` holds the `id` of
+each element that was shown.
+
+```tsx file=place.tsx
+import { Button, definePlugin, Page, Section, Text, usePlace, useState } from '@a-cloud/ui'
+
+function Voyage() {
+  const crew = usePlace()
+  const [open, setOpen] = useState(false)
+  const look = () => {
+    setOpen(true)
+    crew.show()
+  }
+  return (
+    <Page title="Voyage">
+      <Button onPress={look}>Crew</Button>
+      <Section title="Cargo"><Text>Forty crates of tea</Text></Section>
+      {open ? <Section title="Crew" place={crew}><Text>Mira and Pia</Text></Section> : null}
+    </Page>
+  )
+}
+
+definePlugin({ views: { Voyage } })
+```
+
+### Labels of several things
+
+When several letters are chosen, some labels belong to all of them (`values`) and some only to a part
+(`some`, shown with a dash). `onTurn` tells each press by itself, so you change only what was pressed. A press on one of
+`some` turns it on for all.
+
+```tsx file=several.tsx
+import { definePlugin, Hotkey, MultiSelectField, Page, useAct, useState } from '@a-cloud/ui'
+
+type Letter = { id: string; labels: string[] }
+
+function Labels({ chosen = [], labels = [] }: { chosen?: Letter[]; labels?: string[] }) {
+  const { run } = useAct()
+  const [open, setOpen] = useState(false)
+  const holders = (label: string) => chosen.filter((letter) => letter.labels.includes(label)).length
+  return (
+    <Page title="Letters">
+      <Hotkey keys="l" label="Label" onPress={() => setOpen(true)} />
+      <MultiSelectField
+        label="Labels"
+        open={open}
+        onClose={() => setOpen(false)}
+        values={labels.filter((label) => holders(label) === chosen.length)}
+        some={labels.filter((label) => holders(label) > 0 && holders(label) < chosen.length)}
+        options={labels.map((label) => ({ value: label, label }))}
+        onTurn={({ value, on }) => void run('post', '/labels', { ids: chosen.map((letter) => letter.id), label: value, on })}
+      />
+    </Page>
+  )
+}
+
+definePlugin({ views: { Labels } })
+```
+
 ### Choose a file
 
 The person picks the file, so the plugin learns of no other one.
@@ -1488,6 +1558,7 @@ The surface runs in a sandboxed frame. It has a DOM of its own, so selection, in
 | `data`, `onData(fn)` | the `data` property of the element |
 | `send(type, data)`, `onMessage(fn)` | talks with the page code, `canvas.send` on the other side |
 | `files`, `onFiles(fn)`, `read(name)` | the files named by the element; `read` gives an `ArrayBuffer` |
+| `preview(name, { size })` | a small picture of one of `files`, a `Blob` at most `size` pixels wide and high (16 to 1,024), or `null` where Files has none; for a list of many, in place of `read`. Not on a cloud below level 138, where it is `undefined` |
 | `upload(name, blob)` | keeps a file for the next visit of the page, gives its id |
 | `theme`, `onTheme(fn)` | dark or light and the language |
 | `assets` | the address of what lies in `surface/assets/` |
@@ -1531,6 +1602,7 @@ export default ({ send }: SurfaceArea) => {
 | `ac-row` | `ListItem` | `aria-selected="true"` or `aria-current="true"` for a chosen one; a line stands between two that follow each other |
 | `ac-field` | `TextField` | on `input` and `textarea`, `aria-invalid="true"`, `disabled` |
 | `ac-opens` | the arrow of a button that opens a menu | with `ac-button` |
+| `ac-touch` | | on a button, a chip or a field: at least 44 pixels high and wide for a finger, unchanged for a mouse. An `ac-row`, the box in it and the bar of `selectionBar` are that high by themselves |
 | `ac-warn` | the red letters of an action that deletes | with `ac-button ac-text` |
 | `ac-scroll` | | a narrow scroll bar for a part that scrolls by itself |
 

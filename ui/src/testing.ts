@@ -4,13 +4,14 @@ import type { ComponentName } from './contract.ts'
 import type { BegunMessage } from './begin.ts'
 import { UI_LEVEL } from './level.ts'
 import { guestMessage, type Errors, type HostMessage, type Json, type Method } from './protocol.ts'
+import { STAYED } from './reason.ts'
 import { definedPlugin, servePlugin } from './runtime.ts'
 
 const QUIET_ROUNDS = 3
 
 export type Visit = { method: Method; path: string; data: Record<string, Json> | undefined; only?: string[]; files?: string[]; background?: boolean; download?: string; call?: boolean }
 export type Reply = { view?: string; data?: Json; errors?: Errors; value?: Json }
-export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean; saves?: () => boolean; begun?: BegunMessage }
+export type Options = { view: string; data?: Json; locale?: string; remembered?: Record<string, Json>; visit?: (visit: Visit) => Reply; server?: number; narrow?: boolean; saves?: () => boolean; leaves?: () => boolean; begun?: BegunMessage }
 
 type Found<K extends ComponentName> = Extract<TreeNode, { type: K }>
 
@@ -39,6 +40,7 @@ export async function openPage(options: Options) {
   let sequence = 0
   const surfaced: { node: number; type: string; data: Json }[] = []
   const focused: number[] = []
+  const shown: number[] = []
   const written = new Map<number, Json>()
   let ponged = (): void => undefined
 
@@ -63,6 +65,8 @@ export async function openPage(options: Options) {
     post({ t: 'visited', i: asked, id, errors })
   }
 
+  const stays = () => nodes().some((node) => node.type === 'Page' && node.props.unsaved === true) && options.leaves?.() === false
+
   const store = (id: number, node: number) => {
     const found = tree.nodes.get(node)
     const value = written.get(node) ?? (found?.type === 'RichText' ? found.props.value : null)
@@ -80,12 +84,14 @@ export async function openPage(options: Options) {
       else if (message.t === 'error') failure = message.message
       else if (message.t === 'surface') surfaced.push({ node: message.node, type: message.type, data: message.data })
       else if (message.t === 'surfaceFocus') focused.push(message.node)
+      else if (message.t === 'show') shown.push(message.node)
       else if (message.t === 'flush') store(message.id, message.node)
       else if (message.t === 'commit') {
         if (message.i === instance) tree = applyCommit(tree, message, local, 'strict')
       }
       else if (message.t === 'visit' || message.t === 'call') {
         if (!local(message.path)) throw new Error(`visit outside of the plugin: ${message.path}`)
+        if (message.t === 'visit' && message.asks && stays()) return post({ t: 'visited', i: instance, id: message.id, errors: { visit: STAYED } })
         answer(message.id, {
           method: message.method,
           path: message.path,
@@ -192,6 +198,7 @@ export async function openPage(options: Options) {
       await settle()
     },
     focused,
+    shown,
     resize: async (next: boolean) => {
       narrow = next
       post({ t: 'narrow', narrow })
