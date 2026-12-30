@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::begins::Begins;
 use crate::described::{self, Described};
 use crate::facts::Setting;
 use crate::listing::Translated;
@@ -173,6 +174,9 @@ pub struct Declared {
     /// The kinds of files a person can make with it.
     #[serde(default)]
     pub creates: Vec<Creates>,
+    /// What can begin in the plugin with values of another app.
+    #[serde(default)]
+    pub begins: Vec<Begins>,
 }
 
 pub(crate) fn is_host(host: &str) -> bool {

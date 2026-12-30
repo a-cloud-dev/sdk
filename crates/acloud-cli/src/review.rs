@@ -212,6 +212,7 @@ fn asked(manifest: &Manifest, imports: &[String]) -> Asked {
         tools: _,
         opens: _,
         creates: _,
+        begins: _,
         serves: _,
         dav: _,
     } = manifest;

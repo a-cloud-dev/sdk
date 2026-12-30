@@ -2,7 +2,7 @@ import { ICONS } from './marks.ts'
 import { isOutside } from './outside.ts'
 import type { WireNode } from './protocol.ts'
 
-export const UI_LEVEL = 138
+export const UI_LEVEL = 140
 export const FOCUS_LEVEL = 65
 export const FLUSH_LEVEL = 87
 export const DOWNLOAD_LEVEL = 104
@@ -77,6 +77,7 @@ Object.assign(SINCE, { 'Surface.content': 134, 'Surface.most': 134, 'List.page':
 Object.assign(SINCE, { 'NavItem.stays': 138, 'Dialog.cancel': 138, 'TextField.secret': 138, 'MultiSelectField.some': 138, 'MultiSelectField.compact': 138, 'MultiSelectField.open': 138, 'MultiSelectField.turn': 138, 'MultiSelectField.close': 138 })
 Object.assign(SINCE, { 'ListItem.indent': 138, 'ListItem.rename': 138, 'ListItem.node': 138, 'ListItem.version': 138, 'ListItem.remove': 138, 'Attachments.node': 138, 'MultiSelectField.autoFocus': 138, 'DateField.autoFocus': 138 })
 Object.assign(SINCE, { 'Calendar.icon': 138, 'PeopleField.blocked': 138, 'Menu.to': 138, 'FileActions.only': 138 })
+Object.assign(SINCE, { Begin: 139, BegunFiles: 139, 'Menu.begin': 139, 'FileBar.begin': 139 })
 
 const isChosen = (cell: unknown) => typeof cell === 'object' && cell !== null && !('kind' in cell) && ('value' in cell || 'day' in cell)
 const hasChosen = (row: { cells?: unknown }) => Array.isArray(row.cells) && row.cells.some(isChosen)
@@ -159,6 +160,8 @@ export function missing(nodes: readonly WireNode[], level: number): string | nul
   if (written.some((props) => props.includes('"copy":{'))) names.push('copy:text')
   const menus = nodes.flatMap(([, type, props]) => (type === 'Menu' ? [props.items] : [props.menu ?? []]))
   if (menus.some((items) => JSON.stringify(items).includes('"items":'))) names.push('Menu.entries')
+  if ([...menus, ...nodes.flatMap(([, type, props]) => (type === 'NavAction' ? [props.items ?? []] : []))].some((items) => JSON.stringify(items).includes('"begin":{'))) names.push('Menu.begin')
+  if (nodes.some(([, type, props]) => type === 'FileBar' && JSON.stringify([props.start, props.end]).includes('"cloud":"begin"'))) names.push('FileBar.begin')
   if (menus.some((items) => JSON.stringify(items).includes('"signal":'))) names.push('Menu.signal')
   if (menus.some((items) => JSON.stringify(items).includes('"keys":'))) names.push('Menu.keys')
   if (nodes.some(([, type, props]) => /"to":/.test(JSON.stringify([type === 'Menu' || type === 'NavAction' ? props.items : [], props.menu])))) names.push('Menu.to')

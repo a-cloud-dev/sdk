@@ -6,6 +6,7 @@ mod patience;
 pub mod session;
 mod shelf;
 mod signin;
+mod told;
 mod watch;
 
 use std::path::Path;

@@ -15,7 +15,7 @@ const icon = v.picklist(ICONS)
 const upTo = <T extends v.GenericSchema>(entry: T, most: number) => v.optional(several(entry, most))
 const keys = v.pipe(v.string(), v.regex(/^(mod\+)?(shift\+)?(alt\+)?([a-z0-9]|[,.;'/\\[\]=-]|enter|escape|delete|f([1-9]|1[0-2]))$/))
 
-const press = { id, label, keys: v.optional(keys), cloud: v.optional(v.picklist(['share', 'versions', 'rename', 'download'])) }
+const press = { id, label, keys: v.optional(keys), cloud: v.optional(v.picklist(['share', 'versions', 'rename', 'download', 'begin'])) }
 const item = v.strictObject({ ...press, icon: v.optional(icon), danger: flag, separator: flag })
 const action = v.strictObject({ ...press, icon, items: upTo(item, FILE_BAR_LIMITS.items) })
 const endAction = v.strictObject({ ...action.entries, main: flag })

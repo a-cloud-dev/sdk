@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { accessEvents, accessProps } from './access.ts'
+import { beginProps, begunFilesEvents, begunFilesProps } from './begin.ts'
 import { attachmentEvents, attachmentProps } from './attachments.ts'
 import { reactionEvents, reactionProps } from './reactions.ts'
 import { calendarEvents, calendarProps, clock, instant, shownDay, weekday } from './calendar.ts'
@@ -216,6 +217,8 @@ const parts = {
   Attachments: component('none', { ...attachmentProps, menu: v.optional(several(menuItem, LIMITS.entries, 'menu')) }, attachmentEvents),
   Access: component('none', accessProps, accessEvents),
   ColourField: component('none', colourFieldProps, colourFieldEvents),
+  Begin: component('none', beginProps, {}),
+  BegunFiles: component('none', begunFilesProps, begunFilesEvents),
   NameField: component('none', { label: short, initial: v.optional(exact), placeholder: v.optional(short), problem: v.optional(short) }, { save: exact, cancel: v.null() }),
 }
 

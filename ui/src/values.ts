@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { beginEntry } from './begin.ts'
 import { instant } from './calendar.ts'
 import { isDay } from './day.ts'
 import { link, several, shown } from './limits.ts'
@@ -36,10 +37,10 @@ export const ticked = v.union([v.boolean(), v.literal('some')])
 /** A path of the plugin is copied as the whole link, `{ text }` as it stands, whatever it begins with. */
 export const copied = v.optional(v.union([address, v.strictObject({ text: v.pipe(v.string(), v.maxLength(COPIED_CHARS)) })]))
 export const menuEntry = { id: key, label: short, icon: v.optional(icon), signal: v.optional(v.picklist(SIGNALS)), signalLabel: v.optional(short), danger: flag, checked: flag, disabled: flag, separator: flag, keys: v.optional(toldKeys), copy: copied, to: v.optional(address) }
-export const menuItem = v.strictObject({ ...menuEntry, items: v.optional(several(v.strictObject(menuEntry), LIMITS.entries, 'menu')) })
+export const menuItem = v.union([v.strictObject({ ...menuEntry, items: v.optional(several(v.union([v.strictObject(menuEntry), beginEntry]), LIMITS.entries, 'menu')) }), beginEntry])
 export const wantedFiles = v.optional(v.strictObject({ accept: v.optional(exact), multiple: flag }))
 export const choosing = { ...menuEntry, file: wantedFiles }
-export const choice = v.strictObject({ ...choosing, items: v.optional(several(v.strictObject(choosing), LIMITS.entries, 'menu')) })
+export const choice = v.union([v.strictObject({ ...choosing, items: v.optional(several(v.union([v.strictObject(choosing), beginEntry]), LIMITS.entries, 'menu')) }), beginEntry])
 export const soon = v.union([v.strictObject({ label: short, at: instant }), v.strictObject({ label: short, in: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(527_040)) })])
 export const turned = v.picklist(['previous', 'next'])
 export const pixels = v.pipe(v.number(), v.integer(), v.minValue(20), v.maxValue(4000))

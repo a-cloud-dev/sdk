@@ -8,6 +8,7 @@ use super::lock::Lock;
 use super::session::Session;
 use super::shelf::Shelf;
 use super::signin;
+use super::told::{self, Listening};
 use crate::messages::stack as messages;
 use crate::stack::secrets::{self, Secrets};
 use crate::stack::{Database, Stack, certificate, wait_for};
@@ -58,6 +59,7 @@ pub struct Backend {
     pub shelf: Shelf,
     pub host: String,
     pub kept: Option<Kept>,
+    _listening: Option<Listening>,
     owned: Owned,
     secrets: Option<Secrets>,
     _lock: Option<Lock>,
@@ -231,12 +233,17 @@ fn own(choice: &Choice, plugin: &str, key: &str, fresh: bool) -> Result<Backend>
         "Sign in there as `admin` with the password in {}",
         secrets.folder.join("password").display()
     );
+    let listening = match &owned {
+        Owned::Containers(stack) => told::by(stack.follow_server()?),
+        _ => told::in_file(&secrets.folder.join("server.log"))?,
+    };
     let kept = install::kept(&mut session, plugin, key, &host)?;
     Ok(Backend {
         shelf: Shelf::open(&bind, kept.as_ref().map(|kept| kept.port))?,
         session,
         host,
         kept,
+        _listening: Some(listening),
         owned,
         secrets: Some(secrets),
         _lock: Some(lock),
@@ -254,6 +261,7 @@ pub fn start(choice: &Choice, plugin: &str, key: &str, fresh: bool) -> Result<Ba
         session,
         host: HERE.to_owned(),
         kept,
+        _listening: None,
         owned: Owned::Nothing,
         secrets: None,
         _lock: None,

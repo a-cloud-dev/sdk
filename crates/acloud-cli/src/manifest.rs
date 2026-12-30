@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::begins::Begins;
 use crate::build::{self, Built};
 use crate::declared::{Dav, Declared, Serve, Server, Signing, Webhook};
 use crate::described::Described;
@@ -145,6 +146,8 @@ pub struct Manifest {
     pub opens: Vec<Opens>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub creates: Vec<Creates>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub begins: Vec<Begins>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub serves: Vec<Serve>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -332,6 +335,7 @@ pub fn derive(
         tools: tools::listed(&built.facts),
         opens: declared.opens,
         creates: declared.creates,
+        begins: declared.begins,
         serves: declared.serves,
         dav: declared.dav,
     }

@@ -5,7 +5,7 @@ use crate::Failure;
 pub fn unreadable(problem: impl Display) -> Failure {
     Failure::with_fix(
         format!("plugin.toml cannot be read: {problem}"),
-        "It holds [fetch] hosts, [device] keeps, [settings.<name>], [secrets], [notifications.<kind>], [[opens]] and [[creates]].",
+        "It holds [fetch] hosts, [device] keeps, [settings.<name>], [secrets], [notifications.<kind>], [[opens]], [[creates]] and [[begins]].",
     )
 }
 

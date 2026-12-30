@@ -189,6 +189,10 @@ impl Stack {
         docker::succeed(&arguments, &[("DATABASE_URL", &database)]).map(drop)
     }
 
+    pub fn follow_server(&self) -> Result<std::process::Child> {
+        docker::follow(&self.server_name())
+    }
+
     pub fn server_alive(&self) -> Result<()> {
         let name = self.server_name();
         let state = [

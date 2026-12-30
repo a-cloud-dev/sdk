@@ -270,6 +270,10 @@ test('every limit of the contract says whether its content is shown or decides s
       "Access.found.query",
       "Access.found.people[].id",
       "Access.found.people[].file",
+      "BegunFiles.files",
+      "BegunFiles.files[].id",
+      "BegunFiles.files[].name",
+      "BegunFiles.files[].type",
       "NameField.initial",
     ]
   `)

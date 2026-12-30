@@ -165,6 +165,30 @@ pub fn bad_creates() -> Failure {
     )
 }
 
+pub fn beginning_needs_a_page() -> Failure {
+    Failure::new("[[begins]] needs a page, on which the form stands")
+}
+
+pub fn too_many_begins() -> Failure {
+    Failure::new("plugin.toml has 8 [[begins]] at most, each with another `what`")
+}
+
+pub fn bad_begins(what: &str) -> Failure {
+    Failure::with_fix(
+        format!("the [[begins]] `{what}` in plugin.toml is not right"),
+        "It has a `what` like \"event\" or your own like \"cases:case\", an icon of the kit, \
+         a path of your page, `names` with `en`, and up to 12 fields in `takes`, such as \
+         title = \"line\". See guide/beginning.md.",
+    )
+}
+
+pub fn begun_files_need_files() -> Failure {
+    Failure::with_fix(
+        "a [[begins]] takes files, but no code opens them",
+        "Open them with acloud::files, or say files = \"copies\" to get copies as uploads.",
+    )
+}
+
 pub fn too_many_tools(most: usize) -> Failure {
     Failure::new(format!("a plugin has {most} tools at most"))
 }
