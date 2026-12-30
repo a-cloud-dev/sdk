@@ -39,11 +39,11 @@ pub fn one_too_large(file: &str, bytes: u64, limit: u64) -> Failure {
 pub fn all_too_large(bytes: u64, limit: u64) -> Failure {
     Failure::with_fix(
         format!(
-            "the files in assets/ have {} MiB together, the server takes at most {} MiB",
+            "the files in assets/ and of package_files have {} MiB together, the server takes at most {} MiB",
             bytes.div_ceil(MIB),
             limit / MIB
         ),
-        "Remove what the surfaces do not load.",
+        "Remove what neither the surfaces nor the plugin read.",
     )
 }
 

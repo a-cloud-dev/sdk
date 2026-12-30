@@ -13,6 +13,7 @@ use crate::{Result, messages as general};
 
 pub const FILE: &str = "events.toml";
 pub const PLATFORM: &str = "platform";
+const PERSON_REMOVED: &str = platform::PERSON_REMOVED.name();
 
 /// What the plugin publishes, if anything, as the text of [`FILE`].
 pub fn describe(project: &Project, facts: &Facts) -> Result<Option<String>> {
@@ -83,6 +84,13 @@ pub(crate) fn require_known(project: &Project, facts: &Facts) -> Result<()> {
         if known(project, facts, source)?.is_some_and(|events| !events.contains(name)) {
             return Err(messages::not_published(source, name));
         }
+    }
+    let hears = |name: &str| {
+        let mut all = facts.subscriptions.iter();
+        all.any(|one| one.source == PLATFORM && one.name == name)
+    };
+    if platform::DECISIONS.iter().any(|name| hears(name)) && !hears(PERSON_REMOVED) {
+        return Err(messages::decisions_without_a_farewell());
     }
     Ok(())
 }

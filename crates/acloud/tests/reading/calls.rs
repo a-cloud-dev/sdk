@@ -1,5 +1,5 @@
 use acloud::events::{Event, Heard as _};
-use acloud::farewell::{Farewell, Thing};
+use acloud::farewell::{Decided, Farewell, Thing, leave_later};
 use acloud::jobs::Job;
 use acloud::mail::Draft;
 use acloud::notifications::Notification;
@@ -101,6 +101,9 @@ fn farewell(function: &str) -> Result<()> {
     match function {
         "hand-over" => gone.hand_over(&thing, "8"),
         "unregister" => gone.unregister(&thing),
+        "leave" => gone.leave(&thing, "a", 1),
+        "leave-later" => leave_later(&Resource::new("notes", "note", 1), "a", None),
+        "settled" => Decided::confirm("1"),
         _ => unnamed(),
     }
 }

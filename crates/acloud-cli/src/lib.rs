@@ -25,6 +25,7 @@ pub mod openers;
 mod origin;
 pub mod outgoing;
 pub mod package;
+mod package_files;
 mod page;
 pub mod project;
 pub mod publish;

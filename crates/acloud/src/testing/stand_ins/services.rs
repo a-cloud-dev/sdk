@@ -12,6 +12,7 @@ use crate::files::{Entry, Grants, Keep, Listing};
 use crate::host::{Answer, Fault, FaultKind, Services};
 use crate::identity::Standing;
 use crate::notifications::Notification;
+use crate::package::File;
 use crate::render::Format;
 use crate::search::{Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
@@ -112,6 +113,25 @@ impl Services for Local {
 
     fn blob_release(&mut self, id: &str) -> Answer<()> {
         self.keeping(id, false)
+    }
+
+    fn package_get(&mut self, path: &str) -> Answer<File> {
+        self.0.borrow().package_file(path)
+    }
+
+    fn package_list(&mut self, after: Option<&str>, limit: u32) -> Answer<Vec<File>> {
+        self.0.borrow().package_page(after, limit)
+    }
+
+    fn package_read(
+        &mut self,
+        path: &str,
+        edition: &str,
+        offset: u64,
+        length: u32,
+    ) -> Answer<Vec<u8>> {
+        let held = self.0.borrow();
+        held.package_bytes((path, edition), offset, length)
     }
 
     fn file_get(&mut self, id: &str) -> Answer<Entry> {
@@ -462,6 +482,28 @@ impl Services for Local {
 
     fn let_go(&mut self, _event: &str, thing: (&str, &str)) -> Answer<()> {
         self.0.borrow_mut().let_go(thing.0, thing.1)
+    }
+
+    fn leave(
+        &mut self,
+        _event: &str,
+        thing: (&str, &str),
+        name: &str,
+        size: Option<u64>,
+    ) -> Answer<()> {
+        self.0.borrow_mut().leave(thing, name, size)
+    }
+
+    fn leave_later(&mut self, thing: (&str, &str), name: &str, size: Option<u64>) -> Answer<()> {
+        self.0.borrow_mut().leave_later(thing, name, size)
+    }
+
+    fn new_owner(&mut self, _event: &str) -> Answer<Option<String>> {
+        self.0.borrow().new_owner()
+    }
+
+    fn settled(&mut self, _event: &str) -> Answer<()> {
+        self.0.borrow_mut().settled()
     }
 
     fn by_address(&mut self, addresses: &[String]) -> Answer<Vec<Option<Party>>> {

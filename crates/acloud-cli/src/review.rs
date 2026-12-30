@@ -2,7 +2,11 @@
 
 use std::fmt::Write as _;
 
+use acloud::events::platform;
+
 use crate::Result;
+use crate::events;
+use crate::facts::Subscription;
 use crate::finished::Finished;
 use crate::manifest::{Capabilities, Manifest, Peers};
 use crate::outgoing::Hosts;
@@ -152,7 +156,10 @@ fn inside(manifest: &Manifest, imports: &[String]) -> Asked {
     for name in listens {
         add(Kind::Apps, format!("hears {name}"));
     }
-    for one in &manifest.subscriptions {
+    let is_asked = |one: &&Subscription| {
+        one.source != events::PLATFORM || !platform::DECISIONS.contains(&one.name.as_str())
+    };
+    for one in manifest.subscriptions.iter().filter(is_asked) {
         add(Kind::Apps, format!("hears {} {}", one.source, one.name));
     }
     for one in &manifest.tools {
@@ -179,6 +186,7 @@ fn asked(manifest: &Manifest, imports: &[String]) -> Asked {
         video: _,
         runtime: _,
         entry: _,
+        package_files: _,
         capabilities: _,
         config: _,
         database: _,

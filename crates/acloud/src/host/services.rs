@@ -11,6 +11,7 @@ use crate::files::{Entry, Grants, Keep, Listing};
 use crate::http::Method;
 use crate::identity::Standing;
 use crate::notifications::Notification;
+use crate::package::File;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
@@ -39,6 +40,21 @@ pub trait Services {
         not_offered()
     }
     fn blob_release(&mut self, _id: &str) -> Answer<()> {
+        not_offered()
+    }
+    fn package_get(&mut self, _path: &str) -> Answer<File> {
+        not_offered()
+    }
+    fn package_list(&mut self, _after: Option<&str>, _limit: u32) -> Answer<Vec<File>> {
+        not_offered()
+    }
+    fn package_read(
+        &mut self,
+        _path: &str,
+        _edition: &str,
+        _offset: u64,
+        _length: u32,
+    ) -> Answer<Vec<u8>> {
         not_offered()
     }
     fn file_get(&mut self, _id: &str) -> Answer<Entry> {
@@ -227,6 +243,24 @@ pub trait Services {
     fn let_go(&mut self, _event: &str, _thing: (&str, &str)) -> Answer<()> {
         not_offered()
     }
+    fn leave(
+        &mut self,
+        _event: &str,
+        _thing: (&str, &str),
+        _name: &str,
+        _size: Option<u64>,
+    ) -> Answer<()> {
+        not_offered()
+    }
+    fn leave_later(&mut self, _thing: (&str, &str), _name: &str, _size: Option<u64>) -> Answer<()> {
+        not_offered()
+    }
+    fn new_owner(&mut self, _event: &str) -> Answer<Option<String>> {
+        not_offered()
+    }
+    fn settled(&mut self, _event: &str) -> Answer<()> {
+        not_offered()
+    }
     fn by_address(&mut self, _addresses: &[String]) -> Answer<Vec<Option<Party>>> {
         not_offered()
     }
@@ -267,6 +301,9 @@ forward! {
     blob_read(id: &str, offset: u64, length: u32) -> Vec<u8>;
     blob_keep(id: &str) -> ();
     blob_release(id: &str) -> ();
+    package_get(path: &str) -> File;
+    package_list(after: Option<&str>, limit: u32) -> Vec<File>;
+    package_read(path: &str, edition: &str, offset: u64, length: u32) -> Vec<u8>;
     file_get(id: &str) -> Entry;
     file_children(folder: Option<&str>, after: Option<&str>, limit: u32) -> Listing;
     file_open(id: &str) -> Blob;
@@ -306,6 +343,7 @@ forward! {
     time_zones(people: &[String]) -> Vec<Option<String>>;
     standing_of(people: &[String]) -> Vec<Standing>;
     given_to(event: &str) -> GivenTo;
+    new_owner(event: &str) -> Option<String>;
     things_left(event: &str, after: Option<&str>, limit: u32) -> (Vec<Thing>, Option<String>);
     by_address(addresses: &[String]) -> Vec<Option<Party>>;
     members(group: &str, after: Option<&str>, limit: u32) -> Vec<Party>;
@@ -323,6 +361,25 @@ pub(crate) fn hand_over(event: &str, thing: (&str, &str), person: &str) -> Answe
 pub(crate) fn let_go(event: &str, thing: (&str, &str)) -> Answer<()> {
     refuse_reading()?;
     service((event, thing), |services| services.let_go(event, thing))
+}
+
+pub(crate) fn leave(event: &str, thing: (&str, &str), name: &str, size: Option<u64>) -> Answer<()> {
+    refuse_reading()?;
+    service((event, thing, name, size), |services| {
+        services.leave(event, thing, name, size)
+    })
+}
+
+pub(crate) fn leave_later(thing: (&str, &str), name: &str, size: Option<u64>) -> Answer<()> {
+    refuse_reading()?;
+    service((thing, name, size), |services| {
+        services.leave_later(thing, name, size)
+    })
+}
+
+pub(crate) fn settled(event: &str) -> Answer<()> {
+    refuse_reading()?;
+    service(event, |services| services.settled(event))
 }
 
 pub(crate) fn upload_start(name: &str, media_type: &str) -> Answer<UploadHandle> {

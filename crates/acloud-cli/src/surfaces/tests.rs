@@ -145,6 +145,24 @@ fn one_file_and_all_files_have_the_limits_of_the_server() -> std::io::Result<()>
 }
 
 #[test]
+fn files_the_plugin_reads_count_with_the_assets() -> std::io::Result<()> {
+    let folder = Folder::new("counted")?;
+    folder.put("plugin.toml", "package_files = \"data\"")?;
+    folder.put_empty("surface/assets/a.wasm", MAX_FILE_BYTES - 1024)?;
+    for name in ["a", "b", "c"] {
+        folder.put_empty(&format!("data/{name}.words"), MAX_FILE_BYTES)?;
+    }
+    let counted = || crate::package::carried(&folder.0, &[]);
+    assert!(counted().is_ok_and(|files| files.len() == 5));
+
+    folder.put_empty("data/d.words", 2048)?;
+
+    let problem = counted().err().map(|failure| failure.to_string());
+    assert!(problem.is_some_and(|text| text.contains("129 MiB together")));
+    Ok(())
+}
+
+#[test]
 fn a_script_needs_a_page_but_its_tests_and_types_do_not() -> std::io::Result<()> {
     let folder = Folder::new("page")?;
     folder.put("surface/editor.test.ts", "")?;

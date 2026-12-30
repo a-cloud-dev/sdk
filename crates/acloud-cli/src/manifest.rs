@@ -28,7 +28,14 @@ const PLATFORM: &str = "acloud:platform/";
 /// What the server offers to the running part. A port is what needs approval.
 const SERVICE: &str = "acloud:service/";
 /// Interfaces of the platform that every plugin may use without approval.
-const FREE: [&str; 5] = ["log", "types", "transactions", "peers", "farewells"];
+const FREE: [&str; 6] = [
+    "log",
+    "types",
+    "transactions",
+    "peers",
+    "farewells",
+    "package-files",
+];
 /// Time and randomness, which are not another plugin.
 const MACHINE: [&str; 2] = ["wasi:clocks/", "wasi:random/"];
 pub const ENTRY: &str = "component.wasm";
@@ -90,6 +97,9 @@ pub struct Manifest {
     pub video: Option<String>,
     pub runtime: String,
     pub entry: String,
+    /// The folder of the package whose files the plugin reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package_files: Option<String>,
     pub capabilities: Capabilities,
     #[serde(default)]
     pub config: Config,
@@ -282,6 +292,7 @@ pub fn derive(
         video: listing.video,
         runtime: "component".to_owned(),
         entry: ENTRY.to_owned(),
+        package_files: declared.package_files,
         capabilities: Capabilities {
             scopes: needed(
                 &built.imports,
@@ -382,6 +393,11 @@ mod tests {
             "0.9.0"
         );
         assert_eq!(first(&["other:plugin/api@0.1.0#send-secret"]), MIN_ACLOUD);
+        let both = [
+            "acloud:service/connections@0.1.0#send-secret",
+            "acloud:platform/secrets@0.1.0#set-mine",
+        ];
+        assert_eq!(first(&both), "0.9.1");
     }
 
     #[test]

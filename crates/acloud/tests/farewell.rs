@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use acloud::events::platform;
-use acloud::farewell::{Farewell, GivenTo};
+use acloud::farewell::{Decided, Farewell, GivenTo, leave_later};
 use acloud::prelude::*;
 use acloud::search;
 use acloud::testing::TestApp;
@@ -21,13 +21,17 @@ pub struct Note {
 mod heard {
     use acloud::prelude::*;
 
-    use super::{Farewell, GivenTo, platform};
+    use super::{Decided, Farewell, GivenTo, platform};
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(gone: Farewell) -> Result<()> {
         let given_to = gone.given_to()?;
         for thing in gone.things()? {
             match &given_to {
+                GivenTo::TeamFolder(_) if thing.shares.is_empty() => {
+                    gone.leave(&thing, " rosa@example.org\n", 2048)?;
+                    gone.leave(&thing, "rosa@example.org", 2048)?;
+                }
                 GivenTo::Person(to) => gone.hand_over(&thing, to)?,
                 _ if thing.shares.is_empty() => gone.unregister(&thing)?,
                 _ => {
@@ -39,6 +43,25 @@ mod heard {
         }
         acloud::log::info!("{} left {}", gone.person(), gone.things()?.len());
         Ok(())
+    }
+
+    #[on(platform::THING_HANDED_OVER)]
+    fn handed_over(thing: Decided) -> Result<()> {
+        let owner = thing.new_owner()?;
+        acloud::log::info!("{} {} goes to {owner:?}", thing.kind(), thing.id());
+        match (thing.id(), owner) {
+            ("13", Some(_)) => Err(Error::invalid("not yet")),
+            _ => Ok(()),
+        }
+    }
+
+    #[on(platform::THING_DELETED)]
+    fn deleted(thing: Decided) -> Result<()> {
+        acloud::log::info!("{} is deleted, {:?}", thing.id(), thing.new_owner()?);
+        match thing.id() {
+            "13" => Err(Error::invalid("not yet")),
+            _ => Ok(()),
+        }
     }
 
     #[on(platform::GROUP_REMOVED)]
@@ -56,6 +79,11 @@ mod nightly {
         let found = acloud::standing_of(&["1", "5", "7", "8", "9", "x"])?;
         acloud::log::info!("{found:?}");
         Ok(())
+    }
+
+    #[job]
+    fn leave(id: i64) -> Result<()> {
+        crate::leave_later(&crate::Note::item(id), "Locked", None)
     }
 }
 
@@ -177,4 +205,103 @@ fn a_job_asks_who_is_still_there_and_a_person_does_not() -> Result<()> {
     assert!(app.log().join("\n").contains(told), "{:?}", app.log());
     assert!(app.run(|| acloud::standing_of(&["7"]).map(|_| ())).is_err());
     Ok(())
+}
+
+fn left(app: &mut TestApp) -> Vec<String> {
+    let left = app.stand_ins().left().into_iter();
+    left.map(|one| format!("{} {} {} {:?}", one.kind, one.id, one.name, one.size))
+        .collect()
+}
+
+#[test]
+fn what_is_left_to_administrators_goes_to_the_person_they_choose() -> Result<()> {
+    let mut app = world()?;
+    app.stand_ins()
+        .remove_person("7", GivenTo::TeamFolder("3".to_owned()));
+    app.deliver(platform::PERSON_REMOVED, "7")?;
+    assert_eq!(left(&mut app), ["note 1 rosa@example.org Some(2048)"]);
+    assert!(app.stand_ins().search.keys().all(|id| id == "others"));
+
+    app.hand_over_left("note", 1, "9")?;
+
+    let log = app.log().join("\n");
+    assert!(log.contains("note 1 goes to Some(\"9\")"), "{log}");
+    assert!(may(&mut app, "9", 1, "share")?);
+    assert!(left(&mut app).is_empty());
+    assert!(app.hand_over_left("note", 1, "8").is_err());
+    Ok(())
+}
+
+#[test]
+fn a_job_leaves_what_nobody_has_and_its_deletion_is_confirmed_by_the_handler() -> Result<()> {
+    let mut app = world()?;
+    app.run_job("leave", "12")?;
+    app.run_job("leave", "13")?;
+    assert_eq!(
+        left(&mut app),
+        ["note 12 Locked None", "note 13 Locked None"]
+    );
+    assert!(app.run_job("leave", "2").is_err(), "Rosa has it");
+    assert!(app.run(|| leave_later(&Note::item(14), "Mine", 1)).is_err());
+
+    app.delete_left("note", 12)?;
+    assert!(app.delete_left("note", 13).is_err());
+
+    app.run_job("leave", "12")?;
+    assert!(
+        app.run_job("leave", "13").is_err(),
+        "it is still to be deleted"
+    );
+    Ok(())
+}
+
+fn given_to_ben_without_an_answer(then: GivenTo) -> Result<TestApp> {
+    let mut app = world()?;
+    app.run_job("leave", "13")?;
+    assert!(app.hand_over_left("note", 13, "8").is_err());
+    assert!(left(&mut app).is_empty());
+    app.stand_ins().remove_person("8", then);
+    Ok(app)
+}
+
+#[test]
+fn a_thing_whose_new_owner_goes_before_the_answer_is_left_again() -> Result<()> {
+    let folder = || GivenTo::TeamFolder("3".to_owned());
+    let mut app = given_to_ben_without_an_answer(folder())?;
+    app.deliver(platform::PERSON_REMOVED, "8")?;
+    assert_eq!(left(&mut app), ["note 13 rosa@example.org Some(2048)"]);
+    assert!(app.repeat_decision("note", 13).is_err());
+
+    let mut app = given_to_ben_without_an_answer(folder())?;
+    app.repeat_decision("note", 13)?;
+    assert_eq!(left(&mut app), ["note 13 Locked None"]);
+    app.deliver(platform::PERSON_REMOVED, "8")?;
+    assert_eq!(left(&mut app), ["note 13 rosa@example.org Some(2048)"]);
+    Ok(())
+}
+
+#[test]
+fn a_thing_whose_new_owner_goes_belongs_to_whom_their_things_went() -> Result<()> {
+    let mut app = given_to_ben_without_an_answer(GivenTo::Person("9".to_owned()))?;
+
+    app.deliver(platform::PERSON_REMOVED, "8")?;
+
+    assert!(may(&mut app, "9", 13, "share")?);
+    assert!(left(&mut app).is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_job_leaves_nothing_a_chosen_person_gets_and_no_more_than_the_list_takes() -> Result<()> {
+    let mut app = world()?;
+    app.stand_ins()
+        .remove_person("7", GivenTo::Person("9".to_owned()));
+    assert!(app.run_job("leave", "1").is_err());
+
+    for id in 100..1100 {
+        app.run_job("leave", &id.to_string())?;
+    }
+
+    assert!(app.run_job("leave", "1100").is_err());
+    app.run_job("leave", "100")
 }

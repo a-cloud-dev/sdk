@@ -58,6 +58,14 @@ const MEDIA_TYPE: usize = 127;
 const BLOB: usize = 256 * 1024 * 1024;
 pub(super) const READ: u32 = 1024 * 1024;
 pub(super) const FOUND: u32 = 50;
+const PAGE_OF_FILES: u32 = 200;
+
+pub(super) fn page_of_files(limit: u32) -> Answer<()> {
+    if (1..=PAGE_OF_FILES).contains(&limit) {
+        return Ok(());
+    }
+    over("a page holds 1 to 200 files")
+}
 
 pub(crate) fn name(name: &str) -> Answer<()> {
     let allowed = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b);

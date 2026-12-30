@@ -4,8 +4,8 @@ use wasmtime::component::Resource;
 
 use crate::host::Journal;
 use crate::host::bindings::acloud::platform::{
-    blobs, directory, events, farewells, files, http_client, jobs, live, notifications, render,
-    search, secrets, servers, types, webhooks,
+    blobs, directory, events, farewells, files, http_client, jobs, live, notifications,
+    package_files, render, search, secrets, servers, types, webhooks,
 };
 
 type Answer<T> = Result<T, types::Error>;
@@ -390,6 +390,46 @@ impl farewells::Host for Journal {
     fn unregister(&mut self, _: String, kind: String, id: String) -> Answer<()> {
         self.note(format!("farewell to {kind} {id}"));
         Ok(())
+    }
+
+    fn leave(&mut self, _: String, kind: String, id: String, left: farewells::Left) -> Answer<()> {
+        self.note(format!("leave {kind} {id} {} {:?}", left.name, left.size));
+        Ok(())
+    }
+
+    fn leave_later(&mut self, kind: String, id: String, left: farewells::Left) -> Answer<()> {
+        self.note(format!("leave later {kind} {id} {}", left.name));
+        Ok(())
+    }
+
+    fn new_owner(&mut self, event: String) -> Answer<Option<String>> {
+        self.note(format!("new-owner {event}"));
+        Ok(Some("9".to_owned()))
+    }
+
+    fn settled(&mut self, event: String) -> Answer<()> {
+        self.note(format!("settled {event}"));
+        Ok(())
+    }
+}
+
+impl package_files::Host for Journal {
+    fn list(&mut self, after: Option<String>, limit: u32) -> Answer<Vec<package_files::File>> {
+        self.note(format!("package files {after:?} {limit}"));
+        Ok(Vec::new())
+    }
+
+    fn get(&mut self, path: String) -> Answer<package_files::File> {
+        Ok(package_files::File {
+            path,
+            size: 2,
+            edition: "e1".to_owned(),
+        })
+    }
+
+    fn read(&mut self, path: String, edition: String, offset: u64, length: u32) -> Answer<Vec<u8>> {
+        self.note(format!("package read {path} {edition} {offset} {length}"));
+        Ok(b"hi".get(offset as usize..).unwrap_or_default().to_vec())
     }
 }
 

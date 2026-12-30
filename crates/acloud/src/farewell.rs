@@ -9,7 +9,7 @@ use std::panic::Location;
 use serde::Serialize;
 
 use crate::events::{Delivery, Heard, platform};
-use crate::sharing::Share;
+use crate::sharing::{Resource, Share};
 use crate::{Error, Result, error::at, host};
 
 const PAGE: u32 = 100;
@@ -106,11 +106,83 @@ impl Farewell {
         at(host::hand_over(&self.event, of, person), Location::caller())
     }
 
+    /// Keeps a thing that nobody else has until an administrator hands it over or has it
+    /// deleted, which [`Decided`] tells. They see the name, such as an address, and the
+    /// size in bytes, never what is inside. When 1,000 things of the plugin wait for them
+    /// it is a `Limit`: return it, and the event comes again until there is room.
+    #[track_caller]
+    pub fn leave(&self, thing: &Thing, name: &str, size: impl Into<Option<u64>>) -> Result<()> {
+        let of = (thing.kind.as_str(), thing.id.as_str());
+        let left = host::leave(&self.event, of, name, size.into());
+        at(left, Location::caller())
+    }
+
     /// Lets the thing go with every search entry that names it. Refused while others
     /// still have it.
     #[track_caller]
     pub fn unregister(&self, thing: &Thing) -> Result<()> {
         let of = (thing.kind.as_str(), thing.id.as_str());
         at(host::let_go(&self.event, of), Location::caller())
+    }
+}
+
+/// Leaves something to the administrators outside of a farewell, from a job or an event:
+/// what is not registered, or what nobody has any more and nobody was chosen to get. Again
+/// with another name or size it corrects them.
+#[track_caller]
+pub fn leave_later(thing: &Resource, name: &str, size: impl Into<Option<u64>>) -> Result<()> {
+    let of = (thing.kind(), thing.id());
+    at(host::leave_later(of, name, size.into()), Location::caller())
+}
+
+/// What an administrator decided about a thing the plugin left to them: who has it now, or
+/// that it goes. Comes with [`THING_HANDED_OVER`](platform::THING_HANDED_OVER) and
+/// [`THING_DELETED`](platform::THING_DELETED).
+///
+/// The handler does it and returns `Ok`: that tells the server that it is done. The event
+/// comes again until then, so a handler must cope with a repeat.
+#[derive(Clone, Debug)]
+pub struct Decided {
+    event: String,
+    kind: String,
+    id: String,
+}
+
+impl Heard for Decided {
+    const CONFIRMS: bool = true;
+
+    fn heard(delivery: Delivery) -> Result<Self> {
+        if !platform::is_decision(&delivery) {
+            let message = "a `Decided` comes only with `platform::THING_HANDED_OVER` and \
+                 `platform::THING_DELETED`";
+            return Err(Error::internal(message));
+        }
+        Ok(Self {
+            event: delivery.id,
+            kind: delivery.subject.kind,
+            id: delivery.subject.id,
+        })
+    }
+
+    fn confirm(event: &str) -> Result<()> {
+        at(host::settled(event), Location::caller())
+    }
+}
+
+impl Decided {
+    pub fn kind(&self) -> &str {
+        &self.kind
+    }
+
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// Who has the thing now. Nobody when it is to be deleted, or when that person is gone
+    /// as well. The thing is then among the [`Farewell::things`] of that person, before or
+    /// after this event. Do nothing about it here.
+    #[track_caller]
+    pub fn new_owner(&self) -> Result<Option<String>> {
+        at(host::new_owner(&self.event), Location::caller())
     }
 }

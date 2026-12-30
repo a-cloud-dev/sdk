@@ -157,6 +157,20 @@ fn every_service_is_asked_through_its_interface() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn files_of_the_package_are_read_through_their_interface() -> TestResult {
+    let mut plugin = built()?;
+
+    let (answer, _) = plugin.request("GET", "/brought", "")?;
+
+    assert_eq!(answer.body, r#""0 hi e1""#);
+    assert_eq!(
+        plugin.journal.events,
+        ["package files None 200", "package read words.txt e1 0 2"]
+    );
+    Ok(())
+}
+
 /// What the server asks the page: with a file and a visitor.
 fn visit() -> Val {
     let file = record(&[
@@ -268,6 +282,36 @@ fn a_farewell_is_said_through_its_interface() -> TestResult {
             "things e2",
             "hand-over note 4 9",
             "farewell to note 4",
+            "leave note 4 rosa@example.org Some(7)",
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_decision_of_an_administrator_is_confirmed_once_it_is_handled() -> TestResult {
+    let mut plugin = built()?;
+    let event = record(&[
+        ("id", text("e3")),
+        ("source", text("platform")),
+        ("name", text("thing.handed-over")),
+        (
+            "subject",
+            record(&[("kind", text("note")), ("id", text("4"))]),
+        ),
+        ("at", Val::S64(0)),
+    ]);
+
+    let heard = plugin.offered("acloud:platform/event-handler@1.0.0", "handle", &[event])?;
+
+    assert_eq!(heard, [Val::Result(Ok(None))]);
+    assert_eq!(
+        plugin.journal.events,
+        [
+            "new-owner e3",
+            "log: 4 Some(\"9\") ",
+            "leave later note 5 Locked",
+            "settled e3",
         ]
     );
     Ok(())

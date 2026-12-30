@@ -38,6 +38,14 @@ struct Board {
     count: usize,
 }
 
+#[get("/brought", read_only)]
+fn brought() -> Result<Json<String>> {
+    let count = acloud::package::files()?.len();
+    let words = acloud::package::file("words.txt")?;
+    let text = String::from_utf8_lossy(&words.bytes()?).into_owned();
+    Ok(Json(format!("{count} {text} {}", words.edition())))
+}
+
 #[post("/everything")]
 fn everything() -> Result<Json<String>> {
     let blob = acloud::blobs::store("a.txt", "text/plain", b"hi")?;
@@ -117,8 +125,16 @@ mod heard {
         for thing in gone.things()? {
             gone.hand_over(&thing, "9")?;
             gone.unregister(&thing)?;
+            gone.leave(&thing, "rosa@example.org", 7)?;
         }
         Ok(())
+    }
+
+    #[on(acloud::events::platform::THING_HANDED_OVER)]
+    fn thing_handed_over(thing: acloud::farewell::Decided) -> acloud::Result<()> {
+        acloud::log::info!("{} {:?}", thing.id(), thing.new_owner()?);
+        let other = acloud::sharing::Resource::new("board", "note", 5);
+        acloud::farewell::leave_later(&other, "Locked", None)
     }
 }
 

@@ -117,6 +117,25 @@ impl Sharing {
         self.add(thing.clone(), &Grantee::User(to.to_owned()), &all);
     }
 
+    pub(super) fn owner(&self, thing: &Thing) -> Option<String> {
+        let owner = self.owners.get(thing).cloned();
+        owner.filter(|owner| !owner.is_empty())
+    }
+
+    /// Makes the thing nobody's, as what is left to the administrators.
+    pub(super) fn keep(&mut self, thing: &Thing) -> Answer<()> {
+        if self.owner(thing).is_some() || self.is_shared_out(thing) {
+            let message = "others still have it";
+            return Err(Fault::new(FaultKind::Conflict, message));
+        }
+        if declared(&thing.0).is_empty() {
+            let message = "the plugin does not declare this resource kind";
+            return Err(Fault::new(FaultKind::Invalid, message));
+        }
+        self.owners.insert(thing.clone(), String::new());
+        Ok(())
+    }
+
     pub(super) fn remove(&mut self, thing: &Thing) {
         self.owners.remove(thing);
         self.shares.retain(|(held, _)| held != thing);

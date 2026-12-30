@@ -2,9 +2,9 @@ use super::authorization::share_in;
 use super::bindings::acloud::platform::{
     blobs as wit_blobs, directory as wit_directory, events as wit_events,
     farewells as wit_farewells, files as wit_files, identity as wit_identity, jobs as wit_jobs,
-    live as wit_live, notifications as wit_notifications, render as wit_render,
-    search as wit_search, secrets as wit_secrets, servers as wit_servers, types,
-    webhooks as wit_webhooks,
+    live as wit_live, notifications as wit_notifications, package_files as wit_package,
+    render as wit_render, search as wit_search, secrets as wit_secrets, servers as wit_servers,
+    types, webhooks as wit_webhooks,
 };
 use super::{Answer, Fault, FaultKind};
 use crate::blobs::Blob;
@@ -13,6 +13,7 @@ use crate::farewell::{GivenTo, Thing};
 use crate::files::{Entry, EntryKind, FolderGrant, Grants, Keep, Listing};
 use crate::identity::Standing;
 use crate::notifications::Notification;
+use crate::package::File;
 use crate::render::Format;
 use crate::search::{Entry as SearchEntry, Found, Hit, Sifted};
 use crate::sharing::{Grantee, LiveDocument, Resource, Right};
@@ -70,6 +71,27 @@ pub(crate) fn blob_keep(id: &str) -> Answer<()> {
 
 pub(crate) fn blob_release(id: &str) -> Answer<()> {
     Ok(wit_blobs::release(id)?)
+}
+
+fn package_file(found: wit_package::File) -> File {
+    File {
+        path: found.path,
+        size: found.size,
+        edition: found.edition,
+    }
+}
+
+pub(crate) fn package_get(path: &str) -> Answer<File> {
+    Ok(package_file(wit_package::get(path)?))
+}
+
+pub(crate) fn package_list(after: Option<&str>, limit: u32) -> Answer<Vec<File>> {
+    let found = wit_package::list(after, limit)?;
+    Ok(found.into_iter().map(package_file).collect())
+}
+
+pub(crate) fn package_read(path: &str, edition: &str, offset: u64, length: u32) -> Answer<Vec<u8>> {
+    Ok(wit_package::read(path, edition, offset, length)?)
 }
 
 fn entry(found: wit_files::Entry) -> Entry {
@@ -439,6 +461,31 @@ pub(crate) fn hand_over(event: &str, thing: (&str, &str), person: &str) -> Answe
 
 pub(crate) fn let_go(event: &str, thing: (&str, &str)) -> Answer<()> {
     Ok(wit_farewells::unregister(event, thing.0, thing.1)?)
+}
+
+fn left(name: &str, size: Option<u64>) -> wit_farewells::Left {
+    wit_farewells::Left {
+        name: name.to_owned(),
+        size,
+    }
+}
+
+pub(crate) fn leave(event: &str, thing: (&str, &str), name: &str, size: Option<u64>) -> Answer<()> {
+    let left = left(name, size);
+    Ok(wit_farewells::leave(event, thing.0, thing.1, &left)?)
+}
+
+pub(crate) fn leave_later(thing: (&str, &str), name: &str, size: Option<u64>) -> Answer<()> {
+    let left = left(name, size);
+    Ok(wit_farewells::leave_later(thing.0, thing.1, &left)?)
+}
+
+pub(crate) fn new_owner(event: &str) -> Answer<Option<String>> {
+    Ok(wit_farewells::new_owner(event)?)
+}
+
+pub(crate) fn settled(event: &str) -> Answer<()> {
+    Ok(wit_farewells::settled(event)?)
 }
 
 pub(crate) fn time_zones(people: &[String]) -> Answer<Vec<Option<String>>> {

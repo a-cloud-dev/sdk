@@ -12,7 +12,7 @@ use crate::messages::declared as messages;
 use crate::openers::{Creates, Opens};
 use crate::outgoing::{self, Connects, Lookups};
 use crate::project::Project;
-use crate::{Result, messages as general};
+use crate::{Result, messages as general, package_files};
 
 pub const FILE: &str = "plugin.toml";
 
@@ -136,6 +136,8 @@ pub struct Device {
 #[derive(Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Declared {
+    /// The folder with files the plugin brings and reads.
+    pub package_files: Option<String>,
     pub device: Option<Device>,
     #[serde(default)]
     pub serves: Vec<Serve>,
@@ -210,6 +212,11 @@ impl Declared {
     fn check(&self) -> Result<()> {
         if let Some(host) = self.fetch.hosts.iter().find(|host| !is_host(host)) {
             return Err(messages::bad_host(host));
+        }
+        if let Some(folder) = &self.package_files
+            && !package_files::is_folder(folder)
+        {
+            return Err(messages::bad_folder(folder));
         }
         described::check(&self.settings)?;
         for (name, label) in &self.secrets {
@@ -297,6 +304,14 @@ impl Declared {
         if hosts && !fetches {
             return Err(messages::not_used("[fetch] hosts", "calls fetch"));
         }
+        let brings = self.package_files.is_some();
+        if uses("package-files") && !brings {
+            let section = "package_files = \"data\"";
+            return Err(messages::not_named("reads files it brings", section));
+        }
+        if brings && !uses("package-files") {
+            return Err(messages::not_used("package_files", "reads one"));
+        }
         let webhooks = !self.webhooks.is_empty();
         if uses("webhooks") && !webhooks {
             return Err(messages::not_named("opens webhooks", "[webhooks.<name>]"));
@@ -370,6 +385,7 @@ mod tests {
             ("servers", "[servers.<name>]"),
             ("webhooks", "[webhooks.<name>]"),
             ("notifications", "[notifications.<kind>]"),
+            ("package-files", "package_files"),
         ] {
             assert!(problem(nothing.compare(&imports(&[call]))).contains(section));
         }
@@ -389,8 +405,11 @@ mod tests {
         let told = declared("[notifications.done]\nen = \"Done\"")?;
         let server = declared("[servers.requests]\nwhy = { en = \"Sends requests\" }")?;
 
+        let brought = declared("package_files = \"data\"")?;
+
         server.compare(&imports(&["servers", "http-client"]))?;
-        for found in [&hosts, &secret, &told, &server] {
+        brought.compare(&imports(&["package-files"]))?;
+        for found in [&brought, &hosts, &secret, &told, &server] {
             assert!(problem(found.compare(&[])).contains("never"));
         }
         hosts.compare(&imports(&["http-client"]))
@@ -407,6 +426,8 @@ mod tests {
                 "gaps",
             ),
             ("[fetch]\nhost = []", "plugin.toml"),
+            ("package_files = \"../keys\"", "one folder"),
+            ("package_files = \"src\"", "one folder"),
         ] {
             let found = problem(declared(text).map(drop));
             assert!(found.contains(expected), "{text}: {found}");

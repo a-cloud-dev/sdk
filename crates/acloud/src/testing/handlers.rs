@@ -8,7 +8,7 @@ use serde::Serialize;
 use super::TestApp;
 use crate::__private::{SearchHandler, ServeHandler};
 use crate::__private::{ShellHandler, ToolHandler};
-use crate::events::{Delivery, Event};
+use crate::events::{Delivery, Event, platform};
 use crate::http::Method;
 use crate::http::Response;
 use crate::pages::{Answer, FileSource, Visit};
@@ -111,6 +111,47 @@ impl TestApp {
         Ok(count)
     }
 
+    /// An administrator gives a thing the plugin left to them to this person, and the
+    /// plugin hears of it.
+    pub fn hand_over_left(&mut self, kind: &str, id: impl Display, to: &str) -> Result<()> {
+        self.decide(
+            &platform::THING_HANDED_OVER,
+            (kind, id.to_string()),
+            Some(to),
+        )
+    }
+
+    /// An administrator has a thing deleted that the plugin left to them, and the plugin
+    /// hears of it.
+    pub fn delete_left(&mut self, kind: &str, id: impl Display) -> Result<()> {
+        self.decide(&platform::THING_DELETED, (kind, id.to_string()), None)
+    }
+
+    /// The plugin hears again what an administrator decided, as it does until its handler
+    /// has returned `Ok`.
+    pub fn repeat_decision(&mut self, kind: &str, id: impl Display) -> Result<()> {
+        let key = (kind.to_owned(), id.to_string());
+        let decision = self.stand_ins.borrow().decision(&key);
+        let name = match decision {
+            Some(true) => platform::THING_HANDED_OVER.name(),
+            Some(false) => platform::THING_DELETED.name(),
+            None => return Err(Error::internal("no decision waits for an answer")),
+        };
+        self.hand_over("platform", name, Subject::new(kind, key.1))
+    }
+
+    fn decide<T>(
+        &mut self,
+        event: &Event<T>,
+        (kind, id): (&str, String),
+        to: Option<&str>,
+    ) -> Result<()> {
+        let key = (kind.to_owned(), id);
+        let decided = self.stand_ins.borrow_mut().decide(&key, to);
+        decided.map_err(Error::internal)?;
+        self.hand_over(event.source(), event.name(), Subject::new(kind, key.1))
+    }
+
     fn hand_over(&mut self, source: &str, name: &str, subject: Subject) -> Result<()> {
         let delivery = Delivery {
             id: "1".to_owned(),
@@ -122,12 +163,17 @@ impl TestApp {
         let _installed = self.installed();
         let is_farewell = source == "platform" && name == "person.removed";
         let gone = is_farewell.then(|| delivery.subject.id.clone());
+        let decided = platform::is_decision(&delivery)
+            .then(|| (delivery.subject.kind.clone(), delivery.subject.id.clone()));
         let mut held = self.stand_ins.borrow_mut();
         (held.background, held.farewells.told) = (true, gone);
+        held.farewells.decided = decided;
         drop(held);
         let mut handlers = inventory::iter::<EventHandler>.into_iter();
         let outcome = handlers.find_map(|handler| (handler.0)(&delivery));
-        self.stand_ins.borrow_mut().farewells.told = None;
+        let mut held = self.stand_ins.borrow_mut();
+        (held.farewells.told, held.farewells.decided) = (None, None);
+        drop(held);
         let outcome = outcome.ok_or_else(|| Error::internal("no handler hears this event"))?;
         self.over_limit().map_or_else(|| told(outcome), Err)
     }

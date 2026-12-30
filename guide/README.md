@@ -310,7 +310,7 @@ mod work {
 mod heard {
     use acloud::events::platform;
     use acloud::ErrorKind;
-    use acloud::farewell::{Farewell, GivenTo, Thing};
+    use acloud::farewell::{Decided, Farewell, GivenTo, Thing};
     use acloud::prelude::*;
 
     use super::Note;
@@ -321,9 +321,13 @@ mod heard {
         for thing in gone.things()? {
             match &given_to {
                 GivenTo::Person(to) => hand_over(&gone, &thing, to)?,
+                GivenTo::TeamFolder(_) if thing.shares.is_empty() => {
+                    let title = Note::get(thing.id.parse()?)?.title;
+                    gone.leave(&thing, &title, None)?;
+                }
                 _ if thing.shares.is_empty() => {
                     gone.unregister(&thing)?;
-                    delete_rows(&thing)?;
+                    delete_rows(&thing.kind, &thing.id)?;
                 }
                 _ => acloud::log::info!("{} stays with the others", thing.id),
             }
@@ -341,14 +345,31 @@ mod heard {
         }
     }
 
-    fn delete_rows(thing: &Thing) -> Result<()> {
-        if thing.kind == "note" {
-            let note: Id = thing.id.parse()?;
-            acloud::db::statement(r#"DELETE FROM "reminder" WHERE "note" = $1"#)
-                .bind(note)
+    #[on(platform::THING_HANDED_OVER)]
+    fn handed_over(thing: Decided) -> Result<()> {
+        if let Some(person) = thing.new_owner()? {
+            acloud::db::statement(r#"UPDATE "reminder" SET "person" = $1 WHERE "note" = $2"#)
+                .bind(person)
+                .bind(thing.id().parse::<Id>()?)
                 .execute()?;
-            Note::delete(note)?;
         }
+        Ok(())
+    }
+
+    #[on(platform::THING_DELETED)]
+    fn deleted(thing: Decided) -> Result<()> {
+        delete_rows(thing.kind(), thing.id())
+    }
+
+    fn delete_rows(kind: &str, id: &str) -> Result<()> {
+        if kind != "note" {
+            return Err(Error::internal(format!("nothing is deleted for a {kind}")));
+        }
+        let note: Id = id.parse()?;
+        acloud::db::statement(r#"DELETE FROM "reminder" WHERE "note" = $1"#)
+            .bind(note)
+            .execute()?;
+        Note::delete(note)?;
         Ok(())
     }
 }
@@ -785,7 +806,9 @@ becomes of their things:
   log and go on with the next thing, as above. Any other error goes up with `?`, the event
   comes again.
 - `unregister` works for what nobody else has.
-- What you leave, the server settles within the hour: what nobody else has goes, the rest
+- `leave(&thing, "rosa@example.org", size)` keeps a thing that nobody else has for the
+  administrators, see below.
+- What you leave alone, the server settles within the hour: what nobody else has goes, the rest
   gets the chosen person as its owner or waits in a list for administrators.
 
 The server removes shares and search entries, not your tables. An entry that names a removed
@@ -797,6 +820,56 @@ others who have it.
 All of it works only while this event is handled. In a test,
 `app.stand_ins().remove_person("7", GivenTo::Nobody)` and then
 `app.deliver(platform::PERSON_REMOVED, "7")`.
+
+#### Leaving a thing to administrators
+
+Some things nobody can take over at once, such as a mailbox. `leave` keeps one until an
+administrator hands it over to somebody or has it deleted. They see the name of your plugin,
+the name and size you give, the kind and the day, never what is inside. A name is one short
+line that says which thing it is, such as an address. In the example above `person_removed`
+leaves a note when its things should go to a team folder, which a note cannot. `handed_over`
+and `deleted` do what the administrator decided about it.
+
+`Ok` tells the server that it is done: it ends the row of the administrators, lets a deleted
+thing go and tells the new owner, so send no notification of your own. Until then the
+administrators read that it is being handed over or deleted, and the event comes again: cope
+with a repeat, also when the rows are gone already. A kind your handler does not know is an
+error, not `Ok`, or its rows would stay for ever. Until you answer, an administrator can take
+the decision back.
+
+Your own changes and the end of the event are two steps. If the server stops between them,
+your rows are gone and the event comes again; an administrator who takes the decision back in
+that gap has read that your plugin may already have carried it out. So a thing you have
+deleted can wait for a decision again, empty: `handed_over` and `deleted` have to cope with a
+thing that has no rows.
+
+Write both handlers if you leave anything. They ask the administrator nothing new, but the
+plugin has to hear `PERSON_REMOVED` too.
+
+If the new owner is gone for good before you have answered, `new_owner()` is `None`, and the
+thing is among the `things()` of that person when `PERSON_REMOVED` comes for them, before or
+after `handed_over`. What you do not settle there goes to whom their things went, or waits
+for administrators again.
+
+At most 1,000 things of a plugin wait at a time, then `leave` is a `Limit`. Return it with
+`?`: nothing of that person is cleared, also not what you had not come to yet, and the event
+comes again once there is room, at most once a day.
+
+When it comes again, settle all you still want to settle. A handler that then ends well has
+answered: what it passed over and nobody else has is cleared, as always. If your plugin does
+not answer for 7 days, administrators decide about what waits, without a name and a size.
+
+What was locked before your plugin could do this, a job leaves with
+`farewell::leave_later(&Mailbox::item(id), "rosa@example.org", size)`: a thing that is not
+registered, or that nobody has any more and nobody was chosen to get. Called again it corrects the name and the size. No
+page, person, assistant or guest of a server part can do that.
+
+In a test `app.stand_ins().left()` lists what waits, and `app.hand_over_left("note", 1, "9")`
+and `app.delete_left("note", 1)` decide and call your handler. `app.repeat_decision("note", 1)`
+calls it again after it failed. All of this needs
+a.cloud 0.8.4.
+
+#### Afterwards
 
 A nightly job asks `acloud::standing_of(&["7"])`: `Active`, `Away` (they can come back),
 `Gone` or `Unknown`. The first two are said only of people who have something in your
@@ -882,7 +955,8 @@ added from now on gets the newest. Remove the old module when nobody uses it.
 | data your plugin keeps | 1 GiB |
 | the page, compressed | 250 KB when built here; it is loaded once per version and kept by the browser |
 | the built plugin | 8 MiB |
-| the package you publish | 64 MiB, and 48 MiB unpacked without its assets |
+| the package you publish | 64 MiB, and 48 MiB unpacked without its assets and the files it reads |
+| the files your plugin reads from its package | 32 MiB each, 128 MiB together with the assets, 1,500 files |
 
 Local tests stop at the first three. `Blob::read` splits a long read by itself,
 so any length works. Files a person uploads have their own limits, see
