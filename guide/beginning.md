@@ -64,19 +64,33 @@ on your server what the form sends, as always.
   the way back: `<Button to={about.to}>{about.title}</Button>` leads into that app.
 - **Save nothing by yourself.** Until the person presses a button in your form or
   types in it, a.cloud refuses everything your app sends but `get`, on every page of
-  yours, and a `get` runs `read_only`: a route that writes there fails. Mark the route
-  of the form `read_only` and you see it in your tests. Scrolling, arrow keys, a value
-  a password manager fills in and the first half second do not count. From the first
-  press or key on it is your duty: a draft may be kept, but nothing is sent, invited or
-  shared before the person saves.
+  yours, and a `get` runs `read_only`. Scrolling, arrow keys, a value a password manager
+  fills in and the first half second do not count. From the first press or key on it is
+  your duty: a draft may be kept, but nothing is sent, invited or shared before the
+  person saves.
+- **Mark the route of the form `read_only`.** One that writes, to count a visit or to tidy
+  up, fails while the form is only begun. The person sees your page with its ordinary
+  error, no more. You find the route in the console of the browser and in the output of
+  `acloud-plugin dev`, or with `--server` in the log of that a.cloud. Marked `read_only`,
+  it also names the line that writes, and your tests show it.
 - **Stay on the page.** Do not lead on to another page when the form loads: the values
   are lost then, and the refusing stays.
+- **Another page of yours ends it.** If the person has done nothing in the form and presses
+  something that leads to another path of your app, the form is gone: a.cloud drops values
+  and files, starts your page anew and opens the path as always. If a value of the form
+  stands in the query of that address, it opens without the query. A form of several steps
+  stays on one path. If a window of yours was already open before the form began, your page
+  is not started anew, so that nothing in that window is lost; the form then stays, and so
+  does the refusing.
 - **Keep the values in the form.** Do not put them into `useRemember`: before the first
   press or key a.cloud keeps nothing of it. Put them into `useShared` only if the form
-  itself lives there, as a window that stays over all pages.
+  itself lives there, as a window that stays over all pages. The head of that window says
+  "From" with the name of the other app until the person saves.
 
-An ordinary link of another app into yours, `/apps/yours/...`, opens with the same line
-above the page and the same rules, but without values. Only your start page opens as always.
+An ordinary link of another app into yours, `/apps/yours/...`, opens as always if the
+address has no query. With a query, which may fill a form, the same line stands above the
+page, and nothing but `get` is let through before the person presses or types something.
+A `get` runs as always there.
 
 `needs = ["people"]` offers it only where people are given, as for a call.
 
@@ -90,15 +104,20 @@ Say what you want with a file:
 | `files = "copies"` | a copy, like a file of a `FileField`. For what leaves the house, such as a mail |
 
 Until then the form has only `id`, `name`, `size` and `type`. `<BegunFiles>` shows
-them, and a.cloud writes beside them what happens when the person saves. Give it exactly
+them, and a.cloud writes beside them what happens when the person sends or saves. Give it exactly
 the files `useBegun` gave you: a.cloud draws name and size from its own record, and leaves
 out what it did not hand to you.
 
 Files go only with saving:
 
-- The request has to come out of a press on a `Button`, a `Form` that is submitted, or
-  the key `mod+enter`, within ten seconds. A timer, a change of a field or closing a
-  window hands over nothing, and the request is refused with an error for `files`.
+- The request has to come out of saving, within ten seconds: a `Form` that is submitted, a
+  `Button` with `type="submit"`, the button of a `Dialog`, or the key `mod+enter`.
+- Any other `Button`, `IconButton` or `MomentPicker` hands over too, if it sends by itself:
+  its first request has to begin within a second, and each further one within a second of
+  the last. A button with `pressed` or `expanded` and one in a `Ribbon`, a `FileBar` or a
+  `SelectionBar` never does.
+- A timer, a change of a field or closing a window hands over nothing, and the request is
+  refused with an error for `files`.
 - `<BegunFiles>` has to show them at that moment. One that was removed is not handed over.
 - All go or none. If your server refuses or fails, a.cloud takes them back, and the next
   press on save hands them over again.
