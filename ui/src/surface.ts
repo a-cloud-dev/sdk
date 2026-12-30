@@ -6,7 +6,7 @@ export { selectionBar, type SurfaceBar, type SurfaceBarAction, type SurfaceBarHa
 export { icon, type IconLook, type IconName } from './icon.ts'
 export {
   checkbox, colour, date, fact, number, password, section, select, text, textarea, time, when,
-  type SurfaceAnchor, type SurfaceAnswer, type SurfaceDialog, type SurfaceEntry, type SurfaceFact, type SurfaceField, type SurfaceFields, type SurfaceSection, type SurfaceTab, type SurfaceTabDialog, type SurfaceTabValues, type SurfaceValues, type SurfaceWhen,
+  type SurfaceAnchor, type SurfaceAnswer, type SurfaceChoice, type SurfaceDialog, type SurfaceEntry, type SurfaceFact, type SurfaceField, type SurfaceFields, type SurfaceSection, type SurfaceTab, type SurfaceTabDialog, type SurfaceTabValues, type SurfaceValues, type SurfaceWhen,
 } from './surfaceAsk.ts'
 
 export type SurfaceTheme = { dark: boolean; locale: string; tokens: Record<string, string>; words?: Record<string, string> }
@@ -19,6 +19,12 @@ export type LiveMember = { member: string; person: string; name: string; state: 
 export type LiveSnapshot = { version: number; write: boolean; snapshot: { version: number; data: string | null } | null }
 export type LiveSent = { outcome: 'stored' | 'behind' | 'full'; version: number; batch: string }
 
+/**
+ * Why a room ended: `revoked` without the right to read, `updated` when the page has to be loaded again, as after an update of the plugin,
+ * `reverted` when your code took it back or emptied it, so join again, `full` without a free seat.
+ */
+export type LiveEnd = 'revoked' | 'updated' | 'reverted' | 'full'
+
 export type LiveHandlers = {
   /** After each join, also after a lost connection. `snapshot` is set when the whole state comes. */
   readonly onSnapshot?: (state: LiveSnapshot) => void
@@ -27,7 +33,8 @@ export type LiveHandlers = {
   readonly onSignal?: (from: string, data: Json) => void
   /** Writing was withdrawn or given back. */
   readonly onRights?: (write: boolean) => void
-  readonly onClosed?: (reason: 'revoked' | 'updated' | 'reverted') => void
+  /** The room is over and nothing more goes out: keep what was not sent. */
+  readonly onClosed?: (reason: LiveEnd) => void
 }
 
 export type LiveRoom = {
