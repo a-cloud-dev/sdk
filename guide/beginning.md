@@ -166,6 +166,9 @@ These words share their fields: `title`, `place` and `phone` are a `line`, `text
 `text`, `people` are `people`, `from`, `to` and `due` are a `moment`, `about` is a
 `link`, and `files` are `files` or `copies`.
 
+In a `contact`, `title` is the name of the person. If it is the same as the title in
+`about`, it names the thing it came from: leave the name empty then.
+
 A kind of your own begins with the id of the app it belongs to, `what = "cases:case"`,
 and has any fields. Give `useBegun` their types:
 `useBegun<{ number?: string }>('cases:case')`.
