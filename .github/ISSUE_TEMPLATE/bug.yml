@@ -1,0 +1,52 @@
+name: Something in the SDK does not work
+description: A fault in the library, acloud-plugin, the interface parts, a template or the guide. Not for security faults.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security faults do not belong here. Use the repository's Security tab. Remove keys, passwords, names and addresses from texts and pictures."
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - The Rust library acloud
+        - The tool acloud-plugin
+        - The interface parts @a-cloud/ui
+        - A template of acloud-plugin new
+        - The guide
+        - I do not know
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit of the SDK
+      description: And the version of a.cloud, if the app runs in one.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Smallest example
+      description: The code or the commands that show it, without your secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happens, and what did you expect?
+      description: With the whole error message.
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Operating system, Rust and Node
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Checked
+      options:
+        - label: I have seen this fault myself, not only read about it in code or had it named by an agent.
+          required: true

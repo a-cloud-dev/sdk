@@ -69,7 +69,7 @@ running part with all its connections, so return errors.
 ## Sign in
 
 `sign_in` accepts only a password the person made for your app under
-*Security > App passwords*. It never accepts the password of the account, and
+*Devices* in the settings of the account. It never accepts the password of the account, and
 only on an encrypted connection. If the password is withdrawn, the server closes
 the connection.
 

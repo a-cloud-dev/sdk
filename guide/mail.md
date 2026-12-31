@@ -1,9 +1,9 @@
 # Mail
 
 A plugin can send mail for the person who is using it, through the mail server
-the administrator has set up. The person allows this when the plugin is added.
+the administrator has set up. The administrator allows this when the plugin is added.
 
-a.cloud has no mailboxes: a plugin cannot read mail, and an answer goes to the
+This way only sends: a plugin cannot read mail with it, and an answer goes to the
 address of the person, not to your plugin.
 
 Only a request of a person sends. A job or an event handler has nobody to send
